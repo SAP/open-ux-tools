@@ -148,6 +148,7 @@ describe('basic prompts', () => {
 
             expect(filterFn('   actionValue   ')).toBe('actionValue');
             expect(filterFn('')).toBe('');
+            expect(filterFn(undefined as unknown as string)).toBe('');
         });
 
         it('should set default to provided value if options.default is given', () => {
@@ -341,6 +342,7 @@ describe('basic prompts', () => {
 
             expect(filterFn('   Title Value   ')).toBe('Title Value');
             expect(filterFn('')).toBe('');
+            expect(filterFn(undefined as unknown as string)).toBe('');
         });
 
         it('should set default to undefined if no options are provided', () => {
@@ -402,6 +404,7 @@ describe('basic prompts', () => {
 
             expect(filterFn('   Subtitle Value   ')).toBe('Subtitle Value');
             expect(filterFn('')).toBe('');
+            expect(filterFn(undefined as unknown as string)).toBe('');
         });
 
         it('should set default to undefined if no options are provided', () => {

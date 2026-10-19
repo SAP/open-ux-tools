@@ -56,18 +56,21 @@ export async function generateInboundNavigationConfig(
 
     // `mergeObjects` (lodash merge) skips `undefined` source values, so when overwriting an
     // existing inbound a cleared title/subTitle would otherwise retain the stale value. Remove
-    // them explicitly so the manifest falls back to `sap.app/title`.
+    // any falsy (`undefined`, `''`, `null`) value explicitly so the manifest falls back to
+    // `sap.app/title`; this is a public export, so callers must not be required to pre-coerce.
     const mergedInbound = crossNavigation.inbounds[inboundKey];
-    if (title === undefined) {
+    if (!title) {
         delete mergedInbound.title;
     }
-    if (subTitle === undefined) {
+    if (!subTitle) {
         delete mergedInbound.subTitle;
     }
 
     // Write the full manifest (rather than `extendJSON`) so removed title/subTitle keys are not
-    // re-merged from the existing file content when overwriting.
-    manifest['sap.app'] = Object.assign(manifest['sap.app'], { crossNavigation });
+    // re-merged from the existing file content when overwriting. NOTE: `writeJSON` replaces the
+    // entire stored manifest with this in-memory snapshot, so this function must run last in any
+    // generator chain that mutates `manifest.json`; writes made after `readManifest` would be lost.
+    Object.assign(manifest['sap.app'], { crossNavigation });
     fs.writeJSON(manifestPath, manifest);
     return fs;
 }

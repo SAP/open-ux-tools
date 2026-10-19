@@ -82,7 +82,7 @@ export function getActionPrompt(
             }
             return answers?.inboundId?.action ? `${answers?.inboundId?.action}_New` : '';
         },
-        filter: (val: string): string => val?.trim(),
+        filter: (val: string): string => val?.trim() ?? '',
         validate: (val, answers: FLPConfigAnswers): string | boolean => {
             const textValidation = validateText(val, isCLI, 60, ['_']);
             if (textValidation !== true) {
@@ -179,7 +179,7 @@ export function getTitlePrompt(
             }
             return answers?.inboundId?.title ?? '';
         },
-        filter: (val: string): string => val?.trim()
+        filter: (val: string): string => val?.trim() ?? ''
     };
 }
 
@@ -210,6 +210,6 @@ export function getSubTitlePrompt(
             }
             return answers?.inboundId?.subTitle ?? '';
         },
-        filter: (val: string): string => val?.trim()
+        filter: (val: string): string => val?.trim() ?? ''
     };
 }
