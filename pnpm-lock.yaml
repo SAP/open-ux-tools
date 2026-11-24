@@ -1569,8 +1569,8 @@ importers:
         specifier: 18.3.7
         version: 18.3.7(@types/react@18.3.23)
       '@types/react-redux':
-        specifier: 7.1.34
-        version: 7.1.34
+        specifier: 7.1.35
+        version: 7.1.35
       '@types/redux-logger':
         specifier: 3.0.13
         version: 3.0.13
@@ -2826,8 +2826,8 @@ importers:
         specifier: 0.16.0
         version: 0.16.0
       '@sap/ux-specification':
-        specifier: 1.144.5
-        version: 1.144.5(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
+        specifier: 1.144.13
+        version: 1.144.13
       '@types/json-schema':
         specifier: 7.0.15
         version: 7.0.15
@@ -3290,8 +3290,8 @@ importers:
         specifier: 0.16.0
         version: 0.16.0
       '@sap/ux-specification':
-        specifier: 1.144.5
-        version: 1.144.5(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
+        specifier: 1.144.13
+        version: 1.144.13
       '@types/inquirer':
         specifier: 8.2.6
         version: 8.2.6
@@ -3885,8 +3885,8 @@ importers:
         specifier: workspace:*
         version: link:../logger
       '@types/folder-hash':
-        specifier: 4.0.4
-        version: 4.0.4
+        specifier: 4.0.5
+        version: 4.0.5
       '@types/fs-extra':
         specifier: 11.0.4
         version: 11.0.4
@@ -4442,8 +4442,8 @@ importers:
         specifier: 18.3.7
         version: 18.3.7(@types/react@18.3.23)
       '@types/react-redux':
-        specifier: 7.1.34
-        version: 7.1.34
+        specifier: 7.1.35
+        version: 7.1.35
       esbuild-plugin-alias:
         specifier: 0.2.1
         version: 0.2.1
@@ -4627,8 +4627,8 @@ importers:
   packages/text-document-utils:
     dependencies:
       vscode-languageserver-types:
-        specifier: 3.18.5
-        version: 3.18.5
+        specifier: 3.18.6
+        version: 3.18.6
 
   packages/ui-components:
     dependencies:
@@ -5548,8 +5548,8 @@ importers:
         specifier: workspace:*
         version: link:../ui5-application-writer
       '@sap/ux-specification':
-        specifier: 1.144.5
-        version: 1.144.5(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
+        specifier: 1.144.13
+        version: 1.144.13
       ejs:
         specifier: 3.1.10
         version: 3.1.10
@@ -9656,9 +9656,6 @@ packages:
   '@sap-devx/yeoman-ui-types@1.25.1':
     resolution: {integrity: sha512-WQtqHcJvrqM+74nO1WNy+uu7iaH/f9RkFHGaxyrMNzG8psdLqab7DtJUke4EMg4T3/0JApB/sRqwIHlzKizAQw==}
 
-  '@sap-ux/annotation-converter@0.10.21':
-    resolution: {integrity: sha512-k6C8DNlDTqYb0OrKUwurDPV2G3KLGOhfMEtXl8WJOgd3mdf+qpA4vCRfmEtXlGB357X6bsMfxZw5CQHUt2WauQ==}
-
   '@sap-ux/annotation-converter@0.10.23':
     resolution: {integrity: sha512-oxd4EODApWQhsCgk/mdEPepf/eu0OWemoVmkemBxeu27AGPYh2+KPDD59mUjMlwRqtOgDtAoSdoxj4Q49hX9Qw==}
 
@@ -9670,20 +9667,8 @@ packages:
     resolution: {integrity: sha512-8nEi2v+VfSE0gGcnIbSUHhFy9YYXsBF3RIQmsA5Cw+01IsG9AgGe8LdrT7TOZK5Gug0998WJL2DzSbYqLX3nlg==}
     engines: {node: '>=22.x'}
 
-  '@sap-ux/cds-annotation-parser@0.2.36':
-    resolution: {integrity: sha512-bwcKzyHsGpwoJO4B7JrWFf0nbi2W6EJ1C/gs7t1oc0Y1rH5GY87se0cwTDtq1O/6NAetPa4FD3JmnR9R5C2ERg==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/cds-odata-annotation-converter@0.7.17':
-    resolution: {integrity: sha512-n6mnrZo/O2ob8GOui5D7KdYfuUGpJjuWBZ4K40xIX5Uu2ofAGMnsqmOEo5pKE8JZibkcSnr7ygD1blKOPdsjWA==}
-    engines: {node: '>=20.x'}
-
   '@sap-ux/edmx-parser@0.10.0':
     resolution: {integrity: sha512-kjOHHpI6ymxb3BLLUKMLpYwhTFC5d0KEGw+xzxNmI7YPnSmY5Qbb5b1Io/LV35jFgyUeRZYNPsxg1PVtYnTdhw==}
-
-  '@sap-ux/fe-fpm-writer@0.43.28':
-    resolution: {integrity: sha512-3u4WC0A/nRIl3XL1Aigfx2AEI8B2x3zyW0qyo44d85JjziCu8jJd5zIvzEG0gk2S0J2V6o9oeRc/yWQ+rPAENA==}
-    engines: {node: '>=20.x'}
 
   '@sap-ux/fe-mockserver-core@1.8.0':
     resolution: {integrity: sha512-cmlHCFxRkbXs0XZ8nzHLShKtyAwA995WJ0pL7hAA7swP1M3NGeCkgQbYqp3JiEA892l1S20y9B9j+oU1SMiIXA==}
@@ -9697,14 +9682,6 @@ packages:
     resolution: {integrity: sha512-9JPh4kRHjUuSMJG0s0TOcPPyO759ZFHYaGJotkP4cO04vemcyRosEcaHIklOuN/UUoiIlE/aZcZV6TCZaJQR1A==}
     engines: {node: '>=22.x'}
 
-  '@sap-ux/fiori-annotation-api@0.9.48':
-    resolution: {integrity: sha512-S26+JjJb+VjwUz0qVAtA6rzNecKJkN+Ask10JdHc0jLS3H7LH+VEajNr7qqr0m0jkvW55Bv3icO/enGnVTGLsA==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/i18n@0.3.11':
-    resolution: {integrity: sha512-vmx/gb7a+IBCzAJovWPJ2Oi1mtW+0iZFqGiq6j55IbW4SOVX87Vvnm0s/Jl9YKPdSYf1S0MTAZzn3TaQTIItSQ==}
-    engines: {node: '>=20.x'}
-
   '@sap-ux/logger@0.8.5':
     resolution: {integrity: sha512-TU6HIsW2ydx+On+RBXXiWlgrs2CXRasBmZBcKHTM57IiORYIHBv27e7x5OUX++EAONQZVZbIWND4HcCSCBJNBA==}
     engines: {node: '>=20.x'}
@@ -9712,26 +9689,6 @@ packages:
   '@sap-ux/logger@1.0.3':
     resolution: {integrity: sha512-lHSpGm4Cn+6e7GQPDL+Mmn/IvOfazyO8H5xzQfYjCk98C0g4aFsGzji0MwBvA+W+NwMyIDcfWltwMKRKRJhkCA==}
     engines: {node: '>=22.x'}
-
-  '@sap-ux/odata-annotation-core-types@0.5.8':
-    resolution: {integrity: sha512-30shevnH2OCLsG0yKPNtLv41yl4PL2+WQZfR/X25XLbgRvuFq34zXtRYOhVGBKTC8v5xC4jUhy0cXyeHSSUdHg==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/odata-annotation-core@0.2.18':
-    resolution: {integrity: sha512-Ycd0Wwq/ElM+JPR8vzm2yr/odHuTiM3BFD4rWpXOh6f5abKjaekZzLw+kEt2N+cU/vj2zrgYayzzgNDSDkKaYA==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/odata-entity-model@0.3.7':
-    resolution: {integrity: sha512-43KHLUCK/5IMAKqyD68UqeEpJWD3vbHxaqdym5pNGJYmfYddD0RIuBs7lkik1GhgOVaiD/fgvvbHBi9qDyf3nQ==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/odata-vocabularies@0.4.31':
-    resolution: {integrity: sha512-s7iAK4OPV/4FFYS72EJQi1YKyJWJZXM16XVGPJYWUz3XZF7fl1ID7rcQWnYMq/cmyS/37KXnIK31Ski/QbCTFQ==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/project-access@1.36.3':
-    resolution: {integrity: sha512-VxaIKEG3lPshZTuWIrbq8WVaYxPAkNUhh5PVRkfqhf04mCVCXxcTgQrD3m/bLo9sViJcE4q/hz7tNpRvByPjxw==}
-    engines: {node: '>=20.x'}
 
   '@sap-ux/store@1.5.13':
     resolution: {integrity: sha512-x1cMf5h0iFRmOAjtHkXc+huHNv5IUQOmzQv9zzG996lQ1N3drve8J3Ug833Tvd+i0nN2AyxNUnBOT25PT1cX1g==}
@@ -9745,28 +9702,12 @@ packages:
     resolution: {integrity: sha512-b1LDDCUVYjqNKvu1lPvlrDGgkalsy7gGPPUc6VDW0tg9rWIaCwCxRgln0Ismn9TwZEohWghRImM4LrI6fkfkZQ==}
     engines: {node: '>=22.x'}
 
-  '@sap-ux/text-document-utils@0.3.4':
-    resolution: {integrity: sha512-U1FhTLUKKKKXiyb1PtOJn2cmODmD88SPvrFXAaCsdnT0/irEoXD2sRcOxWOOvdsdyRE6FRkBB15w7fueOc0kSQ==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/ui5-config@0.30.4':
-    resolution: {integrity: sha512-qu+JNOQiphaTuDlX6/5rfUA36P6v28K1DoEjpWI0/nFUNAiUvmgxqUyNGqFGALLMO60DbwMTXep7IEhH7Zz86A==}
-    engines: {node: '>=20.x'}
-
   '@sap-ux/ui5-middleware-fe-mockserver@2.4.19':
     resolution: {integrity: sha512-kcoUW0GF912jNrYgN3XUSvrt8EKArxQbFw7sk/KezB9XT5NF+/Bfj4En9FcTFeM3Ick5QsODeSrgtyZVpdJmEg==}
 
   '@sap-ux/vocabularies-types@0.16.0':
     resolution: {integrity: sha512-NQErCbBZkgSaD2P0wNdq33ZOfacaePr5hjZjtzFEQCU5Yd+bQxfolU/xmVieXWWJh5UK343nt6GaMH73jfcW0w==}
     engines: {node: '>=22.x'}
-
-  '@sap-ux/xml-odata-annotation-converter@0.4.13':
-    resolution: {integrity: sha512-FgW7b8JIRIwi7oyW+cxryPVk/GHlbwbwMlt9psTNDGEUAfr1r5HrN2KxGd7duxrtV9YsHQtw3fid/+HBT50s+w==}
-    engines: {node: '>=20.x'}
-
-  '@sap-ux/yaml@0.17.7':
-    resolution: {integrity: sha512-nvyb4NbP8tpBPOjOG0et7R0/XhCWVPstzRCgNHXbCtJYC+Mzyz1Ky2kZB8Mztyqvu6BgnzntRRe/txChVQH1MQ==}
-    engines: {node: '>=20.x'}
 
   '@sap/approuter@23.5.0':
     resolution: {integrity: sha512-zxQDgMstLX9MluUdlSeN+zZrkpiaYPnxOsu/yScEyLAfLxCT8IUTyBxvzthaXpohxvUpUxahVDZIjhZbg/f1GQ==}
@@ -9810,14 +9751,6 @@ packages:
   '@sap/subaccount-destination-service-provider@2.18.10':
     resolution: {integrity: sha512-r2dRFbYh6yRfEDIuJt44vuFvedabUZ5iZUXrJSC4YHPuD4X9E7qUK4j2ddoy4TrslM9UEIk/GzWxM2EzRNY0QA==}
 
-  '@sap/ux-cds-compiler-facade@1.21.0':
-    resolution: {integrity: sha512-oo2QlVPV4ZAcWjqflLsqzp8fBL2Fy0TW9Hco1Gjr8yj2AlW+/x2/Qd2QDMw5CRSNFawVsB+GAaCqknqhPk8EXA==}
-    engines: {node: '>=20.0.0'}
-    peerDependencies:
-      '@sap-ux/odata-annotation-core': '>=0.2.16'
-      '@sap-ux/odata-annotation-core-types': '>=0.5.6'
-      '@sap-ux/project-access': '>=1.35.13'
-
   '@sap/ux-cds-compiler-facade@1.25.0':
     resolution: {integrity: sha512-ttC5gOL1YJWlR/TjDGdE6C4ymWriwcBx0gsZq45abs5j6NIQuGK+t1GRohyCnXKrMWSN9rFnO8psIZESJVfjjQ==}
     engines: {node: '>=22.13.0'}
@@ -9826,9 +9759,9 @@ packages:
       '@sap-ux/odata-annotation-core-types': '>=1.0.0'
       '@sap-ux/project-access': '>=2.0.0'
 
-  '@sap/ux-specification@1.144.5':
-    resolution: {integrity: sha512-I7DM2w8k90L4+abU/cMThhpwXI/Iken3dYyeqC0TERw+m9LRb1l4XHOi74ai8gxfQfnynFd3pVeTNXlGyxxOnA==}
-    engines: {node: '>=20.0.0 <21.0.0 || >=22.0.0 <23.0.0 || >=24.0.0 <25.0.0 || >=26.0.0', yarn: '>=1.22.19 < 2'}
+  '@sap/ux-specification@1.144.13':
+    resolution: {integrity: sha512-8fp/3Q0F+G80VgPt8bbBHuhXiP0XbgBc+HJPEm5TB+ufI/0XqspiEZ8AwYJhQbp9kmsVBK5nycsp5uk6cRFduw==}
+    engines: {node: '>=22.13.0 <23.0.0 || >=24.0.0 <25.0.0 || >=26.0.0', yarn: '>=1.22.22 < 2'}
 
   '@sap/xsenv@6.0.0':
     resolution: {integrity: sha512-9bNpJXmxndWn5JbRCPPtbeMqldXOn2Od17ybS92PHd1rNkZ80IMmOURHNct5YSVQ1MKBIDAyC+ck6VL7cVAfUA==}
@@ -10404,8 +10337,8 @@ packages:
   '@types/express@4.17.21':
     resolution: {integrity: sha512-ejlPM315qwLpaQlQDTjPdsUFSc6ZsP4AN6AlWnogPjQ7CVi7PYF3YVz+CY3jE2pwYf7E/7HlDAN0rV2GxTG0HQ==}
 
-  '@types/folder-hash@4.0.4':
-    resolution: {integrity: sha512-c+PwHm51Dw3fXM8SDK+93PO3oXdk4XNouCCvV67lj4aijRkZz5g67myk+9wqWWnyv3go6q96hT6ywcd3XtoZiQ==}
+  '@types/folder-hash@4.0.5':
+    resolution: {integrity: sha512-AYx1WnisTOG/ZBKAYg4f+rvNjceEPqkBrdtwQEbMlzOjZvzRdC97bVlr9/FtLJ6pvc+mLQuEgDCzdyjRMcK7Bg==}
 
   '@types/fs-extra@11.0.4':
     resolution: {integrity: sha512-yTbItCNreRooED33qjunPthRcSjERP1r4MqCZc7wv0u2sUkzTFp45tgUfS5+r7FrZPdmCCNflLhVSP/o+SemsQ==}
@@ -10576,8 +10509,8 @@ packages:
     peerDependencies:
       '@types/react': ^18.0.0
 
-  '@types/react-redux@7.1.34':
-    resolution: {integrity: sha512-GdFaVjEbYv4Fthm2ZLvj1VSCedV7TqE5y1kNwnjSdBOTXuRSgowux6J8TAct15T3CKBr63UMk+2CO7ilRhyrAQ==}
+  '@types/react-redux@7.1.35':
+    resolution: {integrity: sha512-iA6Q3vvIh0O5lm/E41bwvXMTVmUb0FW7HYAEt2k1SljUZV4Q9jTtEC17Bg/4t2pttPzJRZ0fxP/j0YhMNGjIFQ==}
 
   '@types/react-transition-group@4.4.12':
     resolution: {integrity: sha512-8TV6R3h2j7a91c+1DXdJi3Syo69zzIZbz7Lg5tORM5LEJG7X/E6a1V3drRyBRZq7/utz7A+c4OgYLiLcYGHG6w==}
@@ -11265,20 +11198,11 @@ packages:
   '@webcontainer/env@1.1.1':
     resolution: {integrity: sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng==}
 
-  '@xml-tools/ast@5.0.5':
-    resolution: {integrity: sha512-avvzTOvGplCx9JSKdsTe3vK+ACvsHy2HxVfkcfIqPzu+kF5CT4rw5aUVzs0tJF4cnDyMRVkSyVxR07X0Px8gPA==}
-
   '@xml-tools/ast@5.0.6':
     resolution: {integrity: sha512-WFk1M97tg4HWW2cnV8UIQOVkWTsyfB+p2IR+jTUJbl4oqQmfIU6I+syAK3vv08gTrKrbAtNE7oTJc8nShGwpMg==}
 
-  '@xml-tools/common@0.1.6':
-    resolution: {integrity: sha512-7aVZeEYccs1KI/Asd6KKnrB4dTAWXTkjRMjG40ApGEUp5NpfQIvWLEBvMv85Koj2lbSpagcAERwDy9qMsfWGdA==}
-
   '@xml-tools/common@0.1.7':
     resolution: {integrity: sha512-ap1+/SfHFTVDa1OokapE1aSVKXgEI0MD1ffRmp+3gaBXE7Ikq8GfsJXRSH1lyNIUA9GQ+mEVzzAamXQh+2guqA==}
-
-  '@xml-tools/parser@1.0.11':
-    resolution: {integrity: sha512-aKqQ077XnR+oQtHJlrAflaZaL7qZsulWc/i/ZEooar5JiWj1eLt0+Wg28cpa+XLney107wXqneC+oG1IZvxkTA==}
 
   '@xml-tools/parser@1.0.12':
     resolution: {integrity: sha512-YNIPbmr/7ClPpWyk0MLImLBLyVLgW+BeOkbd4UDp8w0tCcgU8lmA4karXBF9EQwaQzDTzaBbJtmSA0G2NKKlPA==}
@@ -11412,9 +11336,6 @@ packages:
 
   ajv@6.14.0:
     resolution: {integrity: sha512-IWrosm/yrn43eiKqkfkHis7QioDleaXQHdDVPKg0FSwwd/DuvyX79TZnFOnYpB7dcsFAMmtFztZuXPDvSePkFw==}
-
-  ajv@8.18.0:
-    resolution: {integrity: sha512-PlXPeEWMXMZ7sPYOHqmDyCJzcfNrUr3fGNKtezX14ykXOEIvyK81d+qydx89KY5O71FKMPaQ2vBfBFI5NHR63A==}
 
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
@@ -18534,17 +18455,11 @@ packages:
     resolution: {integrity: sha512-kdjOSJ2lLIn7r1rtrMbbNCHjyMPfRnowdKjBQ+mGq6NAW5QY2bEZC/khaC5OR8svbbjvLEaIXkOq45e2X9BIbQ==}
     engines: {node: '>=14.0.0'}
 
-  vscode-languageserver-textdocument@1.0.12:
-    resolution: {integrity: sha512-cxWNPesCnQCcMPeenjKKsOCKQZ/L6Tv19DTRIGuLWe32lyzWhihGVJ/rcckZXJxfdKCFvRLS3fpBIsV/ZGX4zA==}
-
   vscode-languageserver-textdocument@1.0.16:
     resolution: {integrity: sha512-qeNEuOi9a3qkqRf7Gfez2WL2VwlBTLCNekHBGO9kxPVUp9XuY15yfTJ9jwvOwKI0I2MhUUfZq95NSp+LK1CLQg==}
 
-  vscode-languageserver-types@3.17.5:
-    resolution: {integrity: sha512-Ld1VelNuX9pdF39h2Hgaeb5hEZM2Z3jUrrMgWQAu82jMtZp7p3vJT3BzToKtZI7NgQssZje5o0zryOrhQvzQAg==}
-
-  vscode-languageserver-types@3.18.5:
-    resolution: {integrity: sha512-kPd6+JQNz3HMJvjKlqUxERSlZHAntl/aGpsk7ImwIh0ewDKDcjgAEyVSYciPiOJD3ftbK9IrfiqUeTZLSbCizw==}
+  vscode-languageserver-types@3.18.6:
+    resolution: {integrity: sha512-DEDtik4YupS+nOg4JxqJ2H5ec/m4tTD9a5mGcBVGYkQKZQo1AIF3ZToiP8+A0kUzyhyqX5dMnPDEnhtmzts7GA==}
 
   vscode-uri@3.2.0:
     resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
@@ -18783,10 +18698,6 @@ packages:
   xdg-basedir@5.1.0:
     resolution: {integrity: sha512-GCPAHLvrIH13+c0SuacwvRYj2SxJXQ4kaVTT5xgL3kPrz56XxkF21IGhjSE1+W0aw7gpBWRGXLCPnPby6lSpmQ==}
     engines: {node: '>=12'}
-
-  xml-formatter@3.7.0:
-    resolution: {integrity: sha512-+8qTc3zv2UcJ1v9IsSIce37Dl4MQG14Cp7tWrwmy202UaI1wqRukw5QMX1JHsV+DX64yw77EgGsj2s5wGvuMbQ==}
-    engines: {node: '>= 16'}
 
   xml-formatter@3.7.1:
     resolution: {integrity: sha512-km3zE1tfiz7NE+5+h9jK2VvYsumFa6yBlTUZwnJ62IIK/wmZv2nUgu61yFsodOrRCTpjacLb7DqEabGnWlVfng==}
@@ -23481,10 +23392,6 @@ snapshots:
 
   '@sap-devx/yeoman-ui-types@1.25.1': {}
 
-  '@sap-ux/annotation-converter@0.10.21':
-    dependencies:
-      '@sap-ux/vocabularies-types': 0.16.0
-
   '@sap-ux/annotation-converter@0.10.23':
     dependencies:
       '@sap-ux/vocabularies-types': 0.16.0
@@ -23522,51 +23429,9 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@sap-ux/cds-annotation-parser@0.2.36':
-    dependencies:
-      '@sap-ux/odata-annotation-core': 0.2.18
-      '@sap-ux/odata-entity-model': 0.3.7
-      '@sap-ux/odata-vocabularies': 0.4.31
-      '@sap-ux/text-document-utils': 0.3.4
-      chevrotain: 7.1.1
-
-  '@sap-ux/cds-odata-annotation-converter@0.7.17(@sap-ux/odata-annotation-core-types@0.5.8)(@sap-ux/project-access@1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(typescript@6.0.3)':
-    dependencies:
-      '@sap-ux/cds-annotation-parser': 0.2.36
-      '@sap-ux/odata-annotation-core': 0.2.18
-      '@sap-ux/odata-vocabularies': 0.4.31
-      '@sap-ux/text-document-utils': 0.3.4
-      '@sap/ux-cds-compiler-facade': 1.21.0(@sap-ux/odata-annotation-core-types@0.5.8)(@sap-ux/odata-annotation-core@0.2.18)(@sap-ux/project-access@1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))
-      i18next: 25.10.10(typescript@6.0.3)
-    transitivePeerDependencies:
-      - '@sap-ux/odata-annotation-core-types'
-      - '@sap-ux/project-access'
-      - typescript
-
   '@sap-ux/edmx-parser@0.10.0':
     dependencies:
       xml-js: 1.6.11
-
-  '@sap-ux/fe-fpm-writer@0.43.28(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)':
-    dependencies:
-      '@sap-ux/annotation-converter': 0.10.21
-      '@sap-ux/fiori-annotation-api': 0.9.48(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
-      '@sap-ux/i18n': 0.3.11
-      '@sap-ux/logger': 0.8.5
-      '@sap-ux/project-access': 1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      '@sap-ux/vocabularies-types': 0.16.0
-      '@xmldom/xmldom': 0.9.12
-      ejs: 3.1.10
-      i18next: 25.10.10(typescript@6.0.3)
-      mem-fs: 2.1.0
-      mem-fs-editor: 9.4.0(mem-fs@2.1.0)
-      semver: 7.7.4
-      xml-formatter: 3.7.0
-      xpath: 0.0.34
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-      - typescript
 
   '@sap-ux/fe-mockserver-core@1.8.0(supports-color@8.1.1)':
     dependencies:
@@ -23592,36 +23457,6 @@ snapshots:
 
   '@sap-ux/feature-toggle@1.0.5': {}
 
-  '@sap-ux/fiori-annotation-api@0.9.48(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)':
-    dependencies:
-      '@sap-ux/annotation-converter': 0.10.21
-      '@sap-ux/cds-annotation-parser': 0.2.36
-      '@sap-ux/cds-odata-annotation-converter': 0.7.17(@sap-ux/odata-annotation-core-types@0.5.8)(@sap-ux/project-access@1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(typescript@6.0.3)
-      '@sap-ux/logger': 0.8.5
-      '@sap-ux/odata-annotation-core': 0.2.18
-      '@sap-ux/odata-annotation-core-types': 0.5.8
-      '@sap-ux/odata-entity-model': 0.3.7
-      '@sap-ux/odata-vocabularies': 0.4.31
-      '@sap-ux/project-access': 1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      '@sap-ux/vocabularies-types': 0.16.0
-      '@sap-ux/xml-odata-annotation-converter': 0.4.13
-      '@sap/ux-cds-compiler-facade': 1.21.0(@sap-ux/odata-annotation-core-types@0.5.8)(@sap-ux/odata-annotation-core@0.2.18)(@sap-ux/project-access@1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))
-      '@xml-tools/ast': 5.0.5
-      '@xml-tools/parser': 1.0.11
-      mem-fs: 2.1.0
-      mem-fs-editor: 9.4.0(mem-fs@2.1.0)
-      vscode-languageserver-textdocument: 1.0.12
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-      - typescript
-
-  '@sap-ux/i18n@0.3.11':
-    dependencies:
-      '@sap-ux/text-document-utils': 0.3.4
-      jsonc-parser: 3.3.1
-      vscode-languageserver-textdocument: 1.0.12
-
   '@sap-ux/logger@0.8.5':
     dependencies:
       chalk: 4.1.2
@@ -23635,35 +23470,6 @@ snapshots:
       lodash: 4.18.1
       winston: 3.19.0
       winston-transport: 4.9.0
-
-  '@sap-ux/odata-annotation-core-types@0.5.8':
-    dependencies:
-      '@sap-ux/text-document-utils': 0.3.4
-
-  '@sap-ux/odata-annotation-core@0.2.18':
-    dependencies:
-      '@sap-ux/odata-annotation-core-types': 0.5.8
-      '@sap-ux/text-document-utils': 0.3.4
-
-  '@sap-ux/odata-entity-model@0.3.7': {}
-
-  '@sap-ux/odata-vocabularies@0.4.31':
-    dependencies:
-      '@sap-ux/odata-annotation-core-types': 0.5.8
-
-  '@sap-ux/project-access@1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)':
-    dependencies:
-      '@sap-ux/i18n': 0.3.11
-      '@sap-ux/ui5-config': 0.30.4(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      fast-xml-parser: 5.11.2
-      findit2: 2.2.3
-      json-parse-even-better-errors: 5.0.0
-      mem-fs: 2.1.0
-      mem-fs-editor: 9.4.0(mem-fs@2.1.0)
-      semver: 7.7.4
-    transitivePeerDependencies:
-      - debug
-      - supports-color
 
   '@sap-ux/store@1.5.13(typescript@6.0.3)':
     dependencies:
@@ -23701,22 +23507,6 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@sap-ux/text-document-utils@0.3.4':
-    dependencies:
-      vscode-languageserver-types: 3.17.5
-
-  '@sap-ux/ui5-config@0.30.4(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)':
-    dependencies:
-      '@sap-ux/yaml': 0.17.7
-      ajv: 8.18.0
-      axios: 1.21.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-      js-yaml: 4.3.2
-      lodash: 4.18.1
-      semver: 7.7.4
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-
   '@sap-ux/ui5-middleware-fe-mockserver@2.4.19(supports-color@8.1.1)':
     dependencies:
       '@sap-ux/fe-mockserver-core': 1.8.0(supports-color@8.1.1)
@@ -23724,15 +23514,6 @@ snapshots:
       - supports-color
 
   '@sap-ux/vocabularies-types@0.16.0': {}
-
-  '@sap-ux/xml-odata-annotation-converter@0.4.13':
-    dependencies:
-      '@sap-ux/odata-annotation-core': 0.2.18
-
-  '@sap-ux/yaml@0.17.7':
-    dependencies:
-      lodash: 4.18.1
-      yaml: 2.8.3
 
   '@sap/approuter@23.5.0(supports-color@8.1.1)(undici@8.11.2)':
     dependencies:
@@ -23868,26 +23649,15 @@ snapshots:
       - supports-color
       - typescript
 
-  '@sap/ux-cds-compiler-facade@1.21.0(@sap-ux/odata-annotation-core-types@0.5.8)(@sap-ux/odata-annotation-core@0.2.18)(@sap-ux/project-access@1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))':
-    dependencies:
-      '@sap-ux/odata-annotation-core': 0.2.18
-      '@sap-ux/odata-annotation-core-types': 0.5.8
-      '@sap-ux/project-access': 1.36.3(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
-
   '@sap/ux-cds-compiler-facade@1.25.0(@sap-ux/odata-annotation-core-types@packages+odata-annotation-core-types)(@sap-ux/odata-annotation-core@packages+odata-annotation-core)(@sap-ux/project-access@packages+project-access)':
     dependencies:
       '@sap-ux/odata-annotation-core': link:packages/odata-annotation-core
       '@sap-ux/odata-annotation-core-types': link:packages/odata-annotation-core-types
       '@sap-ux/project-access': link:packages/project-access
 
-  '@sap/ux-specification@1.144.5(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)':
+  '@sap/ux-specification@1.144.13':
     dependencies:
-      '@sap-ux/fe-fpm-writer': 0.43.28(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
-      '@sap-ux/vocabularies-types': 0.16.0
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-      - typescript
+      lz-string: 1.5.0
 
   '@sap/xsenv@6.0.0(supports-color@8.1.1)':
     dependencies:
@@ -24699,7 +24469,7 @@ snapshots:
       '@types/qs': 6.15.1
       '@types/serve-static': 2.2.0
 
-  '@types/folder-hash@4.0.4': {}
+  '@types/folder-hash@4.0.5': {}
 
   '@types/fs-extra@11.0.4':
     dependencies:
@@ -24881,7 +24651,7 @@ snapshots:
     dependencies:
       '@types/react': 18.3.23
 
-  '@types/react-redux@7.1.34':
+  '@types/react-redux@7.1.35':
     dependencies:
       '@types/hoist-non-react-statics': 3.3.7(@types/react@18.3.23)
       '@types/react': 18.3.23
@@ -25848,12 +25618,6 @@ snapshots:
 
   '@webcontainer/env@1.1.1': {}
 
-  '@xml-tools/ast@5.0.5':
-    dependencies:
-      '@xml-tools/common': 0.1.6
-      '@xml-tools/parser': 1.0.12
-      lodash: 4.18.1
-
   '@xml-tools/ast@5.0.6':
     dependencies:
       '@xml-tools/common': 0.1.7
@@ -25861,18 +25625,10 @@ snapshots:
       chevrotain: 7.1.1
       lodash: 4.18.1
 
-  '@xml-tools/common@0.1.6':
-    dependencies:
-      lodash: 4.18.1
-
   '@xml-tools/common@0.1.7':
     dependencies:
       chevrotain: 7.1.1
       lodash: 4.18.1
-
-  '@xml-tools/parser@1.0.11':
-    dependencies:
-      chevrotain: 7.1.1
 
   '@xml-tools/parser@1.0.12':
     dependencies:
@@ -25980,13 +25736,6 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
-
-  ajv@8.18.0:
-    dependencies:
-      fast-deep-equal: 3.1.3
-      fast-uri: 4.2.2
-      json-schema-traverse: 1.0.0
-      require-from-string: 2.0.2
 
   ajv@8.20.0:
     dependencies:
@@ -32542,7 +32291,7 @@ snapshots:
   react-redux@7.2.9(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@babel/runtime': 7.29.2
-      '@types/react-redux': 7.1.34
+      '@types/react-redux': 7.1.35
       hoist-non-react-statics: 3.3.2
       loose-envify: 1.4.0
       prop-types: 15.8.1
@@ -34787,13 +34536,9 @@ snapshots:
 
   vscode-jsonrpc@8.2.1: {}
 
-  vscode-languageserver-textdocument@1.0.12: {}
-
   vscode-languageserver-textdocument@1.0.16: {}
 
-  vscode-languageserver-types@3.17.5: {}
-
-  vscode-languageserver-types@3.18.5: {}
+  vscode-languageserver-types@3.18.6: {}
 
   vscode-uri@3.2.0: {}
 
@@ -35093,10 +34838,6 @@ snapshots:
   wtfnode@0.10.1: {}
 
   xdg-basedir@5.1.0: {}
-
-  xml-formatter@3.7.0:
-    dependencies:
-      xml-parser-xo: 4.1.5
 
   xml-formatter@3.7.1:
     dependencies:
