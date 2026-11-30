@@ -183,6 +183,83 @@ describe('Ui5AbapRepositoryService', () => {
         });
     });
 
+    describe('getFileMetadataList', () => {
+        test('should return immediate children when recursive is false (default)', async () => {
+            const mockFileStoreService = {
+                getAppArchiveContent: jest.fn().mockResolvedValue([
+                    { path: '/webapp', type: 'folder' },
+                    { path: '/Component.js', type: 'file' }
+                ])
+            } as unknown as FileStoreService;
+
+            const result = await service.getFileMetadataList({
+                appName: validApp,
+                fileStoreService: mockFileStoreService
+            });
+
+            expect(mockFileStoreService.getAppArchiveContent).toHaveBeenCalledTimes(1);
+            expect(mockFileStoreService.getAppArchiveContent).toHaveBeenCalledWith('folder', validApp, '');
+            expect(result).toEqual([
+                { path: '/webapp', type: 'folder' },
+                { path: '/Component.js', type: 'file' }
+            ]);
+        });
+
+        test('should traverse sub-folders when recursive is true', async () => {
+            const mockFileStoreService = {
+                getAppArchiveContent: jest
+                    .fn()
+                    .mockResolvedValueOnce([
+                        { path: '/webapp', type: 'folder' },
+                        { path: '/Component.js', type: 'file' }
+                    ])
+                    .mockResolvedValueOnce([{ path: '/webapp/index.html', type: 'file' }])
+            } as unknown as FileStoreService;
+
+            const result = await service.getFileMetadataList({
+                appName: validApp,
+                fileStoreService: mockFileStoreService,
+                recursive: true
+            });
+
+            expect(mockFileStoreService.getAppArchiveContent).toHaveBeenCalledTimes(2);
+            expect(mockFileStoreService.getAppArchiveContent).toHaveBeenCalledWith('folder', validApp, '');
+            expect(mockFileStoreService.getAppArchiveContent).toHaveBeenCalledWith('folder', validApp, '/webapp');
+            expect(result).toEqual([
+                { path: '/webapp/index.html', type: 'file' },
+                { path: '/Component.js', type: 'file' }
+            ]);
+        });
+
+        test('should use provided rootPath as the starting point', async () => {
+            const mockFileStoreService = {
+                getAppArchiveContent: jest.fn().mockResolvedValue([{ path: '/test/mockdata.json', type: 'file' }])
+            } as unknown as FileStoreService;
+
+            const result = await service.getFileMetadataList({
+                appName: validApp,
+                fileStoreService: mockFileStoreService,
+                rootPath: '/test'
+            });
+
+            expect(mockFileStoreService.getAppArchiveContent).toHaveBeenCalledWith('folder', validApp, '/test');
+            expect(result).toEqual([{ path: '/test/mockdata.json', type: 'file' }]);
+        });
+
+        test('should return empty array when folder has no entries', async () => {
+            const mockFileStoreService = {
+                getAppArchiveContent: jest.fn().mockResolvedValue([])
+            } as unknown as FileStoreService;
+
+            const result = await service.getFileMetadataList({
+                appName: validApp,
+                fileStoreService: mockFileStoreService
+            });
+
+            expect(result).toEqual([]);
+        });
+    });
+
     describe('deploy', () => {
         const archive = Buffer.from('TestData');
         test('deploy new app with destination', async () => {

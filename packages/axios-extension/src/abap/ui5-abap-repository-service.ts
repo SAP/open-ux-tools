@@ -227,31 +227,43 @@ export class Ui5AbapRepositoryService extends ODataService {
     }
 
     /**
-     * Recursively walks the ADT file store tree and returns a flat list of `ArchiveFileNode` metadata
-     * for every file in the BSP application, without fetching file contents.
+     * Walks the ADT file store tree and returns a flat list of `ArchiveFileNode` metadata
+     * without fetching file contents.
      *
-     * Sibling folders at each level are traversed in parallel via `Promise.all`. Always calls
-     * `getAppArchiveContent` with type `'folder'` — even for leaf entries — so only folder-listing
-     * requests are made and no file content is downloaded.
+     * When `recursive` is `false` (the default), only the immediate children of `rootPath` are
+     * returned — useful for checking whether a folder has any content without traversing the
+     * entire subtree. When `true`, sibling folders at each level are traversed in parallel via
+     * `Promise.all` until all descendants are collected.
      *
-     * @param appName - BSP application name.
-     * @param fileStoreService - `FileStoreService` instance obtained via `AbapServiceProvider.getAdtService`.
-     * @param rootPath - Folder path to start from (empty string for the app root).
-     * @returns Flat array of `ArchiveFileNode` objects representing all files in the tree.
+     * Always calls `getAppArchiveContent` with type `'folder'` — even for leaf entries — so only
+     * folder-listing requests are made and no file content is downloaded.
+     *
+     * @param params - Named parameters.
+     * @param params.appName - BSP application name.
+     * @param params.fileStoreService - `FileStoreService` instance obtained via `AbapServiceProvider.getAdtService`.
+     * @param params.rootPath - Path to start from (empty string for the app root).
+     * @param params.recursive - When `true`, descends into sub-folders. Defaults to `false`.
+     * @returns Flat array of `ArchiveFileNode` objects representing the listed entries.
      */
-    public async getFileMetadataList(
-        appName: string,
-        fileStoreService: FileStoreService,
-        rootPath: string = ''
-    ): Promise<ArchiveFileNode[]> {
+    public async getFileMetadataList({
+        appName,
+        fileStoreService,
+        rootPath = '',
+        recursive = false
+    }: {
+        appName: string;
+        fileStoreService: FileStoreService;
+        rootPath?: string;
+        recursive?: boolean;
+    }): Promise<ArchiveFileNode[]> {
         // Call file store service always with type `folder` even for files,
         // to avoid fetching the actual file. We only need the file metadata - ArchiveFileNode.
         const nodes = await fileStoreService.getAppArchiveContent('folder', appName, rootPath);
         return (
             await Promise.all(
                 nodes.map((node) =>
-                    node.type === 'folder'
-                        ? this.getFileMetadataList(appName, fileStoreService, node.path)
+                    node.type === 'folder' && recursive
+                        ? this.getFileMetadataList({ appName, fileStoreService, rootPath: node.path, recursive })
                         : Promise.resolve([node])
                 )
             )

@@ -2,7 +2,7 @@ import { type AbapServiceProvider } from '@sap-ux/axios-extension';
 import type { ToolsLogger } from '@sap-ux/logger';
 
 import { isAppSupported, loadApps, SupportedProject } from '../../../src/index.js';
-import { isExistingAppFolder } from '../../../src/source/applications.js';
+import { hasFilesInAppFolder } from '../../../src/source/applications.js';
 import { initI18n, t } from '../../../src/i18n.js';
 
 describe('Target Applications', () => {
@@ -238,7 +238,7 @@ describe('Target Applications', () => {
         });
     });
 
-    describe('isExistingAppFolder', () => {
+    describe('hasFilesInAppFolder', () => {
         const logger: jest.Mocked<ToolsLogger> = { info: jest.fn(), debug: jest.fn() } as any;
         const mockGetFileMetadataList = jest.fn();
         const mockGetAdtService = jest.fn();
@@ -258,17 +258,21 @@ describe('Target Applications', () => {
             mockGetAdtService.mockResolvedValue({});
             mockGetFileMetadataList.mockResolvedValue([{ basename: 'file.js', path: '/test/file.js', type: 'file' }]);
 
-            const result = await isExistingAppFolder(params);
+            const result = await hasFilesInAppFolder(params);
 
             expect(result).toBe(true);
-            expect(mockGetFileMetadataList).toHaveBeenCalledWith('MY_BSP', {}, '/test');
+            expect(mockGetFileMetadataList).toHaveBeenCalledWith({
+                appName: 'MY_BSP',
+                fileStoreService: {},
+                rootPath: '/test'
+            });
         });
 
         it('should return false when the folder is empty', async () => {
             mockGetAdtService.mockResolvedValue({});
             mockGetFileMetadataList.mockResolvedValue([]);
 
-            const result = await isExistingAppFolder(params);
+            const result = await hasFilesInAppFolder(params);
 
             expect(result).toBe(false);
         });
@@ -276,7 +280,7 @@ describe('Target Applications', () => {
         it('should return false and log when ADT FileStore is not available', async () => {
             mockGetAdtService.mockResolvedValue(undefined);
 
-            const result = await isExistingAppFolder(params);
+            const result = await hasFilesInAppFolder(params);
 
             expect(result).toBe(false);
             expect(logger.info).toHaveBeenCalledWith(
@@ -290,7 +294,7 @@ describe('Target Applications', () => {
             const axiosError = Object.assign(new Error('Not Found'), { isAxiosError: true, status: 404 });
             mockGetFileMetadataList.mockRejectedValue(axiosError);
 
-            const result = await isExistingAppFolder(params);
+            const result = await hasFilesInAppFolder(params);
 
             expect(result).toBe(false);
             expect(logger.info).toHaveBeenCalledWith('Could not list BSP files.');
@@ -301,7 +305,7 @@ describe('Target Applications', () => {
             const error = new Error('Network error');
             mockGetFileMetadataList.mockRejectedValue(error);
 
-            await expect(isExistingAppFolder(params)).rejects.toThrow('Network error');
+            await expect(hasFilesInAppFolder(params)).rejects.toThrow('Network error');
         });
     });
 });

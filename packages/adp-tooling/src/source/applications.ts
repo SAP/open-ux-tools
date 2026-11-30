@@ -174,7 +174,23 @@ function getAppFilters(isCustomerBase: boolean, supportedProject: SupportedProje
     return displayAllAppsFilters;
 }
 
-export async function isExistingAppFolder({
+/**
+ * Checks whether a BSP application folder contains any files.
+ *
+ * Uses `getFileMetadataList` in non-recursive mode so only the immediate children of
+ * `folderPath` are fetched — no need to traverse the entire subtree for an existence check.
+ *
+ * Returns `false` (without throwing) when the ADT FileStore service is unavailable or the
+ * folder path resolves to a 404. Any other error is re-thrown to the caller.
+ *
+ * @param params - Named parameters.
+ * @param params.bspName - BSP application name.
+ * @param params.provider - `AbapServiceProvider` used to obtain ADT and UI5 ABAP repository services.
+ * @param params.logger - Logger instance for informational messages on soft failures.
+ * @param params.folderPath - Folder path within the BSP app to check (e.g. `'/test'`).
+ * @returns `true` if the folder contains at least one entry, `false` otherwise.
+ */
+export async function hasFilesInAppFolder({
     bspName,
     provider,
     logger,
@@ -194,7 +210,11 @@ export async function isExistingAppFolder({
     const ui5AbapRepository = provider.getUi5AbapRepository();
 
     try {
-        const fileMetadataList = await ui5AbapRepository.getFileMetadataList(bspName, fileStoreService, folderPath);
+        const fileMetadataList = await ui5AbapRepository.getFileMetadataList({
+            appName: bspName,
+            fileStoreService,
+            rootPath: folderPath
+        });
         return !!fileMetadataList.length;
     } catch (error) {
         if (isAxiosError(error) && error.status === 404) {

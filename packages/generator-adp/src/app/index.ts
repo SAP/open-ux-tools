@@ -37,7 +37,7 @@ import {
     getSupportedProject,
     getYamlContent,
     isCfInstalled,
-    isExistingAppFolder,
+    hasFilesInAppFolder,
     isLoggedInCf,
     isMtaProject,
     loadApps,
@@ -1128,7 +1128,7 @@ export default class extends Generator {
 
         try {
             const folderPath = join('/', artifactsRoot);
-            return await isExistingAppFolder({
+            return await hasFilesInAppFolder({
                 bspName: this.configAnswers.application.bspName,
                 provider: this.prompter.provider,
                 logger: this.logger,
