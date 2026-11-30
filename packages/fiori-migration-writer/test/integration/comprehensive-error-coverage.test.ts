@@ -103,12 +103,6 @@ describe('Comprehensive Error Code Coverage', () => {
 
             // Check that at least one error message has a code from the expected list
             const hasExpectedCode = errorMessages.some((msg) => msg.code && expectedCodes.includes(msg.code as any));
-            if (!hasExpectedCode) {
-                console.log(
-                    `${name} - actual codes:`,
-                    errorMessages.map((m) => m.code)
-                );
-            }
             expect(hasExpectedCode).toBe(true);
 
             // Verify all error codes are valid MigrationErrorCode values
