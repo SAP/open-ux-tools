@@ -1,5 +1,28 @@
 # @sap-ux/abap-deploy-config-inquirer
 
+## 2.0.65
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-27
+
+#### Bug Fixes
+
+- [ADP] Remove scp flag from the deploy wizard prompt's visibility check. [[719754f](https://github.com/SAP/open-ux-tools/commit/719754ff41d9e5cc170b60fa2e721f4a7682894d)]
+
+## 2.0.64
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/system-access 1.0.23 → 1.0.24
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+
 ## 2.0.63
 
 ### Patch Changes
