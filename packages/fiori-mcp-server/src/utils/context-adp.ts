@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 /** Formatted metadata returned inline, or a reference to the file it was spilled to. */
-export type PersistedMetadata = { metadata: string } | { metadataFile: string; sizeBytes: number };
+export type PersistedMetadata = { metadataFile: string; sizeBytes: number };
 
 /**
  * Maximum formatted-EDMX length (characters) returned inline in a tool/step result.
@@ -50,15 +50,14 @@ function safeName(uri: string): string {
 }
 
 /**
- * Persists OData metadata to disk for later retrieval by agents.
- * Metadata is written to `<appPath>/.context/` and returned as a
- * `{ metadataFile, sizeBytes }` reference keyed by its (unique) OData URI.
- * Agents can parse the metadata from disk when needed with tools like grep, to reduce context window
+ * Writes formatted OData metadata to `<appPath>/.context/` using a filesystem-safe
+ * filename derived from the service URI. Agents can search or read the file as needed
+ * to limit the metadata loaded into their context window.
  *
  * @param appPath Adaptation project root directory.
  * @param uri OData data-source URI (the stable, unique key for the metadata).
  * @param formatted Formatted XML content.
- * @returns Inline `metadata`, or a `metadataFile` reference when spilled.
+ * @returns The metadata file path (`metadataFile`) and its UTF-8 byte size (`sizeBytes`).
  */
 export function persistMetadata(appPath: string, uri: string, formatted: string): PersistedMetadata {
     const metadataFile = writeContextMetadata(appPath, safeName(uri), formatted);
