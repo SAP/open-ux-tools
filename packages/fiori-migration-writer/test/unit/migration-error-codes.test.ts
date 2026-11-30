@@ -33,7 +33,7 @@ describe('MigrationError with explicit error codes', () => {
                 MigrationErrorCode.NOT_SUITABLE_FOR_MIGRATION
             ];
 
-            testCases.forEach(code => {
+            testCases.forEach((code) => {
                 const error = new Error('Test error');
                 const migrationError = new MigrationError(error, 'test.ts', false, code);
                 expect(migrationError.code).toBe(code);
@@ -148,7 +148,7 @@ describe('MigrationError with explicit error codes', () => {
     describe('Error code validation', () => {
         it('should ensure all MigrationErrorCode values are strings', () => {
             const codes = Object.values(MigrationErrorCode);
-            codes.forEach(code => {
+            codes.forEach((code) => {
                 expect(typeof code).toBe('string');
                 expect(code.length).toBeGreaterThan(0);
             });
@@ -162,7 +162,7 @@ describe('MigrationError with explicit error codes', () => {
 
         it('should work with all filesystem error codes', () => {
             const fsCodes = ['ENOENT', 'EACCES', 'EEXIST', 'EBUSY', 'EISDIR', 'ENOTDIR', 'EPERM'];
-            fsCodes.forEach(code => {
+            fsCodes.forEach((code) => {
                 const error = Object.assign(new Error(`${code} error`), { code });
                 const result = getNodeErrorCode(error);
                 expect(result).toBe(code);
