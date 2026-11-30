@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { isAppStudio, exposePort } from '@sap-ux/btp-utils';
 import { isCFEnvironment } from '@sap-ux/adp-tooling';
-import { logger } from '../utils/index.js';
+import { logger, validateAdpUi5Version } from '../utils/index.js';
 import {
     assertEditorCanStart,
     registerEditorSession,
@@ -286,6 +286,7 @@ export async function openAdaptationEditor(params: OpenAdaptationEditorInput): P
 
     try {
         assertEditorCanStart();
+        await validateAdpUi5Version(appPath);
         const isWindows = process.platform === 'win32';
         const useHttpRelay = isHttpRelayEnabled();
         relayToken = useHttpRelay ? randomBytes(32).toString('hex') : undefined;

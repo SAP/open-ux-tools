@@ -9,8 +9,10 @@ const mockLoggerWarn = jest.fn<any>();
 const mockLoggerInfo = jest.fn<any>();
 const mockLoggerError = jest.fn<any>();
 const mockLoggerDebug = jest.fn<any>();
+const mockValidateAdpUi5Version = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
 
 jest.unstable_mockModule('../../../src/utils/index.js', () => ({
+    validateAdpUi5Version: mockValidateAdpUi5Version,
     logger: {
         warn: mockLoggerWarn,
         info: mockLoggerInfo,
@@ -121,6 +123,21 @@ describe('openAdaptationEditor', () => {
         setImmediate(() => lines.forEach((line) => child.emitLine(line)));
         return result;
     }
+
+    test.each([false, true])('rejects an unsupported UI5 version before launching the editor (BAS=%s)', async (bas) => {
+        mockIsAppStudio.mockReturnValue(bas);
+        mockValidateAdpUi5Version.mockRejectedValueOnce(new Error('Unsupported SAPUI5 version'));
+
+        const result = await openAdaptationEditor({ appPath: '/tmp/myapp' });
+
+        expect(result.status).toBe('Error');
+        expect(result.message).toContain('Unsupported SAPUI5');
+        expect(mockValidateAdpUi5Version).toHaveBeenCalledWith('/tmp/myapp');
+        expect(mockIsCFEnvironment).not.toHaveBeenCalled();
+        expect(mockSpawn).not.toHaveBeenCalled();
+        expect(mockRegisterSession).not.toHaveBeenCalled();
+        expect(mockSignalEditor).not.toHaveBeenCalled();
+    });
 
     test('returns Success when URL line is emitted on stdout', async () => {
         const child = new FakeChildProcess(9999);

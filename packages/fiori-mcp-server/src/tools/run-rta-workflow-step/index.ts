@@ -11,6 +11,7 @@ import {
     startRta
 } from './rta/index.js';
 import { logger } from '../../utils/logger.js';
+import { validateAdpUi5Version } from '../../utils/utils.js';
 import { defaultTransport, httpTransport, isRegistryEmpty, registerSite } from './browser/index.js';
 import { STEPS, type RunRtaWorkflowStepInput, type RunRtaWorkflowStepResult } from './types.js';
 import {
@@ -76,11 +77,12 @@ async function dispatchStep(input: RunRtaWorkflowStepInput): Promise<RunRtaWorkf
         case 'start': {
             const agentName = optionalString(input.payload, 'agentName');
             if (activeTransport === httpTransport) {
-                // Relay carries its own editor-session and gets no appPath; skip Playwright seeding.
+                // The owned editor session was version-validated at launch; skip Playwright seeding.
                 await activeTransport.disconnectSite(site);
             } else {
                 // Validate appPath before disconnecting, so a bad path can't tear down a working page.
                 const appPath = requireAppPath(input.appPath);
+                await validateAdpUi5Version(appPath);
                 await activeTransport.disconnectSite(site);
                 // Key session seeding by project (and CF-ness); ABAP projects skip it.
                 await registerSite(site, appPath);
@@ -144,6 +146,7 @@ async function dispatchStep(input: RunRtaWorkflowStepInput): Promise<RunRtaWorkf
             } else {
                 // Validate appPath before disconnecting, so a bad path can't tear down the running page.
                 const appPath = requireAppPath(input.appPath);
+                await validateAdpUi5Version(appPath);
                 await activeTransport.disconnectSite(site);
                 // disconnectSite dropped the site meta; re-register to keep project identity / CF keying.
                 await registerSite(site, appPath);
