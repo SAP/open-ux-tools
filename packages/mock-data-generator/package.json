@@ -21,7 +21,8 @@
     "exports": {
         ".": {
             "types": "./dist/public.d.ts",
-            "import": "./dist/public.js"
+            "import": "./dist/public.js",
+            "default": "./dist/public.js"
         }
     },
     "scripts": {
