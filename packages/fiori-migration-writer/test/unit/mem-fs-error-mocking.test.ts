@@ -53,11 +53,16 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
             });
 
             expect(result.result).toBe(false);
-            const errors = result.messages.filter(m => m.type === 'ERROR');
+            const errors = result.messages.filter((m) => m.type === 'ERROR');
             expect(errors.length).toBeGreaterThan(0);
 
             // At least one error should have the expected code
-            const hasExpectedCode = errors.some(e => e.code === expectedCode || e.code === MigrationErrorCode.MIGRATION_FAILED || e.code === MigrationErrorCode.PROJECT_INFO_FAILED);
+            const hasExpectedCode = errors.some(
+                (e) =>
+                    e.code === expectedCode ||
+                    e.code === MigrationErrorCode.MIGRATION_FAILED ||
+                    e.code === MigrationErrorCode.PROJECT_INFO_FAILED
+            );
             expect(hasExpectedCode).toBe(true);
 
             readSpy.mockRestore();
@@ -71,7 +76,12 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
                 mockFn: () => {
                     throw new SyntaxError('Unexpected token');
                 },
-                expectedCodes: [MigrationErrorCode.JSON_PARSE_ERROR, MigrationErrorCode.MANIFEST_PARSE_ERROR, MigrationErrorCode.MIGRATION_FAILED, MigrationErrorCode.PROJECT_INFO_FAILED]
+                expectedCodes: [
+                    MigrationErrorCode.JSON_PARSE_ERROR,
+                    MigrationErrorCode.MANIFEST_PARSE_ERROR,
+                    MigrationErrorCode.MIGRATION_FAILED,
+                    MigrationErrorCode.PROJECT_INFO_FAILED
+                ]
             },
             {
                 name: 'ENOENT in readJSON',
@@ -80,7 +90,11 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
                     error.code = 'ENOENT';
                     throw error;
                 },
-                expectedCodes: [MigrationErrorCode.ENOENT, MigrationErrorCode.MIGRATION_FAILED, MigrationErrorCode.PROJECT_INFO_FAILED]
+                expectedCodes: [
+                    MigrationErrorCode.ENOENT,
+                    MigrationErrorCode.MIGRATION_FAILED,
+                    MigrationErrorCode.PROJECT_INFO_FAILED
+                ]
             }
         ])('should handle $name', async ({ mockFn, expectedCodes }) => {
             const readJSONSpy = jest.spyOn(fs, 'readJSON').mockImplementation(mockFn as any);
@@ -92,10 +106,10 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
             });
 
             expect(result.result).toBe(false);
-            const errors = result.messages.filter(m => m.type === 'ERROR');
+            const errors = result.messages.filter((m) => m.type === 'ERROR');
             expect(errors.length).toBeGreaterThan(0);
 
-            const hasExpectedCode = errors.some(e => e.code && expectedCodes.includes(e.code as any));
+            const hasExpectedCode = errors.some((e) => e.code && expectedCodes.includes(e.code as any));
             expect(hasExpectedCode).toBe(true);
 
             readJSONSpy.mockRestore();
@@ -117,7 +131,7 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
             });
 
             expect(result.result).toBe(false);
-            const errors = result.messages.filter(m => m.type === 'ERROR');
+            const errors = result.messages.filter((m) => m.type === 'ERROR');
             expect(errors.length).toBeGreaterThan(0);
 
             writeSpy.mockRestore();
@@ -137,12 +151,11 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
                 fs
             });
 
-            const errors = result.messages.filter(m => m.type === 'ERROR');
+            const errors = result.messages.filter((m) => m.type === 'ERROR');
             if (errors.length > 0) {
                 // If commit error was caught, should have COMMIT_FAILED
-                const hasCommitError = errors.some(e =>
-                    e.code === MigrationErrorCode.COMMIT_FAILED ||
-                    e.code === MigrationErrorCode.MIGRATION_FAILED
+                const hasCommitError = errors.some(
+                    (e) => e.code === MigrationErrorCode.COMMIT_FAILED || e.code === MigrationErrorCode.MIGRATION_FAILED
                 );
                 expect(hasCommitError).toBe(true);
             }
@@ -170,9 +183,9 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
             const results = await migrator.migrate(projects as any);
 
             expect(results.length).toBe(2);
-            results.forEach(result => {
+            results.forEach((result) => {
                 expect(result.status).toBe('ERROR');
-                const error = result.messages.find(m => m.type === 'ERROR');
+                const error = result.messages.find((m) => m.type === 'ERROR');
                 expect(error?.code).toBeDefined();
                 expect(Object.values(MigrationErrorCode)).toContain(error?.code);
             });
@@ -202,11 +215,11 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
             });
 
             expect(result.result).toBe(false);
-            const errors = result.messages.filter(m => m.type === 'ERROR');
+            const errors = result.messages.filter((m) => m.type === 'ERROR');
             expect(errors.length).toBeGreaterThan(0);
 
             // Should have either the specific error code or a valid fallback
-            errors.forEach(e => {
+            errors.forEach((e) => {
                 expect(e.code).toBeDefined();
                 expect(Object.values(MigrationErrorCode)).toContain(e.code);
             });
