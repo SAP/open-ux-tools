@@ -1,5 +1,8 @@
 import { isAbsolute, resolve } from 'node:path';
-import {
+import type {
+    ConfirmQuestion,
+    FileBrowserQuestion,
+    InputQuestion,
     type ChoiceOptions,
     searchChoices,
     ui5VersionsGrouped,
@@ -13,7 +16,6 @@ import { defaultAppName } from './prompt-helpers.js';
 import { validateAppName } from './validators.js';
 import type { UI5Version } from '@sap-ux/ui5-info';
 import type { UI5ApplicationAnswers, UI5ApplicationPromptOptions, UI5ApplicationQuestion } from '../types.js';
-import type { ConfirmQuestion, FileBrowserQuestion, InputQuestion } from '@sap-ux/inquirer-common';
 
 /**
  * Gets the `name` prompt.

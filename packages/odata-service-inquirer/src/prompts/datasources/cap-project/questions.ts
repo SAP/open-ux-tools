@@ -1,5 +1,11 @@
-import type { FileBrowserQuestion, ListQuestion, YUIQuestionBase, YUIQuestion } from '@sap-ux/inquirer-common';
-import { type ChoiceOptions, searchChoices } from '@sap-ux/inquirer-common';
+import type {
+    FileBrowserQuestion,
+    ListQuestion,
+    YUIQuestionBase,
+    YUIQuestion,
+    type ChoiceOptions,
+    searchChoices
+} from '@sap-ux/inquirer-common';
 import { OdataVersion } from '@sap-ux/odata-service-writer';
 import { getCapCustomPaths } from '@sap-ux/project-access';
 import { hostEnvironment } from '@sap-ux/fiori-generator-shared';
