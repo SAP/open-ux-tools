@@ -1,5 +1,38 @@
 # @sap-ux/fiori-elements-writer
 
+## 3.1.109
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.32
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/annotation-generator 1.0.38 → 1.0.39
+- @sap-ux/cap-config-writer 1.0.54 → 1.0.55
+- @sap-ux/fe-fpm-writer 1.5.2 → 1.5.3
+- @sap-ux/ui5-application-writer 2.1.9 → 2.1.9
+- @sap-ux/ui5-test-writer 1.19.23 → 1.19.24
+
+## 3.1.108
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.19.22 → 1.19.23
+
+## 3.1.107
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.31
+- @sap-ux/ui5-test-writer 1.19.21 → 1.19.22
+- @sap-ux/cap-config-writer 1.0.53 → 1.0.54
+
 ## 3.1.106
 
 ### Patch Changes
