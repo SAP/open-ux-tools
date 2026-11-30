@@ -1,5 +1,11 @@
-import type { ConfirmQuestion, FileBrowserQuestion, InputQuestion, YUIQuestion } from '@sap-ux/inquirer-common';
-import { searchableListPrompt, ui5VersionsGrouped } from '@sap-ux/inquirer-common';
+import type {
+    ChoiceOptions,
+    ConfirmQuestion,
+    FileBrowserQuestion,
+    InputQuestion,
+    YUIQuestion
+} from '@sap-ux/inquirer-common';
+import { searchChoices, ui5VersionsGrouped } from '@sap-ux/inquirer-common';
 import { validateLibModuleName, validateNamespace, validateProjectFolder } from '@sap-ux/project-input-validator';
 import type { UI5Version } from '@sap-ux/ui5-info';
 import { t } from '../i18n.js';
@@ -55,19 +61,23 @@ export function getQuestions(
             validate: (target: string, answers): boolean | string =>
                 validateProjectFolder(target, `${answers?.namespace}.${answers?.libraryName}`)
         } as FileBrowserQuestion<UI5LibraryAnswers>,
-        searchableListPrompt<UI5LibraryAnswers>(
-            {
-                when: () => !!ui5VersionChoices,
-                name: 'ui5Version',
-                message: t('prompts.libraryUi5VersionLabel'),
-                guiOptions: {
-                    hint: t('prompts.libraryUi5VersionTooltip'),
-                    breadcrumb: true
-                }
+        {
+            when: () => !!ui5VersionChoices,
+            name: 'ui5Version',
+            type: options?.useAutocomplete ? 'autocomplete' : 'list',
+            message: t('prompts.libraryUi5VersionLabel'),
+            guiOptions: {
+                hint: t('prompts.libraryUi5VersionTooltip'),
+                breadcrumb: true
             },
-            () => ui5VersionChoices,
-            !!options?.useAutocomplete
-        ),
+            choices: () => ui5VersionChoices,
+            ...(options?.useAutocomplete
+                ? {
+                      source: (_prevAnswers: UI5LibraryAnswers, input: string) =>
+                          searchChoices(input, ui5VersionChoices as ChoiceOptions[])
+                  }
+                : {})
+        } as YUIQuestion<UI5LibraryAnswers>,
         {
             type: 'confirm',
             name: 'enableTypescript',

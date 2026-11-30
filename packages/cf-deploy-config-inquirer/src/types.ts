@@ -1,4 +1,4 @@
-import type { CommonPromptOptions, SearchQuestion, YUIQuestion } from '@sap-ux/inquirer-common';
+import type { AutocompleteSource, CommonPromptOptions, YUIQuestion } from '@sap-ux/inquirer-common';
 
 /**
  * Enum defining prompt names for Cloud Foundry (CF) deployment configuration.
@@ -112,16 +112,16 @@ export type CfAppRouterDeployConfigPromptOptions = Record<appRouterPromptNames.m
 
 /**
  * Represents a question in the CF deployment configuration.
- * Extends `YUIQuestion` with optional filterable `search` functionality.
+ * Extends `YUIQuestion` with an optional type-ahead `source` for the `autocomplete` arm.
  */
-export type CfDeployConfigQuestions = YUIQuestion<CfDeployConfigAnswers> & Partial<Pick<SearchQuestion, 'source'>>;
+export type CfDeployConfigQuestions = YUIQuestion<CfDeployConfigAnswers> & AutocompleteSource<CfDeployConfigAnswers>;
 
 /**
  * Represents a question in the CF deployment configuration.
- * Extends `YUIQuestion` with optional filterable `search` functionality.
+ * Extends `YUIQuestion` with an optional type-ahead `source` for the `autocomplete` arm.
  */
 export type CfDeployConfigRouterQuestions = YUIQuestion<CfDeployConfigRouterAnswers> &
-    Partial<Pick<SearchQuestion, 'source'>>;
+    AutocompleteSource<CfDeployConfigRouterAnswers>;
 
 export type CfAppRouterDeployConfigQuestions = YUIQuestion<CfAppRouterDeployConfigAnswers>;
 

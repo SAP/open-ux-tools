@@ -149,7 +149,7 @@ describe('ui5-application-inquirer API', () => {
         );
     });
 
-    test('prompt, search arm needs no plugin registration', async () => {
+    test('prompt, autocomplete arm registers the shared plugin', async () => {
         const adapterRegisterPromptSpy = jest.fn();
         const mockPromptsModule = {
             registerPrompt: adapterRegisterPromptSpy
@@ -167,8 +167,8 @@ describe('ui5-application-inquirer API', () => {
         expect(await prompt(mockInquirerAdapter, promptOpts)).toMatchObject({
             aPrompt: 'a prompt answer'
         });
-        // inquirer 13's `search` arm is built-in; no plugin is registered
-        expect(adapterRegisterPromptSpy).not.toHaveBeenCalled();
+        // The CLI renders `autocomplete` via the shared registerAutocompletePlugin helper
+        expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('autocomplete', expect.any(Function));
     });
 
     test('prompt, defaults are applied from prompt options and prompt defaults if advanced option', async () => {

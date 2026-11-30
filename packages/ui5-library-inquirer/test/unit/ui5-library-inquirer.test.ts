@@ -16,7 +16,8 @@ jest.unstable_mockModule('@sap-ux/ui5-info', () => ({
 jest.unstable_mockModule('@sap-ux/inquirer-common', () => ({
     addi18nResourceBundle: jest.fn(),
     ui5VersionsGrouped: jest.fn(),
-    searchChoices: jest.fn()
+    searchChoices: jest.fn(),
+    registerAutocompletePlugin: jest.fn()
 }));
 
 const mockGetQuestions = jest.fn() as jest.Mock;
@@ -28,9 +29,12 @@ jest.unstable_mockModule('../../src/prompts/prompts', () => ({
 const mockRegisterPrompt = jest.fn() as jest.Mock;
 const mockPrompt = jest.fn() as jest.Mock;
 const mockAdapterRegisterPrompt = jest.fn() as jest.Mock;
-const mockCreatePromptModule = jest.fn().mockReturnValue({
-    registerPrompt: mockAdapterRegisterPrompt
-});
+// inquirer's createPromptModule returns a callable prompt function that also exposes `registerPrompt`
+const mockPromptModule = Object.assign(
+    jest.fn((...args: unknown[]) => mockPrompt(...args)),
+    { registerPrompt: mockRegisterPrompt }
+);
+const mockCreatePromptModule = jest.fn().mockReturnValue(mockPromptModule);
 
 jest.unstable_mockModule('inquirer', () => ({
     default: {

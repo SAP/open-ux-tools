@@ -65,11 +65,11 @@ describe('index', () => {
             promptModule: mockPromptsModule
         };
 
-        mockGetQuestions.mockResolvedValue([{ name: 'destinationName', type: 'search' }]);
+        mockGetQuestions.mockResolvedValue([{ name: 'destinationName', type: 'autocomplete' }]);
 
         expect(await prompt(mockInquirerAdapter, promptOptions)).toMatchObject(answers);
-        // inquirer 13's `search` arm is built-in; no plugin is registered
-        expect(adapterRegisterPromptSpy).not.toHaveBeenCalled();
+        // The CLI renders `autocomplete` via the shared registerAutocompletePlugin helper
+        expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('autocomplete', expect.any(Function));
     });
 
     it('should return prompts from getPrompts with router options enabled', async () => {

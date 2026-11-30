@@ -17,15 +17,13 @@ jest.unstable_mockModule('@sap-ux/project-input-validator', () => ({
 }));
 
 const mockUi5VersionsGrouped = jest.fn() as jest.Mock;
-const mockSearchChoices = jest.fn() as jest.Mock;
 const mockAddi18nResourceBundle = jest.fn() as jest.Mock;
 
-const { searchableListPrompt: actualSearchableListPrompt } = await import('@sap-ux/inquirer-common');
+const { searchChoices: actualSearchChoices } = await import('@sap-ux/inquirer-common');
 
 jest.unstable_mockModule('@sap-ux/inquirer-common', () => ({
     ui5VersionsGrouped: mockUi5VersionsGrouped,
-    searchChoices: mockSearchChoices,
-    searchableListPrompt: actualSearchableListPrompt,
+    searchChoices: actualSearchChoices,
     addi18nResourceBundle: mockAddi18nResourceBundle
 }));
 
@@ -162,13 +160,12 @@ describe('getPrompts', () => {
          * Option: useAutocomplete
          */
         const ui5VersionQ = prompts['ui5Version'];
-        expect(ui5VersionQ.type).toEqual('search');
-        expect('choices' in ui5VersionQ).toEqual(false);
+        expect(ui5VersionQ.type).toEqual('autocomplete');
+        expect(ui5VersionQ.choices()).toEqual(ui5VersionsGrouped);
 
-        // The `search` arm's `source` drops separators and fuzzy-filters the selectable choices by name
-        const selectableChoices = ui5VersionsGrouped.filter((choice) => !('type' in choice));
-        expect(await ui5VersionQ.source(undefined)).toEqual(selectableChoices);
-        expect(await ui5VersionQ.source('snapshot')).toEqual([
+        // The autocomplete `source` returns the full list for an empty term and fuzzy-filters by name otherwise
+        expect(await ui5VersionQ.source(undefined, '')).toEqual(ui5VersionsGrouped);
+        expect(await ui5VersionQ.source(undefined, 'snapshot')).toEqual([
             {
                 name: '1.1.0-snapshot',
                 value: '1.1.0-snapshot'

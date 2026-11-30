@@ -411,7 +411,7 @@ describe('getQuestions', () => {
         expect((ui5VersionPrompt?.when as Function)()).toEqual(true);
         expect(ui5VersionPrompt?.type).toEqual('list');
         expect(((ui5VersionPrompt as ListQuestion)?.choices as Function)()).toEqual(expectedUI5VerChoices);
-        // The `select` arm has no `source`; filtering is only available via the `search` arm
+        // The plain `list` arm has no `source`; filtering is only available via the `autocomplete` arm
         expect(ui5VersionPrompt?.source).toBeUndefined();
 
         // Option `useAutocomplete` specified
@@ -423,11 +423,11 @@ describe('getQuestions', () => {
         });
         ui5VersionPrompt = questions.find((question) => question.name === promptNames.ui5Version);
         expect((ui5VersionPrompt?.when as Function)()).toEqual(true);
-        expect(ui5VersionPrompt?.type).toEqual('search');
-        // The `search` arm has no static `choices`; they are served via `source`
-        expect((ui5VersionPrompt as ListQuestion)?.choices).toBeUndefined();
+        expect(ui5VersionPrompt?.type).toEqual('autocomplete');
+        // The autocomplete arm exposes the choices both as static `choices` and via a filtering `source`
+        expect(((ui5VersionPrompt as ListQuestion)?.choices as Function)()).toEqual(expectedUI5VerChoices);
         // No search input, all choices returned, source search is unit tested elsewhere
-        expect((ui5VersionPrompt?.source as Function)()).toEqual(expectedUI5VerChoices);
+        expect(await (ui5VersionPrompt?.source as Function)({}, '')).toEqual(expectedUI5VerChoices);
         // Default version should be used
         expect(ui5VersionPrompt?.default).toEqual(expectedUI5VerChoices[0].value);
 

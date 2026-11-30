@@ -1,7 +1,7 @@
 import type {
+    AutocompleteSource,
     CommonPromptOptions,
     PromptDefaultValue,
-    SearchQuestion,
     UI5VersionChoice,
     YUIQuestion
 } from '@sap-ux/inquirer-common';
@@ -181,6 +181,6 @@ type booleanValuePromptOtions = Record<
     Record<DefaultValueConfirmPrompts, PromptDefaultValue<boolean>> &
     Record<promptNames.addDeployConfig, AddDeployPromptOptions>;
 
-export type UI5ApplicationQuestion = YUIQuestion<UI5ApplicationAnswers> & Partial<Pick<SearchQuestion, 'source'>>;
+export type UI5ApplicationQuestion = YUIQuestion<UI5ApplicationAnswers> & AutocompleteSource<UI5ApplicationAnswers>;
 
 export type UI5ApplicationPromptOptions = Partial<stringValuePromptOptions & booleanValuePromptOtions>;

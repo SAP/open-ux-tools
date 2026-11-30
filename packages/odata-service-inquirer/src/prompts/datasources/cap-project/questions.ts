@@ -1,5 +1,5 @@
 import type { FileBrowserQuestion, ListQuestion, YUIQuestionBase, YUIQuestion } from '@sap-ux/inquirer-common';
-import { searchableListPrompt } from '@sap-ux/inquirer-common';
+import { type ChoiceOptions, searchChoices } from '@sap-ux/inquirer-common';
 import { OdataVersion } from '@sap-ux/odata-service-writer';
 import { getCapCustomPaths } from '@sap-ux/project-access';
 import { hostEnvironment } from '@sap-ux/fiori-generator-shared';
@@ -70,26 +70,28 @@ export function getLocalCapProjectPrompts(
     const prompts: (
         YUIQuestion<CapServiceAnswers> | FileBrowserQuestion<CapServiceAnswers> | YUIQuestionBase<CapServiceAnswers>
     )[] = [
-        searchableListPrompt<CapServiceAnswers>(
-            {
-                when: async (): Promise<boolean> => {
-                    capChoices = await getCapProjectChoices(
-                        promptOptions?.[promptNames.capProject]?.capSearchPaths ?? []
-                    );
-                    return capChoices?.length > 1;
-                },
-                name: promptNames.capProject,
-                message: t('prompts.capProject.message'),
-                default: () => getDefaultCapChoice(capChoices, defaultCapPath),
-                guiOptions: {
-                    applyDefaultWhenDirty: true,
-                    mandatory: true,
-                    breadcrumb: t('prompts.capProject.breadcrumb')
-                }
+        {
+            when: async (): Promise<boolean> => {
+                capChoices = await getCapProjectChoices(promptOptions?.[promptNames.capProject]?.capSearchPaths ?? []);
+                return capChoices?.length > 1;
             },
-            () => capChoices,
-            promptOptions?.[promptNames.capProject]?.useAutoComplete ?? false
-        ) as YUIQuestion<CapServiceAnswers>,
+            name: promptNames.capProject,
+            type: promptOptions?.[promptNames.capProject]?.useAutoComplete ? 'autocomplete' : 'list',
+            message: t('prompts.capProject.message'),
+            default: () => getDefaultCapChoice(capChoices, defaultCapPath),
+            guiOptions: {
+                applyDefaultWhenDirty: true,
+                mandatory: true,
+                breadcrumb: t('prompts.capProject.breadcrumb')
+            },
+            choices: () => capChoices,
+            ...((promptOptions?.[promptNames.capProject]?.useAutoComplete ?? false)
+                ? {
+                      source: (_prevAnswers: CapServiceAnswers, input: string) =>
+                          searchChoices(input, capChoices as ChoiceOptions[])
+                  }
+                : {})
+        } as YUIQuestion<CapServiceAnswers>,
         {
             when: (answers): boolean => capChoices.length === 1 || answers?.capProject === enterCapPathChoiceValue,
             type: 'input',

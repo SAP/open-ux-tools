@@ -7,6 +7,7 @@ import { AbapServiceProvider, ODataVersion } from '@sap-ux/axios-extension';
 import type { Destination } from '@sap-ux/btp-utils';
 import { hostEnvironment } from '@sap-ux/fiori-generator-shared';
 import {
+    type AutocompleteSource,
     type ChoiceOptions,
     type CommonPromptOptions,
     ERROR_TYPE,
@@ -14,7 +15,6 @@ import {
     extendWithOptions,
     type ListQuestion,
     searchChoices,
-    type SearchQuestion,
     type ValidationLink,
     type YUIQuestionBase,
     withCondition,
@@ -136,10 +136,6 @@ export function getSystemServiceQuestion(
         return serviceChoices;
     };
 
-    // inquirer 13's native `search` arm no longer passes the previous answers to `source`;
-    // the latest answers are captured from the `choices`/`validate` cycle via this closure instead.
-    let searchAnswers: SystemSelectionAnswers | undefined;
-
     // `base` holds the shared fields; `validate` may yield a rich `ValidationLink` so it is left to
     // inference here and the concrete question shape is enforced by the arm casts below.
     const base = {
@@ -165,8 +161,7 @@ export function getSystemServiceQuestion(
                     : undefined,
                 serviceFilter: promptOptions?.serviceFilter
             }),
-        validate: async (service: ServiceAnswer, answers?: Answers): Promise<string | boolean | ValidationLink> => {
-            searchAnswers = answers as SystemSelectionAnswers | undefined;
+        validate: async (service: ServiceAnswer): Promise<string | boolean | ValidationLink> => {
             const serviceAnswer = service;
 
             if (!connectValidator.validatedUrl) {
@@ -202,13 +197,17 @@ export function getSystemServiceQuestion(
     };
 
     let systemServiceQuestion: YUIQuestion<ServiceAnswer> = promptOptions?.useAutoComplete
-        ? ({
+        ? // `type: 'autocomplete'` is intentionally not a member of the `YUIQuestion` union (which has
+          // no autocomplete arm); widen through `unknown` to attach the CLI `source` the standalone
+          // handler consumes.
+          ({
               ...base,
-              type: 'search',
-              source: async (term: string | undefined): Promise<ChoiceOptions[]> =>
-                  searchChoices(term ?? '', (await loadServiceChoices(searchAnswers)) as ChoiceOptions[]),
+              type: 'autocomplete',
+              source: async (prevAnswers: SystemSelectionAnswers, input: string): Promise<ChoiceOptions[]> =>
+                  searchChoices(input ?? '', (await loadServiceChoices(prevAnswers)) as ChoiceOptions[]),
+              choices: async (answers: SystemSelectionAnswers) => loadServiceChoices(answers),
               default: getDefaultServiceValue
-          } as SearchQuestion<ServiceAnswer>)
+          } as unknown as YUIQuestion<ServiceAnswer> & AutocompleteSource<SystemSelectionAnswers>)
         : ({
               ...base,
               type: 'list',

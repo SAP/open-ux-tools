@@ -124,7 +124,7 @@ describe('Prompt Generation Tests', () => {
 
             const questions: CfDeployConfigQuestions[] = await getQuestions(promptOptions);
             const destinationNamePrompt = questions.find((question) => question.name === promptNames.destinationName);
-            expect(destinationNamePrompt?.type).toBe('search');
+            expect(destinationNamePrompt?.type).toBe('autocomplete');
         });
 
         it('returns input-based prompt when environment is vscode', async () => {
@@ -191,9 +191,10 @@ describe('Prompt Generation Tests', () => {
             const destinationNamePrompt = questions.find(
                 (question: CfDeployConfigQuestions) => question.name === promptNames.destinationName
             );
-            expect(destinationNamePrompt?.type).toEqual('search');
-            expect((destinationNamePrompt as ListQuestion)?.choices).toBeUndefined();
-            expect((destinationNamePrompt?.source as Function)()).toEqual(additionalChoiceList);
+            expect(destinationNamePrompt?.type).toEqual('autocomplete');
+            // The autocomplete arm filters the full choice list via its `source`; with no typed input the
+            // whole list is returned.
+            expect(await (destinationNamePrompt?.source as Function)({}, '')).toEqual(additionalChoiceList);
             // Default should be used
             expect((destinationNamePrompt?.default as Function)()).toEqual('testChoice');
         });

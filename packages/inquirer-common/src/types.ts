@@ -29,6 +29,16 @@ export interface ChoiceOptions<T = unknown> {
 }
 
 /**
+ * Optional type-ahead `source` mixin for the `autocomplete` prompt arm. Intersect onto a
+ * {@link YUIQuestion} so autocomplete prompts can supply keystroke-driven choices while plain
+ * `list`/`input` prompts omit it. `source` is called on each keystroke with the answers so far
+ * and the typed input, returning the choices to display.
+ */
+export type AutocompleteSource<A> = Partial<{
+    source: (previousAnswers: A, input: string) => ChoiceOptions[] | Promise<ChoiceOptions[]>;
+}>;
+
+/**
  * A checkbox prompt choice. Extends {@link ChoiceOptions} with the checkbox-only
  * `checked` flag. Mirrors the field of the former inquirer@8 checkbox choice shape,
  * which inquirer 13 moved into the per-prompt `@inquirer/checkbox` package.
@@ -271,14 +281,6 @@ export type ListQuestion<A extends Answers = Answers> = SafeOmit<
     type: 'list';
     name: string;
 } & YUIQuestionExtensions &
-    YUIValidate<A> &
-    YUIWhen<A> &
-    StoreOption;
-
-// inquirer 13's `search` arm replaces the former `inquirer-autocomplete-prompt` plugin. It carries a
-// `source` callback instead of static `choices`; the two cannot coexist on one object.
-export type SearchQuestion<A extends Answers = Answers> = SafeOmit<QuestionArm<'search', A>, 'validate' | 'when'> &
-    YUIQuestionExtensions &
     YUIValidate<A> &
     YUIWhen<A> &
     StoreOption;

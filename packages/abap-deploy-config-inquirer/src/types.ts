@@ -331,8 +331,9 @@ export enum TransportChoices {
  * recognises `'autocomplete'` (a text box that calls `source` on each keystroke); it does not render
  * inquirer 13's native `'search'` arm. inquirer-common has no autocomplete question type (the
  * `inquirer-autocomplete-prompt` plugin and its `AutocompleteQuestionOptions` were dropped in the
- * inquirer 8 → 13 migration), so the YUI-renderable shape is declared locally here. The CLI path uses
- * inquirer 13's `SearchQuestion` instead; the two are produced by a `PromptState.isYUI` ternary.
+ * inquirer 8 → 13 migration), so the YUI-renderable shape is declared locally here. The CLI renders the
+ * same `'autocomplete'` prompt via `@sap-ux/inquirer-common`'s `registerAutocompletePlugin`, which backs
+ * it with `inquirer-autocomplete-standalone`.
  */
 export type AutoCompleteQuestion<A extends Answers = Answers> = {
     type: 'autocomplete';

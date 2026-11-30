@@ -3,9 +3,9 @@ import type { Destination } from '@sap-ux/btp-utils';
 import { isAppStudio, isPartialUrlDestination } from '@sap-ux/btp-utils';
 import { hostEnvironment } from '@sap-ux/fiori-generator-shared';
 import {
+    type AutocompleteSource,
     type ChoiceOptions,
     type ListQuestion,
-    type SearchQuestion,
     searchChoices,
     type Validator,
     type YUIQuestionBase,
@@ -269,12 +269,16 @@ export async function getSystemConnectionQuestions(
     };
 
     const systemSelectionQuestion: YUIQuestion<SystemSelectionAnswers> = promptOptions?.systemSelection?.useAutoComplete
-        ? ({
+        ? // `type: 'autocomplete'` is intentionally not a member of the `YUIQuestion` union (which has
+          // no autocomplete arm); widen through `unknown` to attach the CLI `source` the standalone
+          // handler consumes.
+          ({
               ...systemSelectionBase,
-              type: 'search',
-              source: (term: string | undefined): ChoiceOptions[] =>
-                  searchChoices(term ?? '', effectiveSystemChoices as ChoiceOptions[])
-          } as SearchQuestion<SystemSelectionAnswers>)
+              type: 'autocomplete',
+              choices: effectiveSystemChoices,
+              source: (_prevAnswers: SystemSelectionAnswers, input: string): ChoiceOptions[] =>
+                  searchChoices(input ?? '', effectiveSystemChoices as ChoiceOptions[])
+          } as unknown as YUIQuestion<SystemSelectionAnswers> & AutocompleteSource<SystemSelectionAnswers>)
         : ({
               ...systemSelectionBase,
               type: 'list',

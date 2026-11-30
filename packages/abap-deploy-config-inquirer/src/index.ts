@@ -3,8 +3,9 @@ import { initI18n } from './i18n.js';
 import { PromptState } from './prompts/prompt-state.js';
 import { getAbapDeployConfigQuestions, getPackagePrompts, getTransportRequestPrompts } from './prompts/index.js';
 import { getPackageAnswer, getTransportAnswer, reconcileAnswers } from './utils.js';
+import { registerAutocompletePlugin } from '@sap-ux/inquirer-common';
 import LoggerHelper from './logger-helper.js';
-import type { InquirerAdapter, YUIQuestion } from '@sap-ux/inquirer-common';
+import type { InquirerAdapter, PromptModule, YUIQuestion, YUIQuestionBase } from '@sap-ux/inquirer-common';
 import {
     promptNames,
     PackageInputChoices,
@@ -23,12 +24,14 @@ import { AbapServiceProviderManager } from './service-provider-utils/abap-servic
  * @param promptOptions - options that can control some of the prompt behavior. See {@link AbapDeployConfigPromptOptions} for details
  * @param logger - a logger compatible with the {@link Logger} interface
  * @param isYUI - if true, the prompt is being called from the Yeoman UI extension host
+ * @param promptModule - optional inquirer prompt module on which the `autocomplete` plugin is registered when any prompt uses that type
  * @returns the prompts used to provide input for abap deploy config generation and a reference to the answers object which will be populated with the user's responses once `inquirer.prompt` returns
  */
 async function getPrompts(
     promptOptions?: AbapDeployConfigPromptOptions,
     logger?: Logger,
-    isYUI = false
+    isYUI = false,
+    promptModule?: PromptModule
 ): Promise<{
     prompts: AbapDeployConfigQuestion[];
     answers: Partial<AbapDeployConfigAnswersInternal>;
@@ -40,6 +43,7 @@ async function getPrompts(
     AbapServiceProviderManager.resetIsDefaultProviderAbapCloud();
 
     const prompts = await getAbapDeployConfigQuestions(promptOptions);
+    registerAutocompletePlugin(prompts as YUIQuestionBase<AbapDeployConfigAnswersInternal>[], promptModule);
 
     return {
         prompts,
@@ -63,7 +67,7 @@ async function prompt(
     logger?: Logger,
     isYUI = false
 ): Promise<AbapDeployConfigAnswers> {
-    const abapDeployConfigPrompts = (await getPrompts(promptOptions, logger, isYUI)).prompts;
+    const abapDeployConfigPrompts = (await getPrompts(promptOptions, logger, isYUI, adapter?.promptModule)).prompts;
     // `AbapDeployConfigQuestion[]` includes CLI-only hooks (objects with `name` and `when` only); the adapter accepts them at
     // runtime (valid inquirer `when` questions), so bridge to the adapter's `YUIQuestion` array type.
     const answers = await adapter.prompt<AbapDeployConfigAnswersInternal>(
@@ -86,6 +90,7 @@ export {
     PackageInputChoices,
     TransportChoices,
     type InquirerAdapter,
+    type PromptModule,
     type AbapDeployConfigQuestion,
     type AbapDeployConfigAnswersInternal,
     type AbapDeployConfigAnswers,

@@ -6,9 +6,16 @@ import {
     MIN_UI5_VERSION_PAGE_BUILDING_BLOCK,
     MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT
 } from '@sap-ux/fe-fpm-writer';
-import type { ChoiceOptions, ConfirmQuestion, InputQuestion, ListQuestion, YUIQuestion } from '@sap-ux/inquirer-common';
+import type {
+    AutocompleteSource,
+    ChoiceOptions,
+    ConfirmQuestion,
+    InputQuestion,
+    ListQuestion,
+    YUIQuestion
+} from '@sap-ux/inquirer-common';
 import {
-    searchableListPrompt,
+    searchChoices,
     getRecursiveHierarchyQualifierForEntitySet,
     findEntitySetByName
 } from '@sap-ux/inquirer-common';
@@ -36,6 +43,42 @@ import {
     type NavigationEntityAnswer
 } from './entity-helper.js';
 import type { ConvertedMetadata } from '@sap-ux/vocabularies-types';
+
+/**
+ * Build an entity-selection prompt that renders as a CLI `autocomplete` prompt when `useAutoComplete` is set,
+ * otherwise a `list` prompt. The autocomplete `source` fuzzy-filters only the selectable (non-separator) choices, and `defaultIndex`
+ * resolves to the choice value at that index (inquirer 13 defaults are values, not list indices).
+ *
+ * @param base the shared prompt fields (everything except `type`/`choices`/`source`)
+ * @param choices the prompt choices, or a thunk returning them (populated lazily)
+ * @param useAutoComplete whether to render as a CLI `autocomplete` prompt
+ * @param defaultIndex optional index into the selectable choices whose value becomes the default
+ * @returns the entity selection prompt
+ */
+function getEntityListPrompt<A extends EntitySelectionAnswers>(
+    base: Omit<ListQuestion<A>, 'type' | 'choices'>,
+    choices: ChoiceOptions[] | (() => ChoiceOptions[]),
+    useAutoComplete: boolean,
+    defaultIndex?: number
+): YUIQuestion<A> {
+    const resolveChoices = (): ChoiceOptions[] => (typeof choices === 'function' ? choices() : choices);
+    const selectableChoices = (): ChoiceOptions[] => resolveChoices().filter((choice) => !('type' in choice));
+    const defaultValue =
+        defaultIndex !== undefined ? selectableChoices()[defaultIndex]?.value : (base as { default?: unknown }).default;
+    const prompt = {
+        ...base,
+        type: useAutoComplete ? 'autocomplete' : 'list',
+        choices,
+        ...(useAutoComplete
+            ? {
+                  source: (_prevAnswers: A, input: string): ChoiceOptions[] =>
+                      searchChoices(input ?? '', selectableChoices())
+              }
+            : {}),
+        ...(defaultValue !== undefined ? { default: defaultValue } : {})
+    };
+    return prompt as YUIQuestion<A> & AutocompleteSource<A>;
+}
 
 /**
  * Validate the entity choice options. If the entity choice options are empty, a validation message will be returned.
@@ -129,7 +172,7 @@ export function getEntitySelectionQuestions(
     }
 
     entityQuestions.push(
-        searchableListPrompt<EntitySelectionAnswers>(
+        getEntityListPrompt<EntitySelectionAnswers>(
             {
                 name: EntityPromptNames.mainEntity,
                 message: t('prompts.mainEntitySelection.message'),
@@ -183,7 +226,7 @@ export function getEntitySelectionQuestions(
     if (templateType !== 'fpm') {
         let navigationEntityChoices: ChoiceOptions<NavigationEntityAnswer>[];
         entityQuestions.push(
-            searchableListPrompt<EntitySelectionAnswers>(
+            getEntityListPrompt<EntitySelectionAnswers>(
                 {
                     when: (answers: EntitySelectionAnswers) => {
                         // Skip navigation entity selection if the selected main entity has mainEntityParameterName.
@@ -205,7 +248,7 @@ export function getEntitySelectionQuestions(
                     }
                 },
                 // Choices are populated lazily inside `when`; guard against the eager default-index
-                // resolution in `searchableListPrompt` running before the thunk is populated.
+                // resolution running before the thunk is populated.
                 () => navigationEntityChoices ?? [],
                 useAutoComplete,
                 0
@@ -517,7 +560,7 @@ function getFilterEntitySetQuestions(
     entityChoices: EntityChoiceOptions,
     useAutoComplete = false
 ): YUIQuestion<EntitySelectionAnswers> {
-    return searchableListPrompt<EntitySelectionAnswers>(
+    return getEntityListPrompt<EntitySelectionAnswers>(
         {
             name: EntityPromptNames.filterEntitySet,
             message: t('prompts.filterEntitySet.message'),

@@ -8,7 +8,7 @@ import type {
     V4CatalogService
 } from '@sap-ux/axios-extension';
 import { ODataVersion, ServiceType } from '@sap-ux/axios-extension';
-import type { ChoiceOptions, ListQuestion, PromptSeverityMessage, SearchQuestion } from '@sap-ux/inquirer-common';
+import type { ChoiceOptions, ListQuestion, PromptSeverityMessage } from '@sap-ux/inquirer-common';
 import { OdataVersion } from '@sap-ux/odata-service-writer';
 import type { ConvertedMetadata } from '@sap-ux/vocabularies-types';
 import type { Answers } from 'inquirer';
@@ -706,20 +706,20 @@ describe('Test new system prompt', () => {
         );
         // load choices from mock catalog service and find the choice for the flight service
         const flightChoice = (
-            (await ((serviceSelectionPrompt as SearchQuestion)?.source as Function)('')) as {
+            (await ((serviceSelectionPrompt as { source?: Function })?.source as Function)(undefined, '')) as {
                 name: string;
                 value: ServiceAnswer;
             }[]
         ).find((choice) => choice.name === 'DMO_GRP > /DMO/FLIGHT (0001) - OData V4');
 
-        expect(serviceSelectionPrompt?.type).toBe('search');
+        expect(serviceSelectionPrompt?.type).toBe('autocomplete');
 
-        let found = await ((serviceSelectionPrompt as SearchQuestion)?.source as Function)('FLIGHT');
+        let found = await ((serviceSelectionPrompt as { source?: Function })?.source as Function)(undefined, 'FLIGHT');
         expect(found).toEqual([flightChoice]);
-        found = await ((serviceSelectionPrompt as SearchQuestion)?.source as Function)('not found');
+        found = await ((serviceSelectionPrompt as { source?: Function })?.source as Function)(undefined, 'not found');
         expect(found).toEqual([]);
 
-        // inquirer 13's native `search` passes the selected choice value to the validate function
+        // the autocomplete `source` passes the selected choice value to the validate function
         mockValidateService.mockResolvedValue({ validationResult: true });
         connectionValidatorMock.validatedUrl = 'http://some.abap.system:1234';
         // change the choice service path otherwise the validate function not re-request the service details

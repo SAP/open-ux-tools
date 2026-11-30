@@ -11,7 +11,8 @@ import type {
     CfDeployConfigRouterQuestions
 } from './types.js';
 import { initI18nCfDeployConfigInquirer } from './i18n.js';
-import type { InquirerAdapter } from '@sap-ux/inquirer-common';
+import { registerAutocompletePlugin } from '@sap-ux/inquirer-common';
+import type { Answers, InquirerAdapter, PromptModule, YUIQuestionBase } from '@sap-ux/inquirer-common';
 import type { Logger } from '@sap-ux/logger';
 import LoggerHelper from './logger-helper.js';
 
@@ -22,17 +23,22 @@ import LoggerHelper from './logger-helper.js';
  *
  * @param {CfDeployConfigPromptOptions} promptOptions - The configuration options for prompting during cf target deployment.
  * @param logger - The logger instance to use for logging.
+ * @param promptModule - optional inquirer prompt module on which the `autocomplete` plugin is registered when any prompt uses that type
  * @returns {Promise<CfDeployConfigQuestions[]>} A promise that resolves to an array of questions for cf target prompting.
  */
 async function getPrompts(
     promptOptions: CfDeployConfigPromptOptions,
-    logger?: Logger
+    logger?: Logger,
+    promptModule?: PromptModule
 ): Promise<CfDeployConfigQuestions[]> {
     if (logger) {
         LoggerHelper.logger = logger;
     }
     await initI18nCfDeployConfigInquirer();
-    return getQuestions(promptOptions, LoggerHelper.logger);
+    const questions = await getQuestions(promptOptions, LoggerHelper.logger);
+    registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
+
+    return questions;
 }
 
 /**
@@ -67,7 +73,7 @@ async function prompt(
     promptOptions: CfDeployConfigPromptOptions,
     logger?: Logger
 ): Promise<CfDeployConfigAnswers> {
-    const cfPrompts = await getPrompts(promptOptions, logger);
+    const cfPrompts = await getPrompts(promptOptions, logger, adapter?.promptModule);
     return await adapter.prompt<CfDeployConfigAnswers>(cfPrompts);
 }
 

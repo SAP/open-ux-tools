@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
-import { promptNames, PackageInputChoices } from '../../../../src/types.js';
-import type { ListQuestion, SearchQuestion } from '@sap-ux/inquirer-common';
+import { promptNames, PackageInputChoices, type AutoCompleteQuestion } from '../../../../src/types.js';
+import type { ListQuestion } from '@sap-ux/inquirer-common';
 import { Severity } from '@sap-devx/yeoman-ui-types';
 
 const mockShowPackageInputChoiceQuestion = jest.fn<typeof actualConditions.showPackageInputChoiceQuestion>();
@@ -92,7 +92,7 @@ describe('getPackagePrompts', () => {
                 "message": "Package (Type to filter matching records)",
                 "name": "packageAutocomplete",
                 "source": [Function],
-                "type": "search",
+                "type": "autocomplete",
                 "validate": [Function],
                 "when": [Function],
               },
@@ -205,7 +205,7 @@ describe('getPackagePrompts', () => {
                 true
             );
             PromptState.isYUI = false;
-            expect(await ((packageAutocompletePrompt as SearchQuestion).source as Function)()).toStrictEqual([
+            expect(await ((packageAutocompletePrompt as AutoCompleteQuestion).source as Function)()).toStrictEqual([
                 'TEST_PACKAGE_1',
                 'TEST_PACKAGE_2'
             ]);

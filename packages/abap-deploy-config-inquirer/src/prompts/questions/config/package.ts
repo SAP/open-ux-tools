@@ -17,7 +17,7 @@ import {
     type AbapDeployConfigPromptOptions,
     type AbapDeployConfigQuestion
 } from '../../../types.js';
-import type { ChoiceOptions, InputQuestion, ListQuestion, SearchQuestion } from '@sap-ux/inquirer-common';
+import type { ChoiceOptions, InputQuestion, ListQuestion } from '@sap-ux/inquirer-common';
 import type { IValidationLink, IMessageSeverity } from '@sap-devx/yeoman-ui-types';
 import { Severity } from '@sap-devx/yeoman-ui-types';
 import { DEFAULT_PACKAGE_ABAP } from '../../../constants.js';
@@ -124,27 +124,20 @@ export function getPackagePrompts(
     ];
 
     /**
-     * Builds the package autocomplete/search prompt. The App Wizard (YUI) renders a prompt from its
-     * `type` string and recognises `'autocomplete'` (a type-ahead box that calls `source` on each
-     * keystroke); it does not render inquirer 13's native `'search'` arm. The CLI, conversely, runs
-     * inquirer and renders `'search'`. So the YUI branch emits `type: 'autocomplete'` and the CLI
-     * branch emits `type: 'search'`, both sharing the same choice lookup and validation.
+     * Builds the package autocomplete prompt. The question carries `type: 'autocomplete'`: the App
+     * Wizard (YUI) renders it as a type-ahead box that calls `source` on each keystroke, and on the
+     * CLI the `inquirer-autocomplete-standalone` handler registered in `getPrompts` renders it. Both
+     * share the same choice lookup and validation.
      *
-     * @returns the package autocomplete prompt, shaped for the current host (YUI or CLI)
+     * @returns the package autocomplete prompt
      */
-    function packageAutocompleteQuestion(): AbapDeployConfigQuestion {
+    function packageAutocompleteQuestion(): AutoCompleteQuestion<AbapDeployConfigAnswersInternal> {
         const when = (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
             packageInputChoiceValid === true &&
             defaultOrShowSearchPackageQuestion(
                 previousAnswers.packageInputChoice,
                 options?.packageAutocomplete?.useAutocomplete
             );
-        const guiOptions = {
-            hint: t('prompts.config.package.packageAutocomplete.hint'),
-            mandatory: true,
-            breadcrumb: true
-        };
-        const additionalInfo = (): string => morePackageResultsMsg;
         const getChoices = async (input: string): Promise<string[]> => {
             const results = await getPackageChoices(
                 !PromptState.isYUI,
@@ -177,35 +170,23 @@ export function getPackagePrompts(
             return prevValidationResult;
         };
 
-        if (PromptState.isYUI) {
-            const autocompleteQuestion: AutoCompleteQuestion<AbapDeployConfigAnswersInternal> = {
-                when,
-                type: 'autocomplete',
-                name: promptNames.packageAutocomplete,
-                message: t('prompts.config.package.packageAutocomplete.message'),
-                guiOptions,
-                source: (_previousAnswers: AbapDeployConfigAnswersInternal, input: string): Promise<string[]> =>
-                    getChoices(input ?? ''),
-                additionalInfo,
-                validate
-            };
-            return autocompleteQuestion;
-        }
-
         return {
             when,
-            type: 'search',
+            type: 'autocomplete',
             name: promptNames.packageAutocomplete,
-            message: `${t('prompts.config.package.packageAutocomplete.message')}${t(
-                'prompts.config.package.packageAutocomplete.messageTypeFilter'
-            )}`,
-            guiOptions,
-            // inquirer 13's native `search` arm no longer passes the previous answers to `source`;
-            // the latest answers are captured from `validate` via the `prevAnswers` closure instead.
-            source: (input: string | undefined): Promise<string[]> => getChoices(input ?? ''),
-            additionalInfo,
+            message: `${t('prompts.config.package.packageAutocomplete.message')}${
+                !PromptState.isYUI ? t('prompts.config.package.packageAutocomplete.messageTypeFilter') : ''
+            }`,
+            guiOptions: {
+                hint: t('prompts.config.package.packageAutocomplete.hint'),
+                mandatory: true,
+                breadcrumb: true
+            },
+            source: (previousAnswers: AbapDeployConfigAnswersInternal, input: string): Promise<string[]> =>
+                getChoices(input ?? ''),
+            additionalInfo: (): string => morePackageResultsMsg,
             validate
-        } as SearchQuestion<AbapDeployConfigAnswersInternal>;
+        };
     }
 
     return questions;

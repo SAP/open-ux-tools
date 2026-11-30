@@ -1,9 +1,9 @@
 import {
+    type ChoiceOptions,
     type ConfirmQuestion,
     type InputQuestion,
     type ListQuestion,
-    type SearchQuestion,
-    searchableListPrompt
+    searchChoices
 } from '@sap-ux/inquirer-common';
 import { t } from '../i18n.js';
 import {
@@ -65,7 +65,7 @@ async function getDestinationNamePrompt(
     // If VsCode is used and additional choices are not provided, the prompt should be an input field
     // If VsCode is used and additional choices are provided, the prompt should be a list
     const useList = isBAS || additionalChoiceList.length > 0;
-    const base: Omit<SearchQuestion<CfDeployConfigAnswers>, 'type' | 'source'> = {
+    const base: Omit<ListQuestion<CfDeployConfigAnswers>, 'type' | 'choices'> = {
         guiOptions: {
             mandatory: !isBAS,
             breadcrumb: t('prompts.destinationNameMessage')
@@ -89,12 +89,20 @@ async function getDestinationNamePrompt(
         }
     };
     if (useList) {
-        // If autocomplete is enabled and there are destination choices, emit the filterable `search` arm
-        return searchableListPrompt<CfDeployConfigAnswers>(
-            base,
-            destinationList,
-            useAutocomplete && destinationList.length > 0
-        ) as CfDeployConfigQuestions;
+        // When autocomplete is enabled and there are destination choices, render a type-ahead `autocomplete`
+        // prompt whose `source` fuzzy-filters the destination list; otherwise a plain `list`.
+        const useAutocompleteArm = useAutocomplete && destinationList.length > 0;
+        return {
+            ...base,
+            type: useAutocompleteArm ? 'autocomplete' : 'list',
+            choices: destinationList,
+            ...(useAutocompleteArm
+                ? {
+                      source: (_prevAnswers: CfDeployConfigAnswers, input: string) =>
+                          searchChoices(input, destinationList as ChoiceOptions[])
+                  }
+                : {})
+        } as CfDeployConfigQuestions;
     }
     return {
         ...base,

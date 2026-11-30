@@ -1,5 +1,10 @@
 import { isAbsolute, resolve } from 'node:path';
-import { searchableListPrompt, ui5VersionsGrouped, getDefaultUI5VersionChoice } from '@sap-ux/inquirer-common';
+import {
+    type ChoiceOptions,
+    searchChoices,
+    ui5VersionsGrouped,
+    getDefaultUI5VersionChoice
+} from '@sap-ux/inquirer-common';
 import { getMtaPath } from '@sap-ux/project-access';
 import { validateModuleName, validateNamespace, validateFioriAppTargetFolder } from '@sap-ux/project-input-validator';
 import { t } from '../i18n.js';
@@ -169,20 +174,25 @@ export function getUI5VersionPrompt(
         defaultChoice,
         !!ui5VersionPromptOptions?.defaultChoice && ui5VersionPromptOptions.defaultChoice.value === defaultChoice?.value
     );
-    return searchableListPrompt<UI5ApplicationAnswers>(
-        {
-            when: () => !!ui5VersionChoices,
-            name: promptNames.ui5Version,
-            guiOptions: {
-                hint: t('prompts.ui5Version.tooltip'),
-                breadcrumb: t('prompts.ui5Version.breadcrumb')
-            },
-            message: t('prompts.ui5Version.message'),
-            default: defaultChoice?.value
+    const useAutocomplete = !!ui5VersionPromptOptions?.useAutocomplete;
+    return {
+        when: () => !!ui5VersionChoices,
+        name: promptNames.ui5Version,
+        type: useAutocomplete ? 'autocomplete' : 'list',
+        guiOptions: {
+            hint: t('prompts.ui5Version.tooltip'),
+            breadcrumb: t('prompts.ui5Version.breadcrumb')
         },
-        () => ui5VersionChoices,
-        !!ui5VersionPromptOptions?.useAutocomplete
-    );
+        message: t('prompts.ui5Version.message'),
+        default: defaultChoice?.value,
+        choices: () => ui5VersionChoices,
+        ...(useAutocomplete
+            ? {
+                  source: (_prevAnswers: UI5ApplicationAnswers, input: string) =>
+                      searchChoices(input, ui5VersionChoices as ChoiceOptions[])
+              }
+            : {})
+    } as UI5ApplicationQuestion;
 }
 
 /**

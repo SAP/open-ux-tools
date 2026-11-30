@@ -108,7 +108,7 @@ describe('Test entity prompts', () => {
         questions = getEntitySelectionQuestions(metadataV2, 'lrop', false, {
             useAutoComplete: true
         });
-        const autoCompletePrompts = questions.filter((question) => (question as Question).type === 'search');
+        const autoCompletePrompts = questions.filter((question) => (question as Question).type === 'autocomplete');
         expect(autoCompletePrompts).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({ name: EntityPromptNames.mainEntity }),

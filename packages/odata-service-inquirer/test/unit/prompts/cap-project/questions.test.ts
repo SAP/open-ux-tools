@@ -220,7 +220,7 @@ describe('getLocalCapProjectPrompts', () => {
         expect((capProjectPrompt!.default as Function)()).toEqual(mockCapProjectChoices[1].value);
     });
 
-    test('prompt: capProject - type is search with source function for filtering', async () => {
+    test('prompt: capProject - type is autocomplete with source function for filtering', async () => {
         mockCapProjectChoices = [
             {
                 name: 'project1',
@@ -242,7 +242,7 @@ describe('getLocalCapProjectPrompts', () => {
 
         const capProjectPrompt = prompts.find((p) => p.name === promptNames.capProject) as any;
         expect(capProjectPrompt).toBeDefined();
-        expect(capProjectPrompt.type).toBe('search');
+        expect(capProjectPrompt.type).toBe('autocomplete');
         expect(typeof capProjectPrompt.source).toBe('function');
     });
 
@@ -256,8 +256,8 @@ describe('getLocalCapProjectPrompts', () => {
         await prompt.when();
 
         // A matching term returns the fuzzy-matched choice; a non-matching term returns none
-        expect(await prompt.source('test')).toEqual(mockCapProjectChoices);
-        expect(await prompt.source('no match')).toEqual([]);
+        expect(await prompt.source(undefined, 'test')).toEqual(mockCapProjectChoices);
+        expect(await prompt.source(undefined, 'no match')).toEqual([]);
     });
 
     test('prompt: capProject - type is list without useAutoComplete option', async () => {
