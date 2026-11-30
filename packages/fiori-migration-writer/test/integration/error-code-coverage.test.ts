@@ -15,11 +15,11 @@ describe('Error Code Coverage - Integration Tests', () => {
 
             expect(result.result).toBe(false);
             expect(result.messages.length).toBeGreaterThan(0);
-            const errorMessages = result.messages.filter(m => m.type === 'ERROR');
+            const errorMessages = result.messages.filter((m) => m.type === 'ERROR');
             expect(errorMessages.length).toBeGreaterThan(0);
 
             // All error messages should have defined codes
-            errorMessages.forEach(msg => {
+            errorMessages.forEach((msg) => {
                 expect(msg.code).toBeDefined();
                 // Should be valid MigrationErrorCode values
                 expect(Object.values(MigrationErrorCode)).toContain(msg.code);
@@ -39,9 +39,9 @@ describe('Error Code Coverage - Integration Tests', () => {
             });
 
             // Even if migration succeeds, check that error messages have proper codes
-            if (result.messages.some(m => m.type === 'ERROR')) {
-                const errorMessages = result.messages.filter(m => m.type === 'ERROR');
-                errorMessages.forEach(msg => {
+            if (result.messages.some((m) => m.type === 'ERROR')) {
+                const errorMessages = result.messages.filter((m) => m.type === 'ERROR');
+                errorMessages.forEach((msg) => {
                     expect(msg.code).toBeDefined();
                     expect(typeof msg.code).toBe('string');
                     expect(msg.code).not.toBe('');
@@ -58,7 +58,7 @@ describe('Error Code Coverage - Integration Tests', () => {
             });
 
             // Check all error messages have valid error codes
-            result.messages.forEach(msg => {
+            result.messages.forEach((msg) => {
                 if (msg.type === 'ERROR') {
                     expect(msg.code).toBeDefined();
                     expect(Object.values(MigrationErrorCode)).toContain(msg.code);
@@ -133,11 +133,11 @@ describe('Error Code Coverage - Integration Tests', () => {
             });
 
             expect(result.messages.length).toBeGreaterThan(0);
-            const errorMessages = result.messages.filter(m => m.type === 'ERROR');
+            const errorMessages = result.messages.filter((m) => m.type === 'ERROR');
             expect(errorMessages.length).toBeGreaterThan(0);
 
             // All error messages should have valid error codes
-            errorMessages.forEach(errorMsg => {
+            errorMessages.forEach((errorMsg) => {
                 expect(errorMsg.code).toBeDefined();
                 const validCodes = Object.values(MigrationErrorCode);
                 expect(validCodes).toContain(errorMsg.code);
@@ -157,8 +157,8 @@ describe('Error Code Coverage - Integration Tests', () => {
 
             const results = await migrator.migrate(projects);
 
-            results.forEach(result => {
-                result.messages.forEach(msg => {
+            results.forEach((result) => {
+                result.messages.forEach((msg) => {
                     if (msg.type === 'ERROR') {
                         expect(msg.code).toBeDefined();
                         expect(msg.code).not.toBe('');
@@ -178,7 +178,7 @@ describe('Error Code Coverage - Integration Tests', () => {
             });
 
             expect(result.result).toBe(false);
-            const errorMsg = result.messages.find(m => m.type === 'ERROR');
+            const errorMsg = result.messages.find((m) => m.type === 'ERROR');
             expect(errorMsg).toBeDefined();
             expect(errorMsg?.code).toBeDefined();
 
