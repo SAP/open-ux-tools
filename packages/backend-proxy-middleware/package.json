@@ -50,7 +50,7 @@
         "@jest/globals": "30.5.2",
         "@types/connect": "^3.4.38",
         "@types/express": "4.17.21",
-        "@types/http-proxy": "1.17.17",
+        "httpxy": "0.5.6",
         "@types/prompts": "2.4.9",
         "@types/proxy-from-env": "1.0.4",
         "@types/supertest": "7.2.1",
