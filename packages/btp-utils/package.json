@@ -41,6 +41,7 @@
     "devDependencies": {
         "@jest/globals": "30.5.2",
         "@sap-ux/logger": "workspace:*",
+        "global-agent": "4.1.6",
         "nock": "15.0.6"
     },
     "files": [

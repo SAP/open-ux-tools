@@ -1106,6 +1106,49 @@ describe('Adaptation Project Generator Integration Test', () => {
             rimraf.sync(cfTestOutputDir);
         });
 
+        it.each(['interactive', 'JSON'])(
+            'configures BAS proxies before CF login checks in the %s flow',
+            async (flow) => {
+                const originalGlobalAgent = globalThis.GLOBAL_AGENT;
+                const env = jest.replaceProperty(process, 'env', {
+                    ...process.env,
+                    H2O_URL: 'https://bas.example',
+                    HTTP_PROXY: 'http://bas-http.example:8887',
+                    HTTPS_PROXY: 'http://bas-https.example:8888'
+                });
+                globalThis.GLOBAL_AGENT = { HTTP_PROXY: null, HTTPS_PROXY: null };
+                let proxySettingsAtLogin: typeof globalThis.GLOBAL_AGENT;
+                mockIsLoggedInCf.mockImplementationOnce(async () => {
+                    proxySettingsAtLogin = globalThis.GLOBAL_AGENT && { ...globalThis.GLOBAL_AGENT };
+                    throw new Error('Stop after checking startup proxy settings');
+                });
+
+                try {
+                    const runContext = yeomanTest
+                        .create(adpGenerator, { resolved: generatorPath }, { cwd: cfTestOutputDir })
+                        .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions);
+                    if (flow === 'JSON') {
+                        runContext.withArguments([
+                            JSON.stringify({
+                                targetEnv: 'CF',
+                                application: baseApp.appId,
+                                serviceInstanceName: 'test-service'
+                            })
+                        ]);
+                    }
+
+                    await expect(runContext.run()).rejects.toThrow('Stop after checking startup proxy settings');
+                    expect(proxySettingsAtLogin).toEqual({
+                        HTTP_PROXY: 'http://bas-http.example:8887',
+                        HTTPS_PROXY: 'http://bas-https.example:8888'
+                    });
+                } finally {
+                    env.restore();
+                    globalThis.GLOBAL_AGENT = originalGlobalAgent;
+                }
+            }
+        );
+
         it('should generate an adaptation project successfully', async () => {
             const runContext = yeomanTest
                 .create(adpGenerator, { resolved: generatorPath }, { cwd: cfTestOutputDir })
