@@ -2,4 +2,4 @@
 "@sap-ux/fiori-migration-writer": patch
 ---
 
-FIX: Attach error codes at source for GDPR-compliant telemetry. MigrationError and UnsupportedProjectError now include code fields, eliminating regex extraction in callers.
+FIX: Error codes now set explicitly at each catch block near error sources (ejs, fs calls). Removed extractErrorCode regex matching - error codes must be provided when creating MigrationError instances.

@@ -36,7 +36,7 @@ import { MigrationTypes } from './utils/constants.js';
 import type { Editor } from 'mem-fs-editor';
 import { hasStore } from './types/mem-fs-types.js';
 import { i18nText, initI18n } from './i18n.js';
-import { extractErrorCode, MigrationErrorCode } from './utils/error-codes.js';
+import { MigrationErrorCode, getNodeErrorCode } from './utils/error-codes.js';
 
 /**
  * Configuration options for the migrate method
@@ -133,7 +133,7 @@ export class ProjectMigrator {
             messages.push({
                 type: 'ERROR',
                 description: `Error during migration: ${determineMessage(error, undefined, useMessage)}`,
-                code: extractErrorCode(error)
+                code: getNodeErrorCode(error) ?? MigrationErrorCode.MIGRATION_FAILED
             });
         }
 
@@ -148,7 +148,7 @@ export class ProjectMigrator {
                 migrationResult.messages.push({
                     type: 'ERROR',
                     description: `Error committing migration: ${error instanceof Error ? error.message : String(error)}`,
-                    code: extractErrorCode(error)
+                    code: getNodeErrorCode(error) ?? MigrationErrorCode.COMMIT_FAILED
                 });
             }
         }
@@ -355,7 +355,11 @@ export class ProjectMigrator {
                 result: false,
                 messages: [
                     ...messages,
-                    { type: 'ERROR', description: createMigrationErrorMessage(e), code: extractErrorCode(e) }
+                    {
+                        type: 'ERROR',
+                        description: createMigrationErrorMessage(e),
+                        code: getNodeErrorCode(e) ?? MigrationErrorCode.MIGRATION_FAILED
+                    }
                 ]
             };
         }
@@ -406,7 +410,7 @@ export class ProjectMigrator {
             messages.push({
                 type: 'ERROR',
                 description: `Error enabling TypeScript: ${err instanceof Error ? err.message : String(err)}`,
-                code: extractErrorCode(err)
+                code: getNodeErrorCode(err) ?? MigrationErrorCode.TYPESCRIPT_SETUP_FAILED
             });
             return messages;
         }

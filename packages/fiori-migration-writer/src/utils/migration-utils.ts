@@ -3,8 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { Data } from 'ejs';
 import type { Editor } from 'mem-fs-editor';
 import type { Manifest, SapAppSourceTemplate } from '../project-spec-types.js';
-import { extractErrorCode } from './error-codes.js';
-import type { MigrationErrorCode } from './error-codes.js';
+import { MigrationErrorCode, type MigrationErrorCode as MigrationErrorCodeType } from './error-codes.js';
 import { readPackageUpAsync } from './read-package-up-compat.js';
 import { v4 as uuidV4 } from 'uuid';
 import type { UI5FlexLayer } from '@sap-ux/project-access';
@@ -38,26 +37,31 @@ export function generateSapLibsStr(manifestLibs: any, libsStrInput: string): str
 
 /**
  * Custom error class for migration errors with error codes attached at source.
- * Accepts optional explicit code to avoid regex fallback for known error types.
+ * Error code must be explicitly provided - no automatic extraction.
  */
 export class MigrationError extends Error {
-    public readonly code: MigrationErrorCode;
+    public readonly code: MigrationErrorCodeType;
     private readonly useMessage: boolean;
 
     /**
      * @param error - The underlying error
      * @param filename - Optional filename context for error messages
      * @param useMessage - Whether to use the raw error message
-     * @param explicitCode - Optional explicit error code (avoids regex extraction)
+     * @param code - Required error code (must be provided explicitly at the error source)
      */
-    constructor(error: unknown, filename?: string, useMessage?: boolean, explicitCode?: MigrationErrorCode) {
+    constructor(
+        error: unknown,
+        filename?: string,
+        useMessage?: boolean,
+        code: MigrationErrorCodeType = MigrationErrorCode.UNKNOWN_ERROR
+    ) {
         const msg = error instanceof Error ? error.message : String(error);
         super(msg);
         this.useMessage = useMessage ?? false;
         this.name = 'MigrationError';
 
-        // Use explicit code if provided, otherwise extract from error (may use regex fallback)
-        this.code = explicitCode ?? extractErrorCode(error);
+        // Error code must be explicitly provided at the catch site
+        this.code = code;
 
         const errorObj = error instanceof Error ? error : new Error(msg);
         this.setMessage(errorObj, filename);

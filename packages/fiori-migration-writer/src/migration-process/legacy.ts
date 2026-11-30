@@ -10,6 +10,7 @@ import { editorHasPath } from '../utils/fs-adapter.js';
 import { TemplateFileName } from '../index.js';
 import { FileName } from '../project-spec-types.js';
 import { legacyPath, getFFTestSuiteMap, MigrationError } from '../utils/common.js';
+import { MigrationErrorCode, getNodeErrorCode } from '../utils/error-codes.js';
 import { ProjectAccess } from '../utils/Project.js';
 import { hasStore } from '../types/mem-fs-types.js';
 import type { ImportProjectInfo } from '../types.js';
@@ -93,7 +94,7 @@ function processLegacyQunitRunner(fs: Editor, ffNewTestPath: string, ffTestMap: 
     try {
         legacyRunnerContent = readFile(fs, legacyRunner);
     } catch (e) {
-        throw new MigrationError(e, qunitRunner);
+        throw new MigrationError(e, qunitRunner, false, getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED);
     }
 
     // Update context path assignment
@@ -164,7 +165,12 @@ async function updateModulePathForTests(fs: Editor, ffNewTestPath: string): Prom
         try {
             moduleFileContent = readFile(fs, join(path, TemplateFileName.ModulePathForTests));
         } catch (e) {
-            throw new MigrationError(e, TemplateFileName.ModulePathForTests);
+            throw new MigrationError(
+                e,
+                TemplateFileName.ModulePathForTests,
+                false,
+                getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED
+            );
         }
 
         const pathToRootIdx = moduleFileContent.indexOf('getPathToRoot');
@@ -214,7 +220,7 @@ function updateTestFilePaths(fs: Editor, ffNewTestPath: string): void {
         try {
             content = readFile(fs, filePath);
         } catch (e) {
-            throw new MigrationError(e, filePath);
+            throw new MigrationError(e, filePath, false, getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED);
         }
 
         content = content.replaceAll('../../main/webapp', '../../webapp');
@@ -244,7 +250,7 @@ function updateGitignore(fs: Editor, rootPath: string): void {
         gitignoreContent = gitignoreContent.replaceAll('/src/main', '');
         updateFile(fs, gitignore, gitignoreContent);
     } catch (e) {
-        throw new MigrationError(e, '.gitignore');
+        throw new MigrationError(e, '.gitignore', false, getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED);
     }
 }
 
@@ -283,7 +289,7 @@ async function updateNeoApp(fs: Editor, rootPath: string): Promise<void> {
         }
         updateJSON(fs, neoapp, neoappContent);
     } catch (e) {
-        throw new MigrationError(e, FileName.NeoApp);
+        throw new MigrationError(e, FileName.NeoApp, false, getNodeErrorCode(e) ?? MigrationErrorCode.JSON_PARSE_ERROR);
     }
 }
 
@@ -310,7 +316,7 @@ async function updateProjectJson(fs: Editor, rootPath: string): Promise<void> {
         }
         updateJSON(fs, projectJson, projectJsonContent);
     } catch (e) {
-        throw new MigrationError(e, 'project.json');
+        throw new MigrationError(e, 'project.json', false, getNodeErrorCode(e) ?? MigrationErrorCode.JSON_PARSE_ERROR);
     }
 }
 
@@ -337,7 +343,12 @@ function checkForMockserver(fs: Editor, rootPath: string, webappPath: string): b
             return true;
         }
     } catch (e) {
-        throw new MigrationError(e, TemplateFileName.IndexHtml);
+        throw new MigrationError(
+            e,
+            TemplateFileName.IndexHtml,
+            false,
+            getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED
+        );
     }
 
     return false;

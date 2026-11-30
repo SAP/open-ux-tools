@@ -130,6 +130,6 @@ export type { Options as ReadOptions } from 'read-package-up';
 // Public API - Error code utilities for telemetry
 export {
     MigrationErrorCode,
-    extractErrorCode,
+    getNodeErrorCode,
     type MigrationErrorCode as MigrationErrorCodeType
 } from './utils/error-codes.js';
