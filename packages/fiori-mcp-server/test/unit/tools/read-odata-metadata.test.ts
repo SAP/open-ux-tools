@@ -257,6 +257,7 @@ describe('readODataMetadataAdp', () => {
             expect(result.entries[0].id).toEqual('mainService');
             expect(result.entries[0].url).toEqual('/odata/v4/main/');
             expect(result.entries[0].metadata).toEqual('');
+            expect(ReadODataMetadataOutputSchema.safeParse(result).success).toBe(true);
         });
 
         test.each([{}, { 'sap.app': {} }, { 'sap.app': { dataSources: {} } }])(
