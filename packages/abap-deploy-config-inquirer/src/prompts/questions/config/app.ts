@@ -1,6 +1,3 @@
-import { showUi5AppDeployConfigQuestion } from '../../conditions.js';
-import { validateAppDescription, validateUi5AbapRepoName } from '../../validators.js';
-import { PromptState } from '../../prompt-state.js';
 import { t } from '../../../i18n.js';
 import {
     promptNames,
@@ -9,6 +6,10 @@ import {
     type AbapDeployConfigQuestion
 } from '../../../types.js';
 import type { InputQuestion } from '@sap-ux/inquirer-common';
+import { isAdaptationProjectType } from '../../../utils.js';
+import { showUi5AppDeployConfigQuestion } from '../../conditions.js';
+import { PromptState } from '../../prompt-state.js';
+import { validateAppDescription, validateUi5AbapRepoName } from '../../validators.js';
 
 /**
  * Returns the UI5 ABAP repository prompt.
@@ -17,8 +18,9 @@ import type { InputQuestion } from '@sap-ux/inquirer-common';
  * @returns input question for UI5 ABAP repository
  */
 function getUi5AbapRepoPrompt(options: AbapDeployConfigPromptOptions): AbapDeployConfigQuestion {
+    const isAdpWorkflow = isAdaptationProjectType(options.adpProjectType);
     return {
-        when: (): boolean => showUi5AppDeployConfigQuestion(options.ui5AbapRepo),
+        when: (): boolean => showUi5AppDeployConfigQuestion(isAdpWorkflow, options.ui5AbapRepo),
         type: 'input',
         name: promptNames.ui5AbapRepo,
         message: (): string => {
@@ -48,8 +50,9 @@ function getUi5AbapRepoPrompt(options: AbapDeployConfigPromptOptions): AbapDeplo
  * @returns input question for description
  */
 function getDescriptionPrompt(options: AbapDeployConfigPromptOptions): AbapDeployConfigQuestion {
+    const isAdpWorkflow = isAdaptationProjectType(options.adpProjectType);
     return {
-        when: (): boolean => showUi5AppDeployConfigQuestion(options.ui5AbapRepo),
+        when: (): boolean => showUi5AppDeployConfigQuestion(isAdpWorkflow, options.ui5AbapRepo),
         type: 'input',
         name: promptNames.description,
         message: t('prompts.config.app.description.message'),
