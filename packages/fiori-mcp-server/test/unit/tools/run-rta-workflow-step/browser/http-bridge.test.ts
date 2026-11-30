@@ -30,7 +30,6 @@ let fetchMock: jest.SpiedFunction<typeof fetch>;
 
 /**
  * Queues a JSON response from the editor relay.
- *
  * @param response Relay response body.
  * @param status HTTP status code.
  */
