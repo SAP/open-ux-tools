@@ -148,9 +148,7 @@ export async function listDestinations(options?: ListDestinationOpts): Promise<D
 /**
  * Patches the global HTTP/HTTPS proxy agent settings in SAP Business Application Studio.
  * This ensures that the global-agent library uses the correct proxy environment variables
- * when running inside BAS, preserving explicitly configured proxies. Call before making requests
- * in a process that bootstraps global-agent (such as the Yeoman CLI). No-op outside BAS or when
- * global-agent has not been initialized.
+ * when running inside BAS. No-op when called outside of BAS.
  */
 export function patchGlobalAgentProxySettings(): void {
     if (!isAppStudio() || !globalThis.GLOBAL_AGENT) {
