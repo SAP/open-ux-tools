@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { load, dump } from 'js-yaml';
+import { load } from 'js-yaml';
 
 import type { MtaYaml } from '../../types.js';
 
