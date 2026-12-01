@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.2
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-01
+
+#### Dependency Updates
+
+- Rebuild bundled consumers with the BAS proxy initialization fix. [[aeb8bd8](https://github.com/SAP/open-ux-tools/commit/aeb8bd8867c546b0d0dfd64e1c00b2a60eb56173)]
+
 ## 1.18.1
 
 ### Patch Changes

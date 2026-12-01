@@ -1,5 +1,13 @@
 # @sap-ux/fiori-tools-plugin
 
+## 1.17.10
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundled consumers with the BAS proxy initialization fix. [[aeb8bd8](https://github.com/SAP/open-ux-tools/commit/aeb8bd8867c546b0d0dfd64e1c00b2a60eb56173)]
+
 ## 1.17.9
 
 ### Patch Changes
