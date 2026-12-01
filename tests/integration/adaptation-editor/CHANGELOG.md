@@ -1,5 +1,17 @@
 # @sap-ux-private/adaptation-editor-tests
 
+## 1.0.36
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-01
+
+#### Dependency Updates
+
+- Align dotenv 18.0.10, sanitize-html 2.18.2, semver 7.8.6 across workspace [[1c198fc](https://github.com/SAP/open-ux-tools/commit/1c198fc7dbc6169e1101bf8c7552ae1008bc0c0e)]
+
 ## 1.0.35
 
 ### Patch Changes
