@@ -1,5 +1,14 @@
 # @sap-ux/telemetry
 
+## 2.0.19
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+
 ## 2.0.18
 
 ### Patch Changes

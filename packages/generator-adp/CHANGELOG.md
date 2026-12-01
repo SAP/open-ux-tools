@@ -1,5 +1,24 @@
 # @sap-ux/generator-adp
 
+## 1.3.2
+
+### Patch Changes
+
+#### Bug Fixes
+
+- Initialize BAS proxy settings when the main adaptation generator starts so interactive and JSON-driven Yeoman CLI requests use the authenticated proxy. [[aeb8bd8](https://github.com/SAP/open-ux-tools/commit/aeb8bd8867c546b0d0dfd64e1c00b2a60eb56173)]
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/adp-tooling 1.3.1 → 1.3.2
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/system-access 1.0.24 → 1.0.25
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+
 ## 1.3.1
 
 ### Patch Changes
