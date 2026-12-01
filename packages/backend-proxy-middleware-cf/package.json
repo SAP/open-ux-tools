@@ -49,6 +49,6 @@
         "@types/mime-types": "^3.0.1"
     },
     "engines": {
-        "node": ">=22.x"
+        "node": ">=22.22.2"
     }
 }
