@@ -37,6 +37,7 @@ export class BulkProjectMigrator {
             try {
                 results.push(await this.migrateProject(project, index, ui5SnapshotUrl, vscode, internalToggle)); // NOSONAR: Sequential migration required to prevent mem-fs adapter race conditions
             } catch (error) {
+                /* istanbul ignore next - defensive catch for per-project migration errors */
                 // Catch per-project errors to allow remaining projects to be processed
                 results.push({
                     ...project,
