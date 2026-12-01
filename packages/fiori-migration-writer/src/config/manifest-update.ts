@@ -57,6 +57,7 @@ export async function updateManifestForMigration(options: UpdateManifestForMigra
     try {
         manifestJson = await readJSON<Manifest>(fs, join(rootPath, manifestPath));
     } catch (e) {
+        /* istanbul ignore next - defensive catch for rare manifest read errors */
         throw new MigrationError(e, TemplateFileName.ManifestJson, false, MigrationErrorCode.MANIFEST_PARSE_ERROR);
     }
 

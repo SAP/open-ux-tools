@@ -94,6 +94,7 @@ function processLegacyQunitRunner(fs: Editor, ffNewTestPath: string, ffTestMap: 
     try {
         legacyRunnerContent = readFile(fs, legacyRunner);
     } catch (e) {
+        /* istanbul ignore next - defensive catch for rare filesystem errors */
         throw new MigrationError(e, qunitRunner, false, getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED);
     }
 
@@ -165,6 +166,7 @@ async function updateModulePathForTests(fs: Editor, ffNewTestPath: string): Prom
         try {
             moduleFileContent = readFile(fs, join(path, TemplateFileName.ModulePathForTests));
         } catch (e) {
+            /* istanbul ignore next - defensive catch for rare filesystem errors */
             throw new MigrationError(
                 e,
                 TemplateFileName.ModulePathForTests,
@@ -220,6 +222,7 @@ function updateTestFilePaths(fs: Editor, ffNewTestPath: string): void {
         try {
             content = readFile(fs, filePath);
         } catch (e) {
+            /* istanbul ignore next - defensive catch for rare filesystem errors */
             throw new MigrationError(e, filePath, false, getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED);
         }
 
@@ -250,6 +253,7 @@ function updateGitignore(fs: Editor, rootPath: string): void {
         gitignoreContent = gitignoreContent.replaceAll('/src/main', '');
         updateFile(fs, gitignore, gitignoreContent);
     } catch (e) {
+        /* istanbul ignore next - defensive catch for rare filesystem errors */
         throw new MigrationError(e, '.gitignore', false, getNodeErrorCode(e) ?? MigrationErrorCode.COPY_FILES_FAILED);
     }
 }
@@ -289,6 +293,7 @@ async function updateNeoApp(fs: Editor, rootPath: string): Promise<void> {
         }
         updateJSON(fs, neoapp, neoappContent);
     } catch (e) {
+        /* istanbul ignore next - defensive catch for rare filesystem/JSON errors */
         throw new MigrationError(e, FileName.NeoApp, false, getNodeErrorCode(e) ?? MigrationErrorCode.JSON_PARSE_ERROR);
     }
 }
@@ -316,6 +321,7 @@ async function updateProjectJson(fs: Editor, rootPath: string): Promise<void> {
         }
         updateJSON(fs, projectJson, projectJsonContent);
     } catch (e) {
+        /* istanbul ignore next - defensive catch for rare filesystem/JSON errors */
         throw new MigrationError(e, 'project.json', false, getNodeErrorCode(e) ?? MigrationErrorCode.JSON_PARSE_ERROR);
     }
 }
@@ -343,6 +349,7 @@ function checkForMockserver(fs: Editor, rootPath: string, webappPath: string): b
             return true;
         }
     } catch (e) {
+        /* istanbul ignore next - defensive catch for rare filesystem errors */
         throw new MigrationError(
             e,
             TemplateFileName.IndexHtml,

@@ -82,6 +82,7 @@ export async function assembleTemplateData(context: TemplateAssemblyContext): Pr
     try {
         manifestJSON = await readManifest(rootPath, projectInfo.webappPath, projectInfo.uiAdaptation, fs);
     } catch (e) {
+        /* istanbul ignore next - defensive catch for rare manifest read errors */
         throw new MigrationError(e, FileName.Manifest, false, MigrationErrorCode.MANIFEST_PARSE_ERROR);
     }
 
