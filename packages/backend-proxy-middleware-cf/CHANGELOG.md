@@ -1,5 +1,14 @@
 # @sap-ux/backend-proxy-middleware-cf
 
+## 0.3.82
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/adp-tooling 1.3.1 → 1.3.2
+
 ## 0.3.81
 
 ### Patch Changes

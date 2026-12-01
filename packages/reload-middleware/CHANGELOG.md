@@ -1,5 +1,13 @@
 # @sap-ux/reload-middleware
 
+## 1.0.12
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+
 ## 1.0.11
 
 ### Patch Changes
