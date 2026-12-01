@@ -73,7 +73,9 @@ async function getPrompts(
     setTelemetryClient(telemetryClient);
 
     const prompts = await getQuestions(promptOptions, connectedSystem);
-    registerAutocompletePlugin(prompts as YUIQuestionBase<OdataServiceAnswers>[], promptModule);
+    if (promptOptions?.serviceSelection?.useAutoComplete ?? promptOptions?.capProject?.useAutoComplete) {
+        registerAutocompletePlugin(prompts as YUIQuestionBase<OdataServiceAnswers>[], promptModule);
+    }
 
     return {
         prompts,

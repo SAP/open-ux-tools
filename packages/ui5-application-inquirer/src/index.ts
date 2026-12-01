@@ -39,7 +39,9 @@ async function getPrompts(
     const ui5Versions = await getUI5Versions(filterOptions);
 
     const questions = await getQuestions(ui5Versions, promptOptions, capCdsInfo, isYUI);
-    registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
+    if (promptOptions?.ui5Version?.useAutocomplete) {
+        registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
+    }
     return questions;
 }
 
