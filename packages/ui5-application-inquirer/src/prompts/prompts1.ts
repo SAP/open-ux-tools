@@ -1,8 +1,8 @@
 import { isAbsolute, resolve } from 'node:path';
-import type {
-    ConfirmQuestion,
-    FileBrowserQuestion,
-    InputQuestion,
+import {
+    type ConfirmQuestion,
+    type FileBrowserQuestion,
+    type InputQuestion,
     type ChoiceOptions,
     searchChoices,
     ui5VersionsGrouped,
