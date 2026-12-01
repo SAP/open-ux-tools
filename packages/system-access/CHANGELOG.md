@@ -1,5 +1,14 @@
 # @sap-ux/system-access
 
+## 1.0.25
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+
 ## 1.0.24
 
 ### Patch Changes
