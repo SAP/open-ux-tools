@@ -24,8 +24,8 @@
         "testsuite": "fiori run --open test-resources/<%= libraryNamespaceURI %>/qunit/testsuite.qunit.html",
         "test": "karma start --browsers=ChromeHeadless --singleRun=true",
         "ts-typecheck": "tsc --noEmit",
-        "prestart": "npm run ts-typecheck",
-        "prebuild": "npm run ts-typecheck",
+        "prestart": "npm run build-interface && npm run ts-typecheck",
+        "prebuild": "npm run build-interface && npm run ts-typecheck",
         "lint": "eslint ."
     }
   }

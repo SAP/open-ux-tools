@@ -20,19 +20,17 @@ export function updateTsConfig(fs: Editor, appRoot: string): void {
 
         if (tsConfig['compilerOptions']['typeRoots']) {
             const typeRoots = tsConfig['compilerOptions']['typeRoots'];
-            const updatedTypeRoots = typeRoots.map((entry: string) => {
-                return entry.replaceAll('./', '../../');
-            });
+            const updatedTypeRoots = typeRoots
+                .filter((entry: string) => /^(\.\/)?node_modules\//.test(entry))
+                .map((entry: string) => `../../${entry.replace(/^\.\//, '')}`);
             updates.compilerOptions.typeRoots = [...typeRoots, ...updatedTypeRoots];
         }
 
         if (tsConfig['include']) {
             const include = tsConfig['include'];
             const updatedInclude = include
-                .filter((entry: string) => entry.includes('node_modules'))
-                .map((entry: string) => {
-                    return entry.replaceAll('./', '../../');
-                });
+                .filter((entry: string) => /^(\.\/)?node_modules\//.test(entry))
+                .map((entry: string) => `../../${entry.replace(/^\.\//, '')}`);
             updates.include = [...include, ...updatedInclude];
         }
 
