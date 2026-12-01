@@ -9,6 +9,13 @@ on:
         types: [opened, synchronize, reopened]
         branches: [main]
 
+# Prevent push collisions between this workflow and lint.yml — both push commits
+# to the same Renovate PR branch. cancel-in-progress: false ensures a running
+# job completes before the next one starts (rather than being cancelled mid-push).
+concurrency:
+    group: renovate-pr-bot-${{ github.event.pull_request.number }}
+    cancel-in-progress: false
+
 permissions:
     contents: read
     pull-requests: read
