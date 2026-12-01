@@ -21,7 +21,7 @@ export function updateTsConfig(fs: Editor, appRoot: string): void {
         if (tsConfig['compilerOptions']['typeRoots']) {
             const typeRoots = tsConfig['compilerOptions']['typeRoots'];
             const updatedTypeRoots = typeRoots.map((entry: string) => {
-                return entry.replace(/\.\//g, '../../');
+                return entry.replaceAll('./', '../../');
             });
             updates.compilerOptions.typeRoots = [...typeRoots, ...updatedTypeRoots];
         }
@@ -31,7 +31,7 @@ export function updateTsConfig(fs: Editor, appRoot: string): void {
             const updatedInclude = include
                 .filter((entry: string) => entry.includes('node_modules'))
                 .map((entry: string) => {
-                    return entry.replace(/\.\//g, '../../');
+                    return entry.replaceAll('./', '../../');
                 });
             updates.include = [...include, ...updatedInclude];
         }
