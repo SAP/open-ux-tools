@@ -128,7 +128,6 @@ export class ProjectMigrator {
             messages = dispatch.messages;
             result = dispatch.result;
         } catch (e) {
-            /* istanbul ignore next - defensive catch for unexpected migration errors */
             const error = e instanceof Error ? e : new Error(String(e));
             const useMessage = typeof e === 'object' && e !== null && 'useMessage' in e ? Boolean(e.useMessage) : false;
             messages.push({
@@ -145,7 +144,6 @@ export class ProjectMigrator {
             try {
                 await commitFileSystemChanges(migrationResult.fs);
             } catch (error) {
-                /* istanbul ignore next - defensive catch for rare filesystem commit errors */
                 migrationResult.result = false;
                 migrationResult.messages.push({
                     type: 'ERROR',
@@ -409,7 +407,6 @@ export class ProjectMigrator {
         try {
             await enableTypescript(rootPath, fs);
         } catch (err) {
-            /* istanbul ignore next - defensive catch for TypeScript setup errors */
             messages.push({
                 type: 'ERROR',
                 description: `Error enabling TypeScript: ${err instanceof Error ? err.message : String(err)}`,

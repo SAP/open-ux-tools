@@ -221,7 +221,6 @@ export async function processRegularProject(
             ...(targetMockHtmlFile ? { targetMockHtmlFile } : {})
         };
     } catch (error) {
-        /* istanbul ignore next - defensive catch for project info extraction errors */
         messages.push({
             type: 'ERROR',
             description: error instanceof Error ? error.message : String(error),

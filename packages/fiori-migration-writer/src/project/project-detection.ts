@@ -39,7 +39,6 @@ export async function validateProjectForMigration(fs: Editor, projectRoot: strin
     const projectType = await getProjectType(sapUXProjectRoot);
     const isCapProject = projectType === 'CAPJava' || projectType === 'CAPNodejs';
 
-    /* istanbul ignore next - defensive check for CAP projects not suitable for migration */
     if (sapUXProjectRoot !== projectRoot && isCapProject) {
         throw new MigrationError(
             new Error(i18nText('ERROR_NOT_SUITABLE_FOR_MIGRATION')),

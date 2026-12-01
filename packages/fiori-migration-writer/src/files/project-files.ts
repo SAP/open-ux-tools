@@ -92,7 +92,6 @@ export async function copyAdaptationFiles(
         await migrate(rootPath, adpConfig, fs);
         result = messages.length === 0;
     } catch (e) {
-        /* istanbul ignore next - defensive catch for adaptation file copy errors */
         messages.length = 0; // Reset
         messages.push({
             type: 'ERROR',
@@ -157,7 +156,6 @@ export async function copyLibraryFiles(
         updateFile(fs, join(rootPath, TemplateFileName.UI5Yaml), stringify(ui5YamlJson));
         result = messages.length === 0;
     } catch (e) {
-        /* istanbul ignore next - defensive catch for library file copy errors */
         messages.length = 0; // Reset
         const errorDetail =
             e.name === 'MigrationError' ? e.message.toString() : determineMessage(e) || e.message || String(e);
