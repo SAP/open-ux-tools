@@ -1,5 +1,46 @@
 # @sap-ux/generator-odata-downloader
 
+## 0.3.69
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundled consumers with the BAS proxy initialization fix. [[aeb8bd8](https://github.com/SAP/open-ux-tools/commit/aeb8bd8867c546b0d0dfd64e1c00b2a60eb56173)]
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/odata-service-inquirer 3.2.37 → 3.2.38
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+
+## 0.3.68
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-26
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension, @sap-ux/project-access, @sap-ux/odata-service-writer, @sap-ux/odata-service-inquirer [[814f624](https://github.com/SAP/open-ux-tools/commit/814f624adf781f14a9af469d247a732439d92fc5)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/odata-service-inquirer 3.2.36 → 3.2.37
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.32
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/mockserver-config-writer 1.0.28 → 1.0.29
+- @sap-ux/telemetry 2.0.17 → 2.0.18
+
 ## 0.3.67
 
 ### Patch Changes

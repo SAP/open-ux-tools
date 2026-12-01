@@ -1,5 +1,35 @@
 # @sap-ux/odata-service-inquirer
 
+## 3.2.38
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+
+## 3.2.37
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade fast-xml-parser 5.11.2→5.12.1, qs 6.16.0→6.17.1, @sap/approuter 23.3.0→23.5.0, @langchain/core 1.3.1→1.5.0, @sap-ai-sdk/foundation-models+langchain 2.17.0→2.18.0 [[814f624](https://github.com/SAP/open-ux-tools/commit/814f624adf781f14a9af469d247a732439d92fc5)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/project-input-validator 1.0.29 → 1.0.30
+- @sap-ux/telemetry 2.0.17 → 2.0.18
+
 ## 3.2.36
 
 ### Patch Changes

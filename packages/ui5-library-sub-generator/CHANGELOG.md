@@ -1,5 +1,25 @@
 # @sap-ux/ui5-library-sub-generator
 
+## 1.0.62
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+- @sap-ux/ui5-library-inquirer 1.0.60 → 1.0.61
+
+## 1.0.61
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/ui5-library-writer 1.0.29 → 1.0.30
+- @sap-ux/ui5-library-inquirer 1.0.59 → 1.0.60
+
 ## 1.0.60
 
 ### Patch Changes

@@ -1,5 +1,31 @@
 # @sap-ux/adp-tooling
 
+## 1.3.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+- @sap-ux/system-access 1.0.24 → 1.0.25
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+
+## 1.3.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.32
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/system-access 1.0.23 → 1.0.24
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/project-input-validator 1.0.29 → 1.0.30
+
 ## 1.3.0
 
 ### Minor Changes

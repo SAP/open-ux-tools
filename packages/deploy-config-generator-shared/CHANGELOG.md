@@ -1,5 +1,23 @@
 # @sap-ux/deploy-config-generator-shared
 
+## 1.0.56
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+
+## 1.0.55
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+
 ## 1.0.54
 
 ### Patch Changes

@@ -1,5 +1,25 @@
 # @sap-ux/fiori-generator-shared
 
+## 1.4.5
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+
+## 1.4.4
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/telemetry 2.0.17 → 2.0.18
+
 ## 1.4.3
 
 ### Patch Changes

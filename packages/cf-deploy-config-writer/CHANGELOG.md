@@ -1,5 +1,22 @@
 # @sap-ux/cf-deploy-config-inquirer
 
+## 1.1.20
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+
+## 1.1.19
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.6 → 2.3.7
+
 ## 1.1.18
 
 ### Patch Changes
