@@ -160,4 +160,28 @@ describe('registerAutocompletePlugin', () => {
         expect(choices[1]).toMatchObject({ type: 'separator', line: '---' });
         expect(choices[2]).toStrictEqual({ value: 'svc-b', name: 'svc-b' });
     });
+
+    it('labels an object value lacking value/type via JSON rather than [object Object]', async () => {
+        let Registered:
+            (new (q: unknown, rl: unknown, a?: Record<string, unknown>) => { run: () => Promise<string> }) | undefined;
+        const registerPrompt = jest.fn((_name: string, prompt: unknown) => {
+            Registered = prompt as typeof Registered;
+        });
+        mockAutocomplete.mockResolvedValueOnce('');
+
+        const item = { id: 42 };
+        const question = {
+            type: 'autocomplete',
+            name: 'objectAutocomplete',
+            message: 'Pick',
+            source: jest.fn(async () => [item])
+        } as unknown as YUIQuestionBase;
+
+        registerAutocompletePlugin([question], { registerPrompt });
+        await new Registered!(question, undefined, {}).run();
+
+        const config = mockAutocomplete.mock.calls[0][0] as { source: (input?: string) => Promise<unknown[]> };
+        const choices = (await config.source('')) as Array<Record<string, unknown>>;
+        expect(choices).toStrictEqual([{ value: item, name: '{"id":42}' }]);
+    });
 });

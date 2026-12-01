@@ -42,7 +42,9 @@ function normalizeChoice<V>(item: SourceItem<V>): StandaloneChoice<V> {
         const choice = item as ChoiceOptions<V>;
         return { value: choice.value as V, name: choice.name ?? String(choice.value) };
     }
-    return { value: item as V, name: String(item) };
+    // A bare value is expected to be a primitive here; only primitives get a meaningful `String()` label.
+    const name = typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item);
+    return { value: item as V, name };
 }
 
 /**
