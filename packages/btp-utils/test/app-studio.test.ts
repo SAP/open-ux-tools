@@ -1,5 +1,11 @@
 import { jest } from '@jest/globals';
 import nock from 'nock';
+import axios from 'axios';
+import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
+import tls from 'node:tls';
+import type { bootstrap as bootstrapGlobalAgent } from 'global-agent';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Destination, ServiceInfo } from '../src/index.js';
@@ -82,6 +88,7 @@ const {
     isAppStudio,
     getDestinationUrlForAppStudio,
     listDestinations,
+    patchGlobalAgentProxySettings,
     getCredentialsForDestinationService,
     exposePort,
     createOAuth2UserTokenExchangeDest
@@ -151,6 +158,140 @@ describe('App Studio', () => {
             delete process.env[ENV.H2O_URL];
             expect(getAppStudioBaseURL()).toBeUndefined();
         });
+    });
+
+    describe('patchGlobalAgentProxySettings', () => {
+        let bootstrap: typeof bootstrapGlobalAgent;
+        let originalHttp: Pick<typeof http, 'request' | 'get' | 'globalAgent'>;
+        let originalHttps: Pick<typeof https, 'request' | 'get' | 'globalAgent'>;
+        const originalGlobalAgent = globalThis.GLOBAL_AGENT;
+
+        beforeAll(async () => {
+            // global-agent captures HTTP methods on import; exercise the real transport without Nock.
+            nock.restore();
+            originalHttp = { request: http.request, get: http.get, globalAgent: http.globalAgent };
+            originalHttps = { request: https.request, get: https.get, globalAgent: https.globalAgent };
+            ({ bootstrap } = await import('global-agent'));
+        });
+
+        beforeEach(() => {
+            jest.replaceProperty(process, 'env', {
+                H2O_URL: 'https://bas.example',
+                HTTP_PROXY: 'http://bas-http.example:8887',
+                HTTPS_PROXY: 'http://bas-https.example:8888'
+            });
+            globalThis.GLOBAL_AGENT = { HTTP_PROXY: null, HTTPS_PROXY: null };
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+            Object.assign(http, originalHttp);
+            Object.assign(https, originalHttps);
+            globalThis.GLOBAL_AGENT = originalGlobalAgent;
+        });
+
+        afterAll(() => {
+            nock.activate();
+        });
+
+        it('configures BAS proxies without listing destinations', () => {
+            patchGlobalAgentProxySettings();
+
+            expect(globalThis.GLOBAL_AGENT).toEqual({
+                HTTP_PROXY: 'http://bas-http.example:8887',
+                HTTPS_PROXY: 'http://bas-https.example:8888'
+            });
+        });
+
+        it.each(['HTTP_PROXY', 'HTTPS_PROXY'] as const)('preserves an explicitly configured %s', (key) => {
+            const settings = {
+                HTTP_PROXY: null,
+                HTTPS_PROXY: null,
+                NO_PROXY: 'localhost',
+                [key]: 'http://custom.example'
+            };
+            globalThis.GLOBAL_AGENT = settings;
+
+            patchGlobalAgentProxySettings();
+            patchGlobalAgentProxySettings();
+
+            expect(settings).toEqual({
+                HTTP_PROXY: 'http://bas-http.example:8887',
+                HTTPS_PROXY: 'http://bas-https.example:8888',
+                NO_PROXY: 'localhost',
+                [key]: 'http://custom.example'
+            });
+        });
+
+        it('does not initialize a global agent when none exists', () => {
+            delete globalThis.GLOBAL_AGENT;
+
+            patchGlobalAgentProxySettings();
+
+            expect(globalThis.GLOBAL_AGENT).toBeUndefined();
+        });
+
+        it('does not change proxy settings outside BAS', () => {
+            delete process.env[ENV.H2O_URL];
+
+            patchGlobalAgentProxySettings();
+
+            expect(globalThis.GLOBAL_AGENT).toEqual({ HTTP_PROXY: null, HTTPS_PROXY: null });
+        });
+
+        it('leaves proxies unset when BAS proxy variables are absent', () => {
+            delete process.env[ENV.HTTP_PROXY];
+            delete process.env[ENV.HTTPS_PROXY];
+
+            patchGlobalAgentProxySettings();
+
+            expect(globalThis.GLOBAL_AGENT).toEqual({ HTTP_PROXY: null, HTTPS_PROXY: null });
+        });
+
+        test.each([
+            {
+                name: 'BAS HTTPS proxy',
+                proxyEnv: { HTTP_PROXY: 'http://bas-http.example:8887', HTTPS_PROXY: 'http://bas-https.example:8888' },
+                expectedHost: 'bas-https.example',
+                expectedPort: 8888
+            },
+            {
+                name: 'BAS HTTP proxy fallback',
+                proxyEnv: { HTTP_PROXY: 'http://bas-http.example:8887' },
+                expectedHost: 'bas-http.example',
+                expectedPort: 8887
+            },
+            {
+                name: 'explicit global-agent HTTPS proxy',
+                proxyEnv: {
+                    HTTPS_PROXY: 'http://bas-https.example:8888',
+                    GLOBAL_AGENT_HTTPS_PROXY: 'http://explicit-proxy.example:8889'
+                },
+                expectedHost: 'explicit-proxy.example',
+                expectedPort: 8889
+            }
+        ])(
+            'routes HTTPS requests through the $name without listing destinations first',
+            async ({ proxyEnv, expectedHost, expectedPort }) => {
+                jest.replaceProperty(process, 'env', { H2O_URL: 'https://bas.example', ...proxyEnv });
+                delete globalThis.GLOBAL_AGENT;
+                expect(bootstrap()).toBe(true);
+
+                // Stop at socket creation: exercise Axios and the real overriding agent without network I/O.
+                const proxyConnect = jest.spyOn(net, 'connect').mockImplementation(() => {
+                    throw new Error('Socket creation intercepted');
+                });
+                const directConnect = jest.spyOn(tls, 'connect').mockImplementation(() => {
+                    throw new Error('Socket creation intercepted');
+                });
+                patchGlobalAgentProxySettings();
+
+                await expect(axios.get('https://service.example/api')).rejects.toThrow('Socket creation intercepted');
+
+                expect(proxyConnect).toHaveBeenCalledWith(expectedPort, expectedHost);
+                expect(directConnect).not.toHaveBeenCalled();
+            }
+        );
     });
 
     describe('getCredentialsForDestinationService', () => {

@@ -150,7 +150,7 @@ export async function listDestinations(options?: ListDestinationOpts): Promise<D
  * This ensures that the global-agent library uses the correct proxy environment variables
  * when running inside BAS. No-op when called outside of BAS.
  */
-function patchGlobalAgentProxySettings(): void {
+export function patchGlobalAgentProxySettings(): void {
     if (!isAppStudio() || !globalThis.GLOBAL_AGENT) {
         return;
     }
