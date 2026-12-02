@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.4
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-02
+
+#### Bug Fixes
+
+- Apply the onnxruntime-node WASM alias to @huggingface/transformers 4.3.2 so doc search works in the bundled server [[3485bd5](https://github.com/SAP/open-ux-tools/commit/3485bd5997140f020fda0f6c5b0324d6bfcd44c3)]
+
 ## 1.18.3
 
 ### Patch Changes
