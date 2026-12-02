@@ -49,6 +49,7 @@ import {
     TelemetryHelper
 } from '@sap-ux/fiori-generator-shared';
 import { ToolsLogger } from '@sap-ux/logger';
+import { patchGlobalAgentProxySettings } from '@sap-ux/btp-utils';
 import type { Manifest } from '@sap-ux/project-access';
 import { AdaptationProjectType, type AbapServiceProvider } from '@sap-ux/axios-extension';
 import { isInternalFeaturesSettingEnabled } from '@sap-ux/feature-toggle';
@@ -293,6 +294,7 @@ export default class extends Generator {
     }
 
     async initializing(): Promise<void> {
+        patchGlobalAgentProxySettings();
         // Force the generator to overwrite existing files without additional prompting
         setYeomanEnvConflicterForce(this.env, this.options.force);
         await initI18n();

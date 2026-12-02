@@ -1,5 +1,16 @@
 # @sap-ux/inquirer-common
 
+## 1.0.60
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+
 ## 1.0.59
 
 ### Patch Changes

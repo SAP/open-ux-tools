@@ -1,5 +1,40 @@
 # @sap-ux/create
 
+## 1.5.36
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.2 → 1.3.3
+- @sap-ux/preview-middleware 1.2.50 → 1.2.51
+- @sap-ux/fiori-migration-writer 1.2.8 → 1.2.9
+- @sap-ux/flp-config-inquirer 1.0.82 → 1.0.83
+- @sap-ux/app-config-writer 1.1.38 → 1.1.38
+- @sap-ux/ui5-test-writer 1.19.25 → 1.19.26
+
+## 1.5.35
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/abap-deploy-config-inquirer 2.0.65 → 2.0.66
+- @sap-ux/adp-tooling 1.3.1 → 1.3.2
+- @sap-ux/app-config-writer 1.1.37 → 1.1.38
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/fiori-migration-writer 1.2.7 → 1.2.8
+- @sap-ux/flp-config-inquirer 1.0.81 → 1.0.82
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+- @sap-ux/preview-middleware 1.2.49 → 1.2.50
+- @sap-ux/system-access 1.0.24 → 1.0.25
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+- @sap-ux/cap-config-writer 1.0.55 → 1.0.56
+- @sap-ux/ui5-test-writer 1.19.24 → 1.19.25
+- @sap-ux/abap-deploy-config-writer 1.0.41 → 1.0.42
+
 ## 1.5.34
 
 ### Patch Changes
