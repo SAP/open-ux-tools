@@ -64,7 +64,9 @@ function domainValidationStatus(result: MockDataGeneratorResult): 'passed' | 'fa
 }
 
 /**
- * The role a field's final classification routes to: a known role that is best effort or meets its threshold.
+ * The role a field's final classification routes to: a known role that meets its threshold. A best-effort role
+ * is a guess that fills values without being certain, so the field abstains, as routing statistics and
+ * standalone coverage count it; the guess stays in the field's evidence.
  *
  * @param finalClassification the field's final classification, if any
  * @returns the accepted role, or undefined when the field abstains
@@ -74,7 +76,8 @@ function acceptedRoleOf(finalClassification: SemanticClassification | undefined)
     if (
         finalClassification &&
         finalClassification.role !== 'unknown' &&
-        (finalClassification.bestEffort === true || finalClassification.confidence >= threshold)
+        finalClassification.bestEffort !== true &&
+        finalClassification.confidence >= threshold
     ) {
         return finalClassification.role;
     }
@@ -85,11 +88,17 @@ function acceptedRoleOf(finalClassification: SemanticClassification | undefined)
  * Why a field without an accepted role abstains.
  *
  * @param finalClassification the field's final classification, if any
+ * @param detectedClassification the field's classification before planning; it holds the reason a best-effort
+ * role was adopted for
  * @returns the stated reason, or the reason implied by the classification
  */
 function abstentionReasonOf(
-    finalClassification: SemanticClassification | undefined
+    finalClassification: SemanticClassification | undefined,
+    detectedClassification: SemanticClassification | undefined
 ): MockDataGeneratorFieldDecisionInspection['abstentionReason'] {
+    if (finalClassification?.bestEffort === true && detectedClassification?.abstentionReason) {
+        return detectedClassification.abstentionReason;
+    }
     if (finalClassification?.abstentionReason) {
         return finalClassification.abstentionReason;
     }
@@ -131,7 +140,7 @@ function decision(
     valueTier?: MockDataGeneratorFieldDecisionInspection['valueTier']
 ): MockDataGeneratorFieldDecisionInspection {
     const acceptedRole = acceptedRoleOf(finalClassification);
-    const abstentionReason = acceptedRole ? undefined : abstentionReasonOf(finalClassification);
+    const abstentionReason = acceptedRole ? undefined : abstentionReasonOf(finalClassification, detectedClassification);
     const candidates = rawTop(rawClassification);
     const detectedRole =
         detectedClassification?.role && detectedClassification.role !== 'unknown'

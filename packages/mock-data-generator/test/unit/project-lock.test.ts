@@ -50,6 +50,25 @@ describe('project lock', () => {
         expect(await readdir(parent)).toEqual([]);
     });
 
+    it('breaks a stale lock whose breaking was left unfinished by a process that ended', async () => {
+        // Given a stale lock and the reclaim directory of a caller that ended while breaking it
+        const ended = spawnSync(process.execPath, ['-e', '']).pid;
+        const stale = { pid: ended, hostname: hostname(), createdAt: new Date().toISOString() };
+        await writeOwner({ ...stale, token: 'old' });
+        await mkdir(join(parent, `${PROJECT_LOCK_NAME}.reclaim`));
+        await writeFile(
+            join(parent, `${PROJECT_LOCK_NAME}.reclaim`, 'owner.json'),
+            JSON.stringify({ ...stale, token: 'reclaimer' })
+        );
+
+        // When a caller takes the lock
+        const lock = await acquireProjectLock(parent, { timeoutMs: 2_000 });
+
+        // Then it holds it, and nothing is left behind once released
+        await lock.release();
+        expect(await readdir(parent)).toEqual([]);
+    });
+
     it('breaks a lock left without an owner record by a process that ended right after creating it', async () => {
         await mkdir(join(parent, PROJECT_LOCK_NAME));
         const old = new Date(Date.now() - 60_000);

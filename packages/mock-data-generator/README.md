@@ -70,7 +70,7 @@ A session (`createMockDataGenerator()`) accepts `onProgress`, an optional absolu
 
 ### Command line
 
-`mockgen help`, `mockgen info` and `mockgen generate --input <request.json>`, where the input has the `generateProjectData()` shape. The command prints one JSON document to standard output; usage and error messages go through `@sap-ux/logger`. The request is checked before anything is generated, and an invalid value is reported with its JSON path. A cancellation signal cannot be given in JSON.
+`mockgen help`, `mockgen info` and `mockgen generate --input <request.json>`, where the input has the `generateProjectData()` shape. The command prints one JSON document to standard output, with the written files, execution mode, validation, fingerprints and the generation `diagnostics`; usage and error messages go through `@sap-ux/logger`. The request is checked before anything is generated, and an invalid value is reported with its JSON path. A cancellation signal cannot be given in JSON.
 
 ## Writing data into a project
 
@@ -134,7 +134,7 @@ const result = await generateService({ ...request, referencedServices });
 // result.referencedResources: [{ folder, entitySet, rows }], to write as `<folder>/<entitySet>.json`
 ```
 
-Each changed code list comes back complete: its existing rows as written, then one row for each code the rows use that it lacks, with the name, fraction digits, standard code and external code its key annotations name. A code list that is declared but not passed is reported with `REFERENCED_SERVICE_UNAVAILABLE`; a code list that cannot be completed is reported with `REFERENCED_CODE_LIST_UNSUPPORTED`. `generateProjectData()` and the command line do not read referenced services yet, so they report the first diagnostic.
+Each changed code list comes back complete: its existing rows as written, then one row for each code the rows use that it lacks, with the name, fraction digits, standard code and external code its key annotations name. A code list that is declared but not passed is reported with `REFERENCED_SERVICE_UNAVAILABLE`; a code list that cannot be completed is reported with `REFERENCED_CODE_LIST_UNSUPPORTED`. `generateProjectData()` and the command line do not read referenced services yet, so they report the first diagnostic (the command line prints it in `diagnostics`).
 
 ### Known limits
 

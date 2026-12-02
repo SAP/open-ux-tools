@@ -259,7 +259,25 @@ function comparable(value: JsonValue | undefined, property: SchemaProperty): num
     if (typeof value !== 'string') {
         return Number.NaN;
     }
-    return property.primitiveType === 'time' ? Number(value.replaceAll(':', '')) : Date.parse(value);
+    return property.primitiveType === 'time' ? timeOfDaySeconds(value) : Date.parse(value);
+}
+
+/**
+ * The seconds since midnight of a time value in either accepted form: a time of day (`14:05:09`, optionally with
+ * fractional seconds) or an ISO 8601 duration (`PT14H05M09S`, the OData V2 `Edm.Time` form).
+ *
+ * @param value the time
+ * @returns the seconds since midnight, or NaN when the value is neither form
+ */
+function timeOfDaySeconds(value: string): number {
+    const timeOfDay = /^(\d{2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?$/u.exec(value);
+    const duration = timeOfDay ? null : /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/u.exec(value);
+    const parts = timeOfDay ?? duration;
+    if (!parts || value === 'PT') {
+        return Number.NaN;
+    }
+    const [hours, minutes, seconds] = [parts[1], parts[2], parts[3]].map((part) => Number(part ?? 0));
+    return (hours * 60 + minutes) * 60 + seconds;
 }
 
 /**
@@ -363,11 +381,11 @@ function gapMinutes(hash: number): number {
  * is that second
  */
 function laterTime(value: JsonValue | undefined, minutes: number): string | undefined {
-    const parts = typeof value === 'string' ? /^(?:PT)?(\d{2})[H:](\d{2})[M:](\d{2})/u.exec(value) : null;
-    if (!parts) {
+    const seconds = typeof value === 'string' ? timeOfDaySeconds(value) : Number.NaN;
+    if (Number.isNaN(seconds)) {
         return undefined;
     }
-    const earlier = (Number(parts[1]) * 60 + Number(parts[2])) * 60 + Number(parts[3]);
+    const earlier = Math.floor(seconds);
     const later = Math.min(earlier + minutes * 60, SECONDS_PER_DAY - 1);
     return later > earlier ? timeLike(value, new Date(later * 1_000)) : undefined;
 }

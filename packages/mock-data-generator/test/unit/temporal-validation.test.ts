@@ -95,3 +95,55 @@ describe('public temporal plan validation', () => {
         });
     });
 });
+
+describe('OData V2 time values in temporal validation', () => {
+    const v2Metadata = `<edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata"><edmx:DataServices m:DataServiceVersion="2.0">
+<Schema Namespace="Z" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+<EntityType Name="Slot"><Key><PropertyRef Name="Id"/></Key><Property Name="Id" Type="Edm.String" Nullable="false" MaxLength="10"/><Property Name="Ta" Type="Edm.Time" Precision="0"/><Property Name="Tb" Type="Edm.Time" Precision="0"/></EntityType>
+<EntityContainer Name="C" m:IsDefaultEntityContainer="true"><EntitySet Name="Slots" EntityType="Z.Slot"/></EntityContainer>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+    const generateWithSuppliedTimes = (earlier: string, later: string) =>
+        generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content: v2Metadata },
+                service: { urlPath: '/slots', odataVersion: '2.0' },
+                targets: [{ name: 'Slots', kind: 'entity-set' }],
+                existingData: {
+                    Slots: {
+                        contributor: { present: false },
+                        initialRows: { source: 'json', present: true, rows: [{ Id: 'S1', Ta: earlier, Tb: later }] }
+                    }
+                }
+            },
+            {
+                mode: 'deterministic',
+                rowsPerEntity: 3,
+                syntheticScenario: {
+                    id: 'v2-times',
+                    version: '1',
+                    domains: {},
+                    temporalConstraints: [{ resource: 'Slots', before: 'Ta', after: 'Tb' }]
+                }
+            }
+        );
+    const temporalViolations = (diagnostics: ReadonlyArray<{ code: string }>) =>
+        diagnostics.filter(({ code }) => code === 'TEMPORAL_CONSTRAINT_VIOLATION');
+
+    it.each([
+        ['ISO 8601 duration', 'PT08H00M00S', 'PT17H30M00S'],
+        ['time of day', '08:00:00', '17:30:00']
+    ])('accepts correctly ordered supplied %s values', async (_format, earlier, later) => {
+        // given supplied rows whose times are in order, when generating, then no ordering violation is reported
+        const result = await generateWithSuppliedTimes(earlier, later);
+        expect(temporalViolations(result.diagnostics)).toEqual([]);
+    });
+
+    it.each([
+        ['ISO 8601 duration', 'PT17H30M00S', 'PT08H00M00S'],
+        ['time of day', '17:30:00', '08:00:00']
+    ])('reports reversed supplied %s values without overwriting them', async (_format, earlier, later) => {
+        const result = await generateWithSuppliedTimes(earlier, later);
+        expect(temporalViolations(result.diagnostics)).toHaveLength(1);
+        expect(result.resources.Slots[0]).toMatchObject({ Id: 'S1', Ta: earlier, Tb: later });
+    });
+});

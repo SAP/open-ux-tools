@@ -181,3 +181,67 @@ describe('foreign keys CAP derives from managed associations', () => {
         expect(result.resources.Contacts.filter(({ name }) => countryNames.has(name))).toEqual([]);
     });
 });
+
+describe('CAP CSN structured and array elements', () => {
+    const csnRequest = (definitions: Record<string, unknown>, targets: string[]): MockDataServiceRequest => ({
+        metadata: { format: 'csn', content: JSON.stringify({ definitions }) },
+        service: { urlPath: '/shapes', odataVersion: '4.0' },
+        targets: targets.map((name) => ({ name, kind: 'entity-set' as const })),
+        existingData: {}
+    });
+
+    it('omits structured and array elements with a diagnostic instead of writing strings', async () => {
+        // given elements that are structured inline, structured by a named type, or arrays
+        const request = csnRequest(
+            {
+                'demo.Address': { kind: 'type', elements: { city: { type: 'cds.String', length: 40 } } },
+                'demo.AddressAlias': { kind: 'type', type: 'demo.Address' },
+                'demo.Zq': {
+                    kind: 'entity',
+                    elements: {
+                        ID: { key: true, type: 'cds.UUID', notNull: true },
+                        title: { type: 'cds.String', length: 40 },
+                        inlineAddress: { elements: { city: { type: 'cds.String', length: 40 } } },
+                        namedAddress: { type: 'demo.AddressAlias' },
+                        tags: { items: { type: 'cds.String', length: 10 } }
+                    }
+                }
+            },
+            ['Zq']
+        );
+
+        // when generating
+        const result = await generateServiceForTesting(request, { mode: 'deterministic', rowsPerEntity: 2 });
+
+        // then those elements are absent from every row and each is reported once
+        for (const row of result.resources.Zq) {
+            expect(Object.keys(row).toSorted()).toEqual(['ID', 'title']);
+        }
+        expect(
+            result.diagnostics
+                .filter(({ code }) => code === 'SCHEMA_PROPERTY_OMITTED')
+                .map(({ target }) => target)
+                .toSorted()
+        ).toEqual(['Zq.inlineAddress', 'Zq.namedAddress', 'Zq.tags']);
+    });
+
+    it('skips an entity set whose key is structured', async () => {
+        const request = csnRequest(
+            {
+                'demo.Zk': {
+                    kind: 'entity',
+                    elements: {
+                        ID: { key: true, elements: { a: { type: 'cds.String', length: 4 } } },
+                        title: { type: 'cds.String', length: 40 }
+                    }
+                }
+            },
+            ['Zk']
+        );
+        const result = await generateServiceForTesting(request, { mode: 'deterministic', rowsPerEntity: 2 });
+        expect(result.resources.Zk ?? []).toEqual([]);
+        expect(result.diagnostics).toContainEqual(
+            expect.objectContaining({ code: 'SCHEMA_ENTITY_SET_SKIPPED', target: 'Zk' })
+        );
+    });
+});

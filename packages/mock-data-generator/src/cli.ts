@@ -79,7 +79,9 @@ async function runCommand(args: readonly string[], logger: Logger): Promise<numb
             files: generated.files,
             executionMode: generated.generation.executionMode,
             validation: generated.generation.validation,
-            fingerprints: generated.generation.fingerprints
+            fingerprints: generated.generation.fingerprints,
+            // Warnings and notes on how the rows were produced; generation succeeded either way.
+            diagnostics: generated.generation.diagnostics
         })}\n`
     );
     return 0;

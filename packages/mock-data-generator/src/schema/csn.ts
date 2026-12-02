@@ -3,6 +3,7 @@ import type {
     SchemaAnnotation,
     SchemaEntity,
     SchemaGraph,
+    SchemaOmittedProperty,
     SchemaProperty,
     SchemaRelationship,
     SchemaValueListParameter
@@ -87,6 +88,62 @@ function optionalInteger(value: unknown): number | undefined {
 function isAssociation(element: CsnRecord): boolean {
     const name = typeName(element.type);
     return typeof element.target === 'string' || name === 'cds.Association' || name === 'cds.Composition';
+}
+
+/**
+ * How an element that is not scalar is declared, following its custom type aliases: structured (own or a type's
+ * `elements`) or an array (`items`). Each alias is followed once, so a cyclic or long chain ends.
+ *
+ * @param element the element
+ * @param definitions the record definitions, by qualified name
+ * @returns the declared type to report, or undefined for a scalar element
+ */
+function nonScalarDeclaredType(
+    element: CsnRecord,
+    definitions: Readonly<Record<string, CsnRecord>>
+): string | undefined {
+    const visited = new Set<string>();
+    let current: CsnRecord | undefined = element;
+    while (current) {
+        if (isRecord(current.items)) {
+            const itemType = typeName(current.items.type);
+            return `Array of ${itemType || 'structured element'}`;
+        }
+        if (isRecord(current.elements)) {
+            return typeName(element.type) || 'Structured element';
+        }
+        const name = typeName(current.type);
+        if (!name || name.startsWith('cds.') || visited.has(name)) {
+            return undefined;
+        }
+        visited.add(name);
+        current = definitions[name];
+    }
+    return undefined;
+}
+
+/**
+ * Why no rows can be generated for an entity because of its key, if they cannot: a key that is structured or an
+ * array has no generatable value.
+ *
+ * @param definition the entity definition
+ * @param definitions the record definitions, by qualified name
+ * @returns the reason, or undefined when every key is scalar
+ */
+function ungeneratableCsnKeyReason(
+    definition: CsnRecord,
+    definitions: Readonly<Record<string, CsnRecord>>
+): string | undefined {
+    const elements = isRecord(definition.elements) ? definition.elements : {};
+    for (const [name, element] of Object.entries(elements)) {
+        if (isRecord(element) && element.key === true && !isAssociation(element)) {
+            const declaredType = nonScalarDeclaredType(element, definitions);
+            if (declaredType !== undefined) {
+                return `key ${name} has type ${declaredType}, which has no generatable value`;
+            }
+        }
+    }
+    return undefined;
 }
 
 function localEntityName(qualifiedName: string): string {
@@ -449,14 +506,21 @@ export function parseCsn(content: string, selection: CsnServiceSelection = {}): 
         entityDefinitions.map(([qualifiedName]) => qualifiedName),
         service
     );
-    // An entity whose name cannot key a row object is skipped; associations to it then lead nowhere.
-    const skippedEntitySets = [...allNames.values()].flatMap((entitySetName) => {
-        const reason = inheritedNameSkipReason(entitySetName);
+    // An entity whose name cannot key a row object, or whose key has no generatable value, is skipped;
+    // associations to it then lead nowhere.
+    const skipReasons = new Map(
+        [...allNames].flatMap(([qualifiedName, entitySetName]) => {
+            const reason =
+                inheritedNameSkipReason(entitySetName) ??
+                ungeneratableCsnKeyReason(definitions[qualifiedName], definitions);
+            return reason === undefined ? [] : [[qualifiedName, reason] as const];
+        })
+    );
+    const skippedEntitySets = [...allNames].flatMap(([qualifiedName, entitySetName]) => {
+        const reason = skipReasons.get(qualifiedName);
         return reason === undefined ? [] : [{ entitySetName, reason }];
     });
-    const names = new Map(
-        [...allNames].filter(([, entitySetName]) => inheritedNameSkipReason(entitySetName) === undefined)
-    );
+    const names = new Map([...allNames].filter(([qualifiedName]) => !skipReasons.has(qualifiedName)));
     const entities: SchemaEntity[] = [];
     const relationships: SchemaRelationship[] = [];
     for (const [qualifiedName, definition] of entityDefinitions) {
@@ -528,12 +592,7 @@ interface CsnEntityContext {
  */
 function csnEntity(context: CsnEntityContext, entitySetName: string, definition: CsnRecord): SchemaEntity {
     const elements = isRecord(definition.elements) ? definition.elements : {};
-    const scalarProperties: SchemaProperty[] = [];
-    for (const [name, candidate] of Object.entries(elements)) {
-        if (isRecord(candidate) && !isAssociation(candidate)) {
-            scalarProperties.push(property(name, candidate, resolveElement(candidate, context.definitions)));
-        }
-    }
+    const { scalarProperties, omittedProperties } = csnElementProperties(elements, context.definitions);
 
     for (const [associationName, candidate] of Object.entries(elements)) {
         if (!isRecord(candidate) || !isAssociation(candidate)) {
@@ -569,8 +628,43 @@ function csnEntity(context: CsnEntityContext, entitySetName: string, definition:
         ...(semanticKey ? { semanticKey } : {}),
         properties: Object.freeze(
             withMeasureLinks(scalarProperties).toSorted((left, right) => compareCodePoints(left.name, right.name))
-        )
+        ),
+        ...(omittedProperties.length > 0
+            ? {
+                  omittedProperties: Object.freeze(
+                      omittedProperties.toSorted((left, right) => compareCodePoints(left.name, right.name))
+                  )
+              }
+            : {})
     };
+}
+
+/**
+ * The scalar properties of an entity's elements other than associations, and the structured and array elements,
+ * which have no generatable inline value and are left out.
+ *
+ * @param elements the entity's elements
+ * @param definitions the record definitions, by qualified name
+ * @returns the scalar properties, in element order, and the omitted elements
+ */
+function csnElementProperties(
+    elements: CsnRecord,
+    definitions: Readonly<Record<string, CsnRecord>>
+): { scalarProperties: SchemaProperty[]; omittedProperties: SchemaOmittedProperty[] } {
+    const scalarProperties: SchemaProperty[] = [];
+    const omittedProperties: SchemaOmittedProperty[] = [];
+    for (const [name, candidate] of Object.entries(elements)) {
+        if (!isRecord(candidate) || isAssociation(candidate)) {
+            continue;
+        }
+        const declaredType = nonScalarDeclaredType(candidate, definitions);
+        if (declaredType === undefined) {
+            scalarProperties.push(property(name, candidate, resolveElement(candidate, definitions)));
+        } else {
+            omittedProperties.push({ name, declaredType });
+        }
+    }
+    return { scalarProperties, omittedProperties };
 }
 
 /**

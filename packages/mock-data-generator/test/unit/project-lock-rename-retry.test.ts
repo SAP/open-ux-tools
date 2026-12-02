@@ -39,6 +39,8 @@ describe('project lock release on a file system that refuses a rename', () => {
         // Given a held lock whose directory another process has open for two attempts
         const lock = await acquireProjectLock(parent);
         refusals = [code, code];
+        // Only the release's renames are counted; acquiring renamed the lock into place.
+        renames = 0;
 
         // When the holder releases it
         await lock.release();
@@ -62,10 +64,25 @@ describe('project lock release on a file system that refuses a rename', () => {
         expect(renames).toBeLessThan(10);
     });
 
+    it('takes the lock once a refused rename into place passes', async () => {
+        // Given a file system that refuses to rename the new lock directory into place twice
+        refusals = ['EPERM', 'EPERM'];
+
+        // When a caller takes the lock
+        const lock = await acquireProjectLock(parent, { timeoutMs: 5_000 });
+
+        // Then it holds it after retrying, and nothing is left behind once released
+        expect(renames).toBe(3);
+        await lock.release();
+        expect(await readdir(parent)).toEqual([]);
+    });
+
     it('does not retry a failure that will not pass', async () => {
         // Given a held lock and a file system that fails for another reason
         const lock = await acquireProjectLock(parent);
         refusals = ['EIO'];
+        // Only the release's renames are counted; acquiring renamed the lock into place.
+        renames = 0;
 
         // When the holder releases it
         const release = lock.release();

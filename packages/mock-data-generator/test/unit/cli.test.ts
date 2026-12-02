@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -44,6 +45,53 @@ describe('mockgen CLI request validation', () => {
         // Then the error names the missing field
         await expect(runMockgenCli(['generate', '--input', input])).rejects.toThrow(
             /request\.existingData must be an object/
+        );
+    });
+
+    it('prints the generation diagnostics with the written files', async () => {
+        // Given a request whose entity has an element the generator leaves out
+        const input = join(directory, 'request.json');
+        const definitions = {
+            Demo: { kind: 'service' },
+            'Demo.Records': {
+                kind: 'entity',
+                elements: {
+                    ID: { key: true, type: 'cds.Integer' },
+                    address: { elements: { city: { type: 'cds.String' } } }
+                }
+            }
+        };
+        await writeFile(
+            input,
+            JSON.stringify({
+                projectRoot: directory,
+                dataDirectory: 'webapp/localService/mockdata',
+                request: {
+                    metadata: { format: 'csn', content: JSON.stringify({ definitions }) },
+                    service: { urlPath: '/demo', odataVersion: '4.0', alias: 'Demo' },
+                    targets: [{ name: 'Records', kind: 'entity-set' }],
+                    existingData: {}
+                },
+                options: { mode: 'deterministic', rowsPerEntity: 2, seed: 1 }
+            })
+        );
+        const written: string[] = [];
+        const stdout = jest.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+            written.push(String(chunk));
+            return true;
+        });
+
+        // When the CLI generates from it
+        try {
+            await expect(runMockgenCli(['generate', '--input', input])).resolves.toBe(0);
+        } finally {
+            stdout.mockRestore();
+        }
+
+        // Then the printed document reports why the element is missing
+        const printed = JSON.parse(written.join('')) as { diagnostics?: Array<{ code: string; target?: string }> };
+        expect(printed.diagnostics).toContainEqual(
+            expect.objectContaining({ code: 'SCHEMA_PROPERTY_OMITTED', target: 'Records.address' })
         );
     });
 

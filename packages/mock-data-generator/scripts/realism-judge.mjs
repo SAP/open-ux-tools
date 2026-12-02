@@ -32,6 +32,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { corpusRowFiles, judgeRunPassed } from './realism-judge-coverage.mjs';
 
 const PROTOCOL = 'mockgen-realism-rows-v3';
 const PROXY = process.env.LITELLM_PROXY_URL ?? 'http://localhost:6655/litellm/v1';
@@ -295,12 +296,15 @@ const cache = new Map(
               .map((entry) => [entry.key, entry])
         : []
 );
-const items = corpus.flatMap((service) => {
-    const path = join(resolve(args.rows), `${service.id}.rows.json`);
-    return existsSync(path) ? itemsOf(service, JSON.parse(readFileSync(path, 'utf8'))) : [];
-});
+// A service without saved rows fails the run instead of dropping out of it.
+const { present, missingServices } = corpusRowFiles(corpus, args.rows);
+if (missingServices.length > 0) {
+    log('missing-rows', { severity: 'ERROR', services: missingServices.length });
+}
+const items = present.flatMap(({ service, path }) => itemsOf(service, JSON.parse(readFileSync(path, 'utf8'))));
 log('items', {
     services: corpus.length,
+    missingServices: missingServices.length,
     items: items.length,
     cached: items.filter((item) => cache.has(sha(`${args.judge}\n${PROTOCOL}\n${JSON.stringify(item.payload)}`))).length
 });
@@ -385,6 +389,7 @@ const report = {
     fallbackJudge: args['fallback-judge'] ?? null,
     fallbackItems,
     services: corpus.length,
+    missingServices,
     items: items.length,
     judgedItems: results.length,
     failedItems: failures.length,
@@ -392,7 +397,13 @@ const report = {
     failingFields: failing.length,
     passingShare: Number(share.toFixed(4)),
     floor,
-    passed: failures.length === 0 && share >= floor && regressions.length === 0,
+    passed: judgeRunPassed({
+        missingServices,
+        failedItems: failures.length,
+        regressions: regressions.length,
+        passingShare: share,
+        floor
+    }),
     baselineReport: args['baseline-report'] ?? null,
     regressions,
     failing,
@@ -407,6 +418,9 @@ const lines = [
     '',
     `${results.length}/${items.length} items judged${fallbackItems > 0 ? ` (${fallbackItems} by ${args['fallback-judge']} after ${args.judge} failed)` : ''}, ${failures.length} failed. Fields passing: ${all.length - failing.length} / ${all.length} (${(share * 100).toFixed(1)}%, floor ${(floor * 100).toFixed(0)}%). Row contradictions: ${contradictions.length}.`,
     '',
+    ...(missingServices.length > 0
+        ? [`## Services without saved rows: ${missingServices.length}`, '', ...missingServices.map((id) => `- ${id}`), '']
+        : []),
     ...(baselinePassed
         ? [
               `## Regressions against the baseline: ${regressions.length}`,
@@ -440,6 +454,7 @@ log('done', {
     passingShare: report.passingShare,
     contradictions: contradictions.length,
     failedItems: failures.length,
-    regressions: regressions.length
+    regressions: regressions.length,
+    missingServices: missingServices.length
 });
 process.exitCode = report.passed ? 0 : 1;

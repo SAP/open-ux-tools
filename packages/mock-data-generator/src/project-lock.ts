@@ -13,9 +13,15 @@ const OWNER_FILE = 'owner.json';
 const FIRST_RETRY_MS = 50;
 const LONGEST_RETRY_MS = 1_000;
 const DEFAULT_TIMEOUT_MS = 30_000;
-// The owner record is written right after the lock directory; a lock without one for this long was
-// left by a process that ended in between.
+// A lock directory is renamed into place with its owner record, so it never lacks one; a lock directory
+// without one (left by an earlier version between creating the directory and writing the record) is broken
+// once it is this old.
 const ORPHANED_LOCK_AGE_MS = 10_000;
+// Breaking a stale lock is serialized by this sibling directory, so that a lock is only ever broken by a
+// caller that has checked, while no other caller could break it, that it is still the stale one.
+const RECLAIM_SUFFIX = '.reclaim';
+// A directory that cannot be renamed onto the lock directory because that one exists.
+const LOCK_EXISTS_CODES: ReadonlySet<string> = new Set(['EEXIST', 'ENOTEMPTY']);
 // Windows refuses to rename a directory while another process has it or a file in it open, as a caller
 // waiting for the lock briefly does when it reads the owner record.
 export const RENAME_REFUSED_CODES: ReadonlySet<string> = new Set(['EPERM', 'EACCES', 'EBUSY']);
@@ -140,13 +146,32 @@ async function renameLock(from: string, to: string): Promise<void> {
 }
 
 /**
- * Remove a lock directory by moving it aside first, so that a removal that stops half-way never leaves a
- * lock that looks held.
+ * Move a directory aside and delete it, so that a removal that stops half-way never leaves a lock that looks held.
+ *
+ * @param path the directory
+ * @returns true when this call moved the directory away, false when it was already gone
+ */
+async function discardDirectory(path: string): Promise<boolean> {
+    const removed = `${path}-removed-${randomBytes(6).toString('hex')}`;
+    try {
+        await renameLock(path, removed);
+    } catch (error) {
+        if (errnoCode(error) === 'ENOENT') {
+            return false;
+        }
+        throw error;
+    }
+    await rm(removed, { recursive: true, force: true });
+    return true;
+}
+
+/**
+ * Release a lock directory this caller holds.
  *
  * @param lockPath lock directory
- * @param expectedToken token of the owner record the caller decided to remove; undefined for a lock without one
+ * @param expectedToken the token of the holder's owner record
  */
-async function removeLock(lockPath: string, expectedToken: string | undefined): Promise<void> {
+async function removeLock(lockPath: string, expectedToken: string): Promise<void> {
     const removed = `${lockPath}-removed-${randomBytes(6).toString('hex')}`;
     try {
         await renameLock(lockPath, removed);
@@ -157,11 +182,78 @@ async function removeLock(lockPath: string, expectedToken: string | undefined): 
         throw error;
     }
     if ((await readOwner(removed))?.token !== expectedToken) {
-        // Another process took the lock between the decision and the move: hand it back.
+        // Not this holder's lock (it was broken as stale while the holder ran): hand it back.
         await renameLock(removed, lockPath);
         return;
     }
     await rm(removed, { recursive: true, force: true });
+}
+
+/**
+ * Create a directory holding an owner record, atomically: the record is written into a private staging
+ * directory that is then renamed into place, so the directory is never seen without its owner.
+ *
+ * @param path the directory to create
+ * @param owner the owner record
+ * @returns true when this call created the directory; false when it exists or the rename was refused for a
+ * reason that passes, so the caller looks again
+ */
+async function createOwnedDirectory(path: string, owner: LockOwner): Promise<boolean> {
+    const staging = `${path}-staging-${randomBytes(6).toString('hex')}`;
+    await mkdir(staging);
+    try {
+        await writeFile(join(staging, OWNER_FILE), JSON.stringify(owner), { flag: 'wx' });
+        await rename(staging, path);
+        return true;
+    } catch (error) {
+        const code = errnoCode(error) ?? '';
+        // POSIX refuses with EEXIST or ENOTEMPTY when the target exists; Windows with EPERM or EACCES, which also
+        // stand for a passing refusal: either way the caller reads the lock again.
+        if (LOCK_EXISTS_CODES.has(code) || RENAME_REFUSED_CODES.has(code)) {
+            return false;
+        }
+        throw error;
+    } finally {
+        await rm(staging, { recursive: true, force: true });
+    }
+}
+
+/**
+ * A new owner record of this process.
+ *
+ * @returns the owner record, with a fresh token
+ */
+function ownerOfThisProcess(): LockOwner {
+    return { pid: process.pid, hostname: hostname(), createdAt: new Date().toISOString(), token: randomUUID() };
+}
+
+/**
+ * Break a stale lock, serialized with every other caller that breaks it: the lock is read again while this caller
+ * holds the reclaim directory and is removed only if it is still the stale lock the caller found. A reclaim
+ * directory whose owner has ended is broken in turn.
+ *
+ * @param lockPath lock directory
+ * @param staleToken token of the owner record the caller found stale; undefined for a lock without one
+ * @returns true when this call removed the stale lock; false when another caller is breaking it or it changed
+ */
+async function reclaimStaleLock(lockPath: string, staleToken: string | undefined): Promise<boolean> {
+    const reclaimPath = `${lockPath}${RECLAIM_SUFFIX}`;
+    if (!(await createOwnedDirectory(reclaimPath, ownerOfThisProcess()))) {
+        const reclaimer = await readOwner(reclaimPath);
+        if (await isStale(reclaimPath, reclaimer)) {
+            await discardDirectory(reclaimPath);
+        }
+        return false;
+    }
+    try {
+        const current = await readOwner(lockPath);
+        if (current?.token !== staleToken || !(await isStale(lockPath, current))) {
+            return false;
+        }
+        return await discardDirectory(lockPath);
+    } finally {
+        await discardDirectory(reclaimPath);
+    }
 }
 
 /**
@@ -201,26 +293,17 @@ export async function acquireProjectLock(parent: string, options: ProjectLockOpt
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const lockPath = join(parent, PROJECT_LOCK_NAME);
     const deadline = Date.now() + timeoutMs;
-    const owner: LockOwner = {
-        pid: process.pid,
-        hostname: hostname(),
-        createdAt: new Date().toISOString(),
-        token: randomUUID()
-    };
+    const owner = ownerOfThisProcess();
     let delay = FIRST_RETRY_MS;
     for (;;) {
-        try {
-            await mkdir(lockPath); // NOSONAR: sequential, lock retry with backoff
+        const created = await createOwnedDirectory(lockPath, owner); // NOSONAR: sequential, lock retry with backoff
+        if (created) {
             break;
-        } catch (error) {
-            if (errnoCode(error) !== 'EEXIST') {
-                throw error;
-            }
         }
         const current = await readOwner(lockPath); // NOSONAR: sequential, lock retry with backoff
         const stale = await isStale(lockPath, current); // NOSONAR: sequential, lock retry with backoff
-        if (stale) {
-            await removeLock(lockPath, current?.token); // NOSONAR: sequential, lock retry with backoff
+        const reclaimed = stale && (await reclaimStaleLock(lockPath, current?.token)); // NOSONAR: sequential, lock retry with backoff
+        if (reclaimed) {
             continue;
         }
         const remaining = deadline - Date.now();
@@ -229,12 +312,6 @@ export async function acquireProjectLock(parent: string, options: ProjectLockOpt
         }
         await sleep(Math.min(delay, remaining)); // NOSONAR: sequential, lock retry with backoff
         delay = Math.min(delay * 2, LONGEST_RETRY_MS);
-    }
-    try {
-        await writeFile(join(lockPath, OWNER_FILE), JSON.stringify(owner), { flag: 'wx' });
-    } catch (error) {
-        await rm(lockPath, { recursive: true, force: true });
-        throw error;
     }
     let released = false;
     return Object.freeze({
