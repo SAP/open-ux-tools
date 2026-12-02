@@ -1,5 +1,13 @@
 # @sap-ux/fiori-migration-writer
 
+## 1.2.9
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.2 → 1.3.3
+
 ## 1.2.8
 
 ### Patch Changes
