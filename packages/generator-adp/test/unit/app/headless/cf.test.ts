@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { join, resolve } from 'node:path';
 import type { ToolsLogger } from '@sap-ux/logger';
 import type { CfConfig, CfServiceInstanceChoice } from '@sap-ux/adp-tooling';
 
@@ -50,6 +51,17 @@ describe('resolveCfProjectPath', () => {
         expect(result).toContain('my-mta');
         expect(mockValidateMtaId).toHaveBeenCalledWith('my-mta', '/parent');
     });
+
+    it.each(['./projects', join('..', 'projects')])(
+        'should resolve the relative target folder %s for a new MTA',
+        (targetFolder) => {
+            const result = resolveCfProjectPath(MtaMode.New, targetFolder, logger, cfConfig, 'my-mta');
+
+            expect(result).toBe(resolve(targetFolder, 'my-mta'));
+            expect(mockValidateProjectPath).toHaveBeenCalledWith(targetFolder, logger, MtaMode.New, cfConfig);
+            expect(mockValidateMtaId).toHaveBeenCalledWith('my-mta', targetFolder);
+        }
+    );
 
     it('should throw when a new MTA has no mtaId', () => {
         expect(() => resolveCfProjectPath(MtaMode.New, '/parent', logger, cfConfig)).toThrow(t('error.mtaIdRequired'));

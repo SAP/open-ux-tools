@@ -1475,6 +1475,46 @@ describe('Adaptation Project Generator Integration Test', () => {
                 );
             });
 
+            it('should generate and report absolute paths for a relative new-MTA target folder', async () => {
+                const workingDir = join(cfTestOutputDir, 'headless-relative-cwd');
+                const mtaRoot = join(workingDir, 'projects', 'relative-mta');
+                mockGetBusinessServiceInfo.mockImplementationOnce(async () => {
+                    expect(fs.existsSync(mtaRoot)).toBe(false);
+                    return serviceInfo;
+                });
+                mockGenerateCf.mockImplementationOnce(generateCfWithMockedServices);
+
+                const runContext = yeomanTest
+                    .create(adpGenerator, { resolved: generatorPath }, { cwd: workingDir })
+                    .inDir(workingDir, () => {
+                        fs.mkdirSync(join(workingDir, 'projects'), { recursive: true });
+                    })
+                    .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions)
+                    .withArguments([
+                        JSON.stringify({
+                            ...baseJsonInput,
+                            id: 'relative-target-id',
+                            mtaMode: 'new',
+                            mtaId: 'relative-mta',
+                            targetFolder: './projects',
+                            projectName: 'app.variant.cf'
+                        })
+                    ]);
+
+                await expect(runContext.run()).resolves.not.toThrow();
+
+                expect(mockGenerateCf).toHaveBeenCalledWith(
+                    mtaRoot,
+                    expect.objectContaining({
+                        project: expect.objectContaining({ folder: join(mtaRoot, 'app.variant.cf') })
+                    }),
+                    expect.any(Object),
+                    expect.any(Object)
+                );
+                expect(mockWriteResult).toHaveBeenCalledWith('relative-target-id', join(mtaRoot, 'app.variant.cf'));
+                expect(fs.existsSync(join(mtaRoot, 'mta.yaml'))).toBe(true);
+            });
+
             it('should reject invalid JSON and report headless generation failures without prompting or generating', async () => {
                 const emptyDir = join(cfTestOutputDir, 'headless-invalid-mta');
                 fs.mkdirSync(emptyDir, { recursive: true });
@@ -1493,6 +1533,7 @@ describe('Adaptation Project Generator Integration Test', () => {
                         error: t('error.mtaIdInvalid')
                     },
                     { input: { targetFolder: emptyDir }, error: t('error.projectDoesNotExistMta') },
+                    { input: { mtaMode: 'new', mtaId: 'empty-target', targetFolder: '' } },
                     {
                         input: { serviceInstanceName: 'missing-instance' },
                         error: t('error.serviceInstanceNotFound', { name: 'missing-instance' })
