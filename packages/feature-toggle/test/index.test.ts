@@ -14,8 +14,15 @@ jest.unstable_mockModule('../src/vscode.js', () => ({
 }));
 
 // Import source modules after mocking (dynamic import so mock is in place)
-const { FeatureToggleAccess, FeatureToggleKey, isFeatureEnabled, isInternalFeaturesSettingEnabled, enableFeature } =
-    await import('../src/index.js');
+const {
+    FeatureToggleAccess,
+    FeatureToggleKey,
+    isFeatureEnabled,
+    isInternalFeaturesSettingEnabled,
+    enableFeature,
+    getFeatureDateToggle,
+    isFeatureExpiredByDate
+} = await import('../src/index.js');
 
 describe('Feature Toggle Tests', () => {
     beforeEach(() => {
@@ -262,5 +269,94 @@ describe('Feature Toggle Tests - enableFeature', () => {
         expect(isFeatureEnabled('dummy.anotherTestToggle')).toBe(false);
         enableFeature('dummy.anotherTestToggle');
         expect(isFeatureEnabled('dummy.anotherTestToggle')).toBe(true);
+    });
+});
+
+describe('getFeatureDateToggle', () => {
+    // Feature registered in tokenToggleGuid with a date value
+    const REGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireProjectAccelerator`;
+    // Feature NOT in tokenToggleGuid (used to exercise env-var fallback path)
+    const UNREGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireX`;
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        delete process.env.TOOLSUITE_FEATURES_DATES;
+    });
+
+    test('returns epoch ms from tokenToggleGuid for a registered date toggle', () => {
+        expect(getFeatureDateToggle(REGISTERED_FEATURE)).toBe(Date.UTC(2027, 0, 1));
+    });
+
+    test('tokenToggleGuid takes priority over env var', () => {
+        process.env.TOOLSUITE_FEATURES_DATES = `${REGISTERED_FEATURE}=2000-01-01T00:00:00Z`;
+        // tokenToggleGuid value (Jan 2027) should win over the env var override (Jan 2000)
+        expect(getFeatureDateToggle(REGISTERED_FEATURE)).toBe(Date.UTC(2027, 0, 1));
+    });
+
+    test('returns undefined for a feature not in tokenToggleGuid and no env var', () => {
+        expect(getFeatureDateToggle(UNREGISTERED_FEATURE)).toBeUndefined();
+    });
+
+    test('returns epoch ms from TOOLSUITE_FEATURES_DATES env var when feature is not in tokenToggleGuid', () => {
+        process.env.TOOLSUITE_FEATURES_DATES = `${UNREGISTERED_FEATURE}=2000-06-15T12:00:00Z,other.feature=2025-01-01`;
+        expect(getFeatureDateToggle(UNREGISTERED_FEATURE)).toBe(Date.parse('2000-06-15T12:00:00Z'));
+    });
+
+    test('returns undefined when env var entry has unparseable date', () => {
+        process.env.TOOLSUITE_FEATURES_DATES = `${UNREGISTERED_FEATURE}=not-a-date`;
+        expect(getFeatureDateToggle(UNREGISTERED_FEATURE)).toBeUndefined();
+    });
+
+    test('returns undefined when env var does not contain the feature', () => {
+        process.env.TOOLSUITE_FEATURES_DATES = 'other.feature=2027-01-01T00:00:00Z';
+        expect(getFeatureDateToggle(UNREGISTERED_FEATURE)).toBeUndefined();
+    });
+});
+
+describe('isFeatureExpiredByDate', () => {
+    // Registered in tokenToggleGuid with '2027-01-01T00:00:00Z'
+    const REGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireProjectAccelerator`;
+    const UNREGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireX`;
+    const DEFAULT_CUTOFF = Date.UTC(2027, 0, 1);
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        delete process.env.TOOLSUITE_FEATURES_DATES;
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    test('returns false when current time is before the tokenToggleGuid cutoff', () => {
+        jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF - 1);
+        expect(isFeatureExpiredByDate(REGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(false);
+    });
+
+    test('returns true when current time equals the tokenToggleGuid cutoff', () => {
+        jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF);
+        expect(isFeatureExpiredByDate(REGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(true);
+    });
+
+    test('returns true when current time is past the tokenToggleGuid cutoff', () => {
+        jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF + 1000);
+        expect(isFeatureExpiredByDate(REGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(true);
+    });
+
+    test('returns false before the default cutoff when feature is not registered and no env var', () => {
+        jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF - 1);
+        expect(isFeatureExpiredByDate(UNREGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(false);
+    });
+
+    test('a past date in TOOLSUITE_FEATURES_DATES env var retires an unregistered feature early', () => {
+        jest.useFakeTimers().setSystemTime(Date.UTC(2026, 5, 1));
+        process.env.TOOLSUITE_FEATURES_DATES = `${UNREGISTERED_FEATURE}=2026-01-01T00:00:00Z`;
+        expect(isFeatureExpiredByDate(UNREGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(true);
+    });
+
+    test('a future date in TOOLSUITE_FEATURES_DATES env var defers an unregistered feature cutoff', () => {
+        jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF + 1000);
+        process.env.TOOLSUITE_FEATURES_DATES = `${UNREGISTERED_FEATURE}=2028-01-01T00:00:00Z`;
+        expect(isFeatureExpiredByDate(UNREGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(false);
     });
 });

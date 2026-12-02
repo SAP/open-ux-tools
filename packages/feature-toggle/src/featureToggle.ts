@@ -141,6 +141,56 @@ export function isFeatureEnabled(feature: string): boolean {
 }
 
 /**
+ * Reads a date-valued feature toggle and returns epoch milliseconds, or `undefined` if no
+ * parseable date is found. Sources checked in priority order:
+ * 1. `tokenToggleGuid` — the canonical date registered for the feature (e.g. `"2027-01-01T00:00:00Z"`).
+ * 2. `TOOLSUITE_FEATURES_DATES` env var — `featureName=dateString` comma-separated pairs (fallback for CI / local override).
+ *
+ * @param feature fully-qualified toggle name (e.g. `"sap.ux.help.testBetaFeatures.retireX"`)
+ * @returns epoch milliseconds, or `undefined` if no parseable date is found.
+ */
+export function getFeatureDateToggle(feature: string): number | undefined {
+    // 1. tokenToggleGuid (canonical date registered in constants)
+    const registeredValue = tokenToggleGuid[feature];
+    if (typeof registeredValue === 'string') {
+        const fromRegistry = Date.parse(registeredValue);
+        if (!Number.isNaN(fromRegistry)) {
+            return fromRegistry;
+        }
+    }
+
+    // 2. TOOLSUITE_FEATURES_DATES env var (featureName=dateString pairs)
+    if (process.env.TOOLSUITE_FEATURES_DATES) {
+        for (const entry of process.env.TOOLSUITE_FEATURES_DATES.split(',')) {
+            const eq = entry.indexOf('=');
+            if (eq !== -1 && entry.slice(0, eq).trim() === feature) {
+                const fromEnv = Date.parse(entry.slice(eq + 1).trim());
+                if (!Number.isNaN(fromEnv)) {
+                    return fromEnv;
+                }
+                break;
+            }
+        }
+    }
+
+    return undefined;
+}
+
+/**
+ * Returns `true` once `Date.now()` is at or past the effective cutoff. The cutoff is resolved
+ * from the VS Code setting or `TOOLSUITE_FEATURES_DATES` env var via {@link getFeatureDateToggle},
+ * falling back to `defaultCutoffMs`.
+ *
+ * @param feature fully-qualified toggle name used to look up an override date.
+ * @param defaultCutoffMs built-in cutoff in epoch milliseconds (e.g. `Date.UTC(2027, 0, 1)`).
+ * @returns `true` if the current time is at or past the effective cutoff.
+ */
+export function isFeatureExpiredByDate(feature: string, defaultCutoffMs: number): boolean {
+    const cutoff = getFeatureDateToggle(feature) ?? defaultCutoffMs;
+    return Date.now() >= cutoff;
+}
+
+/**
  * Checks the internal enablement extension's `sap.ux.internal.enableInternalFeatures` config setting.
  *
  * @returns {boolean} true if the internal enablement is active
