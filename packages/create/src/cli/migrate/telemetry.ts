@@ -74,7 +74,7 @@ export async function initCliTelemetry(version: string): Promise<void> {
                 watchTelemetrySettingStore: false,
                 resourceId: 'ApplicationInsightsInstrumentationKeyPLACEH0LDER'
             }),
-            new Promise((_, reject) =>
+            new Promise((_resolve, reject) =>
                 setTimeout(() => reject(new Error('Telemetry initialization timeout')), 3000)
             )
         ]);
