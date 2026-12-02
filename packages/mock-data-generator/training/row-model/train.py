@@ -163,6 +163,51 @@ def write_json(path: Path, value: Any) -> None:
     temporary.replace(path)
 
 
+def run_identity(args: argparse.Namespace, hashes: dict[str, str], train_used: int) -> dict[str, Any]:
+    """Return what decides a training run's result, so that a checkpoint only resumes the run that wrote it."""
+    return {
+        "dataset_sha256": hashes, "train_used": train_used, "limit_train": args.limit_train,
+        "eval_examples": args.eval_examples, "epochs": args.epochs, "micro_batch": args.micro_batch,
+        "base_model": args.base_model, "base_revision": args.base_revision, "seed": SEED,
+        "lora": dict(LORA), "learning_rate": LEARNING_RATE, "weight_decay": WEIGHT_DECAY,
+        "effective_batch": EFFECTIVE_BATCH, "max_grad_norm": MAX_GRAD_NORM, "warmup_ratio": WARMUP_RATIO,
+        "max_seq_len": MAX_SEQ_LEN,
+    }
+
+
+def identity_mismatch(saved: dict[str, Any] | None, current: dict[str, Any]) -> list[str]:
+    """Return the settings in which a checkpoint's run differs from this one; all of them for a checkpoint without any."""
+    if saved is None:
+        return sorted(current)
+    return sorted(key for key in set(saved) | set(current) if saved.get(key) != current.get(key))
+
+
+def install_checkpoint(staging: Path, latest: Path) -> None:
+    """Swap a complete staged checkpoint in; the previous one is moved aside, not deleted, until the new one is in place."""
+    previous = latest.with_name(f"{latest.name}.previous")
+    shutil.rmtree(previous, ignore_errors=True)
+    if latest.exists():
+        latest.rename(previous)
+    staging.rename(latest)
+    shutil.rmtree(previous, ignore_errors=True)
+
+
+def recover_checkpoint(checkpoint_dir: Path) -> str | None:
+    """Put back a complete checkpoint after an interrupted swap: the staged one, else the previous one.
+
+    Returns the name of the directory that was put back, or None when the latest checkpoint is complete or none is.
+    """
+    latest = checkpoint_dir / "latest"
+    if (latest / "COMPLETE").exists():
+        return None
+    for candidate in (checkpoint_dir / "latest.tmp", checkpoint_dir / "latest.previous"):
+        if (candidate / "COMPLETE").exists():
+            shutil.rmtree(latest, ignore_errors=True)
+            candidate.rename(latest)
+            return candidate.name
+    return None
+
+
 def parse_args() -> argparse.Namespace:
     """Parse the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -229,6 +274,7 @@ def main() -> None:
         "sha256": hashes, "pinned": not drift,
     }
     log("INFO", "data", **data_stats)
+    identity = run_identity(args, hashes, len(train))
 
     output = args.output_dir
     checkpoint_dir, adapter_dir = output / "checkpoints", output / "adapter"
@@ -254,12 +300,20 @@ def main() -> None:
     global_step, prior = 0, 0.0
     epoch, next_start, micro_steps, order = 1, 0, 0, None
     latest = checkpoint_dir / "latest"
+    recovered = recover_checkpoint(checkpoint_dir)
+    if recovered:
+        log("WARNING", "checkpoint.recovered", source=recovered)
     if (latest / "COMPLETE").exists():
+        # The checkpoint is this script's own output in --output-dir, never downloaded data.
+        state = pickle.loads((latest / "state.pkl").read_bytes())
+        differing = identity_mismatch(state.get("identity"), identity)
+        if differing:
+            log("ERROR", "resume.refused", differing=differing)
+            raise SystemExit(f"REFUSING to resume: {checkpoint_dir} was written by a run that differs in "
+                             f"{', '.join(differing)}; use a new --output-dir or delete the checkpoints to start over")
         set_peft_model_state_dict(model, torch.load(latest / "adapter_state.pt", map_location=device))
         optimizer.load_state_dict(torch.load(latest / "optimizer.pt", map_location=device))
         scheduler.load_state_dict(torch.load(latest / "scheduler.pt"))
-        # The checkpoint is this script's own output in --output-dir, never downloaded data.
-        state = pickle.loads((latest / "state.pkl").read_bytes())
         order_rng.setstate(state["order_rng"])
         torch.set_rng_state(state["torch_rng"])
         global_step, loss_log, epoch_summaries, prior = (
@@ -278,10 +332,10 @@ def main() -> None:
         (staging / "state.pkl").write_bytes(pickle.dumps({
             "order_rng": order_rng.getstate(), "torch_rng": torch.get_rng_state(), "global_step": global_step,
             "loss_log": loss_log, "epoch_summaries": epoch_summaries, "elapsed": time.time() - t_train,
-            "epoch": epoch_, "next_start": next_start_, "micro_steps": micro_steps_, "order": order_}))
+            "epoch": epoch_, "next_start": next_start_, "micro_steps": micro_steps_, "order": order_,
+            "identity": identity}))
         (staging / "COMPLETE").write_text("ok")
-        shutil.rmtree(latest, ignore_errors=True)
-        staging.rename(latest)
+        install_checkpoint(staging, latest)
 
     t_train = time.time() - prior
     running, running_n = 0.0, 0
