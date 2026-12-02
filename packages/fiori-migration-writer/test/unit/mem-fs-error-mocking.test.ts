@@ -185,7 +185,8 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
             expect(results.length).toBe(2);
             results.forEach((result) => {
                 expect(result.status).toBe('ERROR');
-                const error = result.messages.find((m) => m.type === 'ERROR');
+                expect(result.messages).toBeDefined();
+                const error = result.messages?.find((m) => m.type === 'ERROR');
                 expect(error?.code).toBeDefined();
                 expect(Object.values(MigrationErrorCode)).toContain(error?.code);
             });
