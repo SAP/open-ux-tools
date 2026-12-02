@@ -1,5 +1,14 @@
 # @sap-ux/adp-flp-config-sub-generator
 
+## 1.0.83
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.2 → 1.3.3
+- @sap-ux/flp-config-inquirer 1.0.82 → 1.0.83
+
 ## 1.0.82
 
 ### Patch Changes
