@@ -9,6 +9,7 @@ import {
     type CausalTokenizer
 } from '../../src/model/causal-text-runtime.js';
 import { advanceText, createJsonRowGrammar } from '../../src/model/json-row-grammar.js';
+import { SFT_CONTEXT_TOKENS } from '../../src/limits.js';
 
 function prefillFixture() {
     const tokens = ['{"Name":"', 'A', 'B', '"}', '<prompt-a>', '<prompt-b>'];
@@ -177,6 +178,33 @@ describe('grammar-constrained causal text runtime', () => {
         // The forced opening is fed in one step without its last token, which the model samples.
         expect(run.mock.calls[1]?.[0].inputIds).toEqual(Int32Array.from([...'{"Name":'].map(id)));
         expect(run.mock.calls[1]?.[0].pastKeyValues.size).toBe(1);
+    });
+
+    test('rejects a prompt beyond the model context before running the model', async () => {
+        // given a prompt that encodes to more tokens than the context window holds
+        const tokenizer: CausalTokenizer = {
+            vocabSize: 2,
+            specialTokenIds: [],
+            encode: () => new Array<number>(SFT_CONTEXT_TOKENS).fill(1),
+            decode: () => 'x'
+        };
+        const run = jest.fn(async () => ({ lastLogits: Float32Array.of(1, 0), presentKeyValues: new Map() }));
+        const generator = createCausalTextGenerator({ tokenizer, session: { run } });
+
+        // when it is generated from, then it is refused and the model never runs
+        await expect(
+            generator.generate({
+                prompt: 'prompt',
+                grammar: [{ name: 'Name', valueKind: 'string', nullable: false }],
+                seed: 1,
+                temperature: 1,
+                topP: 1,
+                repetitionPenalty: 1,
+                maxNewTokens: 1,
+                separators: 'compact'
+            })
+        ).rejects.toThrow(RangeError);
+        expect(run).not.toHaveBeenCalled();
     });
 
     test('rejects an incomplete object and observes cancellation between decode steps', async () => {

@@ -110,6 +110,22 @@ export const DEFAULT_COMPLETION_STORE_ENTRIES = 20_000;
 export const MAX_SFT_STRING_LENGTH = 80;
 
 /**
+ * Longest label or description, in characters, a field's line of the SFT prompt carries. Metadata texts are
+ * far shorter in practice (SAP labels and quick infos stay within 60); the bound keeps an outsized annotation
+ * from growing the prompt.
+ */
+export const MAX_SFT_GUIDANCE_LENGTH = 200;
+
+/** Most enumeration members a field's line of the SFT prompt lists. */
+export const MAX_SFT_PROMPT_ENUM_VALUES = 64;
+
+/**
+ * Context window of the packaged SFT model in tokens (SmolLM2-135M): the prompt and the completion together
+ * must fit, or the call fails before prefill and the deterministic values stay.
+ */
+export const SFT_CONTEXT_TOKENS = 8_192;
+
+/**
  * Shortest SFT model call worth making, in milliseconds. On a two-core workspace a resource needs a few
  * seconds to produce any rows, so slices shorter than this only spend time and fall back anyway.
  */

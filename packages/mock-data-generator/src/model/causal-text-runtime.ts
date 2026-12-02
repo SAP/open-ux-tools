@@ -10,7 +10,7 @@ import {
 } from './json-row-grammar.js';
 import type { ConstrainedTextGenerator, ConstrainedTextGenerationInput, JsonSeparators } from './sft-runtime.js';
 import { rememberLatest } from './bounded-entries.js';
-import { SFT_ALLOWED_TOKEN_CACHE_ENTRIES, SFT_FORCED_TEXT_CACHE_ENTRIES } from '../limits.js';
+import { SFT_ALLOWED_TOKEN_CACHE_ENTRIES, SFT_CONTEXT_TOKENS, SFT_FORCED_TEXT_CACHE_ENTRIES } from '../limits.js';
 import { isErrorNamed, isRecord } from '../guards.js';
 
 export interface CausalTokenizer {
@@ -803,6 +803,12 @@ async function decode(
     const promptIds = decoder.tokenizer.encode(input.prompt);
     if (promptIds.length === 0) {
         throw new TypeError('SFT prompt encoded to no tokens');
+    }
+    if (promptIds.length + input.maxNewTokens > SFT_CONTEXT_TOKENS) {
+        // Checked before prefill: a prompt beyond the context window is never run.
+        throw new RangeError(
+            `SFT prompt of ${promptIds.length} tokens and ${input.maxNewTokens} new tokens exceeds the model context of ${SFT_CONTEXT_TOKENS} tokens`
+        );
     }
     const separators = input.separators;
     const sequences: DecodingSequence[] = seeds.map((seed) => ({

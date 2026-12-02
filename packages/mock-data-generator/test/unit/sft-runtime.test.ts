@@ -11,6 +11,7 @@ import {
     type ConstrainedTextGenerationInput,
     type ConstrainedTextGenerator
 } from '../../src/model/sft-runtime.js';
+import { MAX_SFT_GUIDANCE_LENGTH, MAX_SFT_PROMPT_ENUM_VALUES } from '../../src/limits.js';
 import type { SftGenerationInput } from '../../src/types.js';
 import { SHIPPED_PROMPT_TEMPLATE } from './sft-prompt-template.js';
 
@@ -45,6 +46,26 @@ describe('SFT row prompt contract', () => {
 });
 
 describe('SFT row generator', () => {
+    test('bounds outsized metadata texts and enumerations in the prompt', () => {
+        // given a field whose description, label and enumeration are far longer than real metadata
+        const field = {
+            name: 'Zq',
+            primitiveType: 'string',
+            nullable: true,
+            label: 'L'.repeat(50_000),
+            description: 'D'.repeat(50_000),
+            allowedDomain: Array.from({ length: 5_000 }, (_value, index) => `V${index}`)
+        };
+        // when the prompt is rendered
+        const prompt = renderRowPrompt(SHIPPED_PROMPT_TEMPLATE, { ...input, fields: [field] });
+        // then each text and the enumeration are cut at their bounds
+        expect(prompt).toContain(`label="${'L'.repeat(MAX_SFT_GUIDANCE_LENGTH)}"`);
+        expect(prompt).toContain(`guidance="${'D'.repeat(MAX_SFT_GUIDANCE_LENGTH)}"`);
+        expect(prompt).not.toContain('L'.repeat(MAX_SFT_GUIDANCE_LENGTH + 1));
+        expect(prompt).toContain(`"V${MAX_SFT_PROMPT_ENUM_VALUES - 1}"]`);
+        expect(prompt.length).toBeLessThan(5_000);
+    });
+
     test('retains graph evidence and guidance in the prompt', () => {
         const field = {
             name: 'Stage',

@@ -606,12 +606,63 @@ function verifiedModelArtifacts(
     return verification;
 }
 
+/**
+ * Wait for a promise unless the signal aborts first. The promise itself runs on, since other requests may share it.
+ *
+ * @param promise the work to wait for
+ * @param signal the request's cancellation signal, if any
+ * @returns the promise's value
+ * @throws {unknown} the signal's reason when it aborts first, or the promise's rejection
+ */
+async function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+    if (!signal) {
+        return promise;
+    }
+    signal.throwIfAborted();
+    const onAbort: { listener?: () => void } = {};
+    const aborted = new Promise<never>((_resolve, reject) => {
+        onAbort.listener = (): void => reject(signal.reason);
+        signal.addEventListener('abort', onAbort.listener, { once: true });
+    });
+    try {
+        return await Promise.race([promise, aborted]);
+    } finally {
+        if (onAbort.listener) {
+            signal.removeEventListener('abort', onAbort.listener);
+        }
+    }
+}
+
+/**
+ * The options with time already spent, such as loading the models, taken from the whole-generation deadline,
+ * so that `sftDeadlineMs` bounds the request from its start. An invalid deadline is left for validation to report.
+ *
+ * @param options the effective generation options
+ * @param elapsedMs time the request has taken before generation starts
+ * @returns the options to generate with
+ * @example
+ * withElapsedCharged({ sftDeadlineMs: 20_000 }, 1_500.4); // { sftDeadlineMs: 18_499 }
+ */
+export function withElapsedCharged<T extends Pick<MockDataGeneratorOptions, 'sftDeadlineMs'>>(
+    options: T,
+    elapsedMs: number
+): T {
+    const deadline = options.sftDeadlineMs;
+    if (deadline === undefined || !Number.isSafeInteger(deadline) || deadline <= 0) {
+        return options;
+    }
+    return { ...options, sftDeadlineMs: Math.max(1, Math.floor(deadline - Math.max(0, elapsedMs))) };
+}
+
 /** The learned runtime of one generation session: loaded when a request first needs it, released on dispose. */
 interface SessionRuntime {
     /** Throws when the session has been disposed. */
     assertActive(): void;
-    /** The runtime for a request of the given mode, with the diagnostics of loading it. */
-    load(mode: MockDataGeneratorOptions['mode']): Promise<LoadedSessionRuntime>;
+    /**
+     * The runtime for a request of the given mode, with the diagnostics of loading it. A cancelled request stops
+     * waiting at once; the shared load runs on for the session's other requests.
+     */
+    load(mode: MockDataGeneratorOptions['mode'], signal?: AbortSignal): Promise<LoadedSessionRuntime>;
     /** The diagnostics of a load plus those of the answer cache, reported with every result. */
     sessionDiagnostics(loaded: LoadedSessionRuntime): MockDataGeneratorDiagnostic[];
     /** Release the runtime, including one still loading; later calls do nothing. */
@@ -741,9 +792,10 @@ function createSessionRuntime(
      * Load the learned runtime at most once per session; concurrent callers share the same pending load.
      *
      * @param mode generation mode of the request
+     * @param signal the request's cancellation signal: the request stops waiting when it aborts
      * @returns the runtime and the diagnostics of loading it (none in deterministic mode)
      */
-    async function load(mode: MockDataGeneratorOptions['mode']): Promise<LoadedSessionRuntime> {
+    async function load(mode: MockDataGeneratorOptions['mode'], signal?: AbortSignal): Promise<LoadedSessionRuntime> {
         if (mode === 'deterministic') {
             return { runtime: {}, diagnostics: [] };
         }
@@ -763,7 +815,7 @@ function createSessionRuntime(
                 learnedLoad = undefined;
             }
         });
-        const learned = await pendingLoad;
+        const learned = await untilAborted(pendingLoad, signal);
         // dispose() may have run while the load was pending.
         assertActive();
         return {
@@ -826,8 +878,12 @@ async function generateSessionService(
     session.assertActive();
     request.signal?.throwIfAborted();
     const mode = generationOptions.mode ?? 'auto';
-    const effectiveOptions = { ...executionModeDefaults(options.executionMode), ...generationOptions };
-    const loaded = await session.load(mode);
+    const loadStartedAt = performance.now();
+    const loaded = await session.load(mode, request.signal);
+    const effectiveOptions = withElapsedCharged(
+        { ...executionModeDefaults(options.executionMode), ...generationOptions },
+        performance.now() - loadStartedAt
+    );
     const { result, parsedGraph } = await generateServiceWithSchema(request, effectiveOptions, {
         ...loaded.runtime,
         ...(options.onProgress ? { onProgress: options.onProgress } : {})
@@ -870,10 +926,14 @@ async function inspectSessionService(
     inspectionOptions: MockDataGeneratorInspectionOptions
 ): Promise<MockDataGeneratorInspectionV1> {
     session.assertActive();
-    const loaded = await session.load(generationOptions.mode ?? 'auto');
+    const loadStartedAt = performance.now();
+    const loaded = await session.load(generationOptions.mode ?? 'auto', request.signal);
     const inspection = await inspectService(
         request,
-        { ...executionModeDefaults(options.executionMode), ...generationOptions },
+        withElapsedCharged(
+            { ...executionModeDefaults(options.executionMode), ...generationOptions },
+            performance.now() - loadStartedAt
+        ),
         {
             ...loaded.runtime,
             ...(options.onProgress ? { onProgress: options.onProgress } : {})

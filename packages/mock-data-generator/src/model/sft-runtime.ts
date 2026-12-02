@@ -4,6 +4,8 @@ import {
     DEFAULT_COMPLETION_STORE_ENTRIES,
     DEFAULT_SFT_ENTITY_TIMEOUT_MS,
     DEFAULT_SFT_FIELDS_PER_CALL,
+    MAX_SFT_GUIDANCE_LENGTH,
+    MAX_SFT_PROMPT_ENUM_VALUES,
     SFT_BATCH_ROWS
 } from '../limits.js';
 import { sha256, sha256Uint32 } from '../hash.js';
@@ -182,6 +184,17 @@ const DEFAULT_DECIMAL_INTEGER_DIGITS = 15;
 const DEFAULT_DECIMAL_FRACTION_DIGITS = 6;
 const MAXIMUM_SAFE_INTEGER_DIGITS = 15;
 
+/**
+ * A metadata text as the prompt carries it: at most `MAX_SFT_GUIDANCE_LENGTH` characters.
+ *
+ * @param text the label or description
+ * @returns the text, cut at the bound
+ */
+function boundedGuidance(text: string): string {
+    const characters = Array.from(text);
+    return characters.length <= MAX_SFT_GUIDANCE_LENGTH ? text : characters.slice(0, MAX_SFT_GUIDANCE_LENGTH).join('');
+}
+
 function fieldDescription(field: SftFieldRequest): string {
     const parts = [`${field.name}: ${field.primitiveType}`];
     if (field.isKey) {
@@ -201,16 +214,16 @@ function fieldDescription(field: SftFieldRequest): string {
         parts.push(`scale=${field.scale}`);
     }
     if (field.label) {
-        parts.push(`label=${JSON.stringify(field.label)}`);
+        parts.push(`label=${JSON.stringify(boundedGuidance(field.label))}`);
     }
     if (field.semanticRole && field.semanticRole !== 'unknown') {
         parts.push(`semantics=${field.semanticRole}`);
     }
     if (field.description && field.description !== field.name) {
-        parts.push(`guidance=${JSON.stringify(field.description)}`);
+        parts.push(`guidance=${JSON.stringify(boundedGuidance(field.description))}`);
     }
     if (field.allowedDomain?.length) {
-        parts.push(`enum=${JSON.stringify(field.allowedDomain)}`);
+        parts.push(`enum=${JSON.stringify(field.allowedDomain.slice(0, MAX_SFT_PROMPT_ENUM_VALUES))}`);
     }
     if (field.currencyOrUnitField) {
         parts.push(`currency/unit-code-field=${field.currencyOrUnitField}`);
