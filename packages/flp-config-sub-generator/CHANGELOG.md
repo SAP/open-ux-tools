@@ -1,5 +1,14 @@
 # @sap-ux/flp-config-sub-generator
 
+## 1.0.91
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/app-config-writer 1.1.38 → 1.1.39
+- @sap-ux/flp-config-inquirer 1.0.83 → 1.0.84
+
 ## 1.0.90
 
 ### Patch Changes
