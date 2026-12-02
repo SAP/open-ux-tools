@@ -89,6 +89,18 @@ describe('composite key sampling', () => {
         expect(result.resources.Observations.every(({ ParentID }) => parents.has(ParentID))).toBe(true);
     });
 
+    test('caps a one-byte binary key at its 256 values, each one byte long', () => {
+        // given a binary key declared one byte long, and more rows requested than it can tell apart
+        const keys = generateKeys([key('K', { primitiveType: 'binary', maxLength: 1 })], 1_000).map(({ K }) => K);
+
+        // then every possible byte is used once, and none is longer than the declared byte
+        expect(keys).toHaveLength(256);
+        expect(new Set(keys).size).toBe(256);
+        expect(keys.every((value) => typeof value === 'string' && Buffer.from(value, 'base64').length === 1)).toBe(
+            true
+        );
+    });
+
     test('does not claim ten unique rows from a smaller routed finite provider domain', () => {
         const graph: SchemaGraph = {
             namespace: 'Locale',

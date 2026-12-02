@@ -120,8 +120,9 @@ export const MAX_SFT_GUIDANCE_LENGTH = 200;
 export const MAX_SFT_PROMPT_ENUM_VALUES = 64;
 
 /**
- * Context window of the packaged SFT model in tokens (SmolLM2-135M): the prompt and the completion together
- * must fit, or the call fails before prefill and the deterministic values stay.
+ * Context window of the packaged SFT model in tokens (`max_position_embeddings` of SmolLM2-135M-Instruct at the
+ * base revision `training/row-model/train.py` pins): the prompt and the completion together must fit, or the call
+ * fails before prefill and the deterministic values stay.
  */
 export const SFT_CONTEXT_TOKENS = 8_192;
 
