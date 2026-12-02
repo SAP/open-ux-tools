@@ -1,5 +1,13 @@
 # @sap-ux/generator-adp
 
+## 1.3.3
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.2 → 1.3.3
+
 ## 1.3.2
 
 ### Patch Changes
