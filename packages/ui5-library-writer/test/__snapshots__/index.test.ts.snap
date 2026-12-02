@@ -1655,8 +1655,8 @@ module.exports = function (config) {
     \\"build-app\\": \\"ui5 build --config=ui5.yaml --clean-dest --dest dist\\",
     \\"build-interface\\": \\"npx @ui5/ts-interface-generator\\",
     \\"ts-typecheck\\": \\"tsc --noEmit\\",
-    \\"prestart\\": \\"npm run ts-typecheck\\",
-    \\"prebuild\\": \\"npm run ts-typecheck\\",
+    \\"prestart\\": \\"npm run build-interface && npm run ts-typecheck\\",
+    \\"prebuild\\": \\"npm run build-interface && npm run ts-typecheck\\",
     \\"lint\\": \\"eslint .\\"
   }
 }
@@ -2276,8 +2276,8 @@ module.exports = function (config) {
     \\"build-app\\": \\"ui5 build --config=ui5.yaml --clean-dest --dest dist\\",
     \\"build-interface\\": \\"npx @ui5/ts-interface-generator\\",
     \\"ts-typecheck\\": \\"tsc --noEmit\\",
-    \\"prestart\\": \\"npm run ts-typecheck\\",
-    \\"prebuild\\": \\"npm run ts-typecheck\\",
+    \\"prestart\\": \\"npm run build-interface && npm run ts-typecheck\\",
+    \\"prebuild\\": \\"npm run build-interface && npm run ts-typecheck\\",
     \\"lint\\": \\"eslint .\\"
   }
 }
@@ -2897,8 +2897,8 @@ module.exports = function (config) {
     \\"build-app\\": \\"ui5 build --config=ui5.yaml --clean-dest --dest dist\\",
     \\"build-interface\\": \\"npx @ui5/ts-interface-generator\\",
     \\"ts-typecheck\\": \\"tsc --noEmit\\",
-    \\"prestart\\": \\"npm run ts-typecheck\\",
-    \\"prebuild\\": \\"npm run ts-typecheck\\",
+    \\"prestart\\": \\"npm run build-interface && npm run ts-typecheck\\",
+    \\"prebuild\\": \\"npm run build-interface && npm run ts-typecheck\\",
     \\"lint\\": \\"eslint .\\"
   }
 }
