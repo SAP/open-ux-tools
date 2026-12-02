@@ -89,6 +89,23 @@ describePosix('owned POSIX editor process cleanup', () => {
             try {
                 process.kill(-Number(parent.pid), 0);
             } catch (error) {
+                if (error?.code === 'EPERM') {
+                    // Cannot check process group status due to restricted permissions (e.g., CI containers)
+                    // Poll the descendant process directly instead
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                    try {
+                        process.kill(descendantPid, 0);
+                        // Still running, continue waiting
+                        continue;
+                    } catch (descError) {
+                        if (descError?.code === 'ESRCH') {
+                            // Descendant is stopped
+                            expectStopped(parent, descendantPid);
+                            return;
+                        }
+                        throw descError;
+                    }
+                }
                 if (error?.code !== 'ESRCH') {
                     throw error;
                 }
