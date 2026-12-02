@@ -1,5 +1,13 @@
 # @sap-ux/app-config-writer
 
+## 1.1.39
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-application-writer 2.1.9 → 2.2.0
+
 ## 1.1.38
 
 ### Patch Changes
