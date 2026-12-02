@@ -1146,6 +1146,34 @@ describe('Adaptation Project Generator Integration Test', () => {
             expect(executeCommandSpy).not.toHaveBeenCalled();
         });
 
+        it('should reuse the current MTA folder without prompting for a project location', async () => {
+            const mtaRoot = join(cfTestOutputDir, 'existing-mta-cwd');
+            const mtaYamlSource = join(__dirname, 'fixtures', 'mta-project', 'mta.yaml');
+            mockGenerateCf.mockImplementationOnce(generateCfWithMockedServices);
+
+            const runContext = yeomanTest
+                .create(adpGenerator, { resolved: generatorPath }, { cwd: mtaRoot })
+                .inDir(mtaRoot, () => {
+                    fs.copyFileSync(mtaYamlSource, join(mtaRoot, 'mta.yaml'));
+                })
+                .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions)
+                .withPrompts(answersCf);
+
+            await expect(runContext.run()).resolves.not.toThrow();
+
+            expect(mockGetMtaServices).toHaveBeenCalledWith(mtaRoot, expect.any(Object));
+            expect(mockGenerateCf).toHaveBeenCalledWith(
+                mtaRoot,
+                expect.objectContaining({
+                    project: expect.objectContaining({ folder: join(mtaRoot, answersCf.projectName) })
+                }),
+                expect.any(Object),
+                expect.any(Object)
+            );
+            const generatedMta = realAdpTooling.getYamlContent<MtaYaml>(join(mtaRoot, 'mta.yaml'));
+            expect(generatedMta.ID).toBe(realAdpTooling.getYamlContent<MtaYaml>(mtaYamlSource).ID);
+        });
+
         it('should not create the MTA folder when the wizard is cancelled after selecting a new MTA', async () => {
             const newMtaParent = join(cfTestOutputDir, 'cancelled-mta-parent');
             const mtaRoot = join(newMtaParent, 'cancelled-mta');
