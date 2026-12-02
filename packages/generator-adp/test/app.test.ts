@@ -1146,6 +1146,31 @@ describe('Adaptation Project Generator Integration Test', () => {
             expect(executeCommandSpy).not.toHaveBeenCalled();
         });
 
+        it('should not create the MTA folder when the wizard is cancelled after selecting a new MTA', async () => {
+            const newMtaParent = join(cfTestOutputDir, 'cancelled-mta-parent');
+            const mtaRoot = join(newMtaParent, 'cancelled-mta');
+            fs.mkdirSync(newMtaParent, { recursive: true });
+            const getCfPromptsSpy = jest
+                .spyOn(CFServicesPrompter.prototype, 'getPrompts')
+                .mockRejectedValueOnce(new Error('Wizard cancelled'));
+
+            const runContext = yeomanTest
+                .create(adpGenerator, { resolved: generatorPath }, { cwd: cfTestOutputDir })
+                .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions)
+                .withPrompts({
+                    ...answersCf,
+                    projectLocation: newMtaParent,
+                    mtaMode: MtaMode.New,
+                    mtaId: 'cancelled-mta'
+                });
+
+            await expect(runContext.run()).rejects.toThrow('Wizard cancelled');
+            getCfPromptsSpy.mockRestore();
+
+            expect(fs.existsSync(mtaRoot)).toBe(false);
+            expect(mockGenerateCf).not.toHaveBeenCalled();
+        });
+
         it('should bind a live CF service instance for a new MTA without a declared service', async () => {
             mockGetMtaServices.mockResolvedValue([]);
             mockGetAdpServiceInstances.mockResolvedValue([
@@ -1156,6 +1181,15 @@ describe('Adaptation Project Generator Integration Test', () => {
             // beforeEach seeds cfTestOutputDir itself with an mta.yaml, which would hide the MTA name prompt).
             const newMtaParent = join(cfTestOutputDir, 'new-mta-parent');
             fs.mkdirSync(newMtaParent, { recursive: true });
+            const getCfPrompts = CFServicesPrompter.prototype.getPrompts;
+            const getCfPromptsSpy = jest
+                .spyOn(CFServicesPrompter.prototype, 'getPrompts')
+                .mockImplementationOnce(function (projectPath, config) {
+                    expect(projectPath).toBe(join(newMtaParent, 'my-mta'));
+                    expect(fs.existsSync(projectPath)).toBe(false);
+                    return getCfPrompts.call(this, projectPath, config);
+                });
+            mockGenerateCf.mockImplementationOnce(generateCfWithMockedServices);
 
             const runContext = yeomanTest
                 .create(adpGenerator, { resolved: generatorPath }, { cwd: cfTestOutputDir })
@@ -1185,6 +1219,13 @@ describe('Adaptation Project Generator Integration Test', () => {
                 expect.any(Object),
                 expect.any(Object)
             );
+            getCfPromptsSpy.mockRestore();
+            expect(fs.existsSync(join(newMtaParent, 'my-mta', 'mta.yaml'))).toBe(true);
+            expect(
+                fs.existsSync(
+                    join(newMtaParent, 'my-mta', answersCf.projectName, 'webapp', 'manifest.appdescr_variant')
+                )
+            ).toBe(true);
         });
 
         it('should call composeWith for FLP sub-generator when CF inbounds are available', async () => {
