@@ -193,16 +193,19 @@ describe('grammar-constrained causal text runtime', () => {
 
         // when it is generated from, then it is refused and the model never runs
         await expect(
-            generator.generate({
-                prompt: 'prompt',
-                grammar: [{ name: 'Name', valueKind: 'string', nullable: false }],
-                seed: 1,
-                temperature: 1,
-                topP: 1,
-                repetitionPenalty: 1,
-                maxNewTokens: 1,
-                separators: 'compact'
-            })
+            generator.generate(
+                {
+                    prompt: 'prompt',
+                    grammar: [{ name: 'Name', valueKind: 'string', nullable: false }],
+                    seed: 1,
+                    temperature: 1,
+                    topP: 1,
+                    repetitionPenalty: 1,
+                    maxNewTokens: 1,
+                    separators: 'compact'
+                },
+                new AbortController().signal
+            )
         ).rejects.toThrow(RangeError);
         expect(run).not.toHaveBeenCalled();
     });
