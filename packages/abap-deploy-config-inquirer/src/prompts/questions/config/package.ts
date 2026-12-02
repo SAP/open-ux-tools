@@ -138,12 +138,15 @@ export function getPackagePrompts(
                 previousAnswers.packageInputChoice,
                 options?.packageAutocomplete?.useAutocomplete
             );
-        const getChoices = async (input: string): Promise<string[]> => {
+        const getChoices = async (
+            previousAnswers: AbapDeployConfigAnswersInternal,
+            input: string
+        ): Promise<string[]> => {
             const results = await getPackageChoices(
                 !PromptState.isYUI,
                 input,
                 getSystemConfig(useStandalone, PromptState.abapDeployConfig, options.backendTarget),
-                prevAnswers as AbapDeployConfigAnswersInternal,
+                previousAnswers,
                 options.backendTarget
             );
             morePackageResultsMsg = results.morePackageResultsMsg;
@@ -183,7 +186,7 @@ export function getPackagePrompts(
                 breadcrumb: true
             },
             source: (previousAnswers: AbapDeployConfigAnswersInternal, input: string): Promise<string[]> =>
-                getChoices(input ?? ''),
+                getChoices(previousAnswers, input ?? ''),
             additionalInfo: (): string => morePackageResultsMsg,
             validate
         };

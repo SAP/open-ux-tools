@@ -234,15 +234,17 @@ describe('getPackagePrompts', () => {
 
         if (packageAutocompletePrompt) {
             // YUI's autocomplete renderer calls source with (previousAnswers, input) on each keystroke
-            expect(await ((packageAutocompletePrompt as any).source as Function)({}, 'TEST_PACKAGE')).toStrictEqual([
-                'TEST_PACKAGE_1',
-                'TEST_PACKAGE_2'
-            ]);
+            const previousAnswers = { packageAutocomplete: 'TEST_PACKAGE_1' };
+            expect(
+                await ((packageAutocompletePrompt as any).source as Function)(previousAnswers, 'TEST_PACKAGE')
+            ).toStrictEqual(['TEST_PACKAGE_1', 'TEST_PACKAGE_2']);
+            // The live previousAnswers must be forwarded to getPackageChoices (used to move the
+            // previously-selected package to the top of the results list)
             expect(mockGetPackageChoices).toHaveBeenLastCalledWith(
                 false,
                 'TEST_PACKAGE',
                 expect.anything(),
-                expect.anything(),
+                previousAnswers,
                 undefined
             );
             expect(((packageAutocompletePrompt as any).additionalInfo as Function)()).toBe('Test additional msg');
