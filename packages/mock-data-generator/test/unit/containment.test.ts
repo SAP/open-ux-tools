@@ -297,3 +297,62 @@ describe('containment that grows faster than a service can hold', () => {
         expect(skipped[0]?.message).toContain(`at most ${MAX_CONTAINED_ENTITIES}`);
     });
 });
+
+describe('contained keys that share a name with an incompatible container key', () => {
+    /**
+     * A container keyed by `ID` of the given type, holding children keyed by an `ID` of another declaration.
+     * @param parentKey the container key's type and facets
+     * @param childKey the contained key's type and facets
+     * @returns the metadata
+     */
+    const metadata = (
+        parentKey: string,
+        childKey: string
+    ): string => `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+<edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
+<EntityType Name="Parent"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" ${parentKey} Nullable="false"/>
+<NavigationProperty Name="Children" Type="Collection(Demo.Child)" ContainsTarget="true"/></EntityType>
+<EntityType Name="Child"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" ${childKey} Nullable="false"/>
+<Property Name="Zq" Type="Edm.String" MaxLength="20"/></EntityType>
+<EntityContainer Name="C"><EntitySet Name="Parents" EntityType="Demo.Parent"/></EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`;
+    const generate = (content: string) =>
+        generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content },
+                service: { urlPath: '/containers', odataVersion: '4.0' },
+                targets: [{ name: 'Parents', kind: 'entity-set' }],
+                existingData: {}
+            },
+            { mode: 'deterministic', rowsPerEntity: 3 }
+        );
+    const children = (rows: ReadonlyArray<MockDataRow>): MockDataRow[] =>
+        rows.flatMap((row) => (Array.isArray(row.Children) ? (row.Children as MockDataRow[]) : []));
+
+    it.each([
+        ['an integer container key and a string child key', 'Type="Edm.Int32"', 'Type="Edm.String" MaxLength="20"'],
+        ['a wider string container key', 'Type="Edm.String" MaxLength="40"', 'Type="Edm.String" MaxLength="4"']
+    ])('keeps the child its own key for %s', async (_case, parentKey, childKey) => {
+        // given same-named keys whose container values do not fit the child key, when generating
+        const result = await generate(metadata(parentKey, childKey));
+        // then generation succeeds and every child key is a value of its own declaration
+        const nested = children(result.resources.Parents);
+        expect(nested.length).toBeGreaterThan(0);
+        const childGraph = parseEdmx(metadata(parentKey, childKey));
+        const childId = childGraph.entities
+            .find(({ entitySetName }) => entitySetName !== 'Parents')
+            ?.properties.find(({ name }) => name === 'ID');
+        for (const child of nested) {
+            expect(typeof child.ID).toBe('string');
+            expect(String(child.ID).length).toBeLessThanOrEqual(childId?.maxLength ?? Infinity);
+        }
+    });
+
+    it('still copies a compatible container key into the child, as the Fiori elements mockserver does', async () => {
+        const result = await generate(metadata('Type="Edm.String" MaxLength="10"', 'Type="Edm.String" MaxLength="10"'));
+        for (const parent of result.resources.Parents) {
+            for (const child of children([parent])) {
+                expect(child.ID).toBe(parent.ID);
+            }
+        }
+    });
+});

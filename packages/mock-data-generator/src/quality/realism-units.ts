@@ -1,5 +1,5 @@
 import type { SchemaEntity, SchemaProperty } from '../schema/graph.js';
-import { SAP_V2_TERM, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
+import { isMeasuresUnitAnnotation, SAP_V2_TERM } from '../spec/odata.js';
 import { generatedRows, OutcomeCollector, REALISM_CHECK } from './realism-types.js';
 import type { CheckOutcome, RealismInput } from './realism-types.js';
 
@@ -22,12 +22,7 @@ function isUnitField(entity: SchemaEntity, property: SchemaProperty): boolean {
         return false;
     }
     const measured = entity.properties.some(
-        (owner) =>
-            owner.links?.unit === property.name &&
-            owner.annotations.some(({ term }) => {
-                const normalized = term.toLowerCase();
-                return normalized.endsWith(VOCABULARY_TERM_SUFFIX.unit) && normalized.includes('measures');
-            })
+        (owner) => owner.links?.unit === property.name && owner.annotations.some(isMeasuresUnitAnnotation)
     );
     return (
         measured ||

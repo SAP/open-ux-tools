@@ -130,6 +130,31 @@ export const EDM_PRIMITIVE_TYPES: Readonly<Record<string, PrimitiveType>> = Obje
     'Edm.TimeOfDay': 'time'
 });
 
+/** Namespace of the OASIS Measures vocabulary, which declares `Unit` and `ISOCurrency`. */
+export const MEASURES_VOCABULARY = 'Org.OData.Measures.V1';
+
+/**
+ * Whether an annotation is the OData `Measures.Unit` term. A term whose vocabulary the document resolves is
+ * judged by that vocabulary whatever its alias; otherwise its qualifier must name the Measures vocabulary. A V2
+ * `sap:unit` may name a currency, so it is not one.
+ *
+ * @param annotation the annotation
+ * @param annotation.term its term, as written
+ * @param annotation.vocabulary the namespace of the term's vocabulary, when resolved
+ * @returns true for `Measures.Unit`
+ * @example
+ * isMeasuresUnitAnnotation({ term: 'M.Unit', vocabulary: 'Org.OData.Measures.V1' }); // true
+ */
+export function isMeasuresUnitAnnotation(annotation: Readonly<{ term: string; vocabulary?: string }>): boolean {
+    const term = annotation.term.toLowerCase();
+    if (!term.endsWith(VOCABULARY_TERM_SUFFIX.unit)) {
+        return false;
+    }
+    return annotation.vocabulary === undefined
+        ? term.includes('measures')
+        : annotation.vocabulary === MEASURES_VOCABULARY;
+}
+
 /**
  * Value ranges of the EDM integer types (OData CSDL 4.01 section 4.4). `Edm.Int64` is bounded by the
  * safe JavaScript integer range, since JSON numbers beyond it lose precision.

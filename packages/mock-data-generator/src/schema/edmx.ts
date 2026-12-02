@@ -548,6 +548,8 @@ interface EdmxParseContext {
     typeAnnotationNodes: ReadonlyMap<string, ReadonlyArray<XmlRecord>>;
     /** Entity types by namespace- and alias-qualified name. */
     entityTypes: ReadonlyMap<string, ResolvedEntityType>;
+    /** Namespace or alias to the namespace it names. */
+    namespaceAliases: ReadonlyMap<string, string>;
 }
 
 /** An entity set or singleton whose rows can be generated, as declared in its container. */
@@ -603,6 +605,17 @@ interface NavigationSource {
  * @throws {MockGenError} `METADATA_INVALID` when the document is not XML or has no Edmx/DataServices or no Schema
  */
 function readEdmxSchemas(content: string): XmlRecord[] {
+    return readEdmxDocument(content).schemas;
+}
+
+/**
+ * Read the schemas of an EDMX document and the vocabularies it references.
+ *
+ * @param content - The EDMX document.
+ * @returns The schema nodes in document order, and each referenced namespace by itself and by its alias.
+ * @throws {MockGenError} `METADATA_INVALID` when the document is not XML or has no Edmx/DataServices or no Schema
+ */
+function readEdmxDocument(content: string): { schemas: XmlRecord[]; referencedNamespaces: Map<string, string> } {
     const parser = new XMLParser({
         ignoreAttributes: false,
         attributeNamePrefix: '',
@@ -629,7 +642,42 @@ function readEdmxSchemas(content: string): XmlRecord[] {
     if (schemas.length === 0) {
         throw new MockGenError(MOCKGEN_ERROR_CODE.METADATA_INVALID, 'EDMX document must contain at least one Schema');
     }
-    return schemas;
+    const referencedNamespaces = new Map<string, string>();
+    for (const include of asArray(parsed.Edmx.Reference).flatMap((reference) => asArray(reference.Include))) {
+        if (typeof include.Namespace === 'string' && include.Namespace.length > 0) {
+            referencedNamespaces.set(include.Namespace, include.Namespace);
+            if (typeof include.Alias === 'string' && include.Alias.length > 0) {
+                referencedNamespaces.set(include.Alias, include.Namespace);
+            }
+        }
+    }
+    return { schemas, referencedNamespaces };
+}
+
+/**
+ * The entities with each property annotation's vocabulary resolved from the term's qualifier.
+ *
+ * @param entities - Parsed entities.
+ * @param namespaces - Namespace or alias to the namespace it names, for referenced and declared schemas.
+ * @returns The entities; an annotation whose qualifier names no known namespace is left as it is.
+ */
+function withAnnotationVocabularies(
+    entities: ReadonlyArray<SchemaEntity>,
+    namespaces: ReadonlyMap<string, string>
+): SchemaEntity[] {
+    const resolved = (annotation: SchemaAnnotation): SchemaAnnotation => {
+        const separator = annotation.term.lastIndexOf('.');
+        const vocabulary = separator > 0 ? namespaces.get(annotation.term.slice(0, separator)) : undefined;
+        return vocabulary === undefined ? annotation : Object.freeze({ ...annotation, vocabulary });
+    };
+    return entities.map((entity) => ({
+        ...entity,
+        properties: entity.properties.map((property) =>
+            property.annotations.length === 0
+                ? property
+                : { ...property, annotations: Object.freeze(property.annotations.map(resolved)) }
+        )
+    }));
 }
 
 /**
@@ -1283,17 +1331,33 @@ function collectContainedEntities(context: EdmxParseContext, collection: EntityS
 }
 
 /**
- * Index the OData V2 associations of all schemas by namespace-qualified name.
+ * Index the OData V2 associations of all schemas by namespace- and alias-qualified name, with the entity types of
+ * their ends written with the namespace, as entity sets are indexed.
  *
  * @param schemas - Schema nodes in document order.
+ * @param namespaceAliases - Namespace or alias to the namespace it names.
  * @returns Association nodes by qualified name.
  */
-function indexAssociations(schemas: ReadonlyArray<XmlRecord>): Map<string, XmlRecord> {
+function indexAssociations(
+    schemas: ReadonlyArray<XmlRecord>,
+    namespaceAliases: ReadonlyMap<string, string>
+): Map<string, XmlRecord> {
     const associations = new Map<string, XmlRecord>();
     for (const schema of schemas) {
         const namespace = requiredString(schema.Namespace, 'schema namespace');
+        const alias = schemaAlias(schema);
         for (const association of asArray(schema.Association)) {
-            associations.set(`${namespace}.${requiredString(association.Name, 'association name')}`, association);
+            const name = requiredString(association.Name, 'association name');
+            const ends = asArray(association.End).map((end) =>
+                typeof end.Type === 'string'
+                    ? { ...end, Type: canonicalQualifiedType(end.Type, namespaceAliases) }
+                    : end
+            );
+            const indexed = { ...association, End: ends };
+            associations.set(`${namespace}.${name}`, indexed);
+            if (alias) {
+                associations.set(`${alias}.${name}`, indexed);
+            }
         }
     }
     return associations;
@@ -1701,7 +1765,7 @@ function navigationSource(
  */
 function collectRelationships(context: EdmxParseContext, collection: EntitySetCollection): SchemaRelationship[] {
     const indexes = {
-        associations: indexAssociations(context.schemas),
+        associations: indexAssociations(context.schemas, context.namespaceAliases),
         entitiesBySet: new Map(collection.entities.map((entity) => [entity.entitySetName, entity]))
     };
     const resolved = collection.entitySets.flatMap((declared) =>
@@ -1861,7 +1925,7 @@ function redundant(entry: NavigationRelationship, index: number, resolved: reado
  *   name or type
  */
 export function parseEdmx(content: string): SchemaGraph {
-    const schemas = readEdmxSchemas(content);
+    const { schemas, referencedNamespaces } = readEdmxDocument(content);
     const types = indexSchemaTypes(schemas);
     const externalAnnotationNodes = collectExternalAnnotations(schemas, types.namespaceAliases);
     const complexTypes = parseComplexTypes(schemas, types, externalAnnotationNodes);
@@ -1871,13 +1935,15 @@ export function parseEdmx(content: string): SchemaGraph {
         enumMembers: types.enumMembers,
         externalAnnotationNodes,
         typeAnnotationNodes: collectTypeAnnotations(schemas, types.namespaceAliases),
-        entityTypes: indexEntityTypes(schemas)
+        entityTypes: indexEntityTypes(schemas),
+        namespaceAliases: types.namespaceAliases
     };
     const collection = collectEntitySets(context);
     const { entities, skippedEntitySets } = collection;
     const relationships = collectRelationships(context, collection);
-    const sortedEntities = entities.toSorted((left, right) =>
-        compareCodePoints(left.entitySetName, right.entitySetName)
+    const sortedEntities = withAnnotationVocabularies(
+        entities.toSorted((left, right) => compareCodePoints(left.entitySetName, right.entitySetName)),
+        new Map([...referencedNamespaces, ...types.namespaceAliases])
     );
 
     return {

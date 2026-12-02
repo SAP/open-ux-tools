@@ -95,3 +95,52 @@ describe('unit fields', () => {
         expect(result.semanticRoles?.['Kors.Khi']).toBe('length_unit');
     });
 });
+
+describe('Measures.Unit through any vocabulary alias', () => {
+    /**
+     * A quantity whose unit field has a meaningless name, annotated through the given alias of a vocabulary.
+     * @param namespace the referenced vocabulary namespace
+     * @param alias the alias the document gives it
+     * @returns the metadata
+     */
+    const metadata = (
+        namespace: string,
+        alias: string
+    ): string => `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+<edmx:Reference Uri="https://example.invalid/vocabulary.xml"><edmx:Include Namespace="${namespace}" Alias="${alias}"/></edmx:Reference>
+<edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
+<EntityType Name="T"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Qy" Type="Edm.Decimal" Precision="13" Scale="3"><Annotation Term="${alias}.Unit" Path="Qx"/></Property>
+<Property Name="Qx" Type="Edm.String" MaxLength="3"/></EntityType>
+<EntityContainer Name="C"><EntitySet Name="Ts" EntityType="Demo.T"/></EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`;
+    const unitValues = async (content: string): Promise<unknown[]> => {
+        const result = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content },
+                service: { urlPath: '/units', odataVersion: '4.0' },
+                targets: [{ name: 'Ts', kind: 'entity-set' }],
+                existingData: {}
+            },
+            { mode: 'deterministic', rowsPerEntity: 5, seed: 1 }
+        );
+        return result.resources.Ts.map(({ Qx }) => Qx);
+    };
+
+    /** The values the field gets when nothing names it a unit. */
+    const unannotatedValues = (): Promise<unknown[]> =>
+        unitValues(metadata('Org.OData.Measures.V1', 'Measures').replace(/<Annotation [^>]*\/>/u, ''));
+
+    it.each(['Measures', 'M', 'SAP__measures'])('writes unit codes when the vocabulary alias is %s', async (alias) => {
+        // given a unit field named only by its Measures.Unit annotation, when generating, then it holds units
+        const values = await unitValues(metadata('Org.OData.Measures.V1', alias));
+        expect(values).not.toEqual(await unannotatedValues());
+        expect(values.every((value) => typeof value === 'string' && UNITS.has(value.toUpperCase()))).toBe(true);
+    });
+
+    it('does not read the Unit term of another vocabulary as Measures.Unit', async () => {
+        // given an alias that merely contains "Measures" but names another vocabulary
+        const values = await unitValues(metadata('Example.Custom.V1', 'Measures2'));
+        // then the field is treated as if nothing named it a unit
+        expect(values).toEqual(await unannotatedValues());
+    });
+});

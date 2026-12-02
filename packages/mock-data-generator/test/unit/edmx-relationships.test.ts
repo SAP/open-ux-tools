@@ -544,3 +544,53 @@ test('includes inherited EDMX keys and properties', async () => {
         expect.objectContaining({ ID: 1, CreatedAt: expect.any(String), Name: expect.any(String) })
     );
 });
+
+describe('OData V2 associations named through a schema alias', () => {
+    /**
+     * Books reference a category through an association; `qualify` writes each qualified name.
+     * @param qualify writes a name qualified with the namespace or the alias
+     * @returns the metadata
+     */
+    const v2Metadata = (
+        qualify: Readonly<Record<'set' | 'end' | 'relationship', string>>
+    ): string => `<?xml version="1.0"?>
+<edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
+<edmx:DataServices m:DataServiceVersion="2.0"><Schema Namespace="Catalog" Alias="Self" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+<EntityType Name="Book"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.String" Nullable="false" MaxLength="10"/><Property Name="CatID" Type="Edm.String" MaxLength="10"/>
+<NavigationProperty Name="Cat" Relationship="${qualify.relationship}.Book_Category" FromRole="B" ToRole="C"/></EntityType>
+<EntityType Name="Category"><Key><PropertyRef Name="CatID"/></Key><Property Name="CatID" Type="Edm.String" Nullable="false" MaxLength="10"/></EntityType>
+<Association Name="Book_Category"><End Type="${qualify.end}.Book" Multiplicity="*" Role="B"/><End Type="${qualify.end}.Category" Multiplicity="1" Role="C"/>
+<ReferentialConstraint><Principal Role="C"><PropertyRef Name="CatID"/></Principal><Dependent Role="B"><PropertyRef Name="CatID"/></Dependent></ReferentialConstraint></Association>
+<EntityContainer Name="C" m:IsDefaultEntityContainer="true"><EntitySet Name="Books" EntityType="${qualify.set}.Book"/><EntitySet Name="Categories" EntityType="${qualify.set}.Category"/>
+<AssociationSet Name="BC" Association="${qualify.relationship}.Book_Category"><End EntitySet="Books" Role="B"/><End EntitySet="Categories" Role="C"/></AssociationSet>
+</EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`;
+
+    it.each([
+        ['the namespace everywhere', { set: 'Catalog', end: 'Catalog', relationship: 'Catalog' }],
+        ['the alias everywhere', { set: 'Self', end: 'Self', relationship: 'Self' }],
+        ['the alias for the association only', { set: 'Catalog', end: 'Self', relationship: 'Self' }]
+    ])('keeps generated foreign keys inside the supplied categories with %s', async (_naming, qualify) => {
+        // given two supplied categories
+        const result = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content: v2Metadata(qualify) },
+                service: { urlPath: '/catalog', odataVersion: '2.0' },
+                targets: [
+                    { name: 'Books', kind: 'entity-set' },
+                    { name: 'Categories', kind: 'entity-set' }
+                ],
+                existingData: {
+                    Categories: {
+                        contributor: { present: false },
+                        initialRows: { source: 'json', present: true, rows: [{ CatID: 'C1' }, { CatID: 'C2' }] }
+                    }
+                }
+            },
+            { mode: 'deterministic', rowsPerEntity: 4 }
+        );
+        // when books are generated, then every book references a category that exists
+        const categories = new Set(result.resources.Categories.map(({ CatID }) => CatID));
+        expect(result.resources.Books.length).toBeGreaterThan(0);
+        expect(result.resources.Books.every(({ CatID }) => categories.has(CatID))).toBe(true);
+    });
+});

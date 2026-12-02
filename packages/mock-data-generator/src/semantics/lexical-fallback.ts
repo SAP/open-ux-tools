@@ -1,6 +1,7 @@
 import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
 import type { SemanticClassification } from '../types.js';
 import {
+    isMeasuresUnitAnnotation,
     SAP_PROTOCOL_ENTITY_SET_PREFIX,
     SAP_V2_DISPLAY_FORMAT,
     SAP_V2_TERM,
@@ -220,7 +221,7 @@ function annotationRole(annotation: SchemaProperty['annotations'][number]): stri
     if (termRole) {
         return termRole;
     }
-    if (term.endsWith(VOCABULARY_TERM_SUFFIX.unit) && term.includes('measures')) {
+    if (isMeasuresUnitAnnotation(annotation)) {
         return 'quantity';
     }
     if (term === SAP_V2_TERM.semantics && typeof annotation.value === 'string') {
@@ -268,17 +269,6 @@ function explicitMetadataRole(property: SchemaProperty, entity?: SchemaGraph['en
 }
 
 /**
- * Whether an annotation is the OData `Measures.Unit` term; a V2 `sap:unit` may name a currency, so it is not one.
- *
- * @param term the annotation term
- * @returns true for `Measures.Unit`
- */
-function isMeasuresUnit(term: string): boolean {
-    const normalized = term.toLowerCase();
-    return normalized.endsWith(VOCABULARY_TERM_SUFFIX.unit) && normalized.includes('measures');
-}
-
-/**
  * The fields of an entity that a string field is the `Measures.Unit` of, unless one of them also names it as
  * its currency.
  *
@@ -288,7 +278,7 @@ function isMeasuresUnit(term: string): boolean {
  */
 function measuredBy(entity: SchemaGraph['entities'][number], property: SchemaProperty): SchemaProperty[] {
     const owners = entity.properties.filter(
-        (owner) => owner.links?.unit === property.name && owner.annotations.some(({ term }) => isMeasuresUnit(term))
+        (owner) => owner.links?.unit === property.name && owner.annotations.some(isMeasuresUnitAnnotation)
     );
     return property.primitiveType === 'string' &&
         !entity.properties.some(({ links }) => links?.currency === property.name)

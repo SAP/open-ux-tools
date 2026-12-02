@@ -1,4 +1,4 @@
-import type { SchemaContainment, SchemaEntity, SchemaGraph } from '../schema/graph.js';
+import type { SchemaContainment, SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
 import type {
     ExistingMockData,
     JsonValue,
@@ -49,8 +49,34 @@ interface ContainerMappings {
 }
 
 /**
+ * Whether every value of a container property is also a value of a contained property: same type, and facets
+ * at least as wide. A value that does not fit is never copied into the contained row.
+ *
+ * @param target - The contained row's property that receives the value.
+ * @param source - The container's property the value comes from.
+ * @returns true when the value can be copied
+ */
+function acceptsValuesOf(target: SchemaProperty, source: SchemaProperty): boolean {
+    const atMost = (sourceLimit: number | undefined, targetLimit: number | undefined): boolean =>
+        targetLimit === undefined || (sourceLimit !== undefined && sourceLimit <= targetLimit);
+    const atLeast = (sourceLimit: number | undefined, targetLimit: number | undefined): boolean =>
+        targetLimit === undefined || (sourceLimit !== undefined && sourceLimit >= targetLimit);
+    const targetEnum = target.enumValues;
+    return (
+        target.primitiveType === source.primitiveType &&
+        atMost(source.maxLength, target.maxLength) &&
+        atMost(source.precision, target.precision) &&
+        atMost(source.scale, target.scale) &&
+        atLeast(source.numericMinimum, target.numericMinimum) &&
+        atMost(source.numericMaximum, target.numericMaximum) &&
+        (targetEnum === undefined || (source.enumValues?.every((value) => targetEnum.includes(value)) ?? false))
+    );
+}
+
+/**
  * The properties a contained row copies from its container, matched as the SAP Fiori elements mockserver does:
- * referential constraints towards the container, else key names both types declare.
+ * referential constraints towards the container, else key names both types declare whose container values fit
+ * the contained property; a contained key that cannot take them keeps its own values.
  *
  * @param graph - Service schema.
  * @param entity - The contained entity.
@@ -67,10 +93,16 @@ function containerMappings(graph: SchemaGraph, entity: SchemaEntity, container: 
     if (declared.length > 0) {
         return { mappings: declared, declared: true };
     }
+    const fits = (name: string): boolean => {
+        const target = entity.properties.find((property) => property.name === name);
+        const source = container.properties.find((property) => property.name === name);
+        return target !== undefined && source !== undefined && acceptsValuesOf(target, source);
+    };
     const sameNamed = (keys: SchemaEntity, other: SchemaEntity): string[] =>
         keys.properties
             .filter(({ isKey, name }) => isKey && other.properties.some((property) => property.name === name))
-            .map(({ name }) => name);
+            .map(({ name }) => name)
+            .filter(fits);
     const childKeys = sameNamed(entity, container);
     const names = childKeys.length > 0 ? childKeys : sameNamed(container, entity);
     return { mappings: names.map((name) => ({ sourceProperty: name, targetProperty: name })), declared: false };

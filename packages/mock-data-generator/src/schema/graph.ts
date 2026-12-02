@@ -18,6 +18,12 @@ export type SchemaScalar = string | number | boolean;
 
 export interface SchemaAnnotation {
     term: string;
+    /**
+     * Namespace of the vocabulary that declares the term, resolved through the document's references and aliases
+     * (`M.Unit` with `M` an alias of `Org.OData.Measures.V1` names `Org.OData.Measures.V1`); absent when the
+     * document does not say.
+     */
+    vocabulary?: string;
     value?: SchemaScalar;
     expressionKind?: string;
 }
