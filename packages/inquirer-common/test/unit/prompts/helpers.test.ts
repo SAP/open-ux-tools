@@ -291,6 +291,25 @@ describe('prompt helpers', () => {
         expect(descriptionQuestionDefault({ name: '1234' })).toEqual('1234 description');
     });
 
+    test('extendWithOptions, `default` override applies to a typeless question', () => {
+        // CLI-only hooks carry `name`/`when` but no `type`; the default override must still apply
+        const promptName = 'typelessPrompt';
+        const question = {
+            name: promptName,
+            when: () => true
+        } as unknown as YUIQuestion;
+
+        const promptOptions: Record<string, CommonPromptOptions & PromptDefaultValue<string | boolean>> = {
+            [promptName]: {
+                default: 'overridden default'
+            }
+        };
+
+        const extQuestions = extendWithOptions([question], promptOptions);
+        const extended = extQuestions.find((q) => q.name === promptName);
+        expect(extended?.default).toEqual('overridden default');
+    });
+
     test('extendWithOptions: `additionaMessages` options specified', () => {
         const promptNameA = 'promptA';
         // Additional messages

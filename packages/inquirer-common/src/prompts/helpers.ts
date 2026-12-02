@@ -149,7 +149,7 @@ export function extendWithOptions<T extends YUIQuestionBase<any> = YUIQuestionBa
                 }
                 // Provided defaults will override built in defaults
                 const defaultOverride = (promptOptions[promptOptKey] as PromptDefaultValue<string | boolean>).default;
-                if (defaultOverride && 'type' in question) {
+                if (defaultOverride) {
                     question.default = defaultOverride;
                 }
             }
