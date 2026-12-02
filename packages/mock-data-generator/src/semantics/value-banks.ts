@@ -8,6 +8,7 @@ import { semanticRules, type IntegerRange } from './rule-store.js';
 import { lazy } from '../lazy.js';
 import { sha256 } from '../hash.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
+import { timeOfDayJson } from '../spec/odata.js';
 
 // Roles the switches of the `stringRoleValue` groups and of `semanticValue` produce a value for, by
 // their `case` labels; `provider-capability.test.ts` keeps this list in step with them.
@@ -774,7 +775,7 @@ function dateRoleValue(
 function timeRoleValue(property: SchemaProperty, context: SemanticRowContext): JsonValue | undefined {
     const [hours, minutes, seconds] = context.startDate.toISOString().slice(11, 19).split(':');
     if (property.primitiveType === 'time') {
-        return `${hours}:${minutes}:${seconds}`;
+        return timeOfDayJson(property.declaredType, `${hours}:${minutes}:${seconds}`);
     }
     const format = stringTimeFormat(property);
     if (format === 'hhmmss') {

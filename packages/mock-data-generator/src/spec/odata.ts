@@ -172,6 +172,29 @@ export const EDM_INTEGER_BOUNDS: Readonly<
 /** The V2 date-time type that `sap:display-format="Date"` narrows to a date. */
 export const EDM_V2_DATETIME = 'Edm.DateTime';
 
+/** The OData V2 time type. Its JSON form is an ISO 8601 duration such as `PT14H05M09S`. */
+export const EDM_V2_TIME = 'Edm.Time';
+
+/**
+ * A time of day in the JSON form of its declared type. OData V2 `Edm.Time` is an ISO 8601 duration, the only form
+ * the UI5 V2 model reads (any other fails the whole read with "Invalid duration value."); OData V4
+ * `Edm.TimeOfDay` and CAP `cds.Time` are `HH:MM:SS`.
+ *
+ * @param declaredType the property's declared type
+ * @param timeOfDay the time as `HH:MM:SS`
+ * @returns the time in the declared type's form
+ * @example
+ * timeOfDayJson('Edm.Time', '14:05:09'); // 'PT14H05M09S'
+ * timeOfDayJson('Edm.TimeOfDay', '14:05:09'); // '14:05:09'
+ */
+export function timeOfDayJson(declaredType: string | undefined, timeOfDay: string): string {
+    if (declaredType !== EDM_V2_TIME) {
+        return timeOfDay;
+    }
+    const [hours, minutes, seconds] = timeOfDay.split(':');
+    return `PT${hours}H${minutes}M${seconds}S`;
+}
+
 /**
  * The constant and path expressions of an annotation the parser reads as an inline attribute, in
  * precedence order (OData CSDL XML 4.01, sections 14.4 "Constant Expressions" and 14.5 "Dynamic

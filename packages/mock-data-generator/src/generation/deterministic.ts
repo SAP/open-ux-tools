@@ -31,6 +31,7 @@ import { codeFormProperties, isNameForm } from './code-texts.js';
 import { descriptiveKeyNames } from './key-identity.js';
 import { activeDraftValue } from './draft-state.js';
 import { stringFacets } from '../spec/facets.js';
+import { timeOfDayJson } from '../spec/odata.js';
 
 function routedRole(classification: SemanticClassification | undefined): string | undefined {
     if (
@@ -306,10 +307,10 @@ function keyValue(
             const hours = Math.floor(ordinal / 3_600);
             const minutes = Math.floor((ordinal % 3_600) / 60);
             const seconds = ordinal % 60;
-            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(
-                2,
-                '0'
-            )}`;
+            return timeOfDayJson(
+                property.declaredType,
+                [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':')
+            );
         }
         case 'binary':
             return binaryOrdinal(ordinal, property.maxLength);
@@ -882,7 +883,7 @@ function typedValue(
         case 'datetimeoffset':
             return typedInstant(hash, dateWindow).toISOString();
         case 'time':
-            return typedInstant(hash, dateWindow).toISOString().slice(11, 19);
+            return timeOfDayJson(property.declaredType, typedInstant(hash, dateWindow).toISOString().slice(11, 19));
         case 'binary': {
             // OData declares a binary MaxLength in bytes, before base64 encoding.
             const bytes = Buffer.from(`${entity.name}:${rowIndex + 1}`);

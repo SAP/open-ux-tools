@@ -1,5 +1,6 @@
 import type { JsonValue } from '../types.js';
 import type { SchemaProperty } from '../schema/graph.js';
+import { EDM_V2_TIME } from '../spec/odata.js';
 
 function decimalPlaces(value: number): number {
     const text = value.toString().toLowerCase();
@@ -30,6 +31,8 @@ function calendarDateIsValid(value: string): boolean {
 const DATE_TIME_SHAPE = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2}(?:\.\d+)?)(Z|[+-]\d{2}:\d{2})?$/;
 /** A time of day from `00:00:00` to `23:59:59`, with an optional fraction of a second. */
 const TIME_OF_DAY = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?$/;
+/** An OData V2 Edm.Time within one day, `PT14H05M09S`; at least one component, as ISO 8601 requires. */
+const V2_TIME_OF_DAY = /^PT(?=\d)(?:(?:[01]?\d|2[0-3])H)?(?:[0-5]?\dM)?(?:[0-5]?\d(?:\.\d+)?S)?$/;
 /** A UTC offset: `Z`, or from `-14:00` to `+14:00` with minutes up to 59 below 14 hours. */
 const UTC_OFFSET = /^(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/;
 
@@ -126,6 +129,10 @@ export function propertyValueIsValid(property: SchemaProperty, value: unknown): 
         case 'datetimeoffset':
             return typeof value === 'string' && dateTimeIsValid(value, true);
         case 'time':
+            if (property.declaredType === EDM_V2_TIME) {
+                // OData V2 Edm.Time as a time of day: an ISO 8601 duration within one day, the form the V2 model reads.
+                return typeof value === 'string' && V2_TIME_OF_DAY.test(value);
+            }
             // OData CSDL 4.01 Edm.TimeOfDay: hh:mm:ss with up to 12 fractional-second digits.
             return typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,12})?$/.test(value);
         default:
