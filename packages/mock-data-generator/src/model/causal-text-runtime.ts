@@ -804,15 +804,18 @@ async function decode(
     if (promptIds.length === 0) {
         throw new TypeError('SFT prompt encoded to no tokens');
     }
-    if (promptIds.length + input.maxNewTokens > SFT_CONTEXT_TOKENS) {
-        // Checked before prefill: a prompt beyond the context window is never run.
+    if (promptIds.length >= SFT_CONTEXT_TOKENS) {
+        // Checked before prefill: a prompt that fills the context window is never run.
         throw new RangeError(
-            `SFT prompt of ${promptIds.length} tokens and ${input.maxNewTokens} new tokens exceeds the model context of ${SFT_CONTEXT_TOKENS} tokens`
+            `SFT prompt of ${promptIds.length} tokens leaves no room in the model context of ${SFT_CONTEXT_TOKENS} tokens`
         );
     }
-    const separators = input.separators;
+    // maxNewTokens is a worst-case bound far above most completions: a row that would run past the window ends
+    // incomplete there and keeps its fallback values, as when it runs out of new tokens.
+    const bounded = { ...input, maxNewTokens: Math.min(input.maxNewTokens, SFT_CONTEXT_TOKENS - promptIds.length) };
+    const separators = bounded.separators;
     const sequences: DecodingSequence[] = seeds.map((seed) => ({
-        state: createJsonRowGrammar(input.grammar, { separators }),
+        state: createJsonRowGrammar(bounded.grammar, { separators }),
         random: seededRandom(seed),
         generated: [],
         valueHistory: [],
@@ -820,7 +823,7 @@ async function decode(
         cutFields: new Set<string>()
     }));
     const run: DecodingRun = {
-        input,
+        input: bounded,
         sequences,
         samplingWeights: new Float64Array(decoder.vocabSize),
         samplingHeap: new Int32Array(decoder.vocabSize)

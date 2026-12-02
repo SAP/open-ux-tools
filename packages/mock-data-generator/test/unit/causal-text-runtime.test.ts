@@ -210,6 +210,44 @@ describe('grammar-constrained causal text runtime', () => {
         expect(run).not.toHaveBeenCalled();
     });
 
+    test('runs a prompt near the context window with the new tokens cut to the room left', async () => {
+        // given a prompt one token short of the context window, and a far larger new-token bound
+        const tokenizer: CausalTokenizer = {
+            vocabSize: 2,
+            specialTokenIds: [],
+            encode: () => new Array<number>(SFT_CONTEXT_TOKENS - 1).fill(1),
+            decode: (ids) => (ids[0] === 0 ? '{' : 'x')
+        };
+        const positions: number[] = [];
+        const run = jest.fn(async (input: CausalLmInputs) => {
+            positions.push(...input.positionIds);
+            return { lastLogits: Float32Array.of(1, 0), presentKeyValues: new Map() };
+        });
+        const generator = createCausalTextGenerator({ tokenizer, session: { run } });
+
+        // when it is generated from
+        const outcome = await generator
+            .generate(
+                {
+                    prompt: 'prompt',
+                    grammar: [{ name: 'Name', valueKind: 'string', nullable: false }],
+                    seed: 1,
+                    temperature: 1,
+                    topP: 1,
+                    repetitionPenalty: 1,
+                    maxNewTokens: 1_000,
+                    separators: 'compact'
+                },
+                new AbortController().signal
+            )
+            .catch((error: unknown) => error);
+
+        // then the model runs, never past the last position of the window, and the row ends incomplete
+        expect(run).toHaveBeenCalled();
+        expect(Math.max(...positions)).toBeLessThan(SFT_CONTEXT_TOKENS);
+        expect(outcome).not.toBeInstanceOf(RangeError);
+    });
+
     test('rejects an incomplete object and observes cancellation between decode steps', async () => {
         const tokenizer: CausalTokenizer = {
             vocabSize: 2,
