@@ -451,6 +451,9 @@ async function resolveBackendSystem(
             durationMs: Date.now() - startTime
         };
     } catch (error) {
+        if (error instanceof OperationCancelledError) {
+            throw error;
+        }
         logger.debug(`Unable to resolve a migration system: ${(error as Error).message}`);
         return { durationMs: Date.now() - startTime };
     }

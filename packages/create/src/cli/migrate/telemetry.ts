@@ -69,8 +69,8 @@ export async function initCliTelemetry(version: string): Promise<void> {
         await initTelemetrySettings({
             consumerModule: { name: CONSUMER_MODULE_NAME, version },
             internalFeature: isInternalFeaturesSettingEnabled(),
-            watchTelemetrySettingStore: false
-            // resourceId is omitted so the default key from @sap-ux/telemetry is used (same as IDE extension)
+            watchTelemetrySettingStore: false,
+            resourceId: 'ApplicationInsightsInstrumentationKeyPLACEH0LDER'
         });
         // Events are sent in blocking mode (the process may exit right after), which does not check the opt-out
         // setting itself, so it is resolved once here.
