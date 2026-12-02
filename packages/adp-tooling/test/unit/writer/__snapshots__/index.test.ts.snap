@@ -717,6 +717,7 @@ Object {
     \\"allowJs\\": true,
     \\"strict\\": true,
     \\"strictPropertyInitialization\\": false,
+    \\"noEmit\\": true,
     \\"typeRoots\\": [\\"./node_modules/@types\\"],
     \\"paths\\": {
       \\"my/test/app/*\\": [\\"./webapp/*\\"]
@@ -2021,6 +2022,7 @@ dist/
     \\"allowJs\\": true,
     \\"strict\\": true,
     \\"strictPropertyInitialization\\": false,
+    \\"noEmit\\": true,
     \\"typeRoots\\": [\\"./node_modules/@types\\"],
     \\"paths\\": {
       \\"my/test/app/*\\": [\\"./webapp/*\\"]
