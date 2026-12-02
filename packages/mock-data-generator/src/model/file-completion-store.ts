@@ -9,6 +9,7 @@ import {
     mkdirSync,
     openSync,
     readFileSync,
+    readSync,
     renameSync,
     rmSync,
     writeFileSync
@@ -82,16 +83,27 @@ function existingStoreFile(path: string): Stats | undefined {
 }
 
 /**
- * Read the answers of a store file, without following a link, skipping torn or corrupt lines.
+ * Read the answers of a store file, without following a link, skipping torn or corrupt lines. Of a file over
+ * `maximumBytes` only the newest answers within that many bytes are read, so an oversized file never loads whole.
  *
  * @param path the store file
+ * @param maximumBytes the most bytes read
  * @param remember receives each answer in file order
  */
-function readStoreEntries(path: string, remember: (key: string, answer: string) => void): void {
+function readStoreEntries(path: string, maximumBytes: number, remember: (key: string, answer: string) => void): void {
     const descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
     let content: string;
     try {
-        content = readFileSync(descriptor, 'utf8');
+        const size = fstatSync(descriptor).size;
+        if (size <= maximumBytes) {
+            content = readFileSync(descriptor, 'utf8');
+        } else {
+            const tail = Buffer.alloc(maximumBytes);
+            const read = readSync(descriptor, tail, 0, maximumBytes, size - maximumBytes);
+            // The first line read is cut by the offset; whole answers start after its newline.
+            const text = tail.subarray(0, read).toString('utf8');
+            content = text.slice(text.indexOf('\n') + 1);
+        }
     } finally {
         closeSync(descriptor);
     }
@@ -173,8 +185,8 @@ export function openFileCompletionStore(options: OpenFileCompletionStoreOptions)
             if (!existing.isFile() || existing.isSymbolicLink()) {
                 throw new TypeError('the answer cache file is not a regular file');
             }
+            readStoreEntries(path, maximumBytes, remember);
             if (existing.size <= maximumBytes) {
-                readStoreEntries(path, remember);
                 bytes = existing.size;
             } else {
                 rewrite();

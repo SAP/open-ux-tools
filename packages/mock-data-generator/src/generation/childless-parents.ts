@@ -1,6 +1,7 @@
 import type { SchemaGraph } from '../schema/graph.js';
 import type { ExistingMockData, MockDataGeneratorDiagnostic, MockDataRow } from '../types.js';
 import { generatedRowFlags, valueListDomains } from './authored.js';
+import { generationRelationships } from './deterministic.js';
 
 /**
  * Report generated parent rows that no generated child row references, which an app shows with an empty list of
@@ -20,7 +21,8 @@ export function childlessParentDiagnostics(
     const domains = valueListDomains(graph);
     const reported = new Set<string>();
     const diagnostics: MockDataGeneratorDiagnostic[] = [];
-    for (const { fromEntitySet, toEntitySet, mappings } of graph.relationships) {
+    // Read every relationship from child to parent, as generation does.
+    for (const { fromEntitySet, toEntitySet, mappings } of generationRelationships(graph)) {
         const child = entities.get(fromEntitySet);
         const parent = entities.get(toEntitySet);
         const pair = `${fromEntitySet}\n${toEntitySet}`;

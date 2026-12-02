@@ -1,3 +1,4 @@
+import { parseCsn } from '../../src/schema/csn.js';
 import { generateServiceForTesting } from '../../src/index.js';
 import type { MockDataServiceRequest, SftGenerator } from '../../src/types.js';
 
@@ -243,5 +244,27 @@ describe('CAP CSN structured and array elements', () => {
         expect(result.diagnostics).toContainEqual(
             expect.objectContaining({ code: 'SCHEMA_ENTITY_SET_SKIPPED', target: 'Zk' })
         );
+    });
+});
+
+describe('CAP CSN custom type chains', () => {
+    it('resolves a very long chain of type aliases without exhausting the stack', () => {
+        // given an element typed through 20,000 nested aliases of a five-character string
+        const depth = 20_000;
+        const definitions: Record<string, unknown> = { t0: { kind: 'type', type: 'cds.String', length: 5 } };
+        for (let index = 1; index <= depth; index++) {
+            definitions[`t${index}`] = { kind: 'type', type: `t${index - 1}` };
+        }
+        definitions['demo.Zq'] = {
+            kind: 'entity',
+            elements: { ID: { key: true, type: 'cds.UUID' }, x: { type: `t${depth}` } }
+        };
+
+        // when it is parsed, then the element is the innermost string with its length
+        const entity = parseCsn(JSON.stringify({ definitions })).entities[0];
+        expect(entity.properties.find(({ name }) => name === 'x')).toMatchObject({
+            primitiveType: 'string',
+            maxLength: 5
+        });
     });
 });

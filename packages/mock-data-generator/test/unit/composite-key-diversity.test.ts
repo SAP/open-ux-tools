@@ -49,6 +49,46 @@ describe('composite key sampling', () => {
         expect(result.diagnostics.map(({ code }) => code)).not.toContain('ROW_COUNT_REDUCED_UNSATISFIABLE_KEY_DOMAIN');
     });
 
+    test('keeps every row of a keyless resource whose rows reference a parent', () => {
+        // given a keyless resource with a foreign key to a keyed parent
+        const graph: SchemaGraph = {
+            namespace: 'Keyless',
+            entities: [
+                { name: 'Parent', entitySetName: 'Parents', properties: [key('ID')] },
+                {
+                    name: 'Observation',
+                    entitySetName: 'Observations',
+                    properties: [key('ParentID', { isKey: false }), key('Zq', { isKey: false, maxLength: 40 })]
+                }
+            ],
+            relationships: [
+                {
+                    name: 'parent',
+                    fromEntitySet: 'Observations',
+                    toEntitySet: 'Parents',
+                    mappings: [{ sourceProperty: 'ParentID', targetProperty: 'ID' }],
+                    provenance: 'explicit',
+                    confidence: 1
+                }
+            ]
+        };
+
+        // when five of each are generated
+        const result = generateDeterministicResources(
+            graph,
+            [
+                { name: 'Parents', kind: 'entity-set' },
+                { name: 'Observations', kind: 'entity-set' }
+            ],
+            { seed: 42, rowsPerEntity: 5 }
+        );
+
+        // then no observation is dropped, and each references a parent
+        const parents = new Set(result.resources.Parents.map(({ ID }) => ID));
+        expect(result.resources.Observations).toHaveLength(5);
+        expect(result.resources.Observations.every(({ ParentID }) => parents.has(ParentID))).toBe(true);
+    });
+
     test('does not claim ten unique rows from a smaller routed finite provider domain', () => {
         const graph: SchemaGraph = {
             namespace: 'Locale',

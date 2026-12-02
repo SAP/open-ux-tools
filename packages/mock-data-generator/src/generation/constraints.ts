@@ -107,10 +107,15 @@ export function propertyValueIsValid(property: SchemaProperty, value: unknown): 
         case 'bool':
             return typeof value === 'boolean';
         case 'string':
-        case 'binary':
             return (
                 typeof value === 'string' &&
                 (property.maxLength === undefined || Array.from(value).length <= property.maxLength)
+            );
+        case 'binary':
+            // Base64 text; OData declares a binary MaxLength in bytes, before encoding.
+            return (
+                typeof value === 'string' &&
+                (property.maxLength === undefined || Buffer.from(value, 'base64').length <= property.maxLength)
             );
         case 'guid':
             return typeof value === 'string' && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);

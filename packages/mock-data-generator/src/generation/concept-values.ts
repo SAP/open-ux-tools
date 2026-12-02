@@ -5,7 +5,7 @@ import { sha256Uint32 } from '../hash.js';
 function fitting(values: ReadonlyArray<string>, property: SchemaProperty): ReadonlyArray<string> {
     return property.maxLength === undefined
         ? values
-        : values.filter((value) => value.length <= (property.maxLength ?? 0));
+        : values.filter((value) => Array.from(value).length <= (property.maxLength ?? 0));
 }
 
 // A code/text concept writes its text into a column that another column names as its text, or into a

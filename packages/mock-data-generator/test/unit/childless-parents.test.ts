@@ -87,3 +87,52 @@ describe('parents without children', () => {
         );
     });
 });
+
+describe('childless parents through an inferred relationship', () => {
+    it('reads an inferred relationship in the orientation generation uses', async () => {
+        const { childlessParentDiagnostics } = await import('../../src/generation/childless-parents.js');
+        const key = (name: string, isKey = true) => ({
+            name,
+            primitiveType: 'string' as const,
+            nullable: !isKey,
+            isKey,
+            annotations: []
+        });
+        // given an inferred relationship written from the parent's complete key to the child's reference,
+        // which generation reads the other way round
+        const graph = {
+            namespace: 'Ms',
+            entities: [
+                { name: 'Ma', entitySetName: 'Mas', properties: [key('Mk')] },
+                { name: 'Mb', entitySetName: 'Mbs', properties: [key('Mf'), key('MaRef', false)] }
+            ],
+            relationships: [
+                {
+                    name: 'inferred',
+                    fromEntitySet: 'Mas',
+                    toEntitySet: 'Mbs',
+                    mappings: [{ sourceProperty: 'Mk', targetProperty: 'MaRef' }],
+                    provenance: 'inferred' as const,
+                    confidence: 0.8
+                }
+            ]
+        };
+        // and five new parents of which one new child references the first
+        const resources = {
+            Mas: ['A', 'B', 'C', 'D', 'E'].map((Mk) => ({ Mk })),
+            Mbs: [{ Mf: 'x', MaRef: 'A' }]
+        };
+
+        // when childless parents are counted
+        const diagnostics = childlessParentDiagnostics(graph, resources, {});
+
+        // then the four other parents are reported as childless
+        expect(diagnostics).toEqual([
+            expect.objectContaining({
+                code: 'CHILD_ROWS_FEWER_THAN_PARENTS',
+                target: 'Mbs',
+                message: expect.stringMatching(/^4 of 5 new Mas rows/u)
+            })
+        ]);
+    });
+});

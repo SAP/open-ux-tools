@@ -77,6 +77,9 @@ describe('file-backed answer store', () => {
         const store = openFileCompletionStore({ directory, namespace: 'model-a', maximumBytes: 400 });
         expect(store.failure).toBeUndefined();
         expect(store.get(key(1))).toBeUndefined();
+        // The newest answers that fit are kept.
+        expect(store.get(key(19))).toBe('old');
+        expect((await stat(target)).size).toBeLessThanOrEqual(400);
         store.set(key(30), 'fresh');
 
         expect((await stat(target)).size).toBeLessThanOrEqual(400);

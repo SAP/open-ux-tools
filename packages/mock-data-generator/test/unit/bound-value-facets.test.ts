@@ -147,8 +147,8 @@ describe('foreign keys narrower than the key they reference', () => {
 });
 
 describe('binary typed floor', () => {
-    it('keeps the encoded value within the declared MaxLength', async () => {
-        // Given binary fields shorter than the base64 text of the placeholder payload
+    it('keeps the decoded value within the declared MaxLength in bytes', async () => {
+        // Given binary fields shorter than the placeholder payload
         const content = v4(`
       <EntityType Name="Badge">
         <Key><PropertyRef Name="BadgeID"/></Key>
@@ -164,13 +164,37 @@ describe('binary typed floor', () => {
         // When the service is generated
         const result = await generateServiceForTesting(serviceRequest, semanticV2);
 
-        // Then every value is base64 no longer than its facet
+        // Then every value is base64 whose bytes fill but do not exceed the facet
+        const bytes = (name: string) =>
+            column(result.resources.Badges, name).map((value) =>
+                typeof value === 'string' ? Buffer.from(value, 'base64').length : -1
+            );
         expectFacetValid(content, result.resources);
-        expect(
-            column(result.resources.Badges, 'PathRef').every(
-                (value) => typeof value === 'string' && value.length > 0 && value.length <= 20
-            )
-        ).toBe(true);
+        expect(bytes('Flags').every((length) => length === 2)).toBe(true);
+        expect(bytes('PathRef').every((length) => length > 0 && length <= 20)).toBe(true);
+    });
+
+    it('keeps one-byte binary keys unique', async () => {
+        // Given a binary key of one byte, which holds 256 distinct values
+        const content = v4(`
+      <EntityType Name="Badge">
+        <Key><PropertyRef Name="Code"/></Key>
+        <Property Name="Code" Type="Edm.Binary" MaxLength="1" Nullable="false"/>
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="Badges" EntityType="Club.Badge"/>
+      </EntityContainer>`);
+        const serviceRequest = request(content, ['Badges']);
+
+        // When the service is generated
+        const result = await generateServiceForTesting(serviceRequest, semanticV2);
+
+        // Then every requested row is there, with a distinct one-byte key
+        const keys = column(result.resources.Badges, 'Code');
+        expectFacetValid(content, result.resources);
+        expect(keys.length).toBeGreaterThan(1);
+        expect(new Set(keys).size).toBe(keys.length);
+        expect(keys.every((key) => typeof key === 'string' && Buffer.from(key, 'base64').length === 1)).toBe(true);
     });
 });
 

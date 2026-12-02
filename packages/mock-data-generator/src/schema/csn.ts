@@ -281,21 +281,37 @@ function entitySetNames(
     return names;
 }
 
-function resolveElement(
-    element: CsnRecord,
-    definitions: Readonly<Record<string, CsnRecord>>,
-    visited: ReadonlySet<string> = new Set()
-): CsnRecord {
-    const name = typeName(element.type);
-    if (!name || name.startsWith('cds.') || visited.has(name)) {
-        return element;
+/**
+ * An element with its custom type aliases followed down to a built-in type: facets of nearer declarations win,
+ * the type is the innermost one, and an enum is the nearest declared. The chain is followed iteratively and each
+ * alias once, so a long or cyclic chain neither exhausts the stack nor loops.
+ *
+ * @param element the element
+ * @param definitions the record definitions, by qualified name
+ * @returns the resolved element
+ */
+function resolveElement(element: CsnRecord, definitions: Readonly<Record<string, CsnRecord>>): CsnRecord {
+    const chain: CsnRecord[] = [element];
+    const visited = new Set<string>();
+    for (let current = element; ;) {
+        const name = typeName(current.type);
+        if (!name || name.startsWith('cds.') || visited.has(name)) {
+            break;
+        }
+        const definition = definitions[name];
+        if (definition?.type === undefined) {
+            break;
+        }
+        visited.add(name);
+        chain.push(definition);
+        current = definition;
     }
-    const definition = definitions[name];
-    if (definition?.type === undefined) {
-        return element;
+    let resolved = chain[chain.length - 1];
+    for (let index = chain.length - 2; index >= 0; index--) {
+        const declared = chain[index];
+        resolved = { ...resolved, ...declared, type: resolved.type, enum: declared.enum ?? resolved.enum };
     }
-    const inherited = resolveElement(definition, definitions, new Set(visited).add(name));
-    return { ...inherited, ...element, type: inherited.type, enum: element.enum ?? inherited.enum };
+    return resolved;
 }
 
 function annotations(element: CsnRecord): ReadonlyArray<SchemaAnnotation> {

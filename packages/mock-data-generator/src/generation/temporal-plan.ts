@@ -369,7 +369,7 @@ function laterEvent(
  */
 function gapMinutes(hash: number): number {
     const { minimum, maximum } = semanticRules().temporalSpread.gapMinutes;
-    return minimum + (sha256Uint32(`${hash}:minutes`) % (maximum - minimum));
+    return minimum + (sha256Uint32(`${hash}:minutes`) % (maximum - minimum + 1));
 }
 
 /**

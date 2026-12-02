@@ -103,7 +103,7 @@ function uniqueEnumValues(property: SchemaProperty): ReadonlyArray<string | numb
 }
 
 function binaryOrdinal(ordinal: number, maximumLength?: number): string {
-    if (maximumLength !== undefined && maximumLength < 4) {
+    if (maximumLength === 0) {
         return '';
     }
     const hexadecimal = ordinal.toString(16).padStart(2, '0');
@@ -820,7 +820,10 @@ function sourcedValueFor(
 
 /**
  * A whole-second instant inside the date window; day and second of day are separate mixed-radix digits of the
- * hash, so they vary independently.
+ * hash, so they vary independently. Both are close to uniform but not exactly: the second of day is drawn from
+ * the 32-bit hash divided by the window's days, which does not split evenly into 86,400 seconds, so some seconds
+ * of the day come up one draw in about 22 more often for the default six-year window (less for shorter ones). Exact
+ * uniformity would change every seeded value for no visible gain.
  *
  * @param hash the stable per-cell hash
  * @param dateWindow the calendar window
@@ -881,11 +884,9 @@ function typedValue(
         case 'time':
             return typedInstant(hash, dateWindow).toISOString().slice(11, 19);
         case 'binary': {
-            // MaxLength bounds the encoded text, and base64 emits four characters per three bytes.
+            // OData declares a binary MaxLength in bytes, before base64 encoding.
             const bytes = Buffer.from(`${entity.name}:${rowIndex + 1}`);
-            const allowedBytes =
-                property.maxLength === undefined ? bytes.length : Math.floor(property.maxLength / 4) * 3;
-            return bytes.subarray(0, allowedBytes).toString('base64');
+            return bytes.subarray(0, property.maxLength ?? bytes.length).toString('base64');
         }
         case 'string':
             return stringValue(property, hash, codeFormProperties(entity).has(property.name));
@@ -942,16 +943,17 @@ function stringKeyCardinality(property: SchemaProperty): number | undefined {
 }
 
 /**
- * How many distinct values a binary key of a declared length can take: base64 needs four characters per value.
+ * How many distinct values a binary key of a declared length can take. OData declares a binary MaxLength in
+ * bytes, and each byte takes 256 values.
  *
- * @param maxLength the declared length of the encoded key
+ * @param maxLength the declared length of the key in bytes
  * @returns the cardinality
  */
 function binaryKeyCardinality(maxLength: number): number {
     if (maxLength === 0) {
         return 0;
     }
-    return maxLength < 4 ? 1 : SATURATED_KEY_CAPACITY;
+    return Math.min(256 ** Math.min(maxLength, 4), SATURATED_KEY_CAPACITY);
 }
 
 function keyPlan(
@@ -1719,18 +1721,22 @@ function assignSourceRelationships(
     });
     const budget: RelationshipSearchBudget = { steps: 0, exhausted: false };
     const keys = sourceEntity.properties.filter(({ isKey }) => isKey);
+    // A keyless resource has no key to keep unique: every row's signature would be the same.
+    const uniqueKeys = keys.length > 0;
     const seenKeys = new Set<string>();
     const searchOrder = relationshipSearchOrder(domains);
     const resolvedRows = baseRows.slice(0, sourceRows.length).flatMap((baseRow, rowIndex) => {
         const assignment = findCompatibleRelationshipAssignment(searchOrder, rowIndex, budget, (candidate) => {
             const candidateRow = { ...baseRow, ...candidate };
-            const candidateSignature = keySignature(keys, candidateRow);
-            return !seenKeys.has(candidateSignature);
+            return !uniqueKeys || !seenKeys.has(keySignature(keys, candidateRow));
         });
         if (!assignment) {
             return [];
         }
         const row = { ...baseRow, ...assignment };
+        if (!uniqueKeys) {
+            return [row];
+        }
         const signature = keySignature(keys, row);
         if (seenKeys.has(signature)) {
             return [];
