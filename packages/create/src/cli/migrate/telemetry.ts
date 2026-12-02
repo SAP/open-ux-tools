@@ -66,12 +66,18 @@ export async function initCliTelemetry(version: string): Promise<void> {
     sendingFailed = false;
     sessionId = randomUUID();
     try {
-        await initTelemetrySettings({
-            consumerModule: { name: CONSUMER_MODULE_NAME, version },
-            internalFeature: isInternalFeaturesSettingEnabled(),
-            watchTelemetrySettingStore: false,
-            resourceId: 'ApplicationInsightsInstrumentationKeyPLACEH0LDER'
-        });
+        // Bound telemetry initialization with a timeout to prevent blocking the CLI
+        await Promise.race([
+            initTelemetrySettings({
+                consumerModule: { name: CONSUMER_MODULE_NAME, version },
+                internalFeature: isInternalFeaturesSettingEnabled(),
+                watchTelemetrySettingStore: false,
+                resourceId: 'ApplicationInsightsInstrumentationKeyPLACEH0LDER'
+            }),
+            new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Telemetry initialization timeout')), 3000)
+            )
+        ]);
         // Events are sent in blocking mode (the process may exit right after), which does not check the opt-out
         // setting itself, so it is resolved once here.
         // Default to enabled when no setting exists (opt-out with notice), matching docs and industry practice
