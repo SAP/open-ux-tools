@@ -96,7 +96,7 @@ export class ProjectMigrator {
         try {
             // Load the project tree into mem-fs so existence checks see untracked files
             // on disk and migration writes never silently overwrite them.
-            await loadProjectIntoEditor(editor, projectRoot);
+            await this.loadProject(editor, projectRoot);
 
             // Load or fetch project information
             const { projectInfo, messages: projectInfoMessages } = await loadOrFetchProjectInfo(
@@ -154,6 +154,19 @@ export class ProjectMigrator {
         }
 
         return migrationResult;
+    }
+
+    /**
+     * Load the project tree from disk into the mem-fs editor.
+     *
+     * Thin seam over {@link loadProjectIntoEditor} so the initial load can be overridden in tests
+     * (e.g. to simulate an unreadable project) without a spy on module exports.
+     *
+     * @param editor - the mem-fs editor to populate
+     * @param projectRoot - absolute path of the project to load
+     */
+    protected static async loadProject(editor: Editor, projectRoot: string): Promise<void> {
+        await loadProjectIntoEditor(editor, projectRoot);
     }
 
     /**

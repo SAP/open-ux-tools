@@ -364,4 +364,26 @@ describe('ProjectMigrator / project-readers error-path coverage', () => {
         // EACCES is a known MigrationErrorCode, so getNodeErrorCode wins over the COMMIT_FAILED fallback
         expect(codes).toContain(MigrationErrorCode.EACCES);
     });
+
+    it('covers ProjectMigrator.ts:130-136 - non-Error in the top-level try → MIGRATION_FAILED', async () => {
+        // A test subclass makes the initial project load throw a non-Error (string). It propagates
+        // to the top-level catch at lines 130-138, exercising the
+        // `e instanceof Error ? e : new Error(String(e))` FALSE branch (131) and the
+        // getNodeErrorCode(error) ?? MIGRATION_FAILED fallback (136).
+        class LoadFailingMigrator extends ProjectMigrator {
+            protected static async loadProject(): Promise<void> {
+                throw 'non-error load failure';
+            }
+        }
+
+        const result = await LoadFailingMigrator.migrate({
+            projectRoot: join(__dirname, '../../fixtures/input/openui5-sample-app'),
+            baseUri: 'https://example.com'
+        });
+
+        expect(result.result).toBe(false);
+        const err = result.messages.find((m) => m.type === 'ERROR');
+        expect(err?.code).toBe(MigrationErrorCode.MIGRATION_FAILED);
+        expect(err?.description).toContain('non-error load failure');
+    });
 });
