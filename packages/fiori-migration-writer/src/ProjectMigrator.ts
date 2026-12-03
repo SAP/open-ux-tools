@@ -142,7 +142,7 @@ export class ProjectMigrator {
         // Commit only when we own the editor; otherwise the caller commits (matches other writers).
         if (ownsEditor && migrationResult.result) {
             try {
-                await commitFileSystemChanges(migrationResult.fs);
+                await this.commitChanges(migrationResult.fs);
             } catch (error) {
                 migrationResult.result = false;
                 migrationResult.messages.push({
@@ -154,6 +154,18 @@ export class ProjectMigrator {
         }
 
         return migrationResult;
+    }
+
+    /**
+     * Commit the staged mem-fs changes to disk.
+     *
+     * Thin seam over {@link commitFileSystemChanges} so the commit step can be overridden in
+     * tests (e.g. to simulate a filesystem failure) without a spy on module exports.
+     *
+     * @param fs - the mem-fs editor whose changes should be persisted
+     */
+    protected static async commitChanges(fs: Editor): Promise<void> {
+        await commitFileSystemChanges(fs);
     }
 
     /**

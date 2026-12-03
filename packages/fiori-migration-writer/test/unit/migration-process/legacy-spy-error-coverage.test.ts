@@ -342,4 +342,26 @@ describe('ProjectMigrator / project-readers error-path coverage', () => {
         expect(err?.description).toContain('non-error workspace failure');
         expect(err?.code).toBe(MigrationErrorCode.MIGRATION_FAILED);
     });
+
+    it('covers ProjectMigrator.ts:147-151 - commit failure → COMMIT_FAILED', async () => {
+        // The commit catch only runs when ProjectMigrator owns the editor (no fs passed) and the
+        // migration succeeded. A test subclass overrides the commitChanges seam to throw, so the
+        // catch at lines 147-153 runs and reports COMMIT_FAILED.
+        class CommitFailingMigrator extends ProjectMigrator {
+            protected static async commitChanges(): Promise<void> {
+                throw Object.assign(new Error('EACCES: commit denied'), { code: 'EACCES' });
+            }
+        }
+
+        const result = await CommitFailingMigrator.migrate({
+            projectRoot: join(__dirname, '../../fixtures/input/openui5-sample-app'),
+            baseUri: 'https://example.com'
+            // no fs → ownsEditor === true → commit path is exercised
+        });
+
+        expect(result.result).toBe(false);
+        const codes = result.messages.filter((m) => m.type === 'ERROR').map((m) => m.code);
+        // EACCES is a known MigrationErrorCode, so getNodeErrorCode wins over the COMMIT_FAILED fallback
+        expect(codes).toContain(MigrationErrorCode.EACCES);
+    });
 });
