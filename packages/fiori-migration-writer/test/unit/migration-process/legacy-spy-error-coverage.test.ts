@@ -281,11 +281,10 @@ describe('ProjectMigrator / project-readers error-path coverage', () => {
         jest.restoreAllMocks();
     });
 
-    it('covers project-detection.ts:43 & regular-project.ts:226-227 - non-Error thrown during migration', async () => {
-        // Throwing a non-Error (string) from fs.read makes the inner catches run with a non-Error
+    it('covers regular-project.ts:226-227 - non-Error thrown during migration (String(error) branch)', async () => {
+        // Throwing a non-Error (string) from fs.read makes the inner catch run with a non-Error
         // value, exercising the `error instanceof Error ? error.message : String(error)` FALSE
-        // branch (regular-project.ts:226-227) and surfacing NOT_SUITABLE_FOR_MIGRATION, thrown at
-        // project-detection.ts:43.
+        // branch at regular-project.ts:226-227 (PROJECT_INFO_FAILED).
         const root = join(__dirname, '../../fixtures/input/openui5-sample-app');
         const fs = loadProjectIntoMemFs(root);
         jest.spyOn(fs, 'read').mockImplementation((() => {
@@ -296,7 +295,21 @@ describe('ProjectMigrator / project-readers error-path coverage', () => {
 
         expect(result.result).toBe(false);
         const codes = result.messages.filter((m) => m.type === 'ERROR').map((m) => m.code);
-        expect(codes).toContain(MigrationErrorCode.NOT_SUITABLE_FOR_MIGRATION);
         expect(codes).toContain(MigrationErrorCode.PROJECT_INFO_FAILED);
+    });
+
+    it('covers project-detection.ts:43 - Fiori app nested in a CAP project is rejected', async () => {
+        // A Fiori app whose own package.json has no `sapux` sits inside a CAP (Nodejs) root
+        // that does. findProjectRoot climbs to the CAP root (≠ the app root) and getProjectType
+        // returns CAPNodejs, so validateProjectForMigration throws NOT_SUITABLE_FOR_MIGRATION
+        // at project-detection.ts:43.
+        const { validateProjectForMigration } = await import('../../../src/project/project-detection.js');
+        const appRoot = join(__dirname, '../../fixtures/input/coverage_fiori_in_cap/app/myapp');
+        const fs = loadProjectIntoMemFs(appRoot);
+
+        await expect(validateProjectForMigration(fs, appRoot)).rejects.toMatchObject({
+            name: 'MigrationError',
+            code: MigrationErrorCode.NOT_SUITABLE_FOR_MIGRATION
+        });
     });
 });
