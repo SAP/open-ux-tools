@@ -1,3 +1,5 @@
+export {};
+
 declare module 'i18next' {
     interface CustomTypeOptions {
         // Disable strict interpolation checks so t() remains directly assignable to
