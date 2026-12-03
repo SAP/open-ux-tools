@@ -22091,11 +22091,12 @@ snapshots:
   '@npmcli/agent@5.0.2(supports-color@8.1.1)':
     dependencies:
       agent-base: 9.0.0
-      http-proxy-agent: 9.0.0(supports-color@8.1.1)
-      https-proxy-agent: 9.0.0(supports-color@8.1.1)
+      http-proxy-agent: 9.1.0(supports-color@8.1.1)
+      https-proxy-agent: 9.1.0(supports-color@8.1.1)
       lru-cache: 11.5.3
       socks-proxy-agent: 10.0.0(supports-color@8.1.1)
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   '@npmcli/arborist@4.3.1(bluebird@3.7.2)(supports-color@8.1.1)':
@@ -22134,6 +22135,7 @@ snapshots:
       walk-up-path: 1.0.0
     transitivePeerDependencies:
       - bluebird
+      - kerberos
       - supports-color
 
   '@npmcli/config@9.0.0':
@@ -22214,6 +22216,7 @@ snapshots:
       semver: 7.8.6
     transitivePeerDependencies:
       - bluebird
+      - kerberos
       - supports-color
 
   '@npmcli/move-file@1.1.2':
@@ -24022,6 +24025,7 @@ snapshots:
       make-fetch-happen: 16.0.1(supports-color@8.1.1)
       proc-log: 7.0.0
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   '@sigstore/tuf@5.0.0(supports-color@8.1.1)':
@@ -25419,6 +25423,7 @@ snapshots:
       update-notifier: 7.3.1
       yargs: 17.7.3
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   '@ui5/fs@4.0.7':
@@ -25471,6 +25476,7 @@ snapshots:
     optionalDependencies:
       '@ui5/builder': 4.3.8
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   '@ui5/server@4.0.17(supports-color@8.1.1)':
@@ -29094,6 +29100,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
+    optional: true
 
   http-proxy-agent@9.1.0(supports-color@8.1.1):
     dependencies:
@@ -29143,6 +29150,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
+    optional: true
 
   https-proxy-agent@9.1.0(supports-color@8.1.1):
     dependencies:
@@ -30674,6 +30682,7 @@ snapshots:
       proc-log: 7.0.0
       ssri: 14.0.0
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   make-synchronized@0.8.0: {}
@@ -31381,6 +31390,7 @@ snapshots:
       npm-package-arg: 14.0.0
       proc-log: 7.0.0
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   npm-run-all2@9.1.0:
@@ -31951,6 +31961,7 @@ snapshots:
       ssri: 14.0.0
       tar: 7.5.22
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   param-case@3.0.4:
@@ -33413,7 +33424,7 @@ snapshots:
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
-      semver: 7.8.5
+      semver: 7.8.6
     optionalDependencies:
       '@img/sharp-darwin-arm64': 0.35.5
       '@img/sharp-darwin-x64': 0.35.5
@@ -33543,6 +33554,7 @@ snapshots:
       '@sigstore/tuf': 5.0.0(supports-color@8.1.1)
       '@sigstore/verify': 4.1.2
     transitivePeerDependencies:
+      - kerberos
       - supports-color
 
   simple-concat@1.0.1: {}
@@ -35273,6 +35285,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
       - bluebird
+      - kerberos
       - supports-color
 
   yeoman-generator@5.10.0(mem-fs@2.1.0)(supports-color@8.1.1)(yeoman-environment@3.19.3(@types/node@22.20.1)(bluebird@3.7.2)(supports-color@8.1.1)):
@@ -35295,6 +35308,7 @@ snapshots:
     optionalDependencies:
       yeoman-environment: 3.19.3(@types/node@22.20.1)(bluebird@3.7.2)(supports-color@8.1.1)
     transitivePeerDependencies:
+      - kerberos
       - mem-fs
       - supports-color
 

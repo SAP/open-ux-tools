@@ -1,5 +1,17 @@
 # @sap-ux/flp-config-sub-generator
 
+## 1.0.92
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/app-config-writer 1.1.39 → 1.1.40
+- @sap-ux/deploy-config-generator-shared 1.0.56 → 1.0.57
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/flp-config-inquirer 1.0.84 → 1.0.85
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
 ## 1.0.91
 
 ### Patch Changes

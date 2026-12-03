@@ -1,5 +1,14 @@
 # @sap-ux/fiori-migration-writer
 
+## 1.2.11
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/adp-tooling 1.4.0 → 1.4.1
+
 ## 1.2.10
 
 ### Patch Changes
