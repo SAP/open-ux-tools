@@ -1,5 +1,5 @@
 import type { FeatureToggle } from './types.js';
-import { extensionConfigKeys, tokenToggleGuid, FeatureToggleKey, ExperimentalFeatures } from './constants.js';
+import { extensionConfigKeys, tokenToggleGuid, tokenToggleDates, FeatureToggleKey, ExperimentalFeatures } from './constants.js';
 import { getVSCodeInstance, type VSCodeApi } from './vscode.js';
 
 // Module-level vscode instance cache, resolved synchronously at module evaluation time.
@@ -143,17 +143,17 @@ export function isFeatureEnabled(feature: string): boolean {
 /**
  * Reads a date-valued feature toggle and returns epoch milliseconds, or `undefined` if no
  * parseable date is found. Sources checked in priority order:
- * 1. `tokenToggleGuid` — the canonical date registered for the feature (e.g. `"2027-01-01T00:00:00Z"`).
+ * 1. `tokenToggleDates` — the canonical date registered for the feature (e.g. `"2027-01-01T00:00:00Z"`).
  * 2. `FIORI_TOOLS_FEATURES_DATES` env var — `featureName=dateString` comma-separated pairs (fallback for CI / local override).
  *
  * @param feature fully-qualified toggle name (e.g. `"sap.ux.help.testBetaFeatures.retireX"`)
  * @returns epoch milliseconds, or `undefined` if no parseable date is found.
  */
 export function getFeatureDateToggle(feature: string): number | undefined {
-    // 1. tokenToggleGuid (canonical date registered in constants)
-    const registeredValue = tokenToggleGuid[feature];
-    if (typeof registeredValue === 'string') {
-        const fromRegistry = Date.parse(registeredValue);
+    // 1. tokenToggleDates (canonical date registry — separate from boolean token toggles)
+    const registeredDate = tokenToggleDates[feature];
+    if (typeof registeredDate === 'string') {
+        const fromRegistry = Date.parse(registeredDate);
         if (!Number.isNaN(fromRegistry)) {
             return fromRegistry;
         }
@@ -178,7 +178,7 @@ export function getFeatureDateToggle(feature: string): number | undefined {
 
 /**
  * Returns `true` once `Date.now()` is at or past the effective cutoff. The cutoff is resolved
- * from `tokenToggleGuid` or the `FIORI_TOOLS_FEATURES_DATES` env var via {@link getFeatureDateToggle},
+ * from `tokenToggleDates` or the `FIORI_TOOLS_FEATURES_DATES` env var via {@link getFeatureDateToggle},
  * falling back to `defaultCutoffMs`.
  *
  * @param feature fully-qualified toggle name used to look up an override date.

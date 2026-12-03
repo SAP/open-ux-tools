@@ -273,9 +273,9 @@ describe('Feature Toggle Tests - enableFeature', () => {
 });
 
 describe('getFeatureDateToggle', () => {
-    // Feature registered in tokenToggleGuid with a date value
+    // Feature registered in tokenToggleDates with a date value
     const REGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireProjectAccelerator`;
-    // Feature NOT in tokenToggleGuid (used to exercise env-var fallback path)
+    // Feature NOT in tokenToggleDates (used to exercise env-var fallback path)
     const UNREGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireX`;
 
     beforeEach(() => {
@@ -283,21 +283,21 @@ describe('getFeatureDateToggle', () => {
         delete process.env.FIORI_TOOLS_FEATURES_DATES;
     });
 
-    test('returns epoch ms from tokenToggleGuid for a registered date toggle', () => {
+    test('returns epoch ms from tokenToggleDates for a registered date toggle', () => {
         expect(getFeatureDateToggle(REGISTERED_FEATURE)).toBe(Date.UTC(2027, 0, 1));
     });
 
-    test('tokenToggleGuid takes priority over env var', () => {
+    test('tokenToggleDates takes priority over env var', () => {
         process.env.FIORI_TOOLS_FEATURES_DATES = `${REGISTERED_FEATURE}=2000-01-01T00:00:00Z`;
-        // tokenToggleGuid value (Jan 2027) should win over the env var override (Jan 2000)
+        // tokenToggleDates value (Jan 2027) should win over the env var override (Jan 2000)
         expect(getFeatureDateToggle(REGISTERED_FEATURE)).toBe(Date.UTC(2027, 0, 1));
     });
 
-    test('returns undefined for a feature not in tokenToggleGuid and no env var', () => {
+    test('returns undefined for a feature not in tokenToggleDates and no env var', () => {
         expect(getFeatureDateToggle(UNREGISTERED_FEATURE)).toBeUndefined();
     });
 
-    test('returns epoch ms from FIORI_TOOLS_FEATURES_DATES env var when feature is not in tokenToggleGuid', () => {
+    test('returns epoch ms from FIORI_TOOLS_FEATURES_DATES env var when feature is not in tokenToggleDates', () => {
         process.env.FIORI_TOOLS_FEATURES_DATES = `${UNREGISTERED_FEATURE}=2000-06-15T12:00:00Z,other.feature=2025-01-01`;
         expect(getFeatureDateToggle(UNREGISTERED_FEATURE)).toBe(Date.parse('2000-06-15T12:00:00Z'));
     });
@@ -314,7 +314,7 @@ describe('getFeatureDateToggle', () => {
 });
 
 describe('isFeatureExpiredByDate', () => {
-    // Registered in tokenToggleGuid with '2027-01-01T00:00:00Z'
+    // Registered in tokenToggleDates with '2027-01-01T00:00:00Z'
     const REGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireProjectAccelerator`;
     const UNREGISTERED_FEATURE = `sap.ux.help.${FeatureToggleKey}.retireX`;
     const DEFAULT_CUTOFF = Date.UTC(2027, 0, 1);
@@ -328,17 +328,17 @@ describe('isFeatureExpiredByDate', () => {
         jest.useRealTimers();
     });
 
-    test('returns false when current time is before the tokenToggleGuid cutoff', () => {
+    test('returns false when current time is before the tokenToggleDates cutoff', () => {
         jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF - 1);
         expect(isFeatureExpiredByDate(REGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(false);
     });
 
-    test('returns true when current time equals the tokenToggleGuid cutoff', () => {
+    test('returns true when current time equals the tokenToggleDates cutoff', () => {
         jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF);
         expect(isFeatureExpiredByDate(REGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(true);
     });
 
-    test('returns true when current time is past the tokenToggleGuid cutoff', () => {
+    test('returns true when current time is past the tokenToggleDates cutoff', () => {
         jest.useFakeTimers().setSystemTime(DEFAULT_CUTOFF + 1000);
         expect(isFeatureExpiredByDate(REGISTERED_FEATURE, DEFAULT_CUTOFF)).toBe(true);
     });
