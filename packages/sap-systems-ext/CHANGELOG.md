@@ -1,5 +1,17 @@
 # sap-ux-sap-systems-ext
 
+## 1.0.60
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension [[c7148d1](https://github.com/SAP/open-ux-tools/commit/c7148d170e3202bcc74e1d46119d8ee8183458bf)]
+
 ## 1.0.59
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @sap-ux/project-input-validator
 
+## 1.0.31
+
+### Patch Changes
+
+#### Bug Fixes
+
+- Resolve SonarCloud reliability and security findings — localeCompare sort, ReDoS regex, md5 NOSONAR annotation [[cc81d7f](https://github.com/SAP/open-ux-tools/commit/cc81d7fa306327afb4bcb828bd9ef465ccd91188)]
+
 ## 1.0.30
 
 ### Patch Changes
