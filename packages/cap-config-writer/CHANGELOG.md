@@ -1,5 +1,13 @@
 # @sap-ux/cap-config-writer
 
+## 1.0.58
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+
 ## 1.0.57
 
 ### Patch Changes

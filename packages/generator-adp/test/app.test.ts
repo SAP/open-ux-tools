@@ -1146,6 +1146,59 @@ describe('Adaptation Project Generator Integration Test', () => {
             expect(executeCommandSpy).not.toHaveBeenCalled();
         });
 
+        it('should reuse the current MTA folder without prompting for a project location', async () => {
+            const mtaRoot = join(cfTestOutputDir, 'existing-mta-cwd');
+            const mtaYamlSource = join(__dirname, 'fixtures', 'mta-project', 'mta.yaml');
+            mockGenerateCf.mockImplementationOnce(generateCfWithMockedServices);
+
+            const runContext = yeomanTest
+                .create(adpGenerator, { resolved: generatorPath }, { cwd: mtaRoot })
+                .inDir(mtaRoot, () => {
+                    fs.copyFileSync(mtaYamlSource, join(mtaRoot, 'mta.yaml'));
+                })
+                .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions)
+                .withPrompts(answersCf);
+
+            await expect(runContext.run()).resolves.not.toThrow();
+
+            expect(mockGetMtaServices).toHaveBeenCalledWith(mtaRoot, expect.any(Object));
+            expect(mockGenerateCf).toHaveBeenCalledWith(
+                mtaRoot,
+                expect.objectContaining({
+                    project: expect.objectContaining({ folder: join(mtaRoot, answersCf.projectName) })
+                }),
+                expect.any(Object),
+                expect.any(Object)
+            );
+            const generatedMta = realAdpTooling.getYamlContent<MtaYaml>(join(mtaRoot, 'mta.yaml'));
+            expect(generatedMta.ID).toBe(realAdpTooling.getYamlContent<MtaYaml>(mtaYamlSource).ID);
+        });
+
+        it('should not create the MTA folder when the wizard is cancelled after selecting a new MTA', async () => {
+            const newMtaParent = join(cfTestOutputDir, 'cancelled-mta-parent');
+            const mtaRoot = join(newMtaParent, 'cancelled-mta');
+            fs.mkdirSync(newMtaParent, { recursive: true });
+            const getCfPromptsSpy = jest
+                .spyOn(CFServicesPrompter.prototype, 'getPrompts')
+                .mockRejectedValueOnce(new Error('Wizard cancelled'));
+
+            const runContext = yeomanTest
+                .create(adpGenerator, { resolved: generatorPath }, { cwd: cfTestOutputDir })
+                .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions)
+                .withPrompts({
+                    ...answersCf,
+                    projectLocation: newMtaParent,
+                    mtaMode: MtaMode.New,
+                    mtaId: 'cancelled-mta'
+                });
+
+            await expect(runContext.run()).rejects.toThrow('Wizard cancelled');
+            getCfPromptsSpy.mockRestore();
+
+            expect(fs.existsSync(mtaRoot)).toBe(false);
+            expect(mockGenerateCf).not.toHaveBeenCalled();
+        });
+
         it('should bind a live CF service instance for a new MTA without a declared service', async () => {
             mockGetMtaServices.mockResolvedValue([]);
             mockGetAdpServiceInstances.mockResolvedValue([
@@ -1156,6 +1209,15 @@ describe('Adaptation Project Generator Integration Test', () => {
             // beforeEach seeds cfTestOutputDir itself with an mta.yaml, which would hide the MTA name prompt).
             const newMtaParent = join(cfTestOutputDir, 'new-mta-parent');
             fs.mkdirSync(newMtaParent, { recursive: true });
+            const getCfPrompts = CFServicesPrompter.prototype.getPrompts;
+            const getCfPromptsSpy = jest
+                .spyOn(CFServicesPrompter.prototype, 'getPrompts')
+                .mockImplementationOnce(function (projectPath, config) {
+                    expect(projectPath).toBe(join(newMtaParent, 'my-mta'));
+                    expect(fs.existsSync(projectPath)).toBe(false);
+                    return getCfPrompts.call(this, projectPath, config);
+                });
+            mockGenerateCf.mockImplementationOnce(generateCfWithMockedServices);
 
             const runContext = yeomanTest
                 .create(adpGenerator, { resolved: generatorPath }, { cwd: cfTestOutputDir })
@@ -1185,6 +1247,13 @@ describe('Adaptation Project Generator Integration Test', () => {
                 expect.any(Object),
                 expect.any(Object)
             );
+            getCfPromptsSpy.mockRestore();
+            expect(fs.existsSync(join(newMtaParent, 'my-mta', 'mta.yaml'))).toBe(true);
+            expect(
+                fs.existsSync(
+                    join(newMtaParent, 'my-mta', answersCf.projectName, 'webapp', 'manifest.appdescr_variant')
+                )
+            ).toBe(true);
         });
 
         it('should call composeWith for FLP sub-generator when CF inbounds are available', async () => {
@@ -1434,6 +1503,46 @@ describe('Adaptation Project Generator Integration Test', () => {
                 );
             });
 
+            it('should generate and report absolute paths for a relative new-MTA target folder', async () => {
+                const workingDir = join(cfTestOutputDir, 'headless-relative-cwd');
+                const mtaRoot = join(workingDir, 'projects', 'relative-mta');
+                mockGetBusinessServiceInfo.mockImplementationOnce(async () => {
+                    expect(fs.existsSync(mtaRoot)).toBe(false);
+                    return serviceInfo;
+                });
+                mockGenerateCf.mockImplementationOnce(generateCfWithMockedServices);
+
+                const runContext = yeomanTest
+                    .create(adpGenerator, { resolved: generatorPath }, { cwd: workingDir })
+                    .inDir(workingDir, () => {
+                        fs.mkdirSync(join(workingDir, 'projects'), { recursive: true });
+                    })
+                    .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions)
+                    .withArguments([
+                        JSON.stringify({
+                            ...baseJsonInput,
+                            id: 'relative-target-id',
+                            mtaMode: 'new',
+                            mtaId: 'relative-mta',
+                            targetFolder: './projects',
+                            projectName: 'app.variant.cf'
+                        })
+                    ]);
+
+                await expect(runContext.run()).resolves.not.toThrow();
+
+                expect(mockGenerateCf).toHaveBeenCalledWith(
+                    mtaRoot,
+                    expect.objectContaining({
+                        project: expect.objectContaining({ folder: join(mtaRoot, 'app.variant.cf') })
+                    }),
+                    expect.any(Object),
+                    expect.any(Object)
+                );
+                expect(mockWriteResult).toHaveBeenCalledWith('relative-target-id', join(mtaRoot, 'app.variant.cf'));
+                expect(fs.existsSync(join(mtaRoot, 'mta.yaml'))).toBe(true);
+            });
+
             it('should reject invalid JSON and report headless generation failures without prompting or generating', async () => {
                 const emptyDir = join(cfTestOutputDir, 'headless-invalid-mta');
                 fs.mkdirSync(emptyDir, { recursive: true });
@@ -1452,6 +1561,7 @@ describe('Adaptation Project Generator Integration Test', () => {
                         error: t('error.mtaIdInvalid')
                     },
                     { input: { targetFolder: emptyDir }, error: t('error.projectDoesNotExistMta') },
+                    { input: { mtaMode: 'new', mtaId: 'empty-target', targetFolder: '' } },
                     {
                         input: { serviceInstanceName: 'missing-instance' },
                         error: t('error.serviceInstanceNotFound', { name: 'missing-instance' })
