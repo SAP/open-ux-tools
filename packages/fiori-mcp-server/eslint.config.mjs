@@ -7,7 +7,7 @@ export default [
     ...createConfig(import.meta.dirname),
     {
         rules: {
-            'import/no-unresolved': ['error', { ignore: ['^@modelcontextprotocol/sdk'] }]
+            'import/no-unresolved': ['error', { ignore: ['^@modelcontextprotocol/sdk', '^@sap/ux-specification'] }]
         }
     },
 ];
