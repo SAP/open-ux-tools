@@ -2,7 +2,7 @@
 '@sap-ux/feature-toggle': minor
 ---
 
-Add `getFeatureDateToggle` and `isFeatureExpiredByDate` for date-based feature retirement.
+FEAT: Add `getFeatureDateToggle` and `isFeatureExpiredByDate` for date-based feature retirement.
 
 `getFeatureDateToggle(feature)` reads a cutoff date from the new `tokenToggleDates` registry
 (canonical source) and falls back to the `FIORI_TOOLS_FEATURES_DATES` env var for CI/local
