@@ -21,5 +21,14 @@ export const tokenToggleGuid: ExtensionConfigKeys = {
     'sap.ux.appGenerator.testBetaFeatures.newAnnotationAPI': true
 } as ExtensionConfigKeys;
 
+/**
+ * Date-valued feature toggles. Each entry maps a fully-qualified feature name to an ISO-8601
+ * date string representing the cutoff for that feature. Read via {@link getFeatureDateToggle};
+ * never used by the boolean {@link getFeatureToggle} path.
+ */
+export const tokenToggleDates: Record<string, string> = {
+    'sap.ux.help.testBetaFeatures.retireProjectAccelerator': '2027-01-01T00:00:00Z'
+};
+
 export const FeatureToggleKey = 'testBetaFeatures';
 export const ExperimentalFeatures = 'sap.ux.applicationModeler.enableExperimentalFeatures';
