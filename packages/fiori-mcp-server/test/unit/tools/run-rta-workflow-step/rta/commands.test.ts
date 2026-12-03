@@ -371,10 +371,13 @@ describe('rta/commands', () => {
             expect(out.entries.map((entry) => entry.url)).toEqual(['api/first/', 'api/second/']);
             if (fails) {
                 expect(out.entries[0]).toHaveProperty('error', 'Metadata fetch timed out');
-            } else {
-                expect(out.entries[0]).toHaveProperty('metadata', expect.stringContaining('edmx:Edmx'));
             }
-            expect(out.entries[1]).toHaveProperty('metadata', expect.stringContaining('edmx:Edmx'));
+            for (const entry of out.entries.slice(fails ? 1 : 0)) {
+                if (!('metadataFile' in entry)) {
+                    throw new Error('Expected a metadata file for the successful service');
+                }
+                expect(readFileSync(entry.metadataFile, 'utf-8')).toContain('edmx:Edmx');
+            }
         });
 
         test('joins a relative trailing-slash URI to <origin>/<uri>$metadata', async () => {
