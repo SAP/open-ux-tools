@@ -1,23 +1,19 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "../../types/mem-fs-editor.d.ts",
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../eslint-plugin-fiori-tools"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "../../types/mem-fs-editor.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../ui5-config"
-    }
-  ]
+    "references": [
+        {
+            "path": "../eslint-plugin-fiori-tools"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../ui5-config"
+        }
+    ]
 }

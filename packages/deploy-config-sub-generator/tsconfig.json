@@ -1,55 +1,52 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "generators"
-  },
-  "references": [
-    {
-      "path": "../abap-deploy-config-inquirer"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "src/**/*.ts", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "generators"
     },
-    {
-      "path": "../abap-deploy-config-sub-generator"
-    },
-    {
-      "path": "../btp-utils"
-    },
-    {
-      "path": "../cf-deploy-config-inquirer"
-    },
-    {
-      "path": "../cf-deploy-config-sub-generator"
-    },
-    {
-      "path": "../cf-deploy-config-writer"
-    },
-    {
-      "path": "../deploy-config-generator-shared"
-    },
-    {
-      "path": "../fiori-generator-shared"
-    },
-    {
-      "path": "../inquirer-common"
-    },
-    {
-      "path": "../jest-file-matchers"
-    },
-    {
-      "path": "../odata-service-inquirer"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../store"
-    },
-    {
-      "path": "../ui5-config"
-    }
-  ]
+    "references": [
+        {
+            "path": "../abap-deploy-config-inquirer"
+        },
+        {
+            "path": "../abap-deploy-config-sub-generator"
+        },
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../cf-deploy-config-inquirer"
+        },
+        {
+            "path": "../cf-deploy-config-sub-generator"
+        },
+        {
+            "path": "../cf-deploy-config-writer"
+        },
+        {
+            "path": "../deploy-config-generator-shared"
+        },
+        {
+            "path": "../fiori-generator-shared"
+        },
+        {
+            "path": "../inquirer-common"
+        },
+        {
+            "path": "../jest-file-matchers"
+        },
+        {
+            "path": "../odata-service-inquirer"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../store"
+        },
+        {
+            "path": "../ui5-config"
+        }
+    ]
 }

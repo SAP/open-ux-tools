@@ -1,64 +1,61 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../axios-extension"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "src/**/*.ts", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../btp-utils"
-    },
-    {
-      "path": "../cap-config-writer"
-    },
-    {
-      "path": "../fe-fpm-writer"
-    },
-    {
-      "path": "../feature-toggle"
-    },
-    {
-      "path": "../fiori-elements-writer"
-    },
-    {
-      "path": "../fiori-freestyle-writer"
-    },
-    {
-      "path": "../fiori-generator-shared"
-    },
-    {
-      "path": "../guided-answers-helper"
-    },
-    {
-      "path": "../inquirer-common"
-    },
-    {
-      "path": "../logger"
-    },
-    {
-      "path": "../nodejs-utils"
-    },
-    {
-      "path": "../odata-service-writer"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../project-input-validator"
-    },
-    {
-      "path": "../store"
-    },
-    {
-      "path": "../telemetry"
-    }
-  ]
+    "references": [
+        {
+            "path": "../axios-extension"
+        },
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../cap-config-writer"
+        },
+        {
+            "path": "../fe-fpm-writer"
+        },
+        {
+            "path": "../feature-toggle"
+        },
+        {
+            "path": "../fiori-elements-writer"
+        },
+        {
+            "path": "../fiori-freestyle-writer"
+        },
+        {
+            "path": "../fiori-generator-shared"
+        },
+        {
+            "path": "../guided-answers-helper"
+        },
+        {
+            "path": "../inquirer-common"
+        },
+        {
+            "path": "../logger"
+        },
+        {
+            "path": "../nodejs-utils"
+        },
+        {
+            "path": "../odata-service-writer"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../project-input-validator"
+        },
+        {
+            "path": "../store"
+        },
+        {
+            "path": "../telemetry"
+        }
+    ]
 }

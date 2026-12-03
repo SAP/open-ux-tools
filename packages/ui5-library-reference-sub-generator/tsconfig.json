@@ -1,31 +1,28 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "generators"
-  },
-  "references": [
-    {
-      "path": "../feature-toggle"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "generators"
     },
-    {
-      "path": "../fiori-generator-shared"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../telemetry"
-    },
-    {
-      "path": "../ui5-library-reference-inquirer"
-    },
-    {
-      "path": "../ui5-library-reference-writer"
-    }
-  ]
+    "references": [
+        {
+            "path": "../feature-toggle"
+        },
+        {
+            "path": "../fiori-generator-shared"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../telemetry"
+        },
+        {
+            "path": "../ui5-library-reference-inquirer"
+        },
+        {
+            "path": "../ui5-library-reference-writer"
+        }
+    ]
 }

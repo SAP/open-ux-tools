@@ -1,34 +1,31 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../adp-tooling"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../axios-extension"
-    },
-    {
-      "path": "../btp-utils"
-    },
-    {
-      "path": "../fiori-generator-shared"
-    },
-    {
-      "path": "../inquirer-common"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../project-input-validator"
-    }
-  ]
+    "references": [
+        {
+            "path": "../adp-tooling"
+        },
+        {
+            "path": "../axios-extension"
+        },
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../fiori-generator-shared"
+        },
+        {
+            "path": "../inquirer-common"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../project-input-validator"
+        }
+    ]
 }

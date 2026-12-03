@@ -1,38 +1,34 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "../../types/mem-fs-editor.d.ts",
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../axios-extension"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "../../types/mem-fs-editor.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../btp-utils"
-    },
-    {
-      "path": "../logger"
-    },
-    {
-      "path": "../preview-middleware"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../store"
-    },
-    {
-      "path": "../ui5-application-writer"
-    },
-    {
-      "path": "../ui5-config"
-    }
-  ]
+    "references": [
+        {
+            "path": "../axios-extension"
+        },
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../logger"
+        },
+        {
+            "path": "../preview-middleware"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../store"
+        },
+        {
+            "path": "../ui5-application-writer"
+        },
+        {
+            "path": "../ui5-config"
+        }
+    ]
 }

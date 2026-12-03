@@ -1,85 +1,82 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "generators"
-  },
-  "references": [
-    {
-      "path": "../annotation-generator"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "src/**/*.ts", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "generators"
     },
-    {
-      "path": "../axios-extension"
-    },
-    {
-      "path": "../btp-utils"
-    },
-    {
-      "path": "../cap-config-writer"
-    },
-    {
-      "path": "../deploy-config-sub-generator"
-    },
-    {
-      "path": "../fe-fpm-writer"
-    },
-    {
-      "path": "../feature-toggle"
-    },
-    {
-      "path": "../fiori-elements-writer"
-    },
-    {
-      "path": "../fiori-freestyle-writer"
-    },
-    {
-      "path": "../fiori-generator-shared"
-    },
-    {
-      "path": "../fiori-tools-settings"
-    },
-    {
-      "path": "../flp-config-sub-generator"
-    },
-    {
-      "path": "../inquirer-common"
-    },
-    {
-      "path": "../jest-file-matchers"
-    },
-    {
-      "path": "../launch-config"
-    },
-    {
-      "path": "../logger"
-    },
-    {
-      "path": "../odata-service-inquirer"
-    },
-    {
-      "path": "../odata-service-writer"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../project-input-validator"
-    },
-    {
-      "path": "../store"
-    },
-    {
-      "path": "../telemetry"
-    },
-    {
-      "path": "../ui5-application-inquirer"
-    },
-    {
-      "path": "../ui5-info"
-    }
-  ]
+    "references": [
+        {
+            "path": "../annotation-generator"
+        },
+        {
+            "path": "../axios-extension"
+        },
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../cap-config-writer"
+        },
+        {
+            "path": "../deploy-config-sub-generator"
+        },
+        {
+            "path": "../fe-fpm-writer"
+        },
+        {
+            "path": "../feature-toggle"
+        },
+        {
+            "path": "../fiori-elements-writer"
+        },
+        {
+            "path": "../fiori-freestyle-writer"
+        },
+        {
+            "path": "../fiori-generator-shared"
+        },
+        {
+            "path": "../fiori-tools-settings"
+        },
+        {
+            "path": "../flp-config-sub-generator"
+        },
+        {
+            "path": "../inquirer-common"
+        },
+        {
+            "path": "../jest-file-matchers"
+        },
+        {
+            "path": "../launch-config"
+        },
+        {
+            "path": "../logger"
+        },
+        {
+            "path": "../odata-service-inquirer"
+        },
+        {
+            "path": "../odata-service-writer"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../project-input-validator"
+        },
+        {
+            "path": "../store"
+        },
+        {
+            "path": "../telemetry"
+        },
+        {
+            "path": "../ui5-application-inquirer"
+        },
+        {
+            "path": "../ui5-info"
+        }
+    ]
 }

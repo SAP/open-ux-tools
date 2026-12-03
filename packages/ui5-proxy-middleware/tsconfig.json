@@ -1,10 +1,6 @@
 {
     "extends": "../../tsconfig.json",
-    "include": [
-        "src",
-        "src/**/*.json",
-        "../../types/ui5.d.ts"
-    ],
+    "include": ["../../types/i18next.d.ts", "src", "src/**/*.json", "../../types/ui5.d.ts"],
     "compilerOptions": {
         "rootDir": "src",
         "outDir": "dist"
