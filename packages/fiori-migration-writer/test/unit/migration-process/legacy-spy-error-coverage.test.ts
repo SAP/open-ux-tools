@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { migrateLegacyFolderStructure } from '../../../src/migration-process/legacy.js';
 import { copyAdaptationFiles, copyLibraryFiles } from '../../../src/files/project-files.js';
-import { initI18n, MigrationErrorCode } from '../../../src/index.js';
+import { initI18n, MigrationErrorCode, ProjectMigrator } from '../../../src/index.js';
 import { loadProjectIntoMemFs } from '../../helpers/mem-fs-helper.js';
 import type { Editor } from 'mem-fs-editor';
 import type { ImportProjectInfo } from '../../../src/types.js';
@@ -235,5 +235,68 @@ describe('project-files.ts catch-block coverage', () => {
         expect(messages).toEqual([
             expect.objectContaining({ type: 'ERROR', code: MigrationErrorCode.COPY_FILES_FAILED })
         ]);
+    });
+});
+
+describe('config/manifest-update.ts catch-block coverage', () => {
+    beforeAll(async () => {
+        await initI18n();
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('covers manifest-update.ts:60 - manifest readJSON failure → MANIFEST_PARSE_ERROR', async () => {
+        // updateManifestForMigration reads manifest.json via readJSON (→ fs.read) inside a try;
+        // a failing read is wrapped as MANIFEST_PARSE_ERROR at line 60.
+        const rootPath = join(__dirname, '../../fixtures/input/openui5-sample-app');
+        const fs = loadProjectIntoMemFs(rootPath);
+        throwOnReadOf(fs, 'manifest.json', new Error('corrupt'));
+
+        const { updateManifestForMigration } = await import('../../../src/config/manifest-update.js');
+
+        await expect(
+            updateManifestForMigration({
+                fs,
+                rootPath,
+                webappPath: 'webapp',
+                templateData: {} as never,
+                floorplan: '',
+                messages: []
+            })
+        ).rejects.toMatchObject({
+            name: 'MigrationError',
+            code: MigrationErrorCode.MANIFEST_PARSE_ERROR
+        });
+    });
+});
+
+describe('ProjectMigrator / project-readers error-path coverage', () => {
+    beforeAll(async () => {
+        await initI18n();
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('covers project-detection.ts:43 & regular-project.ts:226-227 - non-Error thrown during migration', async () => {
+        // Throwing a non-Error (string) from fs.read makes the inner catches run with a non-Error
+        // value, exercising the `error instanceof Error ? error.message : String(error)` FALSE
+        // branch (regular-project.ts:226-227) and surfacing NOT_SUITABLE_FOR_MIGRATION, thrown at
+        // project-detection.ts:43.
+        const root = join(__dirname, '../../fixtures/input/openui5-sample-app');
+        const fs = loadProjectIntoMemFs(root);
+        jest.spyOn(fs, 'read').mockImplementation((() => {
+            throw 'string failure, not an Error';
+        }) as typeof fs.read);
+
+        const result = await ProjectMigrator.migrate({ projectRoot: root, baseUri: 'https://example.com', fs });
+
+        expect(result.result).toBe(false);
+        const codes = result.messages.filter((m) => m.type === 'ERROR').map((m) => m.code);
+        expect(codes).toContain(MigrationErrorCode.NOT_SUITABLE_FOR_MIGRATION);
+        expect(codes).toContain(MigrationErrorCode.PROJECT_INFO_FAILED);
     });
 });
