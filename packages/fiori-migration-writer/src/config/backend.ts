@@ -28,9 +28,9 @@ export function updateYamlBackends(proxyConfigInput: any, templateData: Template
     }
     // if uri does not start with /sap then add a backend to match the URI
     const matchingBackends: FioriToolsProxyConfigBackend[] =
-        proxyConfig?.backend?.filter((backendObjTmp) =>
-            backendObjTmp.path !== undefined &&
-            templateData.service.servicePath?.startsWith(backendObjTmp.path)
+        proxyConfig?.backend?.filter(
+            (backendObjTmp) =>
+                backendObjTmp.path !== undefined && templateData.service.servicePath?.startsWith(backendObjTmp.path)
         ) ?? [];
     // only add a backend for the service path if no matching backends exist
     if (matchingBackends?.length === 0) {
