@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
 import {
     getAdpServiceInstances,
@@ -42,7 +42,7 @@ export function resolveCfProjectPath(
             throw new Error(t('error.mtaIdRequired'));
         }
         assertValidationPassed(validateMtaId(mtaId, targetFolder));
-        return join(targetFolder, mtaId);
+        return resolve(targetFolder, mtaId);
     }
 
     return fs.realpathSync(targetFolder, 'utf-8');

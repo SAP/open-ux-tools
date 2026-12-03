@@ -1,5 +1,21 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.6
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension [[c7148d1](https://github.com/SAP/open-ux-tools/commit/c7148d170e3202bcc74e1d46119d8ee8183458bf)]
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-input-validator [[cc81d7f](https://github.com/SAP/open-ux-tools/commit/cc81d7fa306327afb4bcb828bd9ef465ccd91188)]
+
 ## 1.18.5
 
 ### Patch Changes
