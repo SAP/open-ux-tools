@@ -8,20 +8,24 @@ import { commitFileSystemChanges } from './files/file-system.js';
 // Telemetry stub - @sap-ux/telemetry is an optional dependency for performance measurement
 // This provides a no-op implementation for open-source usage
 const uxTelemetryPerf = {
-    startMark: (name: string) => name,
-    endMark: (_name: string) => {},
-    measure: (_name: string) => {},
-    getMeasurementDuration: (_name: string) => 0
+    startMark: (name: string): string => name,
+    endMark: (_name: string): void => {},
+    measure: (_name: string): void => {},
+    getMeasurementDuration: (_name: string): number => 0
 };
 
+/**
+ * Orchestrates batch migration of multiple Fiori projects.
+ */
 export class BulkProjectMigrator {
     /**
-     * Migrate projects
+     * Migrate projects sequentially to avoid mem-fs adapter races.
      *
-     * @param projects
-     * @param ui5SnapshotUrl
-     * @param vscode
-     * @param internalToggle
+     * @param projects - List of UI projects to migrate
+     * @param ui5SnapshotUrl - Optional URL for the UI5 snapshot version
+     * @param vscode - Optional VS Code context
+     * @param internalToggle - Enable internal feature toggle
+     * @returns Promise resolving to array of migration results
      */
     public async migrate(
         projects: MigrationUIProjectInfo[],
@@ -48,13 +52,14 @@ export class BulkProjectMigrator {
     }
 
     /**
-     * Migrate a single project
+     * Migrate a single project.
      *
-     * @param project
-     * @param index
-     * @param ui5SnapshotUrl
-     * @param vscode
-     * @param internalToggle
+     * @param project - The UI project to migrate
+     * @param index - Zero-based index of the project in the batch
+     * @param ui5SnapshotUrl - Optional URL for the UI5 snapshot version
+     * @param vscode - Optional VS Code context
+     * @param internalToggle - Enable internal feature toggle
+     * @returns Promise resolving to the migration result for this project
      */
     private async migrateProject(
         project: MigrationUIProjectInfo,
@@ -68,15 +73,18 @@ export class BulkProjectMigrator {
         // Create editor here and pass explicitly so ownsEditor is false inside ProjectMigrator.migrate
         // This prevents double-commit (migrate() won't auto-commit when editor is passed)
         const editor = createMemFsEditor();
-        const { fs, result, messages } = await ProjectMigrator.migrate({
+        const migrateResult = await ProjectMigrator.migrate({
             projectRoot: project.rootPath,
             baseUri: project.hostname,
             ui5SnapshotUrl,
             importProjectInfo: project,
-            vscode,
+            vscode: vscode as unknown,
             internalToggle,
             fs: editor
         });
+        const fs = migrateResult.fs;
+        const result: boolean = migrateResult.result;
+        const messages: Message[] = migrateResult.messages;
 
         // Commit changes to disk for this project
         if (result) {
@@ -99,10 +107,10 @@ export class BulkProjectMigrator {
     }
 
     /**
-     * Add project folder to VS Code workspace if not already present
+     * Add project folder to VS Code workspace if not already present.
      *
-     * @param rootPath
-     * @param vscode
+     * @param rootPath - Absolute root path of the project folder to add
+     * @param vscode - VS Code context providing the workspace API
      */
     private addProjectToWorkspace(rootPath: string, vscode: any): void {
         if (!vscode?.workspace?.workspaceFile) {
@@ -111,19 +119,21 @@ export class BulkProjectMigrator {
 
         const uri = URI.file(rootPath);
         if (!vscode.workspace.getWorkspaceFolder(uri)) {
-            const folderCount = vscode.workspace.workspaceFolders?.length ?? 0;
+            const workspaceFolders: unknown[] | undefined = vscode.workspace.workspaceFolders as unknown[] | undefined;
+            const folderCount = workspaceFolders?.length ?? 0;
             vscode.workspace.updateWorkspaceFolders(folderCount, null, { uri });
         }
     }
 
     /**
-     * Build migration result with status and messages
+     * Build migration result with status and messages.
      *
-     * @param project
-     * @param result
-     * @param result.result
-     * @param result.messages
-     * @param markName
+     * @param project - Original project information
+     * @param result - Outcome of the migration step
+     * @param result.result - Whether the migration completed successfully
+     * @param result.messages - Messages generated during the migration
+     * @param markName - Telemetry mark name used to retrieve the duration
+     * @returns Updated project information with status, messages, and timing
      */
     private buildMigrationResult(
         project: MigrationUIProjectInfo,
