@@ -144,7 +144,7 @@ export function isFeatureEnabled(feature: string): boolean {
  * Reads a date-valued feature toggle and returns epoch milliseconds, or `undefined` if no
  * parseable date is found. Sources checked in priority order:
  * 1. `tokenToggleGuid` — the canonical date registered for the feature (e.g. `"2027-01-01T00:00:00Z"`).
- * 2. `TOOLSUITE_FEATURES_DATES` env var — `featureName=dateString` comma-separated pairs (fallback for CI / local override).
+ * 2. `FIORI_TOOLS_FEATURES_DATES` env var — `featureName=dateString` comma-separated pairs (fallback for CI / local override).
  *
  * @param feature fully-qualified toggle name (e.g. `"sap.ux.help.testBetaFeatures.retireX"`)
  * @returns epoch milliseconds, or `undefined` if no parseable date is found.
@@ -159,9 +159,9 @@ export function getFeatureDateToggle(feature: string): number | undefined {
         }
     }
 
-    // 2. TOOLSUITE_FEATURES_DATES env var (featureName=dateString pairs)
-    if (process.env.TOOLSUITE_FEATURES_DATES) {
-        for (const entry of process.env.TOOLSUITE_FEATURES_DATES.split(',')) {
+    // 2. FIORI_TOOLS_FEATURES_DATES env var (featureName=dateString pairs)
+    if (process.env.FIORI_TOOLS_FEATURES_DATES) {
+        for (const entry of process.env.FIORI_TOOLS_FEATURES_DATES.split(',')) {
             const eq = entry.indexOf('=');
             if (eq !== -1 && entry.slice(0, eq).trim() === feature) {
                 const fromEnv = Date.parse(entry.slice(eq + 1).trim());
@@ -178,7 +178,7 @@ export function getFeatureDateToggle(feature: string): number | undefined {
 
 /**
  * Returns `true` once `Date.now()` is at or past the effective cutoff. The cutoff is resolved
- * from the VS Code setting or `TOOLSUITE_FEATURES_DATES` env var via {@link getFeatureDateToggle},
+ * from `tokenToggleGuid` or the `FIORI_TOOLS_FEATURES_DATES` env var via {@link getFeatureDateToggle},
  * falling back to `defaultCutoffMs`.
  *
  * @param feature fully-qualified toggle name used to look up an override date.

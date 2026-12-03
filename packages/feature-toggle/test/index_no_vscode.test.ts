@@ -79,19 +79,19 @@ describe('getFeatureDateToggle and isFeatureExpiredByDate - no vscode', () => {
         jest.useRealTimers();
     });
 
-    test('getFeatureDateToggle reads from TOOLSUITE_FEATURES_DATES when vscode is absent', () => {
-        process.env.TOOLSUITE_FEATURES_DATES = 'some.toggle=2027-01-01T00:00:00Z';
+    test('getFeatureDateToggle reads from FIORI_TOOLS_FEATURES_DATES when vscode is absent', () => {
+        process.env.FIORI_TOOLS_FEATURES_DATES = 'some.toggle=2027-01-01T00:00:00Z';
         expect(getFeatureDateToggle('some.toggle')).toBe(Date.UTC(2027, 0, 1));
     });
 
     test('getFeatureDateToggle returns undefined when feature not in env var', () => {
-        process.env.TOOLSUITE_FEATURES_DATES = 'other.toggle=2027-01-01T00:00:00Z';
+        process.env.FIORI_TOOLS_FEATURES_DATES = 'other.toggle=2027-01-01T00:00:00Z';
         expect(getFeatureDateToggle('some.toggle')).toBeUndefined();
     });
 
-    test('isFeatureExpiredByDate uses TOOLSUITE_FEATURES_DATES override when vscode is absent', () => {
+    test('isFeatureExpiredByDate uses FIORI_TOOLS_FEATURES_DATES override when vscode is absent', () => {
         jest.useFakeTimers().setSystemTime(Date.UTC(2026, 5, 1));
-        process.env.TOOLSUITE_FEATURES_DATES = 'some.toggle=2026-01-01T00:00:00Z';
+        process.env.FIORI_TOOLS_FEATURES_DATES = 'some.toggle=2026-01-01T00:00:00Z';
         expect(isFeatureExpiredByDate('some.toggle', Date.UTC(2027, 0, 1))).toBe(true);
     });
 
