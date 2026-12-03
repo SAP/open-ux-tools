@@ -1,5 +1,17 @@
 # @sap-ux/generator-adp
 
+## 1.3.6
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Bug Fixes
+
+- Defer creation of new Cloud Foundry MTA folders until project generation so cancelling the wizard leaves no empty folder [[c1124ca](https://github.com/SAP/open-ux-tools/commit/c1124ca7ada63c7eedad7c76487930b9547690ea)]
+
 ## 1.3.5
 
 ### Patch Changes
