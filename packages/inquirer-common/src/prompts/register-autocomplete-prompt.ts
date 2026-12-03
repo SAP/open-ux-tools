@@ -76,7 +76,15 @@ function createAutocompleteHandler<V = unknown>(): (
         // `inquirer-autocomplete-standalone` intersects its config with `@inquirer/core`'s
         // `AsyncPromptConfig`, whose `validate` is hardcoded to `(value: string)`. That conflicts with the
         // generic `(value: V)` here, so the assembled config is cast to the function's parameter type.
-        return autocomplete<V>(config as Parameters<typeof autocomplete<V>>[0]);
+        const selected = await autocomplete<V>(config as Parameters<typeof autocomplete<V>>[0]);
+        // `inquirer-autocomplete-standalone` (via `@inquirer/core`) leaves `process.stdin` paused when it
+        // resolves. inquirer 8/9's prompt UI does not resume it before running the next question, so a
+        // prompt following an autocomplete in the same `prompt([...])` call stalls with no input. Resuming
+        // here restores the shared input stream for whatever prompt the host runs next.
+        if (process.stdin.isPaused()) {
+            process.stdin.resume();
+        }
+        return selected;
     };
 }
 

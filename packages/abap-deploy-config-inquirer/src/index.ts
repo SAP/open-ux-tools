@@ -3,7 +3,7 @@ import { initI18n } from './i18n.js';
 import { PromptState } from './prompts/prompt-state.js';
 import { getAbapDeployConfigQuestions, getPackagePrompts, getTransportRequestPrompts } from './prompts/index.js';
 import { getPackageAnswer, getTransportAnswer, reconcileAnswers } from './utils.js';
-import { registerAutocompletePlugin } from '@sap-ux/inquirer-common';
+import { registerAutocompletePlugin, registerListPrompt } from '@sap-ux/inquirer-common';
 import LoggerHelper from './logger-helper.js';
 import type { InquirerAdapter, PromptModule, YUIQuestion, YUIQuestionBase } from '@sap-ux/inquirer-common';
 import {
@@ -44,6 +44,7 @@ async function getPrompts(
 
     const prompts = await getAbapDeployConfigQuestions(promptOptions);
     registerAutocompletePlugin(prompts as YUIQuestionBase<AbapDeployConfigAnswersInternal>[], promptModule);
+    registerListPrompt(prompts, promptModule);
 
     return {
         prompts,

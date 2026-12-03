@@ -47,7 +47,8 @@ import type { ConvertedMetadata } from '@sap-ux/vocabularies-types';
 /**
  * Build an entity-selection prompt that renders as a CLI `autocomplete` prompt when `useAutoComplete` is set,
  * otherwise a `list` prompt. The autocomplete `source` fuzzy-filters only the selectable (non-separator) choices, and `defaultIndex`
- * resolves to the choice value at that index (inquirer 13 defaults are values, not list indices).
+ * resolves to the choice value at that index (inquirer 13 defaults are values, not list indices). When `choices` is a
+ * thunk (populated lazily), the default is resolved lazily via a function so it is evaluated at render time.
  *
  * @param base the shared prompt fields (everything except `type`/`choices`/`source`)
  * @param choices the prompt choices, or a thunk returning them (populated lazily)
@@ -63,8 +64,18 @@ function getEntityListPrompt<A extends EntitySelectionAnswers>(
 ): YUIQuestion<A> {
     const resolveChoices = (): ChoiceOptions[] => (typeof choices === 'function' ? choices() : choices);
     const selectableChoices = (): ChoiceOptions[] => resolveChoices().filter((choice) => !('type' in choice));
-    const defaultValue =
-        defaultIndex !== undefined ? selectableChoices()[defaultIndex]?.value : (base as { default?: unknown }).default;
+    // When `choices` is a thunk (populated lazily inside `when`), the choices are empty at build time, so
+    // the index->value default must be resolved lazily via a function that inquirer evaluates at render
+    // time. For an eager array of choices the value is resolved immediately.
+    let defaultOverride: unknown;
+    if (defaultIndex !== undefined) {
+        defaultOverride =
+            typeof choices === 'function'
+                ? (): unknown => selectableChoices()[defaultIndex]?.value
+                : selectableChoices()[defaultIndex]?.value;
+    } else {
+        defaultOverride = (base as { default?: unknown }).default;
+    }
     const prompt = {
         ...base,
         type: useAutoComplete ? 'autocomplete' : 'list',
@@ -74,8 +85,10 @@ function getEntityListPrompt<A extends EntitySelectionAnswers>(
                   source: (_prevAnswers: A, input: string): ChoiceOptions[] =>
                       searchChoices(input ?? '', selectableChoices())
               }
-            : {}),
-        ...(defaultValue !== undefined ? { default: defaultValue } : {})
+            : // `inquirer-autocomplete-standalone` renders `default` only as a string display hint, so an
+              // object/function default surfaces as `[object Object]`. The default is only meaningful to the
+              // `list` prompt, which preselects the matching choice; scope it to the non-autocomplete branch.
+              defaultOverride !== undefined && { default: defaultOverride })
     };
     return prompt as YUIQuestion<A> & AutocompleteSource<A>;
 }

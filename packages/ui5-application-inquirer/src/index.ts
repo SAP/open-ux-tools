@@ -1,5 +1,5 @@
 import { type CdsUi5PluginInfo } from '@sap-ux/project-access';
-import { registerAutocompletePlugin } from '@sap-ux/inquirer-common';
+import { registerAutocompletePlugin, registerListPrompt } from '@sap-ux/inquirer-common';
 import type {
     Answers,
     InquirerAdapter,
@@ -42,6 +42,7 @@ async function getPrompts(
     if (promptOptions?.ui5Version?.useAutocomplete) {
         registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
     }
+    registerListPrompt(questions, promptModule);
     return questions;
 }
 

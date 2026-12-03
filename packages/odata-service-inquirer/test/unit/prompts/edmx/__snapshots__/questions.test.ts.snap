@@ -196,6 +196,7 @@ exports[`Test entity prompts getEntityQuestions should return the questions when
   },
   {
     "choices": [Function],
+    "default": [Function],
     "guiOptions": {
       "applyDefaultWhenDirty": true,
       "breadcrumb": true,

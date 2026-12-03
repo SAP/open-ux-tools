@@ -115,6 +115,11 @@ describe('Test entity prompts', () => {
                 expect.objectContaining({ name: EntityPromptNames.navigationEntity })
             ])
         );
+        // `inquirer-autocomplete-standalone` renders `default` as a string hint only, so an object/function
+        // default surfaces as `[object Object]`. Autocomplete prompts must not carry a `default`.
+        for (const prompt of autoCompletePrompts) {
+            expect(prompt).not.toHaveProperty('default');
+        }
     });
 
     test('getEntityQuestions should return the correct questions: `ovp`', async () => {
@@ -211,6 +216,10 @@ describe('Test entity prompts', () => {
             })
         ).toBe(true);
         expect((navEntityPrompt.choices as Function)().length).toEqual(2);
+        // The default resolves lazily (choices are populated inside `when`) to the first selectable
+        // choice value, i.e. the unshift-ed 'None' navigation entry
+        const navChoices = (navEntityPrompt.choices as Function)() as { value: unknown }[];
+        expect((navEntityPrompt.default as Function)()).toStrictEqual(navChoices[0].value);
     });
 
     test('`mainEntity` question should conditionally return validation message', async () => {

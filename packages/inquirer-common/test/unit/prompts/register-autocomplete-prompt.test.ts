@@ -184,4 +184,36 @@ describe('registerAutocompletePlugin', () => {
         const choices = (await config.source('')) as Array<Record<string, unknown>>;
         expect(choices).toStrictEqual([{ value: item, name: '{"id":42}' }]);
     });
+
+    it('resumes a paused process.stdin after the standalone resolves so the next prompt receives input', async () => {
+        let Registered:
+            (new (q: unknown, rl: unknown, a?: Record<string, unknown>) => { run: () => Promise<string> }) | undefined;
+        const registerPrompt = jest.fn((_name: string, prompt: unknown) => {
+            Registered = prompt as typeof Registered;
+        });
+        // `inquirer-autocomplete-standalone` leaves process.stdin paused when it resolves; the handler must
+        // resume it so a prompt following the autocomplete in the same `prompt([...])` call is not starved.
+        mockAutocomplete.mockImplementationOnce(async () => {
+            process.stdin.pause();
+            return 'PKG_A';
+        });
+        const resumeSpy = jest.spyOn(process.stdin, 'resume');
+
+        const question = {
+            type: 'autocomplete',
+            name: 'packageAutocomplete',
+            message: 'Package',
+            source: jest.fn(async () => ['PKG_A'])
+        } as unknown as YUIQuestionBase;
+
+        registerAutocompletePlugin([question], { registerPrompt });
+        try {
+            await new Registered!(question, undefined, {}).run();
+
+            expect(resumeSpy).toHaveBeenCalled();
+            expect(process.stdin.isPaused()).toBe(false);
+        } finally {
+            resumeSpy.mockRestore();
+        }
+    });
 });
