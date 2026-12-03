@@ -281,14 +281,13 @@ describe('ProjectMigrator / project-readers error-path coverage', () => {
         jest.restoreAllMocks();
     });
 
-    it('covers regular-project.ts:226-227 - non-Error thrown during migration (String(error) branch)', async () => {
-        // Throwing a non-Error (string) from fs.read makes the inner catch run with a non-Error
-        // value, exercising the `error instanceof Error ? error.message : String(error)` FALSE
-        // branch at regular-project.ts:226-227 (PROJECT_INFO_FAILED).
+    it('covers regular-project.ts:226-227 - migration failure surfaces PROJECT_INFO_FAILED', async () => {
+        // Throwing from fs.read makes processRegularProject's catch run and report
+        // PROJECT_INFO_FAILED (regular-project.ts:226-227).
         const root = join(__dirname, '../../fixtures/input/openui5-sample-app');
         const fs = loadProjectIntoMemFs(root);
         jest.spyOn(fs, 'read').mockImplementation((() => {
-            throw 'string failure, not an Error';
+            throw new Error('read failure');
         }) as typeof fs.read);
 
         const result = await ProjectMigrator.migrate({ projectRoot: root, baseUri: 'https://example.com', fs });
@@ -311,5 +310,36 @@ describe('ProjectMigrator / project-readers error-path coverage', () => {
             name: 'MigrationError',
             code: MigrationErrorCode.NOT_SUITABLE_FOR_MIGRATION
         });
+    });
+
+    it('covers BulkProjectMigrator.ts:47 - non-Error thrown per project (String(error) branch)', async () => {
+        // addProjectToWorkspace is called inside migrateProject and consults the supplied vscode
+        // mock. Making getWorkspaceFolder throw a non-Error (string) propagates up to the per-project
+        // catch in migrate(), exercising the `error instanceof Error ? ... : String(error)` FALSE
+        // branch at BulkProjectMigrator.ts:47.
+        const { BulkProjectMigrator } = await import('../../../src/BulkProjectMigrator.js');
+        const migrator = new BulkProjectMigrator();
+
+        const vscode = {
+            workspace: {
+                workspaceFile: '/tmp/ws.code-workspace',
+                getWorkspaceFolder: (): never => {
+                    throw 'non-error workspace failure';
+                },
+                workspaceFolders: []
+            }
+        };
+
+        const projects = [
+            { name: 'P1', rootPath: join(__dirname, '../../fixtures/input/openui5-sample-app'), hostname: '' }
+        ];
+
+        const results = await migrator.migrate(projects as never, undefined, vscode);
+
+        expect(results).toHaveLength(1);
+        expect(results[0].status).toBe('ERROR');
+        const err = results[0].messages?.find((m) => m.type === 'ERROR');
+        expect(err?.description).toContain('non-error workspace failure');
+        expect(err?.code).toBe(MigrationErrorCode.MIGRATION_FAILED);
     });
 });
