@@ -1,5 +1,14 @@
 # @sap-ux/ui5-test-writer
 
+## 1.19.28
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/preview-middleware 1.2.52 → 1.2.53
+
 ## 1.19.27
 
 ### Patch Changes

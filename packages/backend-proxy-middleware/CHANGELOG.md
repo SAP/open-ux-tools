@@ -1,5 +1,17 @@
 # @sap-ux/backend-proxy-middleware
 
+## 1.0.27
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade https-proxy-agent 7.0.6→9.1.0 and http-proxy-agent 7.0.2→9.1.0 [[c7148d1](https://github.com/SAP/open-ux-tools/commit/c7148d170e3202bcc74e1d46119d8ee8183458bf)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+
 ## 1.0.26
 
 ### Patch Changes

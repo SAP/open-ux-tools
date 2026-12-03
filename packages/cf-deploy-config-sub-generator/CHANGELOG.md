@@ -1,5 +1,16 @@
 # @sap-ux/cf-deploy-config-sub-generator
 
+## 1.0.70
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/deploy-config-generator-shared 1.0.56 → 1.0.57
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/cf-deploy-config-inquirer 1.0.63 → 1.0.64
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
 ## 1.0.69
 
 ### Patch Changes

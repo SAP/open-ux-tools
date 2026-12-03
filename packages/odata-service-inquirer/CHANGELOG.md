@@ -1,5 +1,24 @@
 # @sap-ux/odata-service-inquirer
 
+## 3.2.39
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Bug Fixes
+
+- Resolve SonarCloud reliability and security findings — localeCompare sort, ReDoS regex, md5 NOSONAR annotation [[cc81d7f](https://github.com/SAP/open-ux-tools/commit/cc81d7fa306327afb4bcb828bd9ef465ccd91188)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/project-input-validator 1.0.30 → 1.0.31
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
 ## 3.2.38
 
 ### Patch Changes
