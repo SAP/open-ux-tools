@@ -15,6 +15,7 @@ import type { RefreshTokenChanged, ServiceInfo } from './auth/index.js';
 import {
     attachBasicAuthInterceptor,
     attachConnectionHandler,
+    attachOnPremReentranceTicketAuthInterceptor,
     attachReentranceTicketAuthInterceptor,
     attachUaaAuthInterceptor
 } from './auth/index.js';
@@ -277,4 +278,30 @@ export function createServiceForUrl(
     const provider = createInstance(ServiceProvider, config);
 
     return provider.service(urlObject.pathname);
+}
+
+/** Options for an on-premise ABAP system using browser-based reentrance ticket SSO */
+export interface AbapOnPremReentranceTicketOptions {
+    /** Base URL of the on-premise ABAP system */
+    url: string;
+    /** Optional SAP client — forwarded in the browser SSO URL and all subsequent service requests */
+    client?: string;
+}
+
+/**
+ * Create an instance of an ABAP service provider for an on-premise system using browser-based reentrance ticket SSO.
+ *
+ * @param options {@link AbapOnPremReentranceTicketOptions}
+ * @returns instance of an {@link AbapServiceProvider}
+ */
+export function createForAbapOnPremWithReentranceTicket(
+    options: AbapOnPremReentranceTicketOptions & Partial<ProviderConfiguration>
+): AbapServiceProvider {
+    const { url, client, ...config } = options;
+    const provider = createInstance<AbapServiceProvider>(AbapServiceProvider, { baseURL: url, ...config });
+    if (client) {
+        provider.defaults.params = { ...(provider.defaults.params ?? {}), 'sap-client': client };
+    }
+    attachOnPremReentranceTicketAuthInterceptor({ provider, client });
+    return provider;
 }

@@ -2,6 +2,7 @@ import { AxiosHeaders } from 'axios';
 import type { Axios, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import type { ServiceProvider } from '../base/service-provider.js';
 import { getReentranceTicket } from './reentrance-ticket/index.js';
+import { getOnPremReentranceTicket } from './reentrance-ticket/on-prem.js';
 import type { AbapServiceProvider } from '../abap/abap-service-provider.js';
 import type { ServiceInfo } from '@sap-ux/btp-utils';
 import type { RefreshTokenChanged } from './uaa.js';
@@ -107,4 +108,41 @@ export function getReentranceTicketAuthInterceptor({
         ejectCallback();
         return request;
     };
+}
+
+/**
+ * Get the reentrance ticket from an on-premise ABAP system and add it to the request headers.
+ *
+ * @param options options
+ * @param options.provider an instance of an ABAP service provider
+ * @param options.client optional SAP client
+ */
+export function attachOnPremReentranceTicketAuthInterceptor({
+    provider,
+    client
+}: {
+    provider: AbapServiceProvider;
+    client?: string;
+}): void {
+    /* This cannot be a const like eslint claims */
+
+    let oneTimeInterceptorId: number;
+    const ejectCallback = () => provider.interceptors.request.eject(oneTimeInterceptorId);
+    oneTimeInterceptorId = provider.interceptors.request.use(async (request: InternalAxiosRequestConfig) => {
+        const baseURL = provider.defaults.baseURL;
+        if (!baseURL) {
+            throw new Error('provider baseURL is not configured');
+        }
+        const { reentranceTicket } = await getOnPremReentranceTicket({
+            systemUrl: baseURL,
+            client,
+            logger: provider.log,
+            httpsAgent: provider.defaults.httpsAgent
+        });
+        request.headers = request.headers ?? new AxiosHeaders();
+        request.headers.MYSAPSSO2 = reentranceTicket;
+        request.headers['x-sap-security-session'] = 'create';
+        ejectCallback();
+        return request;
+    });
 }
