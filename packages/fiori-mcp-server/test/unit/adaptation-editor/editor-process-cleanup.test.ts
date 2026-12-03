@@ -24,7 +24,6 @@ const parentScript = `
 const describePosix = process.platform === 'win32' ? describe.skip : describe;
 describePosix('owned POSIX editor process cleanup', () => {
     let lifecycle: typeof EditorLifecycle;
-    const children = new Set<ChildProcess>();
 
     beforeEach(async () => {
         jest.resetModules();
@@ -32,20 +31,7 @@ describePosix('owned POSIX editor process cleanup', () => {
     });
 
     afterEach(async () => {
-        // Failure cleanup targets only the detached groups created by this test.
-        for (const child of children) {
-            if (child.pid) {
-                try {
-                    process.kill(-child.pid, 'SIGKILL');
-                } catch (error) {
-                    if (error?.code !== 'ESRCH') {
-                        throw error;
-                    }
-                }
-                await lifecycle.terminateEditorProcess(child);
-            }
-        }
-        children.clear();
+        // The lifecycle retains every owned group, including failed or unfinished cleanup.
         await lifecycle.stopEditorSessions();
     });
 
@@ -54,7 +40,6 @@ describePosix('owned POSIX editor process cleanup', () => {
             detached: true,
             stdio: ['ignore', 'ignore', 'ignore', 'ipc']
         });
-        children.add(parent);
         const ready = once(parent, 'message');
         await lifecycle.trackEditorProcess(parent, true);
         const descendantPid: unknown = (await ready)[0];
@@ -68,7 +53,6 @@ describePosix('owned POSIX editor process cleanup', () => {
         expect(() => process.kill(descendantPid, 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }));
         expect(parent.pid).toBeDefined();
         expect(() => process.kill(-Number(parent.pid), 0)).toThrow(expect.objectContaining({ code: 'ESRCH' }));
-        children.delete(parent);
     }
 
     test('shutdown kills an editor tree that has not registered a URL', async () => {
@@ -89,11 +73,14 @@ describePosix('owned POSIX editor process cleanup', () => {
             try {
                 process.kill(-Number(parent.pid), 0);
             } catch (error) {
-                if (error?.code !== 'ESRCH') {
+                if (error?.code === 'ESRCH') {
+                    expectStopped(parent, descendantPid);
+                    return;
+                }
+                if (error?.code !== 'EPERM') {
                     throw error;
                 }
-                expectStopped(parent, descendantPid);
-                return;
+                // A denied probe does not prove termination. Retry until ESRCH or the deadline.
             }
             await new Promise((resolve) => setTimeout(resolve, 50));
         }
