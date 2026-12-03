@@ -1,5 +1,11 @@
 import type { FeatureToggle } from './types.js';
-import { extensionConfigKeys, tokenToggleGuid, tokenToggleDates, FeatureToggleKey, ExperimentalFeatures } from './constants.js';
+import {
+    extensionConfigKeys,
+    tokenToggleGuid,
+    tokenToggleDates,
+    FeatureToggleKey,
+    ExperimentalFeatures
+} from './constants.js';
 import { getVSCodeInstance, type VSCodeApi } from './vscode.js';
 
 // Module-level vscode instance cache, resolved synchronously at module evaluation time.
