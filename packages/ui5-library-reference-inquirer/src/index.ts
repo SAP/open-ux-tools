@@ -1,9 +1,4 @@
-import {
-    type InquirerAdapter,
-    type PromptFunction,
-    type PromptModule,
-    registerListPrompt
-} from '@sap-ux/inquirer-common';
+import { type InquirerAdapter, type PromptModule, registerListPrompt } from '@sap-ux/inquirer-common';
 import inquirer from 'inquirer';
 import { getQuestions } from './prompts/index.js';
 import type {
@@ -71,9 +66,8 @@ async function prompt(
 ): Promise<UI5LibraryReferenceAnswers> {
     const ui5LibPrompts = await getPrompts(wsFolders ?? [], promptOptions);
 
-    const promptFn: PromptFunction = adapter?.prompt ?? inquirer.prompt;
-    registerListPrompt(ui5LibPrompts, adapter?.promptModule ?? asPromptModule(promptFn));
-    return promptFn(ui5LibPrompts);
+    registerListPrompt(ui5LibPrompts, adapter?.promptModule ?? asPromptModule(adapter?.prompt ?? inquirer.prompt));
+    return adapter ? adapter.prompt(ui5LibPrompts) : inquirer.prompt(ui5LibPrompts);
 }
 
 export {
