@@ -1,5 +1,13 @@
 # @sap-ux/ui5-application-writer
 
+## 2.2.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+
 ## 2.2.0
 
 ### Minor Changes

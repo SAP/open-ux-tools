@@ -1,5 +1,21 @@
 # @sap-ux/project-input-validator
 
+## 1.0.33
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Upgrade validate-npm-package-name 7.0.2→8.0.0 [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+
 ## 1.0.32
 
 ### Patch Changes
