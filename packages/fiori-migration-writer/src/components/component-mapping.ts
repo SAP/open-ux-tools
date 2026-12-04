@@ -24,7 +24,8 @@ export function getComponentMapping(projectInfo: ImportProjectInfo): {
     appMigratorSrcComponentToReplace?: string;
     semanticObject: string;
 } {
-    const { isSAPApp, uiAdaptation, floorPlan, flpSandboxMockFlpIntent } = projectInfo;
+    const { isSAPApp, floorPlan, flpSandboxMockFlpIntent } = projectInfo;
+    const uiAdaptation: boolean = Boolean(projectInfo.uiAdaptation);
 
     // For SAP apps and UI adaptations, only set semantic object
     if (isSAPApp || uiAdaptation) {

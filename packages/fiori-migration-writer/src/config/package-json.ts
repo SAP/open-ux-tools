@@ -36,7 +36,7 @@ const TEST_FILES: TestFile[] = [
 ];
 
 /**
- * Generate package.json configuration for migration
+ * Generate package.json configuration for migration.
  *
  * @param fs - mem-fs editor
  * @param context - Configuration context containing all necessary parameters
@@ -44,7 +44,9 @@ const TEST_FILES: TestFile[] = [
  */
 export function generatePackageJsonConfig(fs: Editor, context: PackageJsonContext): PackageJsonMigrate {
     const { projectInfo, moduleName, moduleDescription, sapClient, dependencies, flpConfig, flags } = context;
-    const { devDependencies, ui5Dependencies, v4MockServerDep } = dependencies;
+    const devDependencies: Record<string, string> = dependencies.devDependencies as Record<string, string>;
+    const ui5Dependencies: string[] = dependencies.ui5Dependencies;
+    const v4MockServerDep: Record<string, string> = dependencies.v4MockServerDep as Record<string, string>;
     const { semanticObject, appIntent, appMockIntent, testFlpSandboxHtml, urlParam } = flpConfig;
     const { isSAPApp, internalToggle, hasDataSource, floorPlan, odataVersion } = flags;
 
@@ -128,7 +130,7 @@ export function generatePackageJsonConfig(fs: Editor, context: PackageJsonContex
 }
 
 /**
- * Generate start commands for package.json scripts
+ * Generate start commands for package.json scripts.
  *
  * @param projectInfo - Project information
  * @param flpConfig - FLP configuration containing intent and URL parameters

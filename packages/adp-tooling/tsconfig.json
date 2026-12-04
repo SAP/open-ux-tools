@@ -1,54 +1,55 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "../../types/ui5.d.ts",
-    "../../types/mem-fs-editor.d.ts",
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../axios-extension"
+    "extends": "../../tsconfig.json",
+    "include": [
+        "../../types/i18next.d.ts",
+        "../../types/ui5.d.ts",
+        "../../types/mem-fs-editor.d.ts",
+        "src",
+        "src/**/*.json"
+    ],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../btp-utils"
-    },
-    {
-      "path": "../i18n"
-    },
-    {
-      "path": "../inquirer-common"
-    },
-    {
-      "path": "../logger"
-    },
-    {
-      "path": "../nodejs-utils"
-    },
-    {
-      "path": "../odata-service-writer"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../project-input-validator"
-    },
-    {
-      "path": "../store"
-    },
-    {
-      "path": "../system-access"
-    },
-    {
-      "path": "../ui5-config"
-    },
-    {
-      "path": "../ui5-info"
-    }
-  ]
+    "references": [
+        {
+            "path": "../axios-extension"
+        },
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../i18n"
+        },
+        {
+            "path": "../inquirer-common"
+        },
+        {
+            "path": "../logger"
+        },
+        {
+            "path": "../nodejs-utils"
+        },
+        {
+            "path": "../odata-service-writer"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../project-input-validator"
+        },
+        {
+            "path": "../store"
+        },
+        {
+            "path": "../system-access"
+        },
+        {
+            "path": "../ui5-config"
+        },
+        {
+            "path": "../ui5-info"
+        }
+    ]
 }

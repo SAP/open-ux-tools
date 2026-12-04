@@ -1,82 +1,83 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "../../types/mem-fs-editor.d.ts",
-    "../../types/ui5.d.ts",
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
-    "isolatedModules": false
-  },
-  "references": [
-    {
-      "path": "../adp-tooling"
+    "extends": "../../tsconfig.json",
+    "include": [
+        "../../types/i18next.d.ts",
+        "../../types/mem-fs-editor.d.ts",
+        "../../types/ui5.d.ts",
+        "src",
+        "src/**/*.json"
+    ],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist",
+        "isolatedModules": false
     },
-    {
-      "path": "../axios-extension"
-    },
-    {
-      "path": "../btp-utils"
-    },
-    {
-      "path": "../fe-fpm-writer"
-    },
-    {
-      "path": "../feature-toggle"
-    },
-    {
-      "path": "../fiori-annotation-api"
-    },
-    {
-      "path": "../fiori-docs-embeddings"
-    },
-    {
-      "path": "../i18n"
-    },
-    {
-      "path": "../logger"
-    },
-    {
-      "path": "../nodejs-utils"
-    },
-    {
-      "path": "../odata-annotation-core"
-    },
-    {
-      "path": "../odata-annotation-core-types"
-    },
-    {
-      "path": "../odata-entity-model"
-    },
-    {
-      "path": "../odata-service-writer"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../project-input-validator"
-    },
-    {
-      "path": "../store"
-    },
-    {
-      "path": "../system-access"
-    },
-    {
-      "path": "../telemetry"
-    },
-    {
-      "path": "../text-document-utils"
-    },
-    {
-      "path": "../ui5-config"
-    },
-    {
-      "path": "../ui5-info"
-    }
-  ]
+    "references": [
+        {
+            "path": "../adp-tooling"
+        },
+        {
+            "path": "../axios-extension"
+        },
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../fe-fpm-writer"
+        },
+        {
+            "path": "../feature-toggle"
+        },
+        {
+            "path": "../fiori-annotation-api"
+        },
+        {
+            "path": "../fiori-docs-embeddings"
+        },
+        {
+            "path": "../i18n"
+        },
+        {
+            "path": "../logger"
+        },
+        {
+            "path": "../nodejs-utils"
+        },
+        {
+            "path": "../odata-annotation-core"
+        },
+        {
+            "path": "../odata-annotation-core-types"
+        },
+        {
+            "path": "../odata-entity-model"
+        },
+        {
+            "path": "../odata-service-writer"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../project-input-validator"
+        },
+        {
+            "path": "../store"
+        },
+        {
+            "path": "../system-access"
+        },
+        {
+            "path": "../telemetry"
+        },
+        {
+            "path": "../text-document-utils"
+        },
+        {
+            "path": "../ui5-config"
+        },
+        {
+            "path": "../ui5-info"
+        }
+    ]
 }

@@ -15,7 +15,7 @@ import { processDataSource } from './manifest-update-helpers.js';
 import { getMessageType } from '../utils/validation-severity.js';
 
 /**
- * Update manifest.json file with migration-specific changes
+ * Update manifest.json file with migration-specific changes.
  *
  * @param fs - mem-fs editor
  * @param rootPath - Root path of the project
@@ -107,7 +107,7 @@ async function updateSapAppSection(
 
     // Update application ID if it's a placeholder
     if (manifestJson['sap.app'].id === '${project.artifactId}') {
-        manifestJson['sap.app'].id = templateData.project.name || '';
+        manifestJson['sap.app'].id = templateData.project.name ?? '';
         modified = true;
     }
 
@@ -119,7 +119,7 @@ async function updateSapAppSection(
     // Update source template info for tracking
     manifestJson['sap.app'].sourceTemplate = await getSourceTemplate(
         floorplan,
-        Object.assign(sourceTemplateTest || {}, manifestJson['sap.app'].sourceTemplate)
+        Object.assign(sourceTemplateTest ?? {}, manifestJson['sap.app'].sourceTemplate)
     );
     modified = true; // Always save since we always add the toolsId for tracking
 
@@ -127,7 +127,7 @@ async function updateSapAppSection(
 }
 
 /**
- * Update data sources in manifest with local service paths
+ * Update data sources in manifest with local service paths.
  *
  * @param manifestJson - Manifest object to update
  * @param templateData - Template data containing project configuration

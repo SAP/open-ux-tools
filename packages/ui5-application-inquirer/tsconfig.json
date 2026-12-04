@@ -1,28 +1,25 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../cap-config-writer"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../inquirer-common"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../project-input-validator"
-    },
-    {
-      "path": "../ui5-info"
-    }
-  ]
+    "references": [
+        {
+            "path": "../cap-config-writer"
+        },
+        {
+            "path": "../inquirer-common"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../project-input-validator"
+        },
+        {
+            "path": "../ui5-info"
+        }
+    ]
 }

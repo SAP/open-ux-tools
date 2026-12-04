@@ -1,40 +1,37 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../btp-utils"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../feature-toggle"
-    },
-    {
-      "path": "../fiori-generator-shared"
-    },
-    {
-      "path": "../guided-answers-helper"
-    },
-    {
-      "path": "../logger"
-    },
-    {
-      "path": "../odata-service-writer"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../telemetry"
-    },
-    {
-      "path": "../ui5-info"
-    }
-  ]
+    "references": [
+        {
+            "path": "../btp-utils"
+        },
+        {
+            "path": "../feature-toggle"
+        },
+        {
+            "path": "../fiori-generator-shared"
+        },
+        {
+            "path": "../guided-answers-helper"
+        },
+        {
+            "path": "../logger"
+        },
+        {
+            "path": "../odata-service-writer"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../telemetry"
+        },
+        {
+            "path": "../ui5-info"
+        }
+    ]
 }

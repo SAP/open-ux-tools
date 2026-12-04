@@ -1,4 +1,4 @@
-import type { FioriToolsProxyConfigBackend } from '@sap-ux/ui5-config';
+import type { FioriToolsProxyConfig, FioriToolsProxyConfigBackend } from '@sap-ux/ui5-config';
 import type { TemplateData } from '../types.js';
 
 /**
@@ -40,7 +40,7 @@ export function buildMainBackend(templateData: TemplateData): FioriToolsProxyCon
 }
 
 /**
- * Build proxy configuration for fiori-tools-proxy middleware
+ * Build proxy configuration for fiori-tools-proxy middleware.
  *
  * @param backends - Array of backend configurations
  * @param templateData - Template data containing UI5 configuration
@@ -51,17 +51,17 @@ export function buildProxyConfig(
     backends: FioriToolsProxyConfigBackend[],
     templateData: TemplateData,
     setUI5Version?: boolean
-) {
-    const proxyConfig: any = {
+): FioriToolsProxyConfig {
+    const proxyConfig: FioriToolsProxyConfig = {
         ignoreCertErrors: false,
         backend: backends,
         ui5: {
             path: ['/resources', '/test-resources'],
-            url: templateData.ui5Yaml?.ui5Url || ''
+            url: templateData.ui5Yaml?.ui5Url ?? ''
         }
     };
 
-    if (setUI5Version && templateData.ui5Yaml?.ui5Version) {
+    if (setUI5Version && templateData.ui5Yaml?.ui5Version && proxyConfig.ui5) {
         proxyConfig.ui5.version = templateData.ui5Yaml.ui5Version;
     }
 
@@ -69,7 +69,7 @@ export function buildProxyConfig(
 }
 
 /**
- * Build custom middleware configuration for preview
+ * Build custom middleware configuration for preview.
  *
  * @param templateData - Template data containing app ID and theme
  * @returns Array of custom middleware configurations
@@ -85,7 +85,7 @@ export function buildPreviewMiddleware(templateData: TemplateData): any[] | unde
             afterMiddleware: 'fiori-tools-appreload',
             configuration: {
                 component: templateData.ui5Yaml.appId,
-                ui5Theme: templateData.ui5Yaml?.ui5Theme || 'sap_horizon'
+                ui5Theme: templateData.ui5Yaml?.ui5Theme ?? 'sap_horizon'
             }
         }
     ];

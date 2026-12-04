@@ -1,10 +1,14 @@
 {
     "extends": "../../tsconfig.json",
-    "include": ["src", "src/translations/ux-store.i18n.json"],
+    "include": ["../../types/i18next.d.ts", "src", "src/translations/ux-store.i18n.json"],
     "compilerOptions": {
         "rootDir": "src",
         "outDir": "dist",
         "strictNullChecks": false
     },
-    "references": [{ "path": "../logger" }]
+    "references": [
+        {
+            "path": "../logger"
+        }
+    ]
 }
