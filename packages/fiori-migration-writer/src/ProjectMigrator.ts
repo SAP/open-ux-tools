@@ -96,7 +96,7 @@ export class ProjectMigrator {
         try {
             // Load the project tree into mem-fs so existence checks see untracked files
             // on disk and migration writes never silently overwrite them.
-            await loadProjectIntoEditor(editor, projectRoot);
+            await this.loadProject(editor, projectRoot);
 
             // Load or fetch project information
             const { projectInfo, messages: projectInfoMessages } = await loadOrFetchProjectInfo(
@@ -142,7 +142,7 @@ export class ProjectMigrator {
         // Commit only when we own the editor; otherwise the caller commits (matches other writers).
         if (ownsEditor && migrationResult.result) {
             try {
-                await commitFileSystemChanges(migrationResult.fs);
+                await this.commitChanges(migrationResult.fs);
             } catch (error) {
                 migrationResult.result = false;
                 migrationResult.messages.push({
@@ -154,6 +154,31 @@ export class ProjectMigrator {
         }
 
         return migrationResult;
+    }
+
+    /**
+     * Load the project tree from disk into the mem-fs editor.
+     *
+     * Thin seam over {@link loadProjectIntoEditor} so the initial load can be overridden in tests
+     * (e.g. to simulate an unreadable project) without a spy on module exports.
+     *
+     * @param editor - the mem-fs editor to populate
+     * @param projectRoot - absolute path of the project to load
+     */
+    protected static async loadProject(editor: Editor, projectRoot: string): Promise<void> {
+        await loadProjectIntoEditor(editor, projectRoot);
+    }
+
+    /**
+     * Commit the staged mem-fs changes to disk.
+     *
+     * Thin seam over {@link commitFileSystemChanges} so the commit step can be overridden in
+     * tests (e.g. to simulate a filesystem failure) without a spy on module exports.
+     *
+     * @param fs - the mem-fs editor whose changes should be persisted
+     */
+    protected static async commitChanges(fs: Editor): Promise<void> {
+        await commitFileSystemChanges(fs);
     }
 
     /**
