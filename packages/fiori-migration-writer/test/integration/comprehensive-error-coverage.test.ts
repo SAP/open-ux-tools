@@ -128,7 +128,7 @@ describe('Comprehensive Error Code Coverage', () => {
 
             const results = await migrator.migrate(projects as any);
 
-            expect(results.length).toBe(projects.length);
+            expect(results).toHaveLength(projects.length);
 
             results.forEach((result) => {
                 expect(result.status).toBe('ERROR');

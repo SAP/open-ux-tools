@@ -182,7 +182,7 @@ describe('Mem-FS Error Mocking - Force Catch Block Execution', () => {
 
             const results = await migrator.migrate(projects as any);
 
-            expect(results.length).toBe(2);
+            expect(results).toHaveLength(2);
             results.forEach((result) => {
                 expect(result.status).toBe('ERROR');
                 expect(result.messages).toBeDefined();

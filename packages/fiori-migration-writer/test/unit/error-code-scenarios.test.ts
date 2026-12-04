@@ -205,7 +205,7 @@ describe('Error Code Scenarios Coverage', () => {
         it('should have distinct error codes', () => {
             const allCodes = Object.values(MigrationErrorCode);
             const uniqueCodes = new Set(allCodes);
-            expect(allCodes.length).toBe(uniqueCodes.size);
+            expect(allCodes).toHaveLength(uniqueCodes.size);
         });
     });
 

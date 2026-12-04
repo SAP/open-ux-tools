@@ -101,7 +101,7 @@ describe('Broken Project Fixtures - Force Catch Block Execution', () => {
 
             const results = await migrator.migrate(projects as any);
 
-            expect(results.length).toBe(1);
+            expect(results).toHaveLength(1);
 
             results.forEach((result, index) => {
                 expect(result.status).toBe('ERROR');
