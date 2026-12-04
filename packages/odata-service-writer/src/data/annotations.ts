@@ -255,6 +255,61 @@ export async function removeRemoteServiceAnnotationXmlFiles(
 }
 
 /**
+ * Validates and enriches annotation XML to ensure it has a valid Schema element in DataServices.
+ * Prevents issue where backend returns empty DataServices, causing Service Manager to crash.
+ * Related to bug #38669 - Annotations with missing namespace not being handled.
+ *
+ * @param {string} xml - The annotation XML from backend.
+ * @returns {string} The validated/enriched XML with guaranteed Schema element.
+ */
+function ensureValidAnnotationStructure(xml: string): string {
+    if (!xml) {
+        return xml;
+    }
+
+    try {
+        // Parse XML to check structure
+        const parser = new XMLParser({
+            attributeNamePrefix: '',
+            ignoreAttributes: false,
+            parseAttributeValue: false,
+            removeNSPrefix: true
+        });
+        const jsonMetadata = parser.parse(xml);
+        const edmx = jsonMetadata?.['edmx:Edmx'] || jsonMetadata?.Edmx;
+        const dataServices = edmx?.['edmx:DataServices'] || edmx?.DataServices;
+
+        // Check if DataServices exists but has no Schema element
+        // DataServices can be an empty string when it's self-closing or empty
+        const hasNoSchema =
+            dataServices !== undefined &&
+            dataServices !== null &&
+            (dataServices === '' ||
+                (typeof dataServices === 'object' && !dataServices.Schema && !dataServices['Schema']));
+
+        if (hasNoSchema) {
+            // DataServices is empty - add default Schema with 'local' namespace
+            // This matches the template in templates/add/annotation.xml
+            const schemaToAdd =
+                '\n        <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="local">\n        </Schema>\n    ';
+
+            // Insert Schema before closing DataServices tag
+            const enrichedXml = xml.replace(
+                /<edmx:DataServices>\s*<\/edmx:DataServices>/,
+                `<edmx:DataServices>${schemaToAdd}</edmx:DataServices>`
+            );
+
+            return enrichedXml;
+        }
+    } catch (error) {
+        // If parsing fails, return original XML
+        // The write operation will handle any errors
+    }
+
+    return xml;
+}
+
+/**
  * Writes annotation XML files for EDMX service annotations.
  *
  * @param {Editor} fs - The memfs editor instance.
@@ -271,12 +326,13 @@ export async function writeRemoteServiceAnnotationXmlFiles(
     const webappPath = await getWebappPath(basePath, fs);
     // Write annotation xml if annotations are provided and service type is EDMX
     if (Array.isArray(edmxAnnotations)) {
-        for (const annotationName in edmxAnnotations) {
-            const annotation = edmxAnnotations[annotationName];
+        for (const annotation of edmxAnnotations) {
             if (annotation?.xml) {
+                // Validate and enrich XML to ensure valid structure
+                const validatedXml = ensureValidAnnotationStructure(annotation.xml);
                 fs.write(
                     join(webappPath, DirName.LocalService, serviceName, `${annotation.name}.xml`),
-                    xmlFormatter(annotation.xml, {
+                    xmlFormatter(validatedXml, {
                         indentation: '    ',
                         lineSeparator: '\n',
                         collapseContent: true,
@@ -286,9 +342,11 @@ export async function writeRemoteServiceAnnotationXmlFiles(
             }
         }
     } else if (edmxAnnotations?.xml) {
+        // Validate and enrich XML to ensure valid structure
+        const validatedXml = ensureValidAnnotationStructure(edmxAnnotations.xml);
         fs.write(
             join(webappPath, DirName.LocalService, serviceName, `${edmxAnnotations.name}.xml`),
-            xmlFormatter(edmxAnnotations.xml, {
+            xmlFormatter(validatedXml, {
                 indentation: '    ',
                 lineSeparator: '\n',
                 collapseContent: true,

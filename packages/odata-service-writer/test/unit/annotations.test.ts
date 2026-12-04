@@ -6,7 +6,8 @@ import {
     getAnnotationNamespaces,
     removeAnnotationsFromCDSFiles,
     removeRemoteServiceAnnotationXmlFiles,
-    updateCdsFilesWithAnnotations
+    updateCdsFilesWithAnnotations,
+    writeRemoteServiceAnnotationXmlFiles
 } from '../../src/data/annotations.js';
 import type { Editor } from 'mem-fs-editor';
 import { create } from 'mem-fs-editor';
@@ -229,5 +230,103 @@ describe('removeRemoteServiceAnnotationXmlFiles', () => {
         ]);
         expect(fs.exists(serviceAnnotationPath)).toBe(false);
         expect(fs.exists(differentServiceAnnotationPath)).toBe(true);
+    });
+
+    describe('writeRemoteServiceAnnotationXmlFiles - empty DataServices validation', () => {
+        it('enriches annotation XML with empty DataServices by adding default Schema', async () => {
+            const emptyDataServicesXml = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+    <edmx:Reference Uri="https://test.example/vocab.xml">
+        <edmx:Include Namespace="test.vocab.v1" Alias="TestVocab"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/test/service/$metadata">
+        <edmx:Include Namespace="test.service.v1" Alias="TestService"/>
+    </edmx:Reference>
+    <edmx:DataServices>
+    </edmx:DataServices>
+</edmx:Edmx>`;
+
+            const annotation = {
+                name: 'testAnnotation',
+                technicalName: 'test_annotation',
+                xml: emptyDataServicesXml
+            };
+
+            await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotation);
+
+            const writtenPath = join('', 'webapp', 'localService', 'testService', 'testAnnotation.xml');
+            expect(fs.exists(writtenPath)).toBe(true);
+
+            const writtenContent = fs.read(writtenPath);
+            // Should contain Schema element with local namespace
+            expect(writtenContent).toContain('<Schema');
+            expect(writtenContent).toContain('Namespace="local"');
+            expect(writtenContent).toContain('</Schema>');
+        });
+
+        it('does not modify annotation XML that already has Schema element', async () => {
+            const validXml = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+    <edmx:DataServices>
+        <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="existing.namespace">
+            <Annotations Target="test.entity">
+            </Annotations>
+        </Schema>
+    </edmx:DataServices>
+</edmx:Edmx>`;
+
+            const annotation = {
+                name: 'validAnnotation',
+                technicalName: 'valid_annotation',
+                xml: validXml
+            };
+
+            await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotation);
+
+            const writtenPath = join('', 'webapp', 'localService', 'testService', 'validAnnotation.xml');
+            const writtenContent = fs.read(writtenPath);
+
+            // Should preserve existing namespace
+            expect(writtenContent).toContain('Namespace="existing.namespace"');
+            // Should not contain the default 'local' namespace
+            expect(writtenContent).not.toContain('Namespace="local"');
+        });
+
+        it('handles array of annotations with mixed empty and valid DataServices', async () => {
+            const emptyXml = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+    <edmx:DataServices>
+    </edmx:DataServices>
+</edmx:Edmx>`;
+
+            const validXml = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+    <edmx:DataServices>
+        <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="valid.namespace">
+        </Schema>
+    </edmx:DataServices>
+</edmx:Edmx>`;
+
+            const annotations = [
+                {
+                    name: 'emptyAnnotation',
+                    technicalName: 'empty_annotation',
+                    xml: emptyXml
+                },
+                {
+                    name: 'validAnnotation',
+                    technicalName: 'valid_annotation',
+                    xml: validXml
+                }
+            ];
+
+            await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotations);
+
+            // Check empty annotation was enriched
+            const emptyPath = join('', 'webapp', 'localService', 'testService', 'emptyAnnotation.xml');
+            const emptyContent = fs.read(emptyPath);
+            expect(emptyContent).toContain('Namespace="local"');
+
+            // Check valid annotation was preserved
+            const validPath = join('', 'webapp', 'localService', 'testService', 'validAnnotation.xml');
+            const validContent = fs.read(validPath);
+            expect(validContent).toContain('Namespace="valid.namespace"');
+        });
     });
 });
