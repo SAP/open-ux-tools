@@ -1,7 +1,13 @@
 import { type CdsUi5PluginInfo } from '@sap-ux/project-access';
-import type { InquirerAdapter, PromptDefaultValue } from '@sap-ux/inquirer-common';
+import { registerAutocompletePlugin, registerListPrompt } from '@sap-ux/inquirer-common';
+import type {
+    Answers,
+    InquirerAdapter,
+    PromptDefaultValue,
+    PromptModule,
+    YUIQuestionBase
+} from '@sap-ux/inquirer-common';
 import { getDefaultUI5Theme, getUI5Versions, type UI5VersionFilterOptions } from '@sap-ux/ui5-info';
-import autocomplete from 'inquirer-autocomplete-prompt';
 import isNil from 'lodash/isNil.js';
 import { getQuestions } from './prompts/index.js';
 import type { UI5ApplicationAnswers, UI5ApplicationPromptOptions, UI5ApplicationQuestion } from './types.js';
@@ -13,12 +19,14 @@ import { initI18nUi5AppInquirer } from './i18n.js';
  * @param promptOptions See {@link UI5ApplicationPromptOptions} for details
  * @param [capCdsInfo] - optional, additional information about CAP projects which if provided will be used instead of detecting and parsing CAP projects from the file system
  * @param [isYUI] - optional, default is `false`. Changes the behaviour of some validation since YUI does not re-validate prompts that may be inter-dependant.
+ * @param promptModule - optional inquirer prompt module on which the `autocomplete` plugin is registered when any prompt uses that type
  * @returns the prompts used to provide input for ui5 library generation
  */
 async function getPrompts(
     promptOptions?: UI5ApplicationPromptOptions,
     capCdsInfo?: CdsUi5PluginInfo,
-    isYUI = false
+    isYUI = false,
+    promptModule?: PromptModule
 ): Promise<UI5ApplicationQuestion[]> {
     // prompt texts must be loaded before the prompts are created, wait for the i18n bundle to be initialized
     await initI18nUi5AppInquirer();
@@ -30,7 +38,12 @@ async function getPrompts(
     };
     const ui5Versions = await getUI5Versions(filterOptions);
 
-    return getQuestions(ui5Versions, promptOptions, capCdsInfo, isYUI);
+    const questions = await getQuestions(ui5Versions, promptOptions, capCdsInfo, isYUI);
+    if (promptOptions?.ui5Version?.useAutocomplete) {
+        registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
+    }
+    registerListPrompt(questions, promptModule);
+    return questions;
 }
 
 /**
@@ -48,12 +61,7 @@ async function prompt(
     capCdsInfo?: CdsUi5PluginInfo,
     isYUI = false
 ): Promise<UI5ApplicationAnswers> {
-    const ui5AppPrompts = await getPrompts(promptOptions, capCdsInfo, isYUI);
-
-    if (adapter?.promptModule && promptOptions?.ui5Version?.useAutocomplete) {
-        const pm = adapter.promptModule;
-        pm.registerPrompt('autocomplete', autocomplete);
-    }
+    const ui5AppPrompts = await getPrompts(promptOptions, capCdsInfo, isYUI, adapter?.promptModule);
 
     const answers = await adapter.prompt<UI5ApplicationAnswers>(ui5AppPrompts);
     // Apply default values to prompts in case they have not been executed
@@ -98,7 +106,9 @@ function applyPromptOptionDefaults(
                 defaultValue = getDefaultValue(answers, defaultValueOrFunc);
             } else if (promptOpt.advancedOption) {
                 // Apply the original default value if it was not answered
-                const originalDefault = ui5AppPrompts.find((prompt) => prompt.name === promptKey)?.default;
+                const originalPrompt = ui5AppPrompts.find((prompt) => prompt.name === promptKey);
+                const originalDefault =
+                    originalPrompt && 'default' in originalPrompt ? originalPrompt.default : undefined;
                 defaultValue = getDefaultValue(answers, originalDefault);
             }
             Object.assign(defaultAnswers, {
@@ -117,10 +127,7 @@ function applyPromptOptionDefaults(
  * @param promptDefault the default value or function to determine the default value
  * @returns the default value for the prompt or undefined if no default value is provided
  */
-function getDefaultValue(
-    answers: Partial<UI5ApplicationAnswers>,
-    promptDefault?: PromptDefaultValue<string | boolean>['default']
-) {
+function getDefaultValue(answers: Partial<UI5ApplicationAnswers>, promptDefault?: unknown) {
     if (typeof promptDefault === 'function') {
         return (promptDefault as Function)(answers);
     }

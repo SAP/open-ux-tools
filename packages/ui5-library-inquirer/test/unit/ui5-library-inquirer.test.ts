@@ -1,8 +1,8 @@
 import { jest } from '@jest/globals';
 import type { UI5Version } from '@sap-ux/ui5-info';
-import type { InquirerAdapter } from '@sap-ux/inquirer-common';
+import type { InquirerAdapter, ListQuestion } from '@sap-ux/inquirer-common';
 import type { UI5LibraryAnswers } from '../../src/types.js';
-import type { Answers, ListQuestion } from 'inquirer';
+import type { Answers } from 'inquirer';
 
 const mockGetUI5Versions = jest.fn<() => Promise<UI5Version[]>>();
 const mockExecuteNpmUI5VersionsCmd = jest.fn<() => Promise<string[]>>();
@@ -16,7 +16,8 @@ jest.unstable_mockModule('@sap-ux/ui5-info', () => ({
 jest.unstable_mockModule('@sap-ux/inquirer-common', () => ({
     addi18nResourceBundle: jest.fn(),
     ui5VersionsGrouped: jest.fn(),
-    searchChoices: jest.fn()
+    searchChoices: jest.fn(),
+    registerAutocompletePlugin: jest.fn()
 }));
 
 const mockGetQuestions = jest.fn() as jest.Mock;
@@ -28,9 +29,12 @@ jest.unstable_mockModule('../../src/prompts/prompts', () => ({
 const mockRegisterPrompt = jest.fn() as jest.Mock;
 const mockPrompt = jest.fn() as jest.Mock;
 const mockAdapterRegisterPrompt = jest.fn() as jest.Mock;
-const mockCreatePromptModule = jest.fn().mockReturnValue({
-    registerPrompt: mockAdapterRegisterPrompt
-});
+// inquirer's createPromptModule returns a callable prompt function that also exposes `registerPrompt`
+const mockPromptModule = Object.assign(
+    jest.fn((...args: unknown[]) => mockPrompt(...args)),
+    { registerPrompt: mockRegisterPrompt }
+);
+const mockCreatePromptModule = jest.fn().mockReturnValue(mockPromptModule);
 
 jest.unstable_mockModule('inquirer', () => ({
     default: {
@@ -39,10 +43,6 @@ jest.unstable_mockModule('inquirer', () => ({
         createPromptModule: mockCreatePromptModule
     },
     createPromptModule: mockCreatePromptModule
-}));
-
-jest.unstable_mockModule('inquirer-autocomplete-prompt', () => ({
-    default: jest.fn()
 }));
 
 const { getPrompts, prompt } = await import('../../src/index.js');
@@ -215,7 +215,7 @@ describe('API test', () => {
         `);
         expect(mockGetUI5Versions).toHaveBeenCalled();
         expect(mockGetQuestions).toHaveBeenCalled();
-        expect(mockRegisterPrompt).toHaveBeenCalledWith('autocomplete', expect.any(Function));
+        expect(mockRegisterPrompt).not.toHaveBeenCalled();
         expect(mockPrompt).toHaveBeenCalledWith(questions);
     });
 
@@ -267,6 +267,6 @@ describe('API test', () => {
         expect(mockRegisterPrompt).not.toHaveBeenCalled();
         expect(mockPrompt).not.toHaveBeenCalled();
         expect(mockAdapterPrompt).toHaveBeenCalledWith([{ message: 'Test Prompt', name: 'testPrompt' }]);
-        expect(mockAdapterRegisterPrompt).toHaveBeenCalledWith('autocomplete', expect.any(Function));
+        expect(mockAdapterRegisterPrompt).not.toHaveBeenCalled();
     });
 });

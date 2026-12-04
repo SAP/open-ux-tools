@@ -1,7 +1,11 @@
-import { type InquirerAdapter } from '@sap-ux/inquirer-common';
-import inquirer, { type Question } from 'inquirer';
+import { type InquirerAdapter, type PromptModule, registerListPrompt } from '@sap-ux/inquirer-common';
+import inquirer from 'inquirer';
 import { getQuestions } from './prompts/index.js';
-import type { UI5LibraryReferenceAnswers, UI5LibraryReferencePromptOptions } from './types.js';
+import type {
+    UI5LibraryReferenceAnswers,
+    UI5LibraryReferencePromptOptions,
+    UI5LibraryReferenceQuestion
+} from './types.js';
 import {
     getReuseLibs,
     findFioriArtifacts,
@@ -20,7 +24,7 @@ import { getProjectChoices, getLibraryChoices } from './choices.js';
 async function getPrompts(
     wsFolders: readonly WorkspaceFolder[] | string[],
     promptOptions?: UI5LibraryReferencePromptOptions
-): Promise<Question<UI5LibraryReferenceAnswers>[]> {
+): Promise<UI5LibraryReferenceQuestion[]> {
     const options = {
         wsFolders: wsFolders,
         artifacts: ['applications', 'libraries'] as FioriArtifactTypes[]
@@ -32,6 +36,19 @@ async function getPrompts(
     const libraryChoices = await getLibraryChoices(reuseLibs);
 
     return getQuestions(projectChoices, libraryChoices, promptOptions);
+}
+
+/**
+ * Narrows a value to an inquirer prompt module when it exposes a `registerPrompt` method, as the
+ * documented `{ prompt: inquirer.prompt }` adapter does.
+ *
+ * @param value - the candidate, typically an adapter's `prompt` function
+ * @returns the value typed as a {@link PromptModule} when registrable, otherwise `undefined`
+ */
+function asPromptModule(value: unknown): PromptModule | undefined {
+    return typeof value === 'function' && typeof (value as { registerPrompt?: unknown }).registerPrompt === 'function'
+        ? (value as unknown as PromptModule)
+        : undefined;
 }
 
 /**
@@ -49,6 +66,7 @@ async function prompt(
 ): Promise<UI5LibraryReferenceAnswers> {
     const ui5LibPrompts = await getPrompts(wsFolders ?? [], promptOptions);
 
+    registerListPrompt(ui5LibPrompts, adapter?.promptModule ?? asPromptModule(adapter?.prompt ?? inquirer.prompt));
     return adapter ? adapter.prompt(ui5LibPrompts) : inquirer.prompt(ui5LibPrompts);
 }
 

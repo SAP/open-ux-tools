@@ -1,17 +1,27 @@
 import { getUI5Versions, type UI5VersionFilterOptions } from '@sap-ux/ui5-info';
-import { type InquirerAdapter } from '@sap-ux/inquirer-common';
-import inquirer, { type Question } from 'inquirer';
+import {
+    registerAutocompletePlugin,
+    type Answers,
+    type InquirerAdapter,
+    type PromptModule,
+    type YUIQuestion,
+    type YUIQuestionBase
+} from '@sap-ux/inquirer-common';
+import inquirer from 'inquirer';
 import { getQuestions } from './prompts/index.js';
 import type { UI5LibraryAnswers, UI5LibraryPromptOptions } from './types.js';
-import autocomplete from 'inquirer-autocomplete-prompt';
 
 /**
  * Get the inquirer prompts for ui5 library inquirer.
  *
  * @param promptOptions See {@link UI5LibraryPromptOptions} for details
+ * @param promptModule - optional inquirer prompt module on which the `autocomplete` plugin is registered when any prompt uses that type
  * @returns the prompts used to provide input for ui5 library generation
  */
-async function getPrompts(promptOptions?: UI5LibraryPromptOptions): Promise<Question<UI5LibraryAnswers>[]> {
+async function getPrompts(
+    promptOptions?: UI5LibraryPromptOptions,
+    promptModule?: PromptModule
+): Promise<YUIQuestion<UI5LibraryAnswers>[]> {
     const filterOptions: UI5VersionFilterOptions = {
         useCache: true,
         includeMaintained: true,
@@ -28,7 +38,11 @@ async function getPrompts(promptOptions?: UI5LibraryPromptOptions): Promise<Ques
         includeSeparators: promptOptions?.includeSeparators,
         useAutocomplete: promptOptions?.useAutocomplete
     };
-    return getQuestions(ui5Versions, ui5LibPromptInputs);
+    const questions = getQuestions(ui5Versions, ui5LibPromptInputs);
+    if (promptOptions?.useAutocomplete) {
+        registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
+    }
+    return questions;
 }
 
 /**
@@ -39,17 +53,16 @@ async function getPrompts(promptOptions?: UI5LibraryPromptOptions): Promise<Ques
  * @returns the prompt answers
  */
 async function prompt(promptOptions?: UI5LibraryPromptOptions, adapter?: InquirerAdapter): Promise<UI5LibraryAnswers> {
-    const ui5LibPrompts = await getPrompts(promptOptions);
-    const pm = adapter ? adapter.promptModule : inquirer;
-
-    if (pm && promptOptions?.useAutocomplete) {
-        pm.registerPrompt('autocomplete', autocomplete);
+    if (adapter) {
+        const ui5LibPrompts = await getPrompts(promptOptions, adapter.promptModule);
+        return adapter.prompt(ui5LibPrompts);
     }
-
-    const answers: UI5LibraryAnswers = adapter
-        ? await adapter.prompt(ui5LibPrompts)
-        : await inquirer.prompt(ui5LibPrompts);
-    return answers;
+    // Without an adapter, fall back to inquirer's own prompt module so the CLI `autocomplete` plugin can
+    // be registered on it. inquirer's prompt module is a callable with a `registerPrompt` method — a
+    // structural superset of inquirer-common's `PromptModule` (registration only).
+    const inquirerModule = inquirer.createPromptModule();
+    const ui5LibPrompts = await getPrompts(promptOptions, inquirerModule as unknown as PromptModule);
+    return inquirerModule(ui5LibPrompts);
 }
 
 export { getPrompts, prompt };

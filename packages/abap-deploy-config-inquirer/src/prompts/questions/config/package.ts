@@ -11,12 +11,13 @@ import { defaultPackage, defaultPackageChoice } from '../../defaults.js';
 import { validatePackageChoiceInput, validatePackageChoiceInputForCli, validatePackage } from '../../validators.js';
 import {
     promptNames,
+    type AutoCompleteQuestion,
     type PackageInputChoices,
     type AbapDeployConfigAnswersInternal,
-    type AbapDeployConfigPromptOptions
+    type AbapDeployConfigPromptOptions,
+    type AbapDeployConfigQuestion
 } from '../../../types.js';
-import type { InputQuestion, ListChoiceOptions, ListQuestion, Question } from 'inquirer';
-import type { AutocompleteQuestionOptions } from 'inquirer-autocomplete-prompt';
+import type { ChoiceOptions, InputQuestion, ListQuestion } from '@sap-ux/inquirer-common';
 import type { IValidationLink, IMessageSeverity } from '@sap-devx/yeoman-ui-types';
 import { Severity } from '@sap-devx/yeoman-ui-types';
 import { DEFAULT_PACKAGE_ABAP } from '../../../constants.js';
@@ -33,7 +34,7 @@ export function getPackagePrompts(
     options: AbapDeployConfigPromptOptions,
     useStandalone = true,
     isYUI = false
-): Question<AbapDeployConfigAnswersInternal>[] {
+): AbapDeployConfigQuestion[] {
     let packageInputChoiceValid: boolean | string | IValidationLink;
     let morePackageResultsMsg = '';
     let prevAnswers = {};
@@ -41,7 +42,7 @@ export function getPackagePrompts(
 
     PromptState.isYUI = isYUI;
 
-    const questions: Question<AbapDeployConfigAnswersInternal>[] = [
+    const questions: AbapDeployConfigQuestion[] = [
         {
             when: (): boolean => showPackageInputChoiceQuestion(options?.packageAutocomplete?.useAutocomplete),
             type: 'list',
@@ -77,7 +78,7 @@ export function getPackagePrompts(
             },
             type: 'input',
             name: promptNames.packageCliExecution
-        } as InputQuestion<AbapDeployConfigAnswersInternal>,
+        },
         {
             when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
                 defaultOrShowManualPackageQuestion(
@@ -119,13 +120,61 @@ export function getPackagePrompts(
                 return undefined;
             }
         } as InputQuestion<AbapDeployConfigAnswersInternal>,
-        {
-            when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
-                packageInputChoiceValid === true &&
-                defaultOrShowSearchPackageQuestion(
-                    previousAnswers.packageInputChoice,
-                    options?.packageAutocomplete?.useAutocomplete
-                ),
+        packageAutocompleteQuestion()
+    ];
+
+    /**
+     * Builds the package autocomplete prompt. The question carries `type: 'autocomplete'`: the App
+     * Wizard (YUI) renders it as a type-ahead box that calls `source` on each keystroke, and on the
+     * CLI the `inquirer-autocomplete-standalone` handler registered in `getPrompts` renders it. Both
+     * share the same choice lookup and validation.
+     *
+     * @returns the package autocomplete prompt
+     */
+    function packageAutocompleteQuestion(): AutoCompleteQuestion<AbapDeployConfigAnswersInternal> {
+        const when = (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
+            packageInputChoiceValid === true &&
+            defaultOrShowSearchPackageQuestion(
+                previousAnswers.packageInputChoice,
+                options?.packageAutocomplete?.useAutocomplete
+            );
+        const getChoices = async (
+            previousAnswers: AbapDeployConfigAnswersInternal,
+            input: string
+        ): Promise<string[]> => {
+            const results = await getPackageChoices(
+                !PromptState.isYUI,
+                input,
+                getSystemConfig(useStandalone, PromptState.abapDeployConfig, options.backendTarget),
+                previousAnswers,
+                options.backendTarget
+            );
+            morePackageResultsMsg = results.morePackageResultsMsg;
+            return results.packages;
+        };
+        const validate = async (
+            input: string | ChoiceOptions,
+            answers: AbapDeployConfigAnswersInternal
+        ): Promise<boolean | string> => {
+            // Autocomplete can return the entire choice object as the answer, so we need to extract the value
+            const pkgValue: string = typeof input === 'string' ? input : ((input as ChoiceOptions)?.value as string);
+            if (shouldRunValidation(prevAnswers as AbapDeployConfigAnswersInternal, answers)) {
+                prevValidationResult = await validatePackage(
+                    pkgValue,
+                    answers,
+                    options.packageAutocomplete,
+                    options.ui5AbapRepo,
+                    options.backendTarget,
+                    undefined,
+                    options.adpProjectType
+                );
+            }
+            prevAnswers = answers;
+            return prevValidationResult;
+        };
+
+        return {
+            when,
             type: 'autocomplete',
             name: promptNames.packageAutocomplete,
             message: `${t('prompts.config.package.packageAutocomplete.message')}${
@@ -136,45 +185,12 @@ export function getPackagePrompts(
                 mandatory: true,
                 breadcrumb: true
             },
-            source: async (
-                previousAnswers: AbapDeployConfigAnswersInternal,
-                input: string
-            ): Promise<string[] | undefined> => {
-                const results = await getPackageChoices(
-                    !PromptState.isYUI,
-                    input,
-                    getSystemConfig(useStandalone, PromptState.abapDeployConfig, options.backendTarget),
-                    previousAnswers,
-                    options.backendTarget
-                );
-                morePackageResultsMsg = results.morePackageResultsMsg;
-                return results.packages;
-            },
-            additionalInfo: () => morePackageResultsMsg,
-            validate: async (
-                input: string | ListChoiceOptions,
-                answers: AbapDeployConfigAnswersInternal
-            ): Promise<boolean | string> => {
-                // Autocomplete can the entire choice object as the answer, so we need to extract the value
-                const pkgValue: string = (input as ListChoiceOptions)?.value
-                    ? (input as ListChoiceOptions).value
-                    : input;
-                if (shouldRunValidation(prevAnswers as AbapDeployConfigAnswersInternal, answers)) {
-                    prevValidationResult = await validatePackage(
-                        pkgValue,
-                        answers,
-                        options.packageAutocomplete,
-                        options.ui5AbapRepo,
-                        options.backendTarget,
-                        undefined,
-                        options.adpProjectType
-                    );
-                }
-                prevAnswers = answers;
-                return prevValidationResult;
-            }
-        } as AutocompleteQuestionOptions<AbapDeployConfigAnswersInternal>
-    ];
+            source: (previousAnswers: AbapDeployConfigAnswersInternal, input: string): Promise<string[]> =>
+                getChoices(previousAnswers, input ?? ''),
+            additionalInfo: (): string => morePackageResultsMsg,
+            validate
+        };
+    }
 
     return questions;
 }
