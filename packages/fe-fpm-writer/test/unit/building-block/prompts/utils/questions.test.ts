@@ -36,8 +36,8 @@ jest.unstable_mockModule('../../../../../src/building-block/prompts/utils/prompt
     getEntitySetOptions: mockGetEntitySetOptions
 }));
 
-const mockGetAnnotationPathQualifiers = jest.fn<typeof actualService.getAnnotationPathQualifiers>();
 const actualService = await import('../../../../../src/building-block/prompts/utils/service.js');
+const mockGetAnnotationPathQualifiers = jest.fn<typeof actualService.getAnnotationPathQualifiers>();
 jest.unstable_mockModule('../../../../../src/building-block/prompts/utils/service', () => ({
     ...actualService,
     getAnnotationPathQualifiers: mockGetAnnotationPathQualifiers
