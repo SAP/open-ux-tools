@@ -1,5 +1,15 @@
 # @sap-ux/app-config-writer
 
+## 1.1.41
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/ui5-application-writer 2.2.0 → 2.2.0
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+
 ## 1.1.40
 
 ### Patch Changes

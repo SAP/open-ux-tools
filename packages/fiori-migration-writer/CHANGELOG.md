@@ -1,5 +1,18 @@
 # @sap-ux/fiori-migration-writer
 
+## 1.2.12
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/i18n 1.0.8 → 1.0.9
+- @sap-ux/adp-tooling 1.4.1 → 1.4.2
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/ui5-application-writer 2.2.0 → 2.2.0
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/launch-config 1.0.32 → 1.0.33
+
 ## 1.2.11
 
 ### Patch Changes

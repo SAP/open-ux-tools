@@ -1,5 +1,13 @@
 # @sap-ux/project-access
 
+## 2.3.8
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/i18n 1.0.8 → 1.0.9
+
 ## 2.3.7
 
 ### Patch Changes
