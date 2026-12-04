@@ -7,7 +7,11 @@ import { create } from 'mem-fs-editor';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Project } from '@sap-ux/project-access';
-import { bindingContextAbsolute, bindingContextRelative } from '../../../../../src/building-block/types.js';
+import {
+    bindingContextAbsolute,
+    bindingContextRelative,
+    BuildingBlockType
+} from '../../../../../src/building-block/types.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -30,6 +34,13 @@ const actualPromptHelpers = await import('../../../../../src/building-block/prom
 jest.unstable_mockModule('../../../../../src/building-block/prompts/utils/prompt-helpers', () => ({
     ...actualPromptHelpers,
     getEntitySetOptions: mockGetEntitySetOptions
+}));
+
+const mockGetAnnotationPathQualifiers = jest.fn<typeof actualService.getAnnotationPathQualifiers>();
+const actualService = await import('../../../../../src/building-block/prompts/utils/service.js');
+jest.unstable_mockModule('../../../../../src/building-block/prompts/utils/service', () => ({
+    ...actualService,
+    getAnnotationPathQualifiers: mockGetAnnotationPathQualifiers
 }));
 
 const { getProject } = await import('@sap-ux/project-access');
@@ -76,6 +87,7 @@ describe('utils - questions', () => {
 
     beforeEach(() => {
         mockGetEntitySetOptions.mockImplementation(actualPromptHelpers.getEntitySetOptions);
+        mockGetAnnotationPathQualifiers.mockImplementation(actualService.getAnnotationPathQualifiers);
     });
 
     test('entityPrompt', async () => {
@@ -328,6 +340,31 @@ describe('utils - questions', () => {
         // prompt has no properties or annotation terms
         annotationPathPrompt = getAnnotationPathQualifierPrompt(context);
         expect(annotationPathPrompt).toMatchSnapshot();
+    });
+
+    test('getAnnotationPathQualifierPrompt - tree table filters to collections like table', async () => {
+        const annotationPathPrompt = getAnnotationPathQualifierPrompt(context, {}, [UIAnnotationTerms.LineItem]);
+        const choicesProp = annotationPathPrompt.choices as Choices;
+
+        // Tree Table is collection-based like Table: its LineItem must come from a to-many path,
+        // so qualifier choices must be resolved with isCollection=true (single-valued nav paths excluded).
+        mockGetAnnotationPathQualifiers.mockResolvedValueOnce({
+            LineItem: '@com.sap.vocabularies.UI.v1.LineItem'
+        });
+        await choicesProp({
+            buildingBlockData: {
+                buildingBlockType: BuildingBlockType.TreeTable,
+                metaPath: { entitySet: ENTITY_SET, bindingContextType: bindingContextRelative }
+            }
+        });
+        expect(mockGetAnnotationPathQualifiers).toHaveBeenLastCalledWith(
+            expect.anything(),
+            expect.anything(),
+            ENTITY_SET,
+            [UIAnnotationTerms.LineItem],
+            expect.objectContaining({ type: bindingContextRelative, isCollection: true }),
+            true
+        );
     });
 
     test('getAggregationPathPrompt', async () => {
