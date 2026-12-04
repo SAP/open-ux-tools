@@ -61,7 +61,8 @@ export async function getOnPremReentranceTicket({
         server.listen(0, '127.0.0.1', () => {
             const redirectPort = (server.address() as AddressInfo).port;
 
-            const browserUrl = `${base}${ADT_REENTRANCE_ENDPOINT}?redirect-url=${redirectUrl(redirectPort)}${client ? `&sap-client=${client}` : ''}`;
+            const clientParam = client ? `&sap-client=${client}` : '';
+            const browserUrl = `${base}${ADT_REENTRANCE_ENDPOINT}?redirect-url=${redirectUrl(redirectPort)}${clientParam}`;
             open(browserUrl)?.catch((error) => logger.error(error));
         });
     });
