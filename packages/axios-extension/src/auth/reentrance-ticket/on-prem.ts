@@ -1,5 +1,6 @@
 import type { Logger } from '@sap-ux/logger';
 import type { AddressInfo } from 'node:net';
+import type { Agent } from 'node:https';
 import axios from 'axios';
 import open from 'open';
 import { defaultTimeout } from '../connection.js';
@@ -18,13 +19,13 @@ const ADT_REENTRANCE_ENDPOINT = '/sap/bc/adt/core/http/reentranceticket';
 export async function probeOnPremReentranceTicket(
     systemUrl: string,
     client?: string,
-    httpsAgent?: object
+    httpsAgent?: Agent
 ): Promise<void> {
     const url = new URL(ADT_REENTRANCE_ENDPOINT, systemUrl);
     if (client) {
         url.searchParams.set('sap-client', client);
     }
-    await axios.get(url.href, { timeout: 5000, validateStatus: (s) => s !== 404, httpsAgent });
+    await axios.get(url.href, { timeout: 5000, validateStatus: (s) => s < 500 && s !== 404, httpsAgent });
 }
 
 /**
@@ -49,23 +50,19 @@ export async function getOnPremReentranceTicket({
     client?: string;
     logger: Logger;
     timeout?: number;
-    httpsAgent?: object;
+    httpsAgent?: Agent;
 }): Promise<{ reentranceTicket: string }> {
     await probeOnPremReentranceTicket(systemUrl, client, httpsAgent);
 
     return new Promise((resolve, reject) => {
-        const logoffUrl = `${systemUrl}/sap/public/bc/icf/logoff`;
+        const base = systemUrl.replace(/\/+$/, '');
+        const logoffUrl = `${base}/sap/public/bc/icf/logoff`;
         const { server, redirectUrl } = setupRedirectHandling({ resolve, reject, timeout, logoffUrl, logger });
         server.listen(0, '127.0.0.1', () => {
             const redirectPort = (server.address() as AddressInfo).port;
 
-            const browserUrl = new URL(ADT_REENTRANCE_ENDPOINT, systemUrl);
-            browserUrl.searchParams.set('redirect-url', redirectUrl(redirectPort));
-            if (client) {
-                browserUrl.searchParams.set('sap-client', client);
-            }
-
-            open(browserUrl.href)?.catch((error) => logger.error(error));
+            const browserUrl = `${base}${ADT_REENTRANCE_ENDPOINT}?redirect-url=${redirectUrl(redirectPort)}${client ? `&sap-client=${client}` : ''}`;
+            open(browserUrl)?.catch((error) => logger.error(error));
         });
     });
 }

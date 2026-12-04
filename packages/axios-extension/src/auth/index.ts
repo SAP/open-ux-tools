@@ -63,28 +63,52 @@ export function attachUaaAuthInterceptor(
 }
 
 /**
+ * Registers a one-time request interceptor that ejects itself (via try/finally) whether the
+ * handler succeeds or throws, so a failed auth attempt never leaves the interceptor permanently
+ * registered and re-triggering on every subsequent request.
+ *
+ * @param provider service provider whose request interceptors to modify
+ * @param handler async function that augments the request and returns it
+ */
+function attachOneTimeRequestInterceptor(
+    provider: ServiceProvider,
+    handler: (request: InternalAxiosRequestConfig) => Promise<InternalAxiosRequestConfig>
+): void {
+    const interceptorId = provider.interceptors.request.use(async (request) => {
+        try {
+            return await handler(request);
+        } finally {
+            provider.interceptors.request.eject(interceptorId);
+        }
+    });
+}
+
+/**
  * Get the reentrace ticket from the backend and add it to the header.
  *
  * @param options options
  * @param options.provider an instance of an ABAP service provider
  */
 export function attachReentranceTicketAuthInterceptor({ provider }: { provider: ServiceProvider }): void {
-    /* This cannot be a const like eslint claims */
-    /* eslint-disable prefer-const */
-    let oneTimeInterceptorId: number;
-    const ejectCallback = () => provider.interceptors.request.eject(oneTimeInterceptorId);
-    oneTimeInterceptorId = provider.interceptors.request.use(
-        getReentranceTicketAuthInterceptor({ provider, ejectCallback })
-    );
+    attachOneTimeRequestInterceptor(provider, async (request) => {
+        const { reentranceTicket, backend } = await getReentranceTicket({
+            backendUrl: provider.defaults.baseURL,
+            logger: provider.log
+        });
+        // Update the base host to the API host for subsequent calls — only this should be used with re-entrance tickets
+        provider.defaults.baseURL = (await backend?.apiHostname()) ?? provider.defaults.baseURL;
+        request.headers = request.headers ?? new AxiosHeaders();
+        request.headers.MYSAPSSO2 = reentranceTicket;
+        request.headers['x-sap-security-session'] = 'create';
+        return request;
+    });
 }
 
 /**
- * Get the interceptor that fetches and uses reentrance tickets from the backend.
- *
- * @param options options
- * @param options.provider an instance of an ABAP service provider
- * @param options.ejectCallback  eject Callback Function
- * @returns the interceptor function to fetch and use reentrace tickets
+ * @deprecated Use {@link attachReentranceTicketAuthInterceptor} instead. This function was
+ * never intended to be part of the public API and will be removed in a future major release.
+ * Note: unlike {@link attachReentranceTicketAuthInterceptor}, this function does not eject the
+ * interceptor on failure — migrate to avoid leaking a stale interceptor on auth errors.
  */
 export function getReentranceTicketAuthInterceptor({
     provider,
@@ -98,13 +122,10 @@ export function getReentranceTicketAuthInterceptor({
             backendUrl: provider.defaults.baseURL,
             logger: provider.log
         });
-        // Update the base host (provided system url) to the API host for subsequent calls as only this should be used with re-entrance tickets to generate a secure session
         provider.defaults.baseURL = (await backend?.apiHostname()) ?? provider.defaults.baseURL;
         request.headers = request.headers ?? new AxiosHeaders();
         request.headers.MYSAPSSO2 = reentranceTicket;
-        // Request a secure session using the reentrance token
         request.headers['x-sap-security-session'] = 'create';
-        // remove this interceptor since it is not needed anymore
         ejectCallback();
         return request;
     };
@@ -124,11 +145,7 @@ export function attachOnPremReentranceTicketAuthInterceptor({
     provider: AbapServiceProvider;
     client?: string;
 }): void {
-    /* This cannot be a const like eslint claims */
-
-    let oneTimeInterceptorId: number;
-    const ejectCallback = () => provider.interceptors.request.eject(oneTimeInterceptorId);
-    oneTimeInterceptorId = provider.interceptors.request.use(async (request: InternalAxiosRequestConfig) => {
+    attachOneTimeRequestInterceptor(provider, async (request) => {
         const baseURL = provider.defaults.baseURL;
         if (!baseURL) {
             throw new Error('provider baseURL is not configured');
@@ -142,7 +159,6 @@ export function attachOnPremReentranceTicketAuthInterceptor({
         request.headers = request.headers ?? new AxiosHeaders();
         request.headers.MYSAPSSO2 = reentranceTicket;
         request.headers['x-sap-security-session'] = 'create';
-        ejectCallback();
         return request;
     });
 }

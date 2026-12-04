@@ -57,6 +57,16 @@ describe('probeOnPremReentranceTicket()', () => {
         nock(SYSTEM).get(ADT_PATH).reply(200);
         await expect(probeOnPremReentranceTicket(SYSTEM, '')).resolves.toBeUndefined();
     });
+
+    it('throws on 500 (unexpected server error)', async () => {
+        nock(SYSTEM).get(ADT_PATH).reply(500);
+        await expect(probeOnPremReentranceTicket(SYSTEM)).rejects.toThrow();
+    });
+
+    it('throws on 503', async () => {
+        nock(SYSTEM).get(ADT_PATH).reply(503);
+        await expect(probeOnPremReentranceTicket(SYSTEM)).rejects.toThrow();
+    });
 });
 
 describe('getOnPremReentranceTicket()', () => {
@@ -117,5 +127,19 @@ describe('getOnPremReentranceTicket()', () => {
         nock(SYSTEM).get(ADT_PATH).reply(404);
         await expect(getOnPremReentranceTicket({ systemUrl: SYSTEM, logger })).rejects.toThrow('404');
         expect(mockOpen).not.toHaveBeenCalled();
+    });
+
+    it('embeds redirect-url unencoded in browser URL', async () => {
+        await getOnPremReentranceTicket({ systemUrl: SYSTEM, logger });
+        expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining(`redirect-url=${REDIRECT_URL}`));
+    });
+
+    it('logoffUrl passed to redirect handler has no double-slash when systemUrl has trailing slash', async () => {
+        nock.cleanAll();
+        nock(SYSTEM).get(ADT_PATH).reply(200);
+        await getOnPremReentranceTicket({ systemUrl: `${SYSTEM}/`, logger });
+        expect(mockSetupRedirectHandling).toHaveBeenCalledWith(
+            expect.objectContaining({ logoffUrl: `${SYSTEM}/sap/public/bc/icf/logoff` })
+        );
     });
 });
