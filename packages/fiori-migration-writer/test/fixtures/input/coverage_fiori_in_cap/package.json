@@ -1,0 +1,8 @@
+{
+    "name": "coverage-fiori-in-cap",
+    "version": "1.0.0",
+    "sapux": true,
+    "dependencies": {
+        "@sap/cds": "7.0.0"
+    }
+}
