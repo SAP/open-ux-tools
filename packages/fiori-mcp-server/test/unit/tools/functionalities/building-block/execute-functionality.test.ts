@@ -15,6 +15,7 @@ const BuildingBlockType = {
     Form: 'form',
     Page: 'page',
     Table: 'table',
+    TreeTable: 'tree-table',
     CustomColumn: 'custom-column',
     RichTextEditor: 'rich-text-editor',
     RichTextEditorButtonGroups: 'rich-text-editor-button-groups',

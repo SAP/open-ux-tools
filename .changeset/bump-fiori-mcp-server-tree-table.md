@@ -2,4 +2,4 @@
 "@sap-ux/fiori-mcp-server": patch
 ---
 
-BUMP: Rebuild bundle with updated @sap-ux/fe-fpm-writer
+FEAT: Add Tree Table building block (`sap.fe.macros.TreeTable`) support — schema entry, `UI.LineItem` annotation shell, and rebuild of the bundle with the updated `@sap-ux/fe-fpm-writer`.
