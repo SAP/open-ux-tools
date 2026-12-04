@@ -19,6 +19,11 @@
         'workarounds:typesNodeVersioning'
     ],
     minimumReleaseAge: '3 days',
+    schedule: ['before 5am on Tuesday'],
+    lockFileMaintenance: {
+        enabled: true,
+        schedule: ['before 5am on Wednesday']
+    },
 
     enabledManagers: ['npm', 'github-actions'],
     // Cap Node heap to avoid kernel OOM on Mend-hosted runners (pnpm v11 + large monorepo).
@@ -303,6 +308,54 @@
             matchPackageNames: ['https-proxy-agent{/,}**'],
             allowedVersions: '<8.0.0',
             description: 'https-proxy-agent v8+ is ESM-only (type: module, no require export condition)'
+        },
+        // ── New groups to reduce per-package PR noise ──────────────────────────
+        {
+            matchPackageNames: ['rimraf', '@types/rimraf'],
+            groupName: 'dev dependencies [rimraf]',
+            matchDepTypes: ['devDependencies']
+        },
+        {
+            matchPackageNames: ['semver', '@types/semver'],
+            groupName: 'dependencies [semver]'
+        },
+        {
+            matchPackageNames: ['axios', 'axios-{/,}**'],
+            groupName: 'dependencies [axios]'
+        },
+        {
+            matchPackageNames: ['@sap/{/,}**'],
+            groupName: 'dependencies [@sap]'
+        },
+        {
+            matchPackageNames: ['nock'],
+            groupName: 'dev dependencies [nock]',
+            matchDepTypes: ['devDependencies']
+        },
+        {
+            matchPackageNames: ['dotenv'],
+            groupName: 'dependencies [dotenv]'
+        },
+        {
+            matchPackageNames: ['vscode-languageserver-*'],
+            groupName: 'dependencies [vscode-languageserver]'
+        },
+        {
+            matchPackageNames: ['supertest', '@types/supertest'],
+            groupName: 'dev dependencies [supertest]',
+            matchDepTypes: ['devDependencies']
+        },
+        {
+            matchPackageNames: ['yaml'],
+            groupName: 'dependencies [yaml]'
+        },
+        {
+            matchPackageNames: ['js-yaml', '@types/js-yaml'],
+            groupName: 'dependencies [js-yaml]'
+        },
+        {
+            matchPackageNames: ['@xml-tools/{/,}**'],
+            groupName: 'dependencies [xml-tools]'
         }
     ]
 }
