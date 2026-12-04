@@ -1,5 +1,13 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.7
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade @types/lodash 4.17.26→4.17.27, @types/react-redux 7.1.34→7.1.35, @types/estree 1.0.9→1.0.10, @types/folder-hash 4.0.4→4.0.5, vscode-languageserver-textdocument 1.0.15→1.0.16, vscode-languageserver-types 3.18.5→3.18.6 [[868a818](https://github.com/SAP/open-ux-tools/commit/868a8182f5e2315570dd4c861417c2bd3db13d35)]
+
 ## 1.18.6
 
 ### Patch Changes
