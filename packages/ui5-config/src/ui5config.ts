@@ -31,7 +31,7 @@ type SomeJSONSchema = Record<string, unknown>;
 import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
-import yaml from 'js-yaml';
+import { loadAll } from 'js-yaml';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -61,7 +61,7 @@ export class UI5Config {
 
         let isValid = false;
         try {
-            isValid = yaml.loadAll(this.document.toString()).every((document) => UI5Config.validate(document));
+            isValid = loadAll(this.document.toString()).every((document) => UI5Config.validate(document));
         } catch (error) {
             throw Error(`No validation possible. Error: ${error}`);
         }
