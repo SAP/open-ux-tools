@@ -1,5 +1,14 @@
 # @sap-ux/abap-deploy-config-writer
 
+## 1.0.44
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/system-access 1.0.26 → 1.0.26
+
 ## 1.0.43
 
 ### Patch Changes
