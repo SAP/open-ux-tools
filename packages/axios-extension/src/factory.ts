@@ -300,7 +300,7 @@ export function createForAbapOnPremWithReentranceTicket(
     const { url, client, ...config } = options;
     const provider = createInstance<AbapServiceProvider>(AbapServiceProvider, { baseURL: url, ...config });
     if (client) {
-        provider.defaults.params = { ...(provider.defaults.params ?? {}), 'sap-client': client };
+        provider.defaults.params = { ...provider.defaults.params, 'sap-client': client };
     }
     attachOnPremReentranceTicketAuthInterceptor({ provider, client });
     return provider;
