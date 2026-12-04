@@ -11,7 +11,8 @@ const ns1 = {
                 'choices': {
                     'chart': 'Chart',
                     'filterBar': 'Filter Bar',
-                    'table': 'Table'
+                    'table': 'Table',
+                    'treeTable': 'Tree Table'
                 }
             },
             'manifestGroup': {
@@ -238,6 +239,34 @@ const ns1 = {
             'fullScreenMode': 'Enable Full Screen Mode',
             'pasteFromClipboard': 'Enable Paste From Clipboard',
             'tableSearchableToggle': 'Table Searchable Toggle',
+            'valuesDependentOnEntityTypeInfo': 'Values are dependent on entity set'
+        },
+        'treeTable': {
+            'treeTableBuildingBlockPropertiesTitle': 'Tree Table Building Block Properties',
+            'treeTableBuildingBlockPropertiesDescription': [
+                'Select the `View or Fragment File` where you would like to insert the tree table building block and provide a `Building Block ID` to identify the tree table.',
+                'Select an `Entity Set`, and a `Line Item Annotation` you would like to use for the tree table building block.',
+                'Select an `Aggregation Path` to determine where you would like the tree table to appear on the page.',
+                'Provide the `Hierarchy Qualifier` of the `RecursiveHierarchy` annotation that defines the hierarchy.'
+            ],
+            'viewOrFragmentPath': {
+                'message': 'View or Fragment File',
+                'validation': 'A View or Fragment is required to generate the tree table building block'
+            },
+            'id': {
+                'message': 'Building Block ID',
+                'validation': 'An ID is required to generate the tree table building block'
+            },
+            'bindingContextType': 'Binding Context Path Type',
+            'entity': 'Entity',
+            'service': 'Service',
+            'qualifier': 'Line Item Annotation Path',
+            'qualifierPlaceholder': 'Select a line item annotation path',
+            'aggregation': 'Aggregation Path',
+            'hierarchyQualifier': {
+                'message': 'Hierarchy Qualifier',
+                'placeholder': 'Enter the RecursiveHierarchy annotation qualifier'
+            },
             'valuesDependentOnEntityTypeInfo': 'Values are dependent on entity set'
         },
         'richTextEditor': {

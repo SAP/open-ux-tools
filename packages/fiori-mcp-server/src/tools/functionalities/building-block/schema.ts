@@ -39,6 +39,7 @@ export function buildBuildingBlockMembers(): Record<BuildingBlockType, BuildingB
     // of silently omitting it (issue #39379 AC4).
     const buildingBlockSchemaByType = {
         [BuildingBlockType.Table]: baseSchema(BuildingBlockType.Table),
+        [BuildingBlockType.TreeTable]: baseSchema(BuildingBlockType.TreeTable),
         [BuildingBlockType.Chart]: baseSchema(BuildingBlockType.Chart),
         [BuildingBlockType.FilterBar]: baseSchema(BuildingBlockType.FilterBar),
         [BuildingBlockType.Field]: baseSchema(BuildingBlockType.Field),

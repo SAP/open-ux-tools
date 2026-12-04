@@ -36,7 +36,8 @@ export async function getBuildingBlockTypePrompts(): Promise<Prompts<BuildingBlo
                 choices: [
                     { name: t('buildingBlockType.choices.chart') as string, value: BuildingBlockType.Chart },
                     { name: t('buildingBlockType.choices.filterBar') as string, value: BuildingBlockType.FilterBar },
-                    { name: t('buildingBlockType.choices.table') as string, value: BuildingBlockType.Table }
+                    { name: t('buildingBlockType.choices.table') as string, value: BuildingBlockType.Table },
+                    { name: t('buildingBlockType.choices.treeTable') as string, value: BuildingBlockType.TreeTable }
                 ]
             }
         ]

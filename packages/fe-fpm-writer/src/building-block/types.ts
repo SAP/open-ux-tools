@@ -30,6 +30,7 @@ export enum BuildingBlockType {
     Form = 'form',
     Page = 'page',
     Table = 'table',
+    TreeTable = 'tree-table',
     CustomColumn = 'custom-column',
     RichTextEditor = 'rich-text-editor',
     RichTextEditorButtonGroups = 'rich-text-editor-button-groups',
@@ -392,6 +393,22 @@ export interface Table extends BuildingBlock {
      * Otherwise it's `None`.
      */
     variantManagement?: string;
+}
+
+/**
+ * Building block used to create a tree table based on the metadata provided by OData V4.
+ * A tree table renders hierarchical data and typically needs a hierarchy qualifier pointing to the
+ * `RecursiveHierarchy` annotation of the entity.
+ *
+ * @example
+ * <macros:TreeTable id="MyTreeTable" metaPath="/Products/@com.sap.vocabularies.UI.v1.LineItem" hierarchyQualifier="ProductsHierarchy" />
+ * @extends {BuildingBlock}
+ */
+export interface TreeTable extends BuildingBlock {
+    /**
+     * The hierarchy qualifier used in the `RecursiveHierarchy` annotation.
+     */
+    hierarchyQualifier?: string;
 }
 
 /**

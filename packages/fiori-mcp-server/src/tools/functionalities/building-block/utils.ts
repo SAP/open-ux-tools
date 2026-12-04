@@ -141,12 +141,15 @@ export const buildingBlockTypeNames = Object.values(BuildingBlockType)
 export const ANNOTATION_SHELL_TERMS: Partial<Record<BuildingBlockType, UIAnnotationTerms>> = {
     [BuildingBlockType.FilterBar]: UIAnnotationTerms.SelectionFields,
     [BuildingBlockType.Table]: UIAnnotationTerms.LineItem,
+    [BuildingBlockType.TreeTable]: UIAnnotationTerms.LineItem,
     [BuildingBlockType.Form]: UIAnnotationTerms.FieldGroup,
     [BuildingBlockType.Chart]: UIAnnotationTerms.Chart
 };
 
 // UIAnnotationTerms values are the fully qualified OData term names — the exact form used in XML annotations.
-export const annotationShellTermLabels = Object.values(ANNOTATION_SHELL_TERMS).join(', ');
+// Deduplicated because several BB types can share a shell term (e.g. Table and TreeTable both use LineItem),
+// and the description should list each distinct term once.
+export const annotationShellTermLabels = [...new Set(Object.values(ANNOTATION_SHELL_TERMS))].join(', ');
 
 /** Comma-separated PascalCase display names of BB types that get an auto-generated annotation shell. */
 export const annotationShellTypeNames = Object.keys(ANNOTATION_SHELL_TERMS).map(toDisplayName).join(', ');
