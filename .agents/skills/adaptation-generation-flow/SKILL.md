@@ -33,7 +33,7 @@ Create an adaptation project with `generate_adaptation_project`. Guide the user 
 
 ## Mandatory Inputs
 
-For a new adaptation project request, use the supplied `targetEnvironment`. If it is omitted, a `system` supplied for that request identifies ABAP, and a supplied `serviceInstanceName` identifies CF. When none of these inputs is supplied, always ask the user to choose ABAP or CF and wait for the answer, regardless of earlier session context. Also ask when the supplied backend inputs do not establish a clear target.
+For a new adaptation project request, use the supplied `targetEnvironment`, including an explicit ABAP or Cloud Foundry (CF) selection stated in natural language in that request and mapped to `targetEnvironment`. If no environment is specified, a `system` supplied for that request identifies ABAP, and a supplied `serviceInstanceName` identifies CF. When neither an explicit environment nor these backend inputs is supplied, always ask the user to choose ABAP or CF and wait for the answer, regardless of earlier session context. Also ask when the supplied backend inputs do not establish a clear target.
 
 When continuing the same project, retrying generation, or reusing a project configuration at the user's request, retain the relevant environment, backend, and application choices without asking again. This context applies to that work only; it does not supply missing inputs for a subsequent new project request. Newly supplied values take precedence over retained choices.
 
@@ -110,7 +110,8 @@ If the user requested UI changes, continue with [adp-controller-extension](../ad
 
 ## Verification Checklist
 
-- [ ] New project requests without `targetEnvironment`, `system`, or `serviceInstanceName` ask for ABAP or CF, regardless of earlier session context.
+- [ ] Explicit ABAP or Cloud Foundry selections in the current request, including natural language, are mapped to `targetEnvironment` without asking again.
+- [ ] New project requests without an explicit environment or clear `system` / `serviceInstanceName` inputs ask for ABAP or CF, regardless of earlier session context.
 - [ ] Continuations and requested configuration reuse preserve the relevant choices without asking again; those choices do not become defaults for subsequent new project requests.
 - [ ] Applicable choices, login guidance, and success messages use the exact user-facing wording above; MTA labels have no parenthesized descriptions.
 - [ ] Backend prerequisites and the base application are resolved.
