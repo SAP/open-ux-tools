@@ -257,10 +257,10 @@ export async function removeRemoteServiceAnnotationXmlFiles(
 /**
  * Validates and enriches annotation XML to ensure it has a valid Schema element in DataServices.
  * Prevents issue where backend returns empty DataServices, causing Service Manager to crash.
- * Related to bug #38669 - Annotations with missing namespace not being handled
+ * Related to bug #38669 - Annotations with missing namespace not being handled.
  *
- * @param {string} xml - The annotation XML from backend
- * @returns {string} The validated/enriched XML with guaranteed Schema element
+ * @param {string} xml - The annotation XML from backend.
+ * @returns {string} The validated/enriched XML with guaranteed Schema element.
  */
 function ensureValidAnnotationStructure(xml: string): string {
     if (!xml) {
