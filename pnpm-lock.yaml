@@ -1569,8 +1569,8 @@ importers:
         specifier: 18.3.7
         version: 18.3.7(@types/react@18.3.23)
       '@types/react-redux':
-        specifier: 7.1.34
-        version: 7.1.34
+        specifier: 7.1.35
+        version: 7.1.35
       '@types/redux-logger':
         specifier: 3.0.13
         version: 3.0.13
@@ -3888,8 +3888,8 @@ importers:
         specifier: workspace:*
         version: link:../logger
       '@types/folder-hash':
-        specifier: 4.0.4
-        version: 4.0.4
+        specifier: 4.0.5
+        version: 4.0.5
       '@types/fs-extra':
         specifier: 11.0.4
         version: 11.0.4
@@ -4445,8 +4445,8 @@ importers:
         specifier: 18.3.7
         version: 18.3.7(@types/react@18.3.23)
       '@types/react-redux':
-        specifier: 7.1.34
-        version: 7.1.34
+        specifier: 7.1.35
+        version: 7.1.35
       esbuild-plugin-alias:
         specifier: 0.2.1
         version: 0.2.1
@@ -4630,8 +4630,8 @@ importers:
   packages/text-document-utils:
     dependencies:
       vscode-languageserver-types:
-        specifier: 3.18.5
-        version: 3.18.5
+        specifier: 3.18.6
+        version: 3.18.6
 
   packages/ui-components:
     dependencies:
@@ -10407,8 +10407,8 @@ packages:
   '@types/express@4.17.21':
     resolution: {integrity: sha512-ejlPM315qwLpaQlQDTjPdsUFSc6ZsP4AN6AlWnogPjQ7CVi7PYF3YVz+CY3jE2pwYf7E/7HlDAN0rV2GxTG0HQ==}
 
-  '@types/folder-hash@4.0.4':
-    resolution: {integrity: sha512-c+PwHm51Dw3fXM8SDK+93PO3oXdk4XNouCCvV67lj4aijRkZz5g67myk+9wqWWnyv3go6q96hT6ywcd3XtoZiQ==}
+  '@types/folder-hash@4.0.5':
+    resolution: {integrity: sha512-AYx1WnisTOG/ZBKAYg4f+rvNjceEPqkBrdtwQEbMlzOjZvzRdC97bVlr9/FtLJ6pvc+mLQuEgDCzdyjRMcK7Bg==}
 
   '@types/fs-extra@11.0.4':
     resolution: {integrity: sha512-yTbItCNreRooED33qjunPthRcSjERP1r4MqCZc7wv0u2sUkzTFp45tgUfS5+r7FrZPdmCCNflLhVSP/o+SemsQ==}
@@ -10579,8 +10579,8 @@ packages:
     peerDependencies:
       '@types/react': ^18.0.0
 
-  '@types/react-redux@7.1.34':
-    resolution: {integrity: sha512-GdFaVjEbYv4Fthm2ZLvj1VSCedV7TqE5y1kNwnjSdBOTXuRSgowux6J8TAct15T3CKBr63UMk+2CO7ilRhyrAQ==}
+  '@types/react-redux@7.1.35':
+    resolution: {integrity: sha512-iA6Q3vvIh0O5lm/E41bwvXMTVmUb0FW7HYAEt2k1SljUZV4Q9jTtEC17Bg/4t2pttPzJRZ0fxP/j0YhMNGjIFQ==}
 
   '@types/react-transition-group@4.4.12':
     resolution: {integrity: sha512-8TV6R3h2j7a91c+1DXdJi3Syo69zzIZbz7Lg5tORM5LEJG7X/E6a1V3drRyBRZq7/utz7A+c4OgYLiLcYGHG6w==}
@@ -11273,9 +11273,6 @@ packages:
 
   '@xml-tools/ast@5.0.6':
     resolution: {integrity: sha512-WFk1M97tg4HWW2cnV8UIQOVkWTsyfB+p2IR+jTUJbl4oqQmfIU6I+syAK3vv08gTrKrbAtNE7oTJc8nShGwpMg==}
-
-  '@xml-tools/common@0.1.6':
-    resolution: {integrity: sha512-7aVZeEYccs1KI/Asd6KKnrB4dTAWXTkjRMjG40ApGEUp5NpfQIvWLEBvMv85Koj2lbSpagcAERwDy9qMsfWGdA==}
 
   '@xml-tools/common@0.1.7':
     resolution: {integrity: sha512-ap1+/SfHFTVDa1OokapE1aSVKXgEI0MD1ffRmp+3gaBXE7Ikq8GfsJXRSH1lyNIUA9GQ+mEVzzAamXQh+2guqA==}
@@ -18546,8 +18543,8 @@ packages:
   vscode-languageserver-types@3.17.5:
     resolution: {integrity: sha512-Ld1VelNuX9pdF39h2Hgaeb5hEZM2Z3jUrrMgWQAu82jMtZp7p3vJT3BzToKtZI7NgQssZje5o0zryOrhQvzQAg==}
 
-  vscode-languageserver-types@3.18.5:
-    resolution: {integrity: sha512-kPd6+JQNz3HMJvjKlqUxERSlZHAntl/aGpsk7ImwIh0ewDKDcjgAEyVSYciPiOJD3ftbK9IrfiqUeTZLSbCizw==}
+  vscode-languageserver-types@3.18.6:
+    resolution: {integrity: sha512-DEDtik4YupS+nOg4JxqJ2H5ec/m4tTD9a5mGcBVGYkQKZQo1AIF3ZToiP8+A0kUzyhyqX5dMnPDEnhtmzts7GA==}
 
   vscode-uri@3.2.0:
     resolution: {integrity: sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==}
@@ -24702,7 +24699,7 @@ snapshots:
       '@types/qs': 6.15.1
       '@types/serve-static': 2.2.0
 
-  '@types/folder-hash@4.0.4': {}
+  '@types/folder-hash@4.0.5': {}
 
   '@types/fs-extra@11.0.4':
     dependencies:
@@ -24884,7 +24881,7 @@ snapshots:
     dependencies:
       '@types/react': 18.3.23
 
-  '@types/react-redux@7.1.34':
+  '@types/react-redux@7.1.35':
     dependencies:
       '@types/hoist-non-react-statics': 3.3.7(@types/react@18.3.23)
       '@types/react': 18.3.23
@@ -25853,7 +25850,7 @@ snapshots:
 
   '@xml-tools/ast@5.0.5':
     dependencies:
-      '@xml-tools/common': 0.1.6
+      '@xml-tools/common': 0.1.7
       '@xml-tools/parser': 1.0.12
       lodash: 4.18.1
 
@@ -25862,10 +25859,6 @@ snapshots:
       '@xml-tools/common': 0.1.7
       '@xml-tools/parser': 1.0.12
       chevrotain: 7.1.1
-      lodash: 4.18.1
-
-  '@xml-tools/common@0.1.6':
-    dependencies:
       lodash: 4.18.1
 
   '@xml-tools/common@0.1.7':
@@ -32545,7 +32538,7 @@ snapshots:
   react-redux@7.2.9(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@babel/runtime': 7.29.2
-      '@types/react-redux': 7.1.34
+      '@types/react-redux': 7.1.35
       hoist-non-react-statics: 3.3.2
       loose-envify: 1.4.0
       prop-types: 15.8.1
@@ -34796,7 +34789,7 @@ snapshots:
 
   vscode-languageserver-types@3.17.5: {}
 
-  vscode-languageserver-types@3.18.5: {}
+  vscode-languageserver-types@3.18.6: {}
 
   vscode-uri@3.2.0: {}
 

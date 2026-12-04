@@ -1,5 +1,26 @@
 # @sap-ux/fiori-app-sub-generator
 
+## 1.5.16
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/annotation-generator 1.0.39 → 1.0.40
+- @sap-ux/fe-fpm-writer 1.5.3 → 1.5.4
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/fiori-elements-writer 3.1.113 → 3.1.114
+- @sap-ux/fiori-freestyle-writer 3.0.154 → 3.0.155
+- @sap-ux/odata-service-inquirer 3.2.39 → 3.2.40
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/cap-config-writer 1.0.58 → 1.0.59
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/launch-config 1.0.32 → 1.0.33
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.33
+- @sap-ux/project-input-validator 1.0.31 → 1.0.32
+- @sap-ux/telemetry 2.0.19 → 2.0.20
+- @sap-ux/ui5-application-inquirer 1.0.62 → 1.0.63
+
 ## 1.5.15
 
 ### Patch Changes
