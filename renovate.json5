@@ -61,10 +61,6 @@
         '**/test/data/**',
         '**/test/samples/**',
         '**/test/fixtures/**',
-        '**/test/fixture/**',
-        '**/test/test-data/**',
-        '**/expected-output/**',
-        '**/test/sample/**',
         '**/test-inputs/**',
         '**/test-outputs/**',
         '**/test/inputs/**',
@@ -99,11 +95,6 @@
             commitMessagePrefix: 'fix(deps):',
             labels: ['dependencies', '@ui5/manifest'],
             automerge: false
-        },
-        {
-            matchPackageNames: ['react{/,}**', 'react-dom{/,}**', '@types/react{/,}**', '@types/react-dom{/,}**'],
-            groupName: 'dependencies [react]',
-            allowedVersions: '<17.0.0'
         },
         {
             matchPackageNames: ['@fluentui/{/,}**'],
@@ -154,13 +145,20 @@
                 'yeoman-generator{/,}**',
                 '@types/yeoman-generator{/,}**',
                 'yeoman-environment{/,}**',
-                '@types/yeoman-environment{/,}**',
-                'yeoman-test{/,}**',
-                '@types/yeoman-test{/,}**'
+                '@types/yeoman-environment{/,}**'
             ],
             groupName: 'dependencies [yeoman]',
             allowedVersions: '<6.0.0',
             description: 'yeoman-environment v4+ is ESM-only; yeoman-generator v6+ requires ESM setup'
+        },
+        {
+            matchPackageNames: [
+                'yeoman-test{/,}**',
+                '@types/yeoman-test{/,}**'
+            ],
+            groupName: 'dependencies [yeoman-test]',
+            allowedVersions: '<7.0.0',
+            description: 'yeoman-test v7+ not yet validated against current test setup'
         },
         {
             matchPackageNames: ['react-markdown{/,}**'],
@@ -197,23 +195,24 @@
         {
             matchPackageNames: [
                 'jest{/,}**',
-                '@​types/jest{/,}**',
-                '@jest/​types{/,}**',
+                '@types/jest{/,}**',
+                '@jest/types{/,}**',
                 'jest-*{/,}**',
                 '*-jest{/,}**',
-                '@​types/*jest*{/,}**'
+                '@types/*jest*{/,}**'
             ],
             groupName: 'dev dependencies [jest]',
             matchDepTypes: ['devDependencies']
         },
         {
-            matchPackageNames: ['nx{/,}**', '@​nrwl/nx-cloud{/,}**'],
+            matchPackageNames: ['nx{/,}**', '@nrwl/nx-cloud{/,}**'],
             groupName: 'dev dependencies [nx]',
             matchDepTypes: ['devDependencies']
         },
         {
             matchPackageNames: ['@types/vscode{/,}**'],
-            allowedVersions: '1.73.1'
+            allowedVersions: '1.109.0',
+            description: 'Pin @types/vscode to ~6 months old for backwards compat with older VS Code builds (see AGENTS.md). Update this pin every ~6 months.'
         },
         {
             // Packages from https://github.com/SAP/open-ux-odata
@@ -243,11 +242,6 @@
             matchDepTypes: ['devDependencies']
         },
         {
-            matchPackageNames: ['chalk{/,}**'],
-            allowedVersions: '<5.0.0',
-            description: 'chalk v5+ is ESM-only'
-        },
-        {
             matchPackageNames: ['open{/,}**'],
             allowedVersions: '<9.0.0',
             description: 'open v9+ is ESM-only'
@@ -273,12 +267,6 @@
             description: 'minimatch v4+ is ESM-only'
         },
         {
-            matchPackageNames: ['uuid{/,}**', '@types/uuid{/,}**'],
-            groupName: 'dependencies [uuid]',
-            allowedVersions: '<12.0.0',
-            description: 'uuid v12+ removed CJS named exports'
-        },
-        {
             matchPackageNames: ['marked{/,}**'],
             allowedVersions: '<13.0.0',
             description: 'marked v13+ is ESM-only'
@@ -286,24 +274,19 @@
         {
             matchPackageNames: ['react-i18next{/,}**'],
             allowedVersions: '<16.0.0',
-            description: 'react-i18next v16+ requires React 18'
+            description: 'react-i18next v16+ requires i18next >=27; repo is on i18next 26'
         },
         {
             matchPackageNames: ['storybook{/,}**', '@storybook/{/,}**'],
             groupName: 'dev dependencies [storybook]',
             matchDepTypes: ['devDependencies'],
-            allowedVersions: '<10.0.0',
-            description: 'Storybook v10+ requires React 18'
+            allowedVersions: '<11.0.0',
+            description: 'Storybook upgrade deferred; evaluate v11 separately'
         },
         {
             matchPackageNames: ['ejs{/,}**'],
             allowedVersions: '<4.0.0',
             description: 'ejs v4 upgrade deferred; affects 12+ packages'
-        },
-        {
-            matchPackageNames: ['applicationinsights{/,}**'],
-            allowedVersions: '<3.0.0',
-            description: 'applicationinsights v3 removed setup() API; significant migration cost'
         },
         {
             matchPackageNames: ['@sapui5/types{/,}**'],
@@ -313,8 +296,8 @@
         {
             matchPackageNames: ['redux{/,}**', 'react-redux{/,}**', '@reduxjs/toolkit{/,}**'],
             groupName: 'dependencies [redux]',
-            allowedVersions: '<5.0.0',
-            description: 'react-redux v8+ is hooks-only; deferred until React 18 migration'
+            allowedVersions: '<10.0.0',
+            description: 'redux/react-redux upgrade deferred; evaluate react-redux v9 (requires React 18, breaking changes) separately'
         },
         {
             matchPackageNames: ['https-proxy-agent{/,}**'],
