@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux/text-document-utils",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "description": "Library for text document utility functions and types",
     "type": "module",
     "repository": {
