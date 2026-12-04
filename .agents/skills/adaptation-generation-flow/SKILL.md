@@ -33,9 +33,11 @@ Create an adaptation project with `generate_adaptation_project`. Guide the user 
 
 ## Mandatory Inputs
 
-For every new generation request, use ABAP or CF only if the user explicitly specifies the target in that request. Otherwise, always ask the user to choose ABAP or CF and wait for the answer, regardless of earlier session context. Do not reuse a target from an earlier request or infer it from the workspace, previous projects, current backend login, stored system, application ID, MTA, project type, or other parameters.
+For a new adaptation project request, use the supplied `targetEnvironment`, including an explicit ABAP or Cloud Foundry (CF) selection stated in natural language in that request and mapped to `targetEnvironment`. If no environment is specified, a `system` supplied for that request identifies ABAP, and a supplied `serviceInstanceName` identifies CF. When neither an explicit environment nor these backend inputs is supplied, always ask the user to choose ABAP or CF and wait for the answer, regardless of earlier session context. Also ask when the supplied backend inputs do not establish a clear target.
 
-The user's answer confirms the target for this generation request and its validation/recovery retries. Apply this selection rule again for each new generation request. Obtain the base application ID and absolute generation folder from the request or workspace, and preserve the other supplied configuration choices.
+When continuing the same project, retrying generation, or reusing a project configuration at the user's request, retain the relevant environment, backend, and application choices without asking again. This context applies to that work only; it does not supply missing inputs for a subsequent new project request. Newly supplied values take precedence over retained choices.
+
+Always pass the resolved value as `targetEnvironment` to the tool. Obtain missing backend and base application inputs for the current request, and obtain the absolute generation folder from that request or workspace. Do not infer the environment from the workspace or current backend login alone.
 
 Consult only the selected environment's guidance:
 
@@ -62,17 +64,17 @@ For these cases, the fixed text controls presentation while tool values and diag
 
 ### Step 1 — Select the environment
 
-Check whether the current generation request explicitly specifies ABAP or CF. If it does not, always present those two choices using the user-facing wording above and wait for the answer, even if an earlier request in this session selected an environment. Complete this selection before environment-specific discovery, configuration, or generation tool calls. Then read the corresponding reference above and confirm that the selected target matches the backend hosting the base application.
+Resolve ABAP or CF using Mandatory Inputs. When an environment selection is needed, present those two choices using the user-facing wording above and wait for the answer. Resolve the target before environment-specific discovery, configuration, or generation tool calls, then read the corresponding reference above.
 
 ### Step 2 — Resolve prerequisites and the base application
 
-Follow the selected environment reference. Reuse supplied system names, base application IDs, and backend choices. Use only tools actually available in the host; ask for missing values as directed by the reference.
+Follow the selected environment reference. Use system names, base application IDs, and backend choices belonging to the current request or retained for continued work on the same configuration. For a new project, ask for missing inputs even if earlier projects used the same environment. Use only tools actually available in the host.
 
 Leave backend access and application compatibility checks to `generate_adaptation_project`. Recover missing prerequisites according to tool diagnostics; CF login is performed by the user.
 
 ### Step 3 — Collect configuration
 
-Collect the destination and environment-specific choices described in the reference. Reuse user-provided values. Offer optional project name, namespace, and application title; let the generator supply defaults when the user has no preference. Explain that an existing MTA will be updated, or a new project created, using the selected destination.
+Collect the destination and environment-specific choices described in the reference. Reuse values belonging to the current task. Offer optional project name, namespace, and application title; let the generator supply defaults when the user has no preference. Explain that an existing MTA will be updated, or a new project created, using the selected destination.
 
 ### Step 4 — Generate and handle structured results
 
@@ -93,7 +95,7 @@ The input schema and shared code remain authoritative; do not copy their naming 
 
 | Status | Action |
 | --- | --- |
-| `InputRequired` | Read `missingFields` and `choices`. Present each relevant choice using the fixed wording above when applicable, otherwise its returned label; collect the answer, then retry with its unchanged value. For incomplete CF discovery, explain the returned probe diagnostics and ask for an explicit service selection, even with one confirmed match. Do not claim that unresolved choices expose the application. No project files have been generated. |
+| `InputRequired` | Read `missingFields` and `choices`. Supply retained values for fields already resolved within the current task. For unresolved fields, present each relevant choice using the fixed wording above when applicable, otherwise its returned label; collect the answer, then retry with its unchanged value. For incomplete CF discovery, explain the returned probe diagnostics and ask for an explicit service selection, even with one confirmed match. Do not claim that unresolved choices expose the application. No project files have been generated. |
 | `Error` with `phase: "validation"` | Creation was not invoked. Use each `issues[].field`, `code`, and `message` to identify corrections or prerequisite recovery. If `choices` are supplied, present them. Correct all reported independent fields together and retry with the retained configuration. |
 | `Error` with `phase: "generation"` | Preflight passed, but creation failed. Inspect the diagnostic and destination for partial output before retrying. Do not relabel this as an input validation failure or repeatedly invoke creation with unchanged inputs. |
 | `Success` | Store `projectPath` as the adaptation application root and `mtaRoot` separately for CF. Verify the generated files before reporting completion. |
@@ -108,7 +110,9 @@ If the user requested UI changes, continue with [adp-controller-extension](../ad
 
 ## Verification Checklist
 
-- [ ] The target environment was explicitly specified in the current generation request or confirmed by a fresh ABAP/CF question for that request; earlier session context was not used to supply it.
+- [ ] Explicit ABAP or Cloud Foundry selections in the current request, including natural language, are mapped to `targetEnvironment` without asking again.
+- [ ] New project requests without an explicit environment or clear `system` / `serviceInstanceName` inputs ask for ABAP or CF, regardless of earlier session context.
+- [ ] Continuations and requested configuration reuse preserve the relevant choices without asking again; those choices do not become defaults for subsequent new project requests.
 - [ ] Applicable choices, login guidance, and success messages use the exact user-facing wording above; MTA labels have no parenthesized descriptions.
 - [ ] Backend prerequisites and the base application are resolved.
 - [ ] Required configuration is collected; schema defaults remain authoritative.
@@ -127,7 +131,7 @@ If the user requested UI changes, continue with [adp-controller-extension](../ad
 | `unsupported_application` / `inconsistent_odata_endpoints` | Select an adaptable base application or correct its manifest/routes/endpoints according to the shared validator diagnostic. |
 | `unrecognized_keys` | Correct misspelled parameter names using the input schema. |
 | `generation_failed` | Inspect the creation diagnostic and any partial output, resolve the cause, then retry. |
-| `targetEnvironment is required before generation.` | Ask the user to choose ABAP or CF for this generation request, wait for the answer, and pass the selected value. Earlier session choices do not supply the target. |
+| `targetEnvironment is required before generation.` | Resolve the target using Mandatory Inputs and pass it when retrying. Ask for ABAP or CF when those rules require a selection; earlier projects do not supply the target for an unrelated new request. |
 | `system is required for an ABAP project.` | Resolve the user's system using available system discovery and pass its stored name. |
 | `mtaId is required when mtaMode is new.` | Collect the new MTA name and retry; let the tool validate it. |
 | `Multiple Cloud Foundry service instances expose application ...` | Present `choices.serviceInstanceName` and retry with the selected value. |
