@@ -76,7 +76,7 @@ export async function promptUserPass(log: Logger): Promise<string | undefined> {
  */
 export async function addOptionsForEmbeddedBSP(bspPath: string, proxyOptions: Options, logger: Logger): Promise<void> {
     const regex = new RegExp('(' + bspPath + '/manifest\\.appdescr\\b)', 'i');
-    proxyOptions.router = (req: IncomingMessage | Request): string | undefined => {
+    proxyOptions.router = (req: IncomingMessage | Request): string => {
         // redirects the request for manifest.appdescr to localhost
         if (req.url?.match(regex)) {
             const protocol =
@@ -85,7 +85,7 @@ export async function addOptionsForEmbeddedBSP(bspPath: string, proxyOptions: Op
                     : (req.headers.referer?.substring(0, req.headers.referer.indexOf(':')) ?? 'http');
             return protocol + '://' + req.headers.host;
         } else {
-            return undefined;
+            return '';
         }
     };
 
