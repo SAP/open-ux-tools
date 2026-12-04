@@ -105,6 +105,9 @@ export function attachReentranceTicketAuthInterceptor({ provider }: { provider: 
 }
 
 /**
+ * @param root0
+ * @param root0.provider
+ * @param root0.ejectCallback
  * @deprecated Use {@link attachReentranceTicketAuthInterceptor} instead. This function was
  * never intended to be part of the public API and will be removed in a future major release.
  * Note: unlike {@link attachReentranceTicketAuthInterceptor}, this function does not eject the
