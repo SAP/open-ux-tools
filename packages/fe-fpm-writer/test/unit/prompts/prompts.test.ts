@@ -68,6 +68,11 @@ describe('Prompts', () => {
         expect(questionnair).toMatchSnapshot();
     });
 
+    test('getTreeTableBuildingBlockPrompts', async () => {
+        const questionnair = await promptsAPI.getPrompts(PromptsType.TreeTable);
+        expect(questionnair).toMatchSnapshot();
+    });
+
     test('getPageBuildingBlockPrompts', async () => {
         const questionnair = await promptsAPI.getPrompts(PromptsType.Page);
         expect(questionnair).toMatchSnapshot();
@@ -262,7 +267,7 @@ describe('Prompts', () => {
         });
     });
 
-    const types = [PromptsType.Table, PromptsType.Chart, PromptsType.FilterBar];
+    const types = [PromptsType.Table, PromptsType.Chart, PromptsType.FilterBar, PromptsType.TreeTable];
     const baseAnswers = {
         viewOrFragmentPath: join('webapp/ext/main/Main.view.xml'),
         aggregationPath: "/mvc:View/*[local-name()='Page']/*[local-name()='content']",
@@ -285,6 +290,15 @@ describe('Prompts', () => {
                 type: 'ResponsiveTable',
                 headerVisible: true,
                 header: 'header'
+            }
+        },
+        [PromptsType.TreeTable]: {
+            ...baseAnswers,
+            buildingBlockData: {
+                ...baseAnswers.buildingBlockData,
+                buildingBlockType: BuildingBlockType.TreeTable,
+                generateId: generateId,
+                hierarchyQualifier: 'ProductsHierarchy'
             }
         },
         [PromptsType.Chart]: {
@@ -453,6 +467,11 @@ describe('Prompts - no project', () => {
 
     test('getTableBuildingBlockPrompts', async () => {
         const questionnair = await promptsAPI.getPrompts(PromptsType.Table);
+        expect(questionnair).toMatchSnapshot();
+    });
+
+    test('getTreeTableBuildingBlockPrompts', async () => {
+        const questionnair = await promptsAPI.getPrompts(PromptsType.TreeTable);
         expect(questionnair).toMatchSnapshot();
     });
 

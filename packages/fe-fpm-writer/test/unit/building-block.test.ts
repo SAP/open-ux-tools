@@ -12,6 +12,7 @@ import type {
     FilterBar,
     Form,
     Table,
+    TreeTable,
     CustomColumn,
     CustomFilterField,
     CustomFormField,
@@ -388,6 +389,12 @@ describe('Building Blocks', () => {
                     id: 'testTable',
                     buildingBlockType: BuildingBlockType.Table
                 } as Table
+            },
+            {
+                buildingBlockData: {
+                    id: 'testTreeTable',
+                    buildingBlockType: BuildingBlockType.TreeTable
+                } as TreeTable
             }
         ];
 
@@ -420,6 +427,42 @@ describe('Building Blocks', () => {
                 `generate-${testData.buildingBlockData.buildingBlockType}-with-id-no-macros-ns`
             );
             await writeFilesForDebugging(fs);
+        });
+    });
+
+    describe('Generate tree table building block', () => {
+        test('generates <macros:TreeTable> with metaPath and hierarchyQualifier', async () => {
+            const basePath = join(testAppPath, 'generate-tree-table');
+            const aggregationPath = `/mvc:View/*[local-name()='Page']/*[local-name()='content']`;
+            fs.write(join(basePath, manifestFilePath), JSON.stringify(testManifestContent));
+            fs.write(join(basePath, xmlViewFilePath), testXmlViewContent);
+
+            await generateBuildingBlock<TreeTable>(
+                basePath,
+                {
+                    viewOrFragmentPath: xmlViewFilePath,
+                    aggregationPath,
+                    buildingBlockData: {
+                        id: 'treeTable',
+                        buildingBlockType: BuildingBlockType.TreeTable,
+                        hierarchyQualifier: 'ProductsHierarchy',
+                        metaPath: {
+                            entitySet: 'Products',
+                            qualifier: '@com.sap.vocabularies.UI.v1.LineItem',
+                            bindingContextType: bindingContextAbsolute
+                        }
+                    }
+                },
+                fs
+            );
+
+            const content = fs.read(join(basePath, xmlViewFilePath));
+            expect(content).toContain('<macros:TreeTable');
+            expect(content).toContain('id="treeTable"');
+            expect(content).toContain('metaPath="/Products/@com.sap.vocabularies.UI.v1.LineItem"');
+            expect(content).toContain('hierarchyQualifier="ProductsHierarchy"');
+            // tree table has no own contextPath when an absolute metaPath is used
+            expect(content).not.toContain('contextPath=');
         });
     });
 
