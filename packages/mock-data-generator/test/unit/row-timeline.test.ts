@@ -149,6 +149,22 @@ describe('one timeline per row', () => {
         }
     });
 
+    it('keeps a date that names no event apart from the date of an earlier-declared timestamp', async () => {
+        // Given a date that names no event, declared before a timestamp and the date of the timestamp's event
+        const rows = await records(
+            `<Property Name="Qd" Type="Edm.Date"/>
+<Property Name="QzDateTime" Type="Edm.DateTimeOffset"/>
+<Property Name="QzDate" Type="Edm.Date"/>`,
+            { Qd: 'date', QzDateTime: 'datetime', QzDate: 'date' }
+        );
+
+        // Then the event's date stays the date of its timestamp, and the other date is not the same in every row
+        for (const row of rows) {
+            expect(row.QzDate).toBe(String(row.QzDateTime).slice(0, 10));
+        }
+        expect(rows.some((row) => row.Qd !== row.QzDate)).toBe(true);
+    });
+
     /**
      * Orders and items whose items reference their order, keyed by the order and an item number or by their
      * own ID only.

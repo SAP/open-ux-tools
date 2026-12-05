@@ -433,6 +433,8 @@ function spreadLaterEvents(
 /**
  * Move a temporal field later than an earlier-declared field of the same type that holds the same instant and that no
  * ordered pair relates to it. CSN elements arrive sorted by name, so there the declaration order carries no meaning.
+ * A field that holds a part of a timestamp's event takes that part later ({@link alignEventParts}), so the other
+ * field of the twin moves instead.
  *
  * @param entity the entity
  * @param rows the entity's rows; written in place
@@ -446,33 +448,34 @@ function spreadDeclaredEvents(
     fixed: (property: SchemaProperty) => boolean
 ): void {
     const temporal = entity.properties.filter(({ primitiveType }) => TEMPORAL_TYPES.has(primitiveType));
+    const parts = eventParts(entity.properties, fixed);
+    const movable = (property: SchemaProperty): boolean => !fixed(property) && !parts.has(property);
     const related = (earlier: SchemaProperty, later: SchemaProperty): boolean =>
         ordered.has(`${earlier.name}|${later.name}`) || ordered.has(`${later.name}|${earlier.name}`);
     rows.forEach((row, rowIndex) => {
         temporal.forEach((field, index) => {
-            const twin = fixed(field)
-                ? undefined
-                : temporal
-                      .slice(0, index)
-                      .find(
-                          (earlier) =>
-                              earlier.primitiveType === field.primitiveType &&
-                              !related(earlier, field) &&
-                              row[earlier.name] != null &&
-                              comparable(row[earlier.name], earlier) === comparable(row[field.name], field)
-                      );
-            if (!twin) {
+            const twin = temporal
+                .slice(0, index)
+                .find(
+                    (earlier) =>
+                        earlier.primitiveType === field.primitiveType &&
+                        !related(earlier, field) &&
+                        row[earlier.name] != null &&
+                        comparable(row[earlier.name], earlier) === comparable(row[field.name], field)
+                );
+            const [anchor, moved] = parts.has(field) ? [field, twin] : [twin, field];
+            if (!twin || !anchor || !moved || !movable(moved)) {
                 return;
             }
             // Two business events of a row may fall on one day, but not at one time.
             const later = laterEvent(
-                row[twin.name],
-                field,
-                sha256Uint32(`${entity.entitySetName}:${field.name}:${rowIndex}:${cellText(row[twin.name])}`),
-                field.primitiveType === 'date'
+                row[anchor.name],
+                moved,
+                sha256Uint32(`${entity.entitySetName}:${moved.name}:${rowIndex}:${cellText(row[anchor.name])}`),
+                moved.primitiveType === 'date'
             );
-            if (later !== undefined && propertyValueIsValid(field, later)) {
-                row[field.name] = later;
+            if (later !== undefined && propertyValueIsValid(moved, later)) {
+                row[moved.name] = later;
             }
         });
     });
@@ -505,6 +508,24 @@ function alignEventParts(
     rows: ReadonlyArray<Record<string, JsonValue>>,
     fixed: (property: SchemaProperty) => boolean
 ): void {
+    for (const [part, timestamp] of eventParts(properties, fixed)) {
+        rows.forEach((row) => writeEventPart(row, timestamp, part));
+    }
+}
+
+/**
+ * The free date and time fields that hold a part of a timestamp's event ({@link alignEventParts}), each with its
+ * timestamp.
+ *
+ * @param properties the entity's properties
+ * @param fixed whether a field may not be written
+ * @returns the timestamp of each event part
+ */
+function eventParts(
+    properties: ReadonlyArray<SchemaProperty>,
+    fixed: (property: SchemaProperty) => boolean
+): Map<SchemaProperty, SchemaProperty> {
+    const parts = new Map<SchemaProperty, SchemaProperty>();
     const temporal = properties.filter(({ primitiveType }) => TEMPORAL_TYPES.has(primitiveType));
     for (const timestamp of temporal.filter(({ primitiveType }) => TIMESTAMP_TYPES.has(primitiveType))) {
         const event = eventOf(timestamp);
@@ -512,14 +533,16 @@ function alignEventParts(
         if (event === '' || sameEvent.some(({ primitiveType }) => TIMESTAMP_TYPES.has(primitiveType))) {
             continue;
         }
-        const parts = sameEvent.filter(
-            (part) =>
-                EVENT_PART_TYPES.has(part.primitiveType) &&
-                !fixed(part) &&
-                sameEvent.filter((other) => other.primitiveType === part.primitiveType).length === 1
-        );
-        parts.forEach((part) => rows.forEach((row) => writeEventPart(row, timestamp, part)));
+        sameEvent
+            .filter(
+                (part) =>
+                    EVENT_PART_TYPES.has(part.primitiveType) &&
+                    !fixed(part) &&
+                    sameEvent.filter((other) => other.primitiveType === part.primitiveType).length === 1
+            )
+            .forEach((part) => parts.set(part, timestamp));
     }
+    return parts;
 }
 
 /**
