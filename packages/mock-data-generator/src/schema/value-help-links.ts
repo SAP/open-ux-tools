@@ -13,7 +13,7 @@ interface ValueSource {
  * @param field the field
  * @returns the collection and its column, or undefined when the field has no such value list
  */
-function ownValueSource(field: SchemaProperty): ValueSource | undefined {
+export function ownValueSource(field: SchemaProperty): ValueSource | undefined {
     const collection = field.links?.valueListCollection;
     const parameter = field.links?.valueListParameters?.find(
         ({ direction, localProperty, valueListProperty }) =>

@@ -1,4 +1,5 @@
 import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import { ownValueSource } from '../schema/value-help-links.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import type { JsonValue, MockDataRow } from '../types.js';
 import { propertyNamed, textWords } from './field-words.js';
@@ -83,7 +84,8 @@ export function codeFilledText(values: ReadonlyArray<string>): boolean[] {
 
 /**
  * Whether a field named as a text can be checked for holding codes: a string longer than a code, with no
- * declared enumeration.
+ * declared enumeration and no value list of its own that writes it (its values are the list column's, which is
+ * checked where it is declared).
  *
  * @param property schema property
  * @returns true for checkable text-form fields
@@ -93,7 +95,8 @@ export function holdsTextByName(property: SchemaProperty): boolean {
         property.primitiveType === 'string' &&
         isTextForm(property) &&
         (property.maxLength ?? Infinity) > 4 &&
-        !property.enumValues?.length
+        !property.enumValues?.length &&
+        ownValueSource(property) === undefined
     );
 }
 

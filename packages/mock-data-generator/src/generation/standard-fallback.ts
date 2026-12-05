@@ -255,7 +255,9 @@ function copyFromValueHelp(
         if (!generated[index] || empty.length === 0) {
             return;
         }
-        const match = context.rows.find(
+        // Rows start their search at successive value-help rows, so empty fields spread over the list.
+        const start = context.rows.length === 0 ? 0 : index % context.rows.length;
+        const match = [...context.rows.slice(start), ...context.rows.slice(0, start)].find(
             (candidate) =>
                 list.constants.every(({ valueListProperty, constant }) =>
                     sameValue(candidate[valueListProperty], constant)

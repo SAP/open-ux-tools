@@ -163,6 +163,30 @@ describe('realism checks', () => {
             expect(failing(graph, resources, REALISM_CHECK.codeText)).toEqual([]);
         });
 
+        it('checks a name field its own value list writes where the list declares the column', () => {
+            // Given a name-form field whose value list writes it from a short code column of the list
+            const graph = graphOf(
+                entity('Qo', [
+                    property('QzName', {
+                        maxLength: 32,
+                        links: {
+                            valueListCollection: 'Qls',
+                            valueListParameters: [
+                                { direction: 'InOut', localProperty: 'QzName', valueListProperty: 'Kq' }
+                            ]
+                        }
+                    })
+                ]),
+                entity('Qls', [property('Kq', { maxLength: 4 })])
+            );
+            const resources = {
+                Qo: rowsOf(4, (index) => ({ QzName: ['K685', 'K428', 'K087', 'K694'][index] })),
+                Qls: rowsOf(4, (index) => ({ Kq: ['K685', 'K428', 'K087', 'K694'][index] }))
+            };
+            // When the rows are checked, Then the copied codes are the list's, and nothing fails
+            expect(failing(graph, resources, REALISM_CHECK.codeText)).toEqual([]);
+        });
+
         it('does not pair texts with empty codes', () => {
             // Given rows whose code was left empty and whose texts differ
             const graph = graphOf(

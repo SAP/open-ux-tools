@@ -223,6 +223,30 @@ describe('standard fallback', () => {
         expect(result.resources.Carriers.map((row) => row.CarrierName)).toEqual(['CarrierName_0', 'Blue Bird']);
     });
 
+    it('spreads empty value-list fields over the value-help rows instead of copying the first into every row', () => {
+        // Given generated carriers and flights whose carrier was left empty
+        const resources = {
+            Carriers: [
+                { CarrierID: 'AA', CarrierName: 'Ash Air', Note: 'x', Flag: null },
+                { CarrierID: 'BB', CarrierName: 'Blue Bird', Note: 'y', Flag: null },
+                { CarrierID: 'CC', CarrierName: 'Cedar', Note: 'z', Flag: null }
+            ],
+            Flights: [1, 2, 3, 4].map((FlightID) => ({ FlightID, CarrierID: null, CarrierLabel: null, Remark: 'a' }))
+        };
+
+        // When the fallback runs
+        const result = fill(resources);
+
+        // Then the flights take every carrier in turn, each with its own text
+        expect(result.resources.Flights.map((row) => row.CarrierID)).toEqual(['AA', 'BB', 'CC', 'AA']);
+        expect(result.resources.Flights.map((row) => row.CarrierLabel)).toEqual([
+            'Ash Air',
+            'Blue Bird',
+            'Cedar',
+            'Ash Air'
+        ]);
+    });
+
     it('leaves a field empty whose planned role rejects the standard value', () => {
         // Given generated carriers whose note is planned as a URL
         const resources = { Carriers: [{ CarrierID: 'AA', CarrierName: null, Note: null, Flag: null }] };
