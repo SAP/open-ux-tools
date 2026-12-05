@@ -160,7 +160,8 @@ function isValueHelpDomainCode(graph: SchemaGraph, entity: SchemaEntity, code: S
 
 /**
  * Whether a texted code needs an authored domain: a status code, or a value-help code with a narrative
- * text, whose role has no format validator.
+ * text, whose role has no format validator. A role that writes its keys from a closed bank (units, currencies,
+ * countries) is its own domain.
  *
  * @param graph the service schema
  * @param entity the code's entity
@@ -189,7 +190,7 @@ function linkedMeaningNeedsDomain(
         return false;
     }
     const validator = codeDefinition?.validator;
-    return validator === undefined || validator === 'structural';
+    return codeDefinition?.keyDomain === undefined && (validator === undefined || validator === 'structural');
 }
 
 /** What reviewing the planned roles of one entity reads, and the plan and diagnostics it updates. */
