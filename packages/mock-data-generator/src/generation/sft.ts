@@ -41,6 +41,9 @@ import { compareCodePoints } from '../ordering.js';
 import { withReservedHost } from '../spec/reserved-domains.js';
 import { inFacetForm } from '../spec/facets.js';
 import { phrase } from '../quality/field-words.js';
+import { identifierForm, lastDigitRun, renumbered } from './identifier-form.js';
+
+export { lastDigitRun } from './identifier-form.js';
 import { nameLeakTest } from '../quality/realism-text.js';
 
 const SFT_PRIMITIVE_TYPES = new Set<SchemaProperty['primitiveType']>(['string', 'int', 'decimal']);
@@ -1679,48 +1682,6 @@ function keepOneTextPerCode(attempt: SftResourceAttempt, merged: MergedSftRows):
     }
 }
 
-/** Characters that end a line, as for `.` in a regular expression. */
-const LINE_TERMINATORS = new Set(['\n', '\r', '\u2028', '\u2029']);
-
-/**
- * The last run of ASCII digits of a value, as offsets `[start, end)`, within the first line holding a digit.
- * A linear scan, so long values cannot cause backtracking.
- *
- * @param value the value
- * @returns the run's offsets, or undefined when the value holds no digit
- */
-export function lastDigitRun(value: string): { start: number; end: number } | undefined {
-    let start = -1;
-    let end = -1;
-    for (let index = 0; index < value.length; index++) {
-        const character = value.charAt(index);
-        if (start >= 0 && LINE_TERMINATORS.has(character)) {
-            break;
-        }
-        if (character >= '0' && character <= '9') {
-            if (end !== index) {
-                start = index;
-            }
-            end = index + 1;
-        }
-    }
-    return start >= 0 ? { start, end } : undefined;
-}
-
-/**
- * Replace the last run of digits of a value (see `lastDigitRun`).
- *
- * @param value the value
- * @param replacement the replacement for the run's digits
- * @returns the value with its run replaced, or the value itself when it holds no digit
- */
-function replaceLastDigitRun(value: string, replacement: (run: string) => string): string {
-    const run = lastDigitRun(value);
-    return run
-        ? `${value.slice(0, run.start)}${replacement(value.slice(run.start, run.end))}${value.slice(run.end)}`
-        : value;
-}
-
 /**
  * Whether the model's values of a field are distinct identifiers: a string field with no or an identifier
  * role, and at least two distinct single-token values holding a digit.
@@ -1742,28 +1703,6 @@ function distinctIdentifiers(
         new Set(values).size === values.length &&
         values.every((value) => typeof value === 'string' && /^\S+$/u.test(value) && lastDigitRun(value) !== undefined)
     );
-}
-
-/**
- * The form of an identifier: the value with its last digit run marked, so `AC02` and `AC17` share a form.
- *
- * @param value the identifier
- * @returns its form
- */
-function identifierForm(value: string): string {
-    return replaceLastDigitRun(value, () => '#');
-}
-
-/**
- * A new identifier in the form of a model value: its last digit run takes the given number, zero-padded to
- * the run's width.
- *
- * @param value the model value whose form the identifier keeps
- * @param next the number to write
- * @returns the identifier
- */
-function renumbered(value: string, next: bigint): string {
-    return replaceLastDigitRun(value, (run) => next.toString().padStart(run.length, '0'));
 }
 
 /**

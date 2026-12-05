@@ -37,6 +37,7 @@ import { compareCodePoints } from '../ordering.js';
 import { DRAFT_KEY_PROPERTY_NAMES } from '../spec/draft.js';
 import { MAX_ROWS_PER_ENTITY } from '../limits.js';
 import { identifierTokens } from '../naming.js';
+import { identifierForm, lastDigitRun, renumbered } from './identifier-form.js';
 import {
     freezeRows,
     hasAuthoritativeRows,
@@ -101,6 +102,68 @@ interface ValueListDomainExtension {
     relevanceVerifiedDomain: boolean;
     preservesRelationships: (row: MockDataRow) => boolean;
     reportConflict: () => void;
+}
+
+/** Tries at most this many numbers for a new semantic-key value of one form. */
+const MAX_SEMANTIC_KEY_RENUMBERINGS = 10_000;
+
+/**
+ * Give a new value-help row a semantic key no row of the value help has: its last semantic-key member that no owner
+ * fixes takes the next unused number in the form of its value (`S259` becomes `S269` after `S268`). A semantic key
+ * identifies one row, so a copied row may not repeat it.
+ *
+ * @param targetEntity the value-help entity
+ * @param clone the new value-help row, updated in place
+ * @param domain the value-help rows
+ * @param fixed the value-help fields whose value an owner or constant fixes
+ * @returns false when the semantic key repeats and no member can take a new value
+ */
+function keepSemanticKeyUnique(
+    targetEntity: SchemaEntity,
+    clone: Record<string, JsonValue>,
+    domain: ReadonlyArray<MockDataRow>,
+    fixed: ReadonlySet<string>
+): boolean {
+    const semanticKey = targetEntity.semanticKey ?? [];
+    const tuple = (row: MockDataRow): string => JSON.stringify(semanticKey.map((name) => row[name] ?? null));
+    const used = new Set(domain.map(tuple));
+    if (semanticKey.length === 0 || !used.has(tuple(clone))) {
+        return true;
+    }
+    const member = [...semanticKey]
+        .reverse()
+        .map((name) => targetEntity.properties.find((property) => property.name === name))
+        .find(
+            (property): property is SchemaProperty =>
+                property !== undefined &&
+                !fixed.has(property.name) &&
+                property.primitiveType === 'string' &&
+                typeof clone[property.name] === 'string' &&
+                lastDigitRun(String(clone[property.name])) !== undefined
+        );
+    if (!member) {
+        return false;
+    }
+    const value = String(clone[member.name]);
+    const form = identifierForm(value);
+    const numbers = domain
+        .map((row) => row[member.name])
+        .filter((candidate): candidate is string => typeof candidate === 'string' && identifierForm(candidate) === form)
+        .map((candidate) => {
+            const run = lastDigitRun(candidate);
+            return run ? BigInt(candidate.slice(run.start, run.end)) : 0n;
+        });
+    let next = numbers.reduce((maximum, number) => (number > maximum ? number : maximum), 0n);
+    for (let attempt = 0; attempt < MAX_SEMANTIC_KEY_RENUMBERINGS; attempt += 1) {
+        next += 1n;
+        const candidate = renumbered(value, next);
+        const row = { ...clone, [member.name]: candidate };
+        if (propertyValueIsValid(member, candidate) && !used.has(tuple(row))) {
+            clone[member.name] = candidate;
+            return true;
+        }
+    }
+    return false;
 }
 
 /** One value-help field and the value an owner row assigns to it. */
@@ -201,6 +264,9 @@ function addAssignedTuple(
         values.forEach(({ property, value }) => {
             clone[property] = value as JsonValue;
         });
+        if (!keepSemanticKeyUnique(targetEntity, clone, domain, new Set(values.map(({ property }) => property)))) {
+            continue;
+        }
         const semanticallyValid = targetEntity.properties.every((property) => {
             const role = classifications.get(semanticPropertyKey(targetEntity.entitySetName, property.name))?.role;
             return (
@@ -442,6 +508,17 @@ function extendValueListForRow(extension: RowExtension): Record<string, JsonValu
         }
         if (signatures.has(signature(clone))) {
             keepOwnerKeyValues(clone, tuple, targetProperties);
+        }
+        const fixedFields = new Set([
+            ...parameters.flatMap(({ constant, valueListProperty }) =>
+                constant !== undefined && valueListProperty ? [valueListProperty] : []
+            ),
+            ...groups.flatMap((group) =>
+                fixedValue(group[0]) === undefined ? [] : group.map(({ valueListProperty }) => valueListProperty)
+            )
+        ]);
+        if (!keepSemanticKeyUnique(targetEntity, clone, domain, fixedFields)) {
+            continue;
         }
         if (
             valueHelpRowIsValid(targetEntity, clone, extension.classifications) &&
