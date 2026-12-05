@@ -14,7 +14,7 @@ import { routedRoleCompatibility, semanticRoleDefinition } from '../semantics/ro
 import { URL_ORIGIN, providerCapableRoles } from '../semantics/value-banks.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import { packagedBanks, isIbanCountry } from '../semantics/bank-store.js';
-import { isNameForm, textOfCodeProperties } from './code-texts.js';
+import { codeTextPairs, isNameForm, textOfCodeProperties } from './code-texts.js';
 import { stringFacets } from '../spec/facets.js';
 import { isCountryNumericCode } from '../spec/iso3166.js';
 
@@ -212,6 +212,35 @@ interface EntityPlanReview {
 }
 
 /**
+ * Withdraw the code's own role from the text of a code, which would repeat the code's kind of value (a year in the
+ * text of a year). The text names its code; the code-text pass then names it from a record, a supplied row or a
+ * generated text.
+ *
+ * @param review the entity being reviewed and the plan and diagnostics to update
+ */
+function withdrawCodeRolesFromTexts(review: EntityPlanReview): void {
+    const { entity, plan, diagnostics } = review;
+    for (const { code, text } of codeTextPairs(entity)) {
+        if (!review.textsOfCodes.has(text.name)) {
+            continue;
+        }
+        const key = semanticPropertyKey(entity.entitySetName, text.name);
+        const decision = plan.get(key);
+        const codeRole = plan.get(semanticPropertyKey(entity.entitySetName, code.name))?.role;
+        if (decision === undefined || decision.role === 'unknown' || decision.role !== codeRole) {
+            continue;
+        }
+        plan.set(key, { role: 'unknown', source: 'unknown', confidence: 0, abstentionReason: 'unsupported-domain' });
+        diagnostics.push({
+            code: 'SEMANTIC_DOMAIN_UNAVAILABLE',
+            severity: 'warning',
+            target: key,
+            message: "The field holds the text of a code; its role is the code's own, so it is not claimed."
+        });
+    }
+}
+
+/**
  * The role a field keeps given its form. A narrative role never fills the text of a code; a code role on a
  * name form (`ShelfName`) or a code's text becomes the role naming those codes, or is withdrawn.
  *
@@ -372,6 +401,7 @@ export function compileSemanticPlan(
         for (const property of entity.properties) {
             reviewPlannedRole(review, property);
         }
+        withdrawCodeRolesFromTexts(review);
         // A role another field holds would repeat that field's value in the same row.
         const taken = new Set(
             entity.properties

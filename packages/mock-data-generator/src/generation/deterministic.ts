@@ -27,7 +27,7 @@ import { createDateWindow, type DateWindow } from '../date-window.js';
 import { sha256, sha256Uint32 } from '../hash.js';
 import { identifierTokens, identifierWords } from '../naming.js';
 import { freezeRows, hasAuthoritativeRows, isKeyOrEnumerated, keySignature } from './rows.js';
-import { codeFormProperties, isNameForm } from './code-texts.js';
+import { codeFormProperties, holdsWords, isNameForm, textOfCodeProperties } from './code-texts.js';
 import { descriptiveKeyNames } from './key-identity.js';
 import { activeDraftValue } from './draft-state.js';
 import { stringFacets } from '../spec/facets.js';
@@ -1554,13 +1554,19 @@ function initialRow(
         options.syntheticScenario?.ibanCountry,
         context.dateWindow
     );
+    const textsOfCodes = textOfCodeProperties(context.graph, entity);
     return Object.fromEntries(
         entity.properties.map((property) => {
             const decision = classifications.get(semanticPropertyKey(entity.entitySetName, property.name));
             const bank =
                 decision?.source === 'concept' && decision.concept ? conceptBank?.(decision.concept.id) : undefined;
             const fromConcept = bank ? conceptValue(bank, entity, property, rowIndex, seed) : undefined;
-            if (fromConcept !== undefined && propertyValueIsValid(property, fromConcept)) {
+            // The text of a code takes a concept value only when it holds a word, not a bare code (`0004`).
+            const fits =
+                fromConcept !== undefined &&
+                propertyValueIsValid(property, fromConcept) &&
+                (!textsOfCodes.has(property.name) || holdsWords(fromConcept));
+            if (fits) {
                 recordValueTier(valueTiers, target.name, property.name, VALUE_TIER.recognised);
                 return [property.name, fromConcept];
             }

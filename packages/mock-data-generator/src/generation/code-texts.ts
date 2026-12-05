@@ -231,12 +231,19 @@ function codeKey(value: JsonValue | undefined): string | undefined {
  * @returns true when usable
  */
 function isUsableText(value: JsonValue | undefined, code: string): value is string {
+    return holdsWords(value) && value.trim().toUpperCase() !== code.toUpperCase();
+}
+
+/**
+ * Whether a value holds a word: a run of at least `codeTexts.minimumTextLetters` letters (`CAM-CENTER-001`,
+ * not `0004` or `B1`).
+ *
+ * @param value candidate text
+ * @returns true when the value holds a word
+ */
+export function holdsWords(value: JsonValue | undefined): value is string {
     const letters = semanticRules().codeTexts.minimumTextLetters;
-    return (
-        typeof value === 'string' &&
-        new RegExp(String.raw`\p{L}{${letters},}`, 'u').test(value) &&
-        value.trim().toUpperCase() !== code.toUpperCase()
-    );
+    return typeof value === 'string' && new RegExp(String.raw`\p{L}{${letters},}`, 'u').test(value);
 }
 
 /** What reconciling the texts of codes reads. */
