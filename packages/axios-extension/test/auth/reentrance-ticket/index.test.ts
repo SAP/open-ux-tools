@@ -26,14 +26,18 @@ describe('getReentranceTicket()', () => {
 
     beforeEach(() => {
         jest.resetAllMocks();
+        let started = false;
+        serverListenSpy.mockImplementation((...args: any[]) => {
+            const cb = args.find((a: unknown) => typeof a === 'function') as (() => void) | undefined;
+            started = true;
+            cb?.();
+        });
         mockSetupRedirectHandling.mockImplementation(({ resolve, backend }: any) => {
             resolve({ reentranceTicket: 'some_ticket', backend });
             return {
                 server: {
                     listen: serverListenSpy,
-                    address: () => {
-                        return { port: 42 } as AddressInfo;
-                    }
+                    address: () => (started ? ({ port: 42 } as AddressInfo) : null)
                 } as unknown as http.Server,
                 redirectUrl: () => REDIRECT_URL
             };

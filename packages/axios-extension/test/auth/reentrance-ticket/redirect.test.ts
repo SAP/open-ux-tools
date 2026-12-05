@@ -35,7 +35,7 @@ describe('setupRedirectHandling()', () => {
             resolve: jest.fn(),
             reject: jest.fn(),
             timeout: 1,
-            backend: options.backend ? options.backend : new ABAPVirtualHostProvider('http://backend'),
+            backend: options.backend !== undefined ? options.backend : new ABAPVirtualHostProvider('http://backend'),
             logger: new ToolsLogger({
                 transports: [new NullTransport()]
             }),
@@ -146,5 +146,25 @@ describe('setupRedirectHandling()', () => {
 
         const { redirectUrl } = setup();
         expect(isValidUrl(redirectUrl(42))).toBeTruthy();
+    });
+
+    it('resolves with undefined backend and uses logoffUrl when no backend provided', async () => {
+        const resolveCallback = jest.fn();
+        const REENTRANCE_TICKET = 'ticket_no_backend';
+        const LOGOFF_URL = 'http://on-prem.example/sap/public/bc/icf/logoff';
+
+        const { server, redirectUrl } = setupRedirectHandling({
+            resolve: resolveCallback,
+            reject: jest.fn(),
+            timeout: 1000,
+            logoffUrl: LOGOFF_URL,
+            logger: new ToolsLogger({ transports: [new NullTransport()] })
+        });
+        await request(server).get(`${new URL(redirectUrl(42)).pathname}?reentrance-ticket=${REENTRANCE_TICKET}`);
+
+        expect(resolveCallback).toHaveBeenCalledTimes(1);
+        expect(resolveCallback).toHaveBeenCalledWith(
+            expect.objectContaining({ reentranceTicket: REENTRANCE_TICKET, backend: undefined })
+        );
     });
 });
