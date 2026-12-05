@@ -2,7 +2,7 @@ import type { MockDataMetadata, MockDataServiceIdentity } from '../types.js';
 import { parseCsn } from './csn.js';
 import { parseEdmx } from './edmx.js';
 import type { SchemaGraph } from './graph.js';
-import { withDerivedValueHelpLinks } from './value-help-links.js';
+import { withDerivedValueHelpLinks, withInheritedValueListFacets } from './value-help-links.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 
 /** Metadata formats the generator accepts, in the order they are reported to callers. */
@@ -10,7 +10,8 @@ export const METADATA_FORMATS: ReadonlyArray<MockDataMetadata['format']> = ['edm
 
 /**
  * Parse service metadata of the declared format into the schema graph, with the value lists it implies
- * ({@link withDerivedValueHelpLinks}). An unknown format is rejected.
+ * ({@link withDerivedValueHelpLinks}) and the facets value lists take from the fields that draw from them
+ * ({@link withInheritedValueListFacets}). An unknown format is rejected.
  *
  * @param metadata the request metadata
  * @param service the requested service; selects the CAP service when a CSN document defines several
@@ -19,10 +20,12 @@ export const METADATA_FORMATS: ReadonlyArray<MockDataMetadata['format']> = ['edm
 export function parseServiceMetadata(metadata: MockDataMetadata, service?: MockDataServiceIdentity): SchemaGraph {
     switch (metadata.format) {
         case 'edmx':
-            return withDerivedValueHelpLinks(parseEdmx(metadata.content));
+            return withInheritedValueListFacets(withDerivedValueHelpLinks(parseEdmx(metadata.content)));
         case 'csn':
-            return withDerivedValueHelpLinks(
-                parseCsn(metadata.content, { alias: service?.alias, urlPath: service?.urlPath })
+            return withInheritedValueListFacets(
+                withDerivedValueHelpLinks(
+                    parseCsn(metadata.content, { alias: service?.alias, urlPath: service?.urlPath })
+                )
             );
         default:
             throw new MockGenError(

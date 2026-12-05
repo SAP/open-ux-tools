@@ -17,7 +17,7 @@ export interface StringFacets {
 }
 
 /**
- * The value facets a string field declares.
+ * The value facets a string field declares, or takes from the fields that draw their values from it.
  *
  * @param property the field
  * @returns its facets; none for a field that is no string
@@ -44,6 +44,8 @@ export function stringFacets(property: SchemaProperty): StringFacets {
             facets.upperCase = true;
         }
     }
+    facets.digits ||= property.inheritedFacets?.digits === true;
+    facets.upperCase ||= property.inheritedFacets?.upperCase === true;
     return facets;
 }
 

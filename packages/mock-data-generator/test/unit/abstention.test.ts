@@ -90,15 +90,14 @@ describe('realism guard', () => {
             }
         );
 
-        // Then no published value is a field name, and the withheld cells are reported per field
+        // Then no published value is a field name: the model value is rejected when it is proposed, so the cell
+        // keeps its deterministic value instead of being left empty, and the fallback is reported
         const rows = result.resources.Mappings;
         expect(rows.some((row) => row.TransactionType === 'LastChangedByUser')).toBe(false);
+        expect(rows.every((row) => typeof row.TransactionType === 'string' && row.TransactionType !== '')).toBe(true);
         expect(result.diagnostics).toEqual(
-            expect.arrayContaining([
-                expect.objectContaining({ code: 'REALISM_VALUE_WITHHELD', target: 'Mappings.TransactionType' })
-            ])
+            expect.arrayContaining([expect.objectContaining({ code: 'SFT_PARTIAL_FALLBACK', target: 'Mappings' })])
         );
-        expect(result.abstentions?.realismGuard).toBeGreaterThan(0);
     });
 
     it('keeps numbered model values that echo no name of the service, and withholds counted service names', async () => {

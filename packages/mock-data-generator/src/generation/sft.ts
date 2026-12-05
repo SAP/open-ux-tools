@@ -39,6 +39,9 @@ import { semanticValueIsValid } from './semantic-plan.js';
 import { cellText, errorMessage } from '../guards.js';
 import { compareCodePoints } from '../ordering.js';
 import { withReservedHost } from '../spec/reserved-domains.js';
+import { inFacetForm } from '../spec/facets.js';
+import { phrase } from '../quality/field-words.js';
+import { nameLeakTest } from '../quality/realism-text.js';
 
 const SFT_PRIMITIVE_TYPES = new Set<SchemaProperty['primitiveType']>(['string', 'int', 'decimal']);
 // Grace past its budget for a generator to return completed rows: one native decode step on a loaded machine.
@@ -174,6 +177,8 @@ function validCandidate(property: SchemaProperty, value: unknown, strictNarrativ
     }
     return (
         typeof value === 'string' &&
+        // The value takes its field's facet form at merge (upper case), so it only has to have one.
+        inFacetForm(property, value) !== undefined &&
         /[\p{L}\p{N}]/u.test(value) &&
         !/^\s*[[{]/u.test(value) &&
         !isStructuralFragment(value) &&
@@ -818,6 +823,8 @@ interface SftResourceAttempt {
     readonly bestEffortRoles: ReadonlyMap<string, string>;
     /** The likely role of each requested field that has one: planned, or the classifier's best below threshold. */
     readonly likelyRoles: ReadonlyMap<string, string>;
+    /** Whether a value only names a field or entity of the service; such a value is no data. */
+    readonly leaksName: (value: string) => boolean;
     /** How many leading rows the model writes; the others reuse its values. */
     readonly modelRowCount: number;
     readonly modelFallbackRows: ReadonlyArray<MockDataRow>;
@@ -1120,6 +1127,7 @@ function scheduleSftAttempt(
         coupledGroups,
         bestEffortRoles: bestEffortRoles(entity, fields, request.classifications),
         likelyRoles: likelyRoles(entity, fields, request.classifications),
+        leaksName: nameLeakTest(request.graph),
         modelRowCount,
         modelFallbackRows: fallbackRows.slice(0, modelRowCount),
         budgetMs,
@@ -1410,6 +1418,30 @@ function candidateFieldIsValid(
 }
 
 /**
+ * Whether a model value, as the model wrote it, is only a name: its own field's name, label or description in any
+ * spelling (`QzPart`, `qz part`, `QZPART`), or the name of another field or entity of the service.
+ *
+ * @param attempt the resource attempt
+ * @param property the field
+ * @param value the model value
+ * @returns true when the value only names something
+ */
+function onlyNames(attempt: SftResourceAttempt, property: SchemaProperty | undefined, value: unknown): boolean {
+    if (property === undefined || typeof value !== 'string') {
+        return false;
+    }
+    const compact = (text: string): string => phrase(text).replaceAll(' ', '');
+    const written = compact(value);
+    return (
+        (written !== '' &&
+            [property.name, property.label, property.description].some(
+                (name) => name !== undefined && compact(name) === written
+            )) ||
+        attempt.leaksName(value)
+    );
+}
+
+/**
  * Whether a complete, valid row of a generated domain introduces a new key; an identical repeat counts as
  * deduplication.
  *
@@ -1507,11 +1539,17 @@ function mergeCandidateRow(merge: SftRowMerge, rowIndex: number, fallbackRow: Mo
         merged.generatedRows.push(fallbackRow);
         return;
     }
+    // A model string takes its field's facet form (upper case) here: keys skip the later step that does it for
+    // other generated strings, and a value help's key must already have the form of the fields that copy it.
     const candidateRow = Object.fromEntries(
-        Object.entries(received).map(([name, value]) => [
-            name,
-            typeof value === 'string' ? withReservedHost(value) : value
-        ])
+        Object.entries(received).map(([name, value]) => {
+            if (typeof value !== 'string') {
+                return [name, value];
+            }
+            const hosted = withReservedHost(value);
+            const property = fieldByName.get(name);
+            return [name, property ? (inFacetForm(property, hosted) ?? hosted) : hosted];
+        })
     );
     if (Object.keys(candidateRow).length === 0) {
         merged.rowsWithoutCandidate += 1;
@@ -1536,6 +1574,7 @@ function mergeCandidateRow(merge: SftRowMerge, rowIndex: number, fallbackRow: Mo
                 const role = attempt.bestEffortRoles.get(name);
                 return (
                     candidateFieldIsValid(entity, property, name, candidateRow, fallbackRow) &&
+                    !onlyNames(attempt, property, received[name]) &&
                     (role === undefined ||
                         (property !== undefined && semanticValueIsValid(role, property, candidateRow[name])))
                 );

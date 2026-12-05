@@ -48,6 +48,11 @@ export interface SchemaProperty {
      * from `annotations`, which feed the classifier.
      */
     valueHelp?: boolean;
+    /**
+     * Facets the field takes from the fields that draw their values from it through a value list
+     * (`withInheritedValueListFacets` in `value-help-links.ts`). Kept apart from `annotations`, which feed the classifier.
+     */
+    inheritedFacets?: Readonly<{ digits: boolean; upperCase: boolean }>;
     links?: Readonly<{
         text?: string;
         unit?: string;
