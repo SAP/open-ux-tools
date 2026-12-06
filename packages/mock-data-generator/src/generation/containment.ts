@@ -112,6 +112,10 @@ function containerMappings(graph: SchemaGraph, entity: SchemaEntity, container: 
  * Nest contained rows inside the generated rows that contain them, as the SAP Fiori elements mockserver reads them.
  * Supplied rows are published as supplied; unplaced rows and empty containers are reported.
  *
+ * A to-one contained row is written as an object, as OData returns it and an object page expands it, when it holds no
+ * contained rows itself. One that does is written as a list of one row: the mockserver reads the rows below it by
+ * path only from a list, though it then expands the list as stored.
+ *
  * @param graph - Service schema.
  * @param resources - Generated rows by entity set, contained entities included.
  * @param existingData - The caller's existing rows.
@@ -154,6 +158,7 @@ export function nestContainedRows(
         holdings.set(entity.entitySetName, held);
         reportPlacement(entity.entitySetName, rows.length, slots.length, placed, diagnostics);
     }
+    const holders = new Set(containedEntities(graph).flatMap(({ containedBy }) => containedBy?.entitySetName ?? []));
     for (const entity of containedEntities(graph).reverse()) {
         const containment = entity.containedBy;
         const held = holdings.get(entity.entitySetName);
@@ -162,10 +167,12 @@ export function nestContainedRows(
         if (!containment || !held || !rows || !containers) {
             continue;
         }
+        const asRow = !containment.isCollection && !holders.has(entity.entitySetName);
         for (const [index, children] of held) {
+            const contained = children.map((child) => rows[child]);
             containers[index] = {
                 ...containers[index],
-                [containment.navigation]: children.map((child) => rows[child])
+                [containment.navigation]: asRow ? (contained[0] ?? null) : contained
             };
         }
         delete nested[entity.entitySetName];
@@ -340,9 +347,12 @@ function assertKeysUniqueInContainer(entity: SchemaEntity, children: ReadonlyArr
  * @param containment - The containment.
  * @param held - The value under the navigation.
  * @returns The contained rows.
- * @throws {TypeError} when the value is not a list of rows, of at most one row for a to-one containment
+ * @throws {TypeError} when the value is not a list of rows, or for a to-one containment one row or a list of at most one
  */
 function heldRows(containerName: string, containment: SchemaContainment, held: JsonValue): MockDataRow[] {
+    if (!containment.isCollection && isRow(held)) {
+        return [held];
+    }
     if (!Array.isArray(held) || !held.every(isRow) || (!containment.isCollection && held.length > 1)) {
         throw new TypeError(
             `Generated resource ${containerName} holds invalid contained rows under ${containment.navigation}`

@@ -81,6 +81,11 @@ export interface ObjectPageReplay {
     readonly containedReads: number;
     /** To-many navigations whose constraint reads a property their source does not declare: no data fills them. */
     readonly unmatchable: ReadonlyArray<string>;
+    /**
+     * To-one containment navigations whose expand returns a list: UI5 binds no field through them. The mockserver
+     * returns a to-one containment as stored, and reads it by path only when it is stored as a list.
+     */
+    readonly listedToOne: ReadonlyArray<string>;
 }
 
 const DRAFT_NAVIGATIONS = new Set(['DraftAdministrativeData', 'SiblingEntity']);
@@ -207,6 +212,7 @@ export async function replayObjectPages(
         const missingSiblings: string[] = [];
         const draftRows: string[] = [];
         const emptyChildren: string[] = [];
+        const listedToOne: string[] = [];
         const unmatchable = new Set<string>();
         let listed = 0;
         let childReads = 0;
@@ -233,21 +239,26 @@ export async function replayObjectPages(
                 const recursive = containing.has(type.name);
                 const inner = new Set([...containing, type.name]);
                 if (!navigation.isCollection) {
-                    // A to-one read of a missing contained row returns a blank row; an expand returns no row.
-                    // The mockserver stores a to-one containment as a list of at most one row, as an object too.
+                    // A to-one read of a missing contained row returns a blank row; an expand returns no row. An
+                    // object page reads a to-one containment by expand, which returns the row as stored.
                     const expanded = await read(`${path}?$expand=${navigation.name}`);
                     const body: unknown = expanded.status === 200 ? expanded.body : undefined;
                     const container = typeof body === 'object' && body !== null ? (Reflect.get(body, 'd') ?? body) : {};
                     const contained: unknown = Reflect.get(container, navigation.name);
-                    const held: unknown = Array.isArray(contained) ? contained[0] : contained;
+                    const listedRow = Array.isArray(contained);
+                    const held: unknown = listedRow ? contained[0] : contained;
                     if (!returnedRow({ status: 200, body: held }, type.keys)) {
                         if (!recursive) {
                             emptyChildren.push(`${path}/${navigation.name}`);
                         }
-                    } else if (returnedRow(await read(`${path}/${navigation.name}`), type.keys)) {
-                        await replayContained(`${path}/${navigation.name}`, type.navigations, inner);
-                    } else {
-                        unreadable.push(`${path}/${navigation.name}`);
+                    } else if (listedRow) {
+                        // Stored as an object, the row has no path read on the mockserver, nor rows of its own.
+                        listedToOne.push(`${path}/${navigation.name}`);
+                        if (returnedRow(await read(`${path}/${navigation.name}`), type.keys)) {
+                            await replayContained(`${path}/${navigation.name}`, type.navigations, inner);
+                        } else {
+                            unreadable.push(`${path}/${navigation.name}`);
+                        }
                     }
                     continue;
                 }
@@ -331,7 +342,8 @@ export async function replayObjectPages(
             emptyChildren,
             childReads,
             containedReads,
-            unmatchable: [...unmatchable]
+            unmatchable: [...unmatchable],
+            listedToOne
         };
     } finally {
         child.kill();

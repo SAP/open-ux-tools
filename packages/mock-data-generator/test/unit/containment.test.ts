@@ -4,6 +4,7 @@ import { generateServiceForTesting, validateGeneratedResult } from '../../src/in
 import { MAX_CONTAINED_ENTITIES } from '../../src/limits.js';
 import { parseEdmx } from '../../src/schema/edmx.js';
 import type { MockDataRow, MockDataServiceRequest } from '../../src/types.js';
+import { replayObjectPages } from './mockserver-contract.js';
 
 test('gives independent contained Boolean keys a separate capacity in each parent', async () => {
     const metadata = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
@@ -150,12 +151,23 @@ describe('contained entities', () => {
                 true
             );
             expect(new Set(children.map(({ Yj }) => Yj)).size).toBe(children.length);
-            // And one row of the type without a key
-            expect(container.Ycn).toEqual([{ Yt: expect.any(String) }]);
+            // And one row of the type without a key, as an object: it holds no rows of its own
+            expect(container.Ycn).toEqual({ Yt: expect.any(String) });
             // And rows that share only the draft flag with it, spread over all containers
             expect(held(container, 'Yen')).toEqual([expect.objectContaining({ IsActiveEntity: true })]);
         }
     });
+
+    it('serves a to-one contained row that holds no rows as an object page reads it', async () => {
+        // Given the generated rows of the container set, whose to-one containment holds no rows of its own
+        const { resources } = await generateServiceForTesting(request(), { seed: 3, rowsPerEntity: 4 });
+        // When the app's reads are replayed on the mockserver
+        const replay = await replayObjectPages(METADATA, resources, '4.0');
+        // Then its expand returns the row, not a list UI5 binds no field through
+        expect(replay.listedToOne).toEqual([]);
+        expect(replay.unreadable).toEqual([]);
+        expect(replay.emptyChildren).toEqual([]);
+    }, 30_000);
 
     it('adds contained rows to new containers only, leaving supplied containers as supplied', async () => {
         // Given a supplied container without contained rows

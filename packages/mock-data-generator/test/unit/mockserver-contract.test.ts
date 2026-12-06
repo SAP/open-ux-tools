@@ -70,32 +70,34 @@ describe('the mockserver contract harness', () => {
             'Zas(Zk=0f1b4c6e-1d2a-4b3c-8d4e-5f6a7b8c9d02)/Zbn',
             'Zas(Zk=0f1b4c6e-1d2a-4b3c-8d4e-5f6a7b8c9d02)/Zcn'
         ]);
+        // And the to-one row stored as a list, which its expand returns as a list, is reported
+        expect(replay.listedToOne).toEqual(['Zas(Zk=0f1b4c6e-1d2a-4b3c-8d4e-5f6a7b8c9d01)/Zcn']);
         expect(replay.containedReads).toBe(7);
     });
 });
 
 const SERVICES = [
-    ['draft-composition', join(FIXTURES, 'draft-composition.metadata.xml'), '4.0', []],
-    ['incident-management', join(FIXTURES, 'incident-management.metadata.xml'), '4.0', []],
-    ['workplace-admin', join(FIXTURES, 'workplace-admin.metadata.xml'), '4.0', []],
-    ['products-review', join(FIXTURES, 'products-review.metadata.xml'), '2.0', []],
-    ['travel-v4', join(FIXTURES, 'travel-v4.metadata.xml'), '4.0', []],
-    ['travel-v2', join(UNIT, 'travel-v2.metadata.xml'), '2.0', []],
-    ['store-overview', join(FIXTURES, 'store-overview.metadata.xml'), '2.0', ['GlobalFilters/ToContacts']],
-    ['navigation-fallback', join(FIXTURES, 'navigation-fallback.metadata.xml'), '4.0', []],
-    ['association-fallback', join(FIXTURES, 'association-fallback.metadata.xml'), '2.0', []],
-    ['reference-precedence', join(FIXTURES, 'reference-precedence.metadata.xml'), '4.0', []],
-    ['partial-key-navigation', join(FIXTURES, 'partial-key-navigation.metadata.xml'), '2.0', []],
-    ['principal-non-key', join(FIXTURES, 'principal-non-key.metadata.xml'), '2.0', []],
-    ['draft-named-child', join(FIXTURES, 'draft-named-child.metadata.xml'), '4.0', []],
-    ['contained-children', join(FIXTURES, 'contained-children.metadata.xml'), '4.0', []],
-    ['parametrized-results', join(FIXTURES, 'parametrized-results.metadata.xml'), '4.0', []]
+    ['draft-composition', join(FIXTURES, 'draft-composition.metadata.xml'), '4.0', [], []],
+    ['incident-management', join(FIXTURES, 'incident-management.metadata.xml'), '4.0', [], []],
+    ['workplace-admin', join(FIXTURES, 'workplace-admin.metadata.xml'), '4.0', [], []],
+    ['products-review', join(FIXTURES, 'products-review.metadata.xml'), '2.0', [], []],
+    ['travel-v4', join(FIXTURES, 'travel-v4.metadata.xml'), '4.0', [], []],
+    ['travel-v2', join(UNIT, 'travel-v2.metadata.xml'), '2.0', [], []],
+    ['store-overview', join(FIXTURES, 'store-overview.metadata.xml'), '2.0', ['GlobalFilters/ToContacts'], []],
+    ['navigation-fallback', join(FIXTURES, 'navigation-fallback.metadata.xml'), '4.0', [], []],
+    ['association-fallback', join(FIXTURES, 'association-fallback.metadata.xml'), '2.0', [], []],
+    ['reference-precedence', join(FIXTURES, 'reference-precedence.metadata.xml'), '4.0', [], []],
+    ['partial-key-navigation', join(FIXTURES, 'partial-key-navigation.metadata.xml'), '2.0', [], []],
+    ['principal-non-key', join(FIXTURES, 'principal-non-key.metadata.xml'), '2.0', [], []],
+    ['draft-named-child', join(FIXTURES, 'draft-named-child.metadata.xml'), '4.0', [], []],
+    ['contained-children', join(FIXTURES, 'contained-children.metadata.xml'), '4.0', [], ['Zcf', 'Zcn']],
+    ['parametrized-results', join(FIXTURES, 'parametrized-results.metadata.xml'), '4.0', [], []]
 ] as const;
 
 describe('generated rows on the mockserver', () => {
     it.each(SERVICES)(
         'open a filled object page for every listed row of %s',
-        async (_name, path, odataVersion, unmatchable) => {
+        async (_name, path, odataVersion, unmatchable, listedToOne) => {
             // Given the service's generated rows
             const content = readFileSync(path, 'utf8');
             const result = await generateServiceForTesting(
@@ -122,6 +124,8 @@ describe('generated rows on the mockserver', () => {
             // a property its source does not declare
             expect(replay.emptyChildren).toEqual([]);
             expect(replay.unmatchable).toEqual(unmatchable);
+            // And a to-one containment is expanded as a row, unless it holds rows the mockserver reads by path only
+            expect([...new Set(replay.listedToOne.map((path) => path.split('/').at(-1)))].sort()).toEqual(listedToOne);
         },
         30_000
     );
@@ -177,7 +181,7 @@ describe('rows generated next to existing rows on the mockserver', () => {
 
     it.each(APPEND_SERVICES)(
         'open a filled object page for every listed row of %s',
-        async (_name, path, odataVersion, unmatchable) => {
+        async (_name, path, odataVersion, unmatchable, listedToOne) => {
             // Given a mock data folder holding the rows of an earlier run of every entity set
             const content = readFileSync(path, 'utf8');
             const existing = await generatedRows(content, odataVersion, 1, 10);
@@ -194,6 +198,8 @@ describe('rows generated next to existing rows on the mockserver', () => {
             expect(replay.missingSiblings).toEqual([]);
             expect(replay.emptyChildren).toEqual([]);
             expect(replay.unmatchable).toEqual(unmatchable);
+            // And a to-one containment is expanded as a row, unless it holds rows the mockserver reads by path only
+            expect([...new Set(replay.listedToOne.map((path) => path.split('/').at(-1)))].sort()).toEqual(listedToOne);
         },
         30_000
     );
