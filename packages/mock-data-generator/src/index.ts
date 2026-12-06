@@ -43,6 +43,7 @@ import { withholdUnrealisticValues } from './generation/realism-guard.js';
 import { containedTargets, flattenContainedRows, nestContainedRows } from './generation/containment.js';
 import { childlessParentDiagnostics } from './generation/childless-parents.js';
 import { applyStandardFallback } from './generation/standard-fallback.js';
+import { writeImageUrls } from './generation/image-urls.js';
 import { assessRealism, REALISM_CHECKS_VERSION, REALISM_HARD_CHECKS } from './quality/realism.js';
 import { finalizeSemanticServiceWorld } from './generation/service-world.js';
 import { reconcileCodeTexts } from './generation/code-texts.js';
@@ -1237,10 +1238,16 @@ function finalizeGeneratedResources(
     }).resources;
     const guarded = withholdUnrealisticValues(graph, finalResources, request.existingData, plannedRoles, diagnostics);
     context.withheld.cells += guarded.withheld;
+    // An image address field shows its value as an image: only an image address is one, whatever was written there.
+    const imaged = writeImageUrls({
+        graph,
+        resources: guarded.resources,
+        existingData: request.existingData
+    });
     // Last resort, as in the standard mock server: unfilled cells get the property name and row index.
     const completed = applyStandardFallback(
         graph,
-        guarded.resources,
+        imaged,
         request.existingData,
         plannedRoles,
         options.syntheticScenario?.coherence

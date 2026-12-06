@@ -17,6 +17,7 @@ import { packagedBanks, isIbanCountry } from '../semantics/bank-store.js';
 import { codeTextPairs, isNameForm, textOfCodeProperties } from './code-texts.js';
 import { stringFacets } from '../spec/facets.js';
 import { isCountryNumericCode } from '../spec/iso3166.js';
+import { isImageDataUrl, isImageUrlField } from '../spec/image-url.js';
 
 /**
  * Validate provider output independently of its catalog entries.
@@ -46,6 +47,10 @@ export function semanticValueIsValid(role: string, property: SchemaProperty, val
         case 'phone':
             return /^\+?[\d ()-]{7,25}$/u.test(value);
         case 'url': {
+            // A field shown as an image may hold the image itself.
+            if (isImageUrlField(property) && isImageDataUrl(value)) {
+                return true;
+            }
             // Avoids constructing (and catching) an error for an invalid URL.
             if (!URL.canParse(value)) {
                 return false;
