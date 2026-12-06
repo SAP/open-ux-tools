@@ -171,7 +171,12 @@ export function isStructuralFragment(value: string): boolean {
     return /^\s*[)\]};:,]/u.test(value) || /[{}`]/u.test(value) || /"\s*:\s*["\d[{]/u.test(value);
 }
 
-function validCandidate(property: SchemaProperty, value: unknown, strictNarrative = false): value is JsonValue {
+function validCandidate(
+    property: SchemaProperty,
+    value: unknown,
+    strictNarrative = false,
+    checkFacets = true
+): value is JsonValue {
     if (!propertyValueIsValid(property, value)) {
         return false;
     }
@@ -181,12 +186,24 @@ function validCandidate(property: SchemaProperty, value: unknown, strictNarrativ
     return (
         typeof value === 'string' &&
         // The value takes its field's facet form at merge (upper case), so it only has to have one.
-        inFacetForm(property, value) !== undefined &&
+        (!checkFacets || inFacetForm(property, value) !== undefined) &&
         /[\p{L}\p{N}]/u.test(value) &&
         !/^\s*[[{]/u.test(value) &&
         !isStructuralFragment(value) &&
         (!strictNarrative || !isNarrativePlaceholder(property, value))
     );
+}
+
+/**
+ * Whether a model code is valid except that it has no form its field's facets accept (letters in a digit field).
+ * Such a code keeps its deterministic value, and the model's text for it is still accepted.
+ *
+ * @param property the code field
+ * @param value the model value
+ * @returns true when only the facets reject the value
+ */
+function breaksOnlyFacets(property: SchemaProperty, value: unknown): boolean {
+    return !validCandidate(property, value) && validCandidate(property, value, false, false);
 }
 
 /**
@@ -226,7 +243,11 @@ function usableSyntheticDomain(
         return (
             fields.every(({ name }) => {
                 const property = properties.get(name);
-                return property !== undefined && validCandidate(property, row[name], name === text.name);
+                return (
+                    property !== undefined &&
+                    (validCandidate(property, row[name], name === text.name) ||
+                        (name === key.name && breaksOnlyFacets(property, row[name])))
+                );
             }) &&
             typeof keyValue === 'string' &&
             typeof textValue === 'string' &&
@@ -850,6 +871,8 @@ interface MergedSftRows {
     readonly generatedKeys: Set<string>;
     /** The values each model row contributed, for the rows that reuse them. */
     readonly acceptedValues: Array<Record<string, JsonValue>>;
+    /** Codes that kept their deterministic value because the model's had the wrong form; reusing rows keep their own. */
+    readonly keptCodes: Set<string>;
     readonly acceptedByField: Map<string, number>;
     readonly invalidByField: Map<string, number>;
     rowsWithoutCandidate: number;
@@ -1490,13 +1513,15 @@ function acceptsDomainRow(
  * @param fallbackRow the fallback row at the same index
  * @param candidateRow the model row
  * @param valid the names of the fields whose proposed values are valid
+ * @param keptCodes the codes that keep their deterministic value; not counted as model values
  */
 function acceptCandidateFields(
     merge: SftRowMerge,
     rowIndex: number,
     fallbackRow: MockDataRow,
     candidateRow: Record<string, unknown>,
-    valid: ReadonlySet<string>
+    valid: ReadonlySet<string>,
+    keptCodes: ReadonlySet<string> = new Set()
 ): void {
     const { attempt, merged, state } = merge;
     const { fields, linkedTexts, coupledGroups, domainKey } = attempt;
@@ -1507,7 +1532,9 @@ function acceptCandidateFields(
             !!domainKey);
     const accepted = fields.filter(
         ({ name }) =>
-            acceptable(name) && coupledGroups.every((group) => !group.includes(name) || group.every(acceptable))
+            !keptCodes.has(name) &&
+            acceptable(name) &&
+            coupledGroups.every((group) => !group.includes(name) || group.every(acceptable))
     );
     state.rejectedSlots += fields.length - accepted.length;
     const row: Record<string, JsonValue> = { ...fallbackRow };
@@ -1557,6 +1584,23 @@ function mergeCandidateRow(merge: SftRowMerge, rowIndex: number, fallbackRow: Mo
     if (Object.keys(candidateRow).length === 0) {
         merged.rowsWithoutCandidate += 1;
     }
+    // A code whose only fault is its form keeps the deterministic code, so its text can still be the model's.
+    const codes = new Set([...(domainKey ? [domainKey] : []), ...attempt.linkedTexts.map(({ owner }) => owner.name)]);
+    const keptCodes = new Set(
+        [...codes].filter((name) => {
+            const property = fieldByName.get(name);
+            return (
+                property !== undefined &&
+                Object.hasOwn(candidateRow, name) &&
+                Object.hasOwn(fallbackRow, name) &&
+                breaksOnlyFacets(property, candidateRow[name])
+            );
+        })
+    );
+    keptCodes.forEach((name) => {
+        candidateRow[name] = fallbackRow[name];
+        merged.keptCodes.add(name);
+    });
     const present = fields.filter(({ name }) => Object.hasOwn(candidateRow, name));
     // An instruction echo anywhere in the row means none of its values are trusted.
     if (
@@ -1593,7 +1637,7 @@ function mergeCandidateRow(merge: SftRowMerge, rowIndex: number, fallbackRow: Mo
         merged.generatedRows.push(fallbackRow);
         return;
     }
-    acceptCandidateFields(merge, rowIndex, fallbackRow, candidateRow, valid);
+    acceptCandidateFields(merge, rowIndex, fallbackRow, candidateRow, valid, keptCodes);
 }
 
 /**
@@ -1611,6 +1655,7 @@ function mergeModelRows(attempt: SftResourceAttempt, candidates: SftCandidates, 
         generatedDomainRows: [],
         generatedKeys: new Set<string>(),
         acceptedValues: [],
+        keptCodes: new Set<string>(),
         acceptedByField: new Map(fields.map(({ name }) => [name, 0])),
         invalidByField: new Map(fields.map(({ name }) => [name, 0])),
         rowsWithoutCandidate: 0,
@@ -1720,9 +1765,13 @@ function reuseModelValues(attempt: SftResourceAttempt, merged: MergedSftRows, st
     }
     const grouped = new Set(coupledGroups.flat());
     const units = reuseUnits(attempt, grouped);
+    // A kept code is no model value: a reusing row keeps its own code and takes the model's text with it.
     const sources = units.map((unit) =>
         merged.acceptedValues.filter(
-            (values) => values !== undefined && unit.every((name) => Object.hasOwn(values, name))
+            (values) =>
+                values !== undefined &&
+                unit.some((name) => Object.hasOwn(values, name)) &&
+                unit.every((name) => Object.hasOwn(values, name) || merged.keptCodes.has(name))
         )
     );
     const properties = new Map(entity.properties.map((property) => [property.name, property]));
@@ -1860,7 +1909,7 @@ function reuseUnitValues(
     merged: MergedSftRows,
     state: SftRunState
 ): void {
-    for (const name of unit) {
+    for (const name of unit.filter((member) => Object.hasOwn(source, member))) {
         const value = reusedValue(reuse, name, source[name] as JsonValue);
         if (value === undefined) {
             continue;

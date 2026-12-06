@@ -127,4 +127,71 @@ describe('model values in the form of their field', () => {
             expect.arrayContaining(['MONTHLY SALES ZONE', 'PARTNER MARKET BELT'])
         );
     });
+
+    it('keeps the deterministic code and the model text when the model code has the wrong form', async () => {
+        // given a digit code and its text on a record and on a value help, and a model that writes letter codes
+        const content = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Z">
+<EntityType Name="Qr"><Key><PropertyRef Name="ID"/></Key>
+<Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Qc" Type="Edm.String" MaxLength="6"/>
+<Property Name="Qn" Type="Edm.String" MaxLength="40"/>
+</EntityType>
+<EntityType Name="Vd"><Key><PropertyRef Name="Kd"/></Key>
+<Property Name="Kd" Type="Edm.String" Nullable="false" MaxLength="2"/>
+<Property Name="Td" Type="Edm.String" MaxLength="40"/>
+</EntityType>
+<EntityContainer Name="C"><EntitySet Name="Qrs" EntityType="Z.Qr"/><EntitySet Name="Vds" EntityType="Z.Vd"/></EntityContainer>
+<Annotations Target="Z.Qr/Qc"><Annotation Term="Common.Text" Path="Qn"/><Annotation Term="Common.IsDigitSequence"/></Annotations>
+<Annotations Target="Z.Vd/Kd"><Annotation Term="Common.Text" Path="Td"/><Annotation Term="Common.IsDigitSequence"/></Annotations>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+        const digitRequest = {
+            metadata: { format: 'edmx', content },
+            service: { urlPath: '/z', odataVersion: '4.0' },
+            targets: [
+                { name: 'Qrs', kind: 'entity-set' },
+                { name: 'Vds', kind: 'entity-set' }
+            ],
+            existingData: {}
+        } as const;
+        const names = ['Zorb Vemp', 'Lune Hallor', 'Quess Darrow', 'Mirel Tosk'];
+        const letterCodes: SftGenerator = {
+            fingerprint: 'letter-codes',
+            generate: async (input) => ({
+                rows: Array.from({ length: input.rowCount }, (_unused, row): Record<string, string> =>
+                    input.entityName === 'Vd'
+                        ? { Kd: `C${'ABCDEF'[row % 6]}`, Td: names[row % names.length] }
+                        : { Qc: `TRV${row}`, Qn: names[row % names.length] }
+                )
+            })
+        };
+
+        // when rows are generated
+        const result = await generateServiceForTesting(digitRequest, options, {
+            sft: letterCodes,
+            candidateVerifier: { fingerprint: 'accepts', verifyBatch: async (pairs) => pairs.map(() => true) }
+        });
+
+        // then the codes are digits and the texts are the model's
+        for (const [set, code, text] of [
+            ['Qrs', 'Qc', 'Qn'],
+            ['Vds', 'Kd', 'Td']
+        ] as const) {
+            const rows = result.resources[set];
+            expect(rows.filter((row) => row[code] !== null && !/^\d+$/u.test(String(row[code])))).toEqual([]);
+            expect(rows.map((row) => row[text])).toEqual(expect.arrayContaining(['Zorb Vemp', 'Lune Hallor']));
+        }
+        expect(() => validateGeneratedResult(digitRequest, result, options)).not.toThrow();
+
+        // and rows beyond the model's reuse its texts with their own codes
+        const more = { seed: 5, rowsPerEntity: 10, sftModelRows: 4 } as const;
+        const extended = await generateServiceForTesting(digitRequest, more, {
+            sft: letterCodes,
+            candidateVerifier: { fingerprint: 'accepts', verifyBatch: async (pairs) => pairs.map(() => true) }
+        });
+        const records = extended.resources.Qrs;
+        expect(records).toHaveLength(10);
+        expect(records.filter(({ Qn }) => !names.includes(String(Qn)))).toEqual([]);
+        expect(new Set(records.map(({ Qc }) => Qc)).size).toBe(records.length);
+        expect(() => validateGeneratedResult(digitRequest, extended, more)).not.toThrow();
+    });
 });
