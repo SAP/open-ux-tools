@@ -2,8 +2,8 @@ import { DirName } from '../project-spec-types.js';
 import { FIORI_TOOLS_PROXY, FIORI_TOOLS_APPRELOAD } from '../utils/index.js';
 
 /**
- * Cleans up null URLs in backend configurations by replacing them with empty strings.
- * This is needed because null URLs can cause issues in UI5 YAML processing.
+ * Cleans up null URLs in backend configurations by replacing them with empty strings
+ * This is needed because null URLs can cause issues in UI5 YAML processing
  *
  * @param ui5YamlJson - The parsed UI5 YAML configuration object
  */
@@ -23,7 +23,7 @@ export function cleanupBackendNullUrls(ui5YamlJson: any): void {
 }
 
 /**
- * Sets the webapp path in UI5 YAML configuration if it differs from the default 'webapp'.
+ * Sets the webapp path in UI5 YAML configuration if it differs from the default 'webapp'
  *
  * @param ui5YamlJson - The parsed UI5 YAML configuration object
  * @param webappPath - The webapp path to set
@@ -41,7 +41,7 @@ export function setWebappPath(ui5YamlJson: any, webappPath: string): void {
 }
 
 /**
- * Sets the path for FIORI_TOOLS_APPRELOAD middleware configuration.
+ * Sets the path for FIORI_TOOLS_APPRELOAD middleware configuration
  *
  * @param ui5YamlJson - The parsed UI5 YAML configuration object
  * @param webappPath - The webapp path to set for appreload
@@ -55,7 +55,7 @@ export function setAppreloadPath(ui5YamlJson: any, webappPath: string): void {
 }
 
 /**
- * Sets the UI5 version for FIORI_TOOLS_PROXY middleware configuration.
+ * Sets the UI5 version for FIORI_TOOLS_PROXY middleware configuration
  *
  * @param ui5YamlJson - The parsed UI5 YAML configuration object
  * @param ui5Version - The UI5 version to set

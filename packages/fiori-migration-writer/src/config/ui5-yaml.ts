@@ -1,8 +1,8 @@
 /**
  * Helper functions for generating UI5 YAML files during migration
- * (ui5.yaml, ui5-local.yaml, ui5-mock.yaml).
+ * (ui5.yaml, ui5-local.yaml, ui5-mock.yaml)
  *
- * Uses modern `@sap-ux/ui5-config` API via adapter layer instead of EJS templates.
+ * Uses modern @sap-ux/ui5-config API via adapter layer instead of EJS templates.
  */
 
 import { join } from 'node:path';
@@ -74,7 +74,7 @@ export interface UI5YamlAllFilesConfig {
 }
 
 /**
- * Generate and write ui5.yaml file using modern `@sap-ux/ui5-config` API.
+ * Generate and write ui5.yaml file using modern @sap-ux/ui5-config API
  *
  * @param fs - mem-fs editor
  * @param config - Configuration object containing all required parameters
@@ -107,7 +107,7 @@ export async function generateAndWriteUI5Yaml(fs: Editor, config: UI5YamlGenerat
 }
 
 /**
- * Generate and write ui5-local.yaml file using modern `@sap-ux/ui5-config` API.
+ * Generate and write ui5-local.yaml file using modern @sap-ux/ui5-config API
  *
  * @param fs - mem-fs editor
  * @param config - Configuration object containing all required parameters
@@ -142,7 +142,7 @@ export async function generateAndWriteUI5LocalYaml(fs: Editor, config: UI5LocalY
 }
 
 /**
- * Generate and write ui5-mock.yaml file if required using modern `@sap-ux/ui5-config` API.
+ * Generate and write ui5-mock.yaml file if required using modern @sap-ux/ui5-config API
  *
  * @param fs - mem-fs editor
  * @param config - Configuration object containing all required parameters
@@ -165,7 +165,7 @@ export async function generateAndWriteUI5MockYaml(fs: Editor, config: UI5MockYam
 
 /**
  * Generate all UI5 YAML files (ui5.yaml, ui5-local.yaml, ui5-mock.yaml)
- * using modern `@sap-ux/ui5-config` API.
+ * using modern @sap-ux/ui5-config API
  *
  * @param fs - mem-fs editor
  * @param config - Configuration object containing all required parameters

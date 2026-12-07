@@ -1,7 +1,7 @@
 /**
- * Adapter for `@sap-ux/ui5-config` package.
+ * Adapter for @sap-ux/ui5-config package
  *
- * This adapter wraps the `@sap-ux/ui5-config` builder to generate ui5.yaml
+ * This adapter wraps the @sap-ux/ui5-config builder to generate ui5.yaml
  * files using the standard open-ux-tools package instead of custom templates.
  *
  * Phase 1 of refactoring: Replace custom ui5Config.ts with this adapter.
@@ -38,15 +38,18 @@ export interface UI5YamlOptions {
 }
 
 /**
- * Add sap-fe-mockserver middleware to the YAML configuration.
+ * Add sap-fe-mockserver middleware to the YAML configuration
  *
  * @param orderedYaml - YAML object to modify
  * @param templateData - Template data with mockserver configuration
  */
-function addMockserverMiddleware(orderedYaml: Record<string, unknown>, templateData: TemplateData): void {
-    orderedYaml.server ??= { customMiddleware: [] };
-    const server = orderedYaml.server as { customMiddleware: { name: string }[] };
-    server.customMiddleware ??= [];
+function addMockserverMiddleware(orderedYaml: any, templateData: TemplateData): void {
+    if (!orderedYaml.server) {
+        orderedYaml.server = { customMiddleware: [] };
+    }
+    if (!orderedYaml.server.customMiddleware) {
+        orderedYaml.server.customMiddleware = [];
+    }
 
     const mockserverMiddleware = {
         name: 'sap-fe-mockserver',
@@ -55,20 +58,22 @@ function addMockserverMiddleware(orderedYaml: Record<string, unknown>, templateD
             service: {
                 urlBasePath: templateData.ui5Yaml?.servicePath,
                 name: templateData.ui5Yaml?.serviceName ?? '',
-                metadataXmlPath: templateData.ui5Yaml?.metadataXmlPath ?? '',
-                mockdataRootPath: templateData.ui5Yaml?.mockdataRootPath ?? '',
+                metadataXmlPath: templateData.ui5Yaml?.metadataXmlPath || '',
+                mockdataRootPath: templateData.ui5Yaml?.mockdataRootPath || '',
                 generateMockData: templateData.ui5Yaml?.generateMockData
             }
         }
     };
 
     // Find index of fiori-tools-proxy and insert after it
-    const proxyIndex: number = server.customMiddleware.findIndex((mw) => mw.name === 'fiori-tools-proxy');
+    const proxyIndex = orderedYaml.server.customMiddleware.findIndex(
+        (mw: { name: string }) => mw.name === 'fiori-tools-proxy'
+    );
     if (proxyIndex >= 0) {
-        server.customMiddleware.splice(proxyIndex + 1, 0, mockserverMiddleware);
+        orderedYaml.server.customMiddleware.splice(proxyIndex + 1, 0, mockserverMiddleware);
     } else {
         // If proxy not found, add at end
-        server.customMiddleware.push(mockserverMiddleware);
+        orderedYaml.server.customMiddleware.push(mockserverMiddleware);
     }
 }
 
@@ -81,7 +86,7 @@ function addMockserverMiddleware(orderedYaml: Record<string, unknown>, templateD
 async function createBaseConfig(templateData: TemplateData): Promise<InstanceType<typeof UI5Config>> {
     const config = await UI5Config.newInstance('', { validateSchema: false });
     config.setMetadata({
-        name: templateData.ui5Yaml?.name?.toLowerCase() ?? templateData.project.name?.toLowerCase() ?? 'app'
+        name: templateData.ui5Yaml?.name?.toLowerCase() || templateData.project.name?.toLowerCase() || 'app'
     });
     config.setType('application');
     return config;
@@ -96,8 +101,8 @@ async function createBaseConfig(templateData: TemplateData): Promise<InstanceTyp
  * @returns Final YAML string with specVersion and optional paths applied
  */
 function postProcessYaml(yamlContent: string, webappPath?: string): string {
-    const yamlJson = parse(yamlContent) as Record<string, unknown>;
-    const orderedYaml: Record<string, unknown> = { specVersion: '4.0' };
+    const yamlJson = parse(yamlContent);
+    const orderedYaml: any = { specVersion: '4.0' };
     Object.keys(yamlJson).forEach((key) => {
         orderedYaml[key] = yamlJson[key];
     });
@@ -109,7 +114,7 @@ function postProcessYaml(yamlContent: string, webappPath?: string): string {
 }
 
 /**
- * Build backend configuration from template data and neo-app destinations.
+ * Build backend configuration from template data and neo-app destinations
  *
  * @param templateData - Template data with backend configuration
  * @param neoappDestinations - Optional array of neo-app destinations
@@ -141,8 +146,8 @@ function buildBackendConfigs(
             neoappDestinations,
             backends,
             templateData,
-            messages ?? [],
-            destination ?? '',
+            messages || [],
+            destination || '',
             firstNeoAppDestination,
             strict
         );
@@ -152,9 +157,7 @@ function buildBackendConfigs(
     // Apply additional backend processing (uses existing helper logic)
     if (backends.length > 0) {
         const proxyConfigTemp = { backend: backends };
-        const processed = updateYamlBackends(proxyConfigTemp, templateData) as {
-            backend: FioriToolsProxyConfigBackend[];
-        };
+        const processed = updateYamlBackends(proxyConfigTemp, templateData);
         backends = processed.backend;
     }
 
@@ -162,7 +165,7 @@ function buildBackendConfigs(
 }
 
 /**
- * Generate ui5.yaml content using `@sap-ux/ui5-config` builder.
+ * Generate ui5.yaml content using @sap-ux/ui5-config builder
  *
  * @param options - UI5 YAML generation options
  * @returns Promise resolving to ui5.yaml content as string
@@ -208,14 +211,14 @@ export async function generateUI5YamlContent(options: UI5YamlOptions): Promise<s
 }
 
 /**
- * Generate ui5-local.yaml content using `@sap-ux/ui5-config` builder.
+ * Generate ui5-local.yaml content using @sap-ux/ui5-config builder
  *
  * ui5-local.yaml differs from ui5.yaml in that it:
  * - Does not set UI5 version in proxy middleware (relies on local framework)
  * - May include sap-fe-mockserver middleware for mock data
  *
  * Note: Both ui5.yaml and ui5-local.yaml include framework section with SAPUI5 libraries
- * when localUI5Version and sapUiLibs are provided. The `@sap-ux/ui5-config` library
+ * when localUI5Version and sapUiLibs are provided. The @sap-ux/ui5-config library
  * auto-adds the framework section based on these settings.
  *
  * @param options - UI5 YAML generation options (setUI5Version is ignored for local yaml)
@@ -237,7 +240,7 @@ export async function generateUI5LocalYamlContent(options: UI5YamlOptions): Prom
     // Add framework section with SAPUI5 libraries (ui5-local.yaml specific)
     if (templateData.project.localUI5Version && templateData.ui5Yaml?.sapUiLibs) {
         const libraries = [...templateData.ui5Yaml.sapUiLibs];
-        const theme = templateData.ui5Yaml?.ui5Theme ?? 'sap_horizon';
+        const theme = templateData.ui5Yaml?.ui5Theme || 'sap_horizon';
 
         // Note: addUI5Framework automatically appends the theme library based on the theme parameter,
         // so we don't need to manually add it to the libraries array
@@ -271,8 +274,8 @@ export async function generateUI5LocalYamlContent(options: UI5YamlOptions): Prom
     }
 
     const yamlContent = config.toString();
-    const yamlJson = parse(yamlContent) as Record<string, unknown>;
-    const orderedYaml: Record<string, unknown> = { specVersion: '4.0' };
+    const yamlJson = parse(yamlContent);
+    const orderedYaml: any = { specVersion: '4.0' };
     Object.keys(yamlJson).forEach((key) => {
         orderedYaml[key] = yamlJson[key];
     });
@@ -292,7 +295,7 @@ export async function generateUI5LocalYamlContent(options: UI5YamlOptions): Prom
 }
 
 /**
- * Generate ui5-mock.yaml content using `@sap-ux/ui5-config` builder.
+ * Generate ui5-mock.yaml content using @sap-ux/ui5-config builder
  *
  * @param templateData - Migration template data containing project configuration
  * @param webappPath - Optional webapp path for builder configuration
@@ -323,8 +326,8 @@ export async function generateUI5MockYamlContent(
     }
 
     const yamlContent = config.toString();
-    const yamlJson = parse(yamlContent) as Record<string, unknown>;
-    const orderedYaml: Record<string, unknown> = { specVersion: '4.0' };
+    const yamlJson = parse(yamlContent);
+    const orderedYaml: any = { specVersion: '4.0' };
     Object.keys(yamlJson).forEach((key) => {
         orderedYaml[key] = yamlJson[key];
     });
@@ -350,10 +353,9 @@ export async function generateUI5MockYamlContent(
  * @param orderedYaml - Parsed YAML object to mutate
  * @param templateData - Template data with the service/mock configuration
  */
-function addMockServerServicesMiddleware(orderedYaml: Record<string, unknown>, templateData: TemplateData): void {
+function addMockServerServicesMiddleware(orderedYaml: any, templateData: TemplateData): void {
     orderedYaml.server ??= { customMiddleware: [] };
-    const server = orderedYaml.server as { customMiddleware: { name: string }[] };
-    server.customMiddleware ??= [];
+    orderedYaml.server.customMiddleware ??= [];
 
     const mockserverMiddleware = {
         name: 'sap-fe-mockserver',
@@ -363,8 +365,8 @@ function addMockServerServicesMiddleware(orderedYaml: Record<string, unknown>, t
             services: [
                 {
                     urlPath: (templateData.ui5Yaml?.servicePath ?? '').replace(/\/$/, ''),
-                    metadataPath: templateData.ui5Yaml?.metadataXmlPath ?? '',
-                    mockdataPath: templateData.ui5Yaml?.mockdataRootPath ?? '',
+                    metadataPath: templateData.ui5Yaml?.metadataXmlPath || '',
+                    mockdataPath: templateData.ui5Yaml?.mockdataRootPath || '',
                     generateMockData: templateData.ui5Yaml?.generateMockData ?? true,
                     annotations: []
                 }
@@ -372,10 +374,12 @@ function addMockServerServicesMiddleware(orderedYaml: Record<string, unknown>, t
         }
     };
 
-    const proxyIndex: number = server.customMiddleware.findIndex((mw) => mw.name === 'fiori-tools-proxy');
+    const proxyIndex = orderedYaml.server.customMiddleware.findIndex(
+        (mw: { name: string }) => mw.name === 'fiori-tools-proxy'
+    );
     if (proxyIndex >= 0) {
-        server.customMiddleware.splice(proxyIndex + 1, 0, mockserverMiddleware);
+        orderedYaml.server.customMiddleware.splice(proxyIndex + 1, 0, mockserverMiddleware);
     } else {
-        server.customMiddleware.push(mockserverMiddleware);
+        orderedYaml.server.customMiddleware.push(mockserverMiddleware);
     }
 }

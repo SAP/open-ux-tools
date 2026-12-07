@@ -1,6 +1,5 @@
 import type { ImportProjectInfo } from '../types.js';
 import { getUI5Versions, minUI5VersionForLocalDev } from '@sap-ux/ui5-info';
-import type { UI5Version } from '@sap-ux/ui5-info';
 import { getUI5Version } from '../utils/index.js';
 import semver from 'semver';
 
@@ -14,7 +13,7 @@ import semver from 'semver';
 export async function resolveUI5VersionsForMigration(
     projectInfo: ImportProjectInfo,
     ui5SnapshotUrl?: string
-): Promise<UI5Version[]> {
+): Promise<any> {
     // Remove snapshot suffixes from UI5 version
     const ui5VersionWithoutSnapshot = projectInfo.ui5Version?.replace(/snapshot-untested|snapshot/gi, '');
     let ui5VersionMinForProject = getUI5Version(ui5VersionWithoutSnapshot);

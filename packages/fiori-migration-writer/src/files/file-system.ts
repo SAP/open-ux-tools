@@ -1,7 +1,7 @@
 import type { Editor } from 'mem-fs-editor';
 
 /**
- * Commits changes from mem-fs-editor to the file system.
+ * Commits changes from mem-fs-editor to the file system
  *
  * @param fs - The mem-fs-editor instance
  */

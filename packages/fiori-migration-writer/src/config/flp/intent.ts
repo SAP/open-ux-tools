@@ -10,19 +10,17 @@ import type { ImportProjectInfo } from '../../types.js';
 import { MigrationTypes } from '../../utils/constants.js';
 
 /**
- * Check if FLP sandbox is available.
+ * Check if FLP sandbox is available
+ * FLP sandbox is available if:
+ * - The file exists in the project
+ * - OR it's a Fiori Elements V2/V4 project (will be generated)
+ * - OR it's a SAP app
  *
- * FLP sandbox is available when at least one of the following is true:
- * the sandbox HTML file already exists in the project, the project uses
- * Fiori Elements V2 or V4 (sandbox will be generated), or the project
- * is a SAP app.
- *
- * @param fs - mem-fs editor
- * @param rootPath - Root path of the project
- * @param webappPath - Relative path to the webapp folder
- * @param FEVersion - Fiori Elements version
- * @param isSAPApp - Whether this is a SAP application
- * @returns True if FLP sandbox is available
+ * @param fs
+ * @param rootPath
+ * @param webappPath
+ * @param FEVersion
+ * @param isSAPApp
  */
 export function checkFlpSandboxAvailability(
     fs: Editor,
@@ -43,14 +41,13 @@ export function checkFlpSandboxAvailability(
 }
 
 /**
- * Generate app intent based on project configuration and semantic object.
- * App intent format depends on FE version and whether FLP sandbox is available.
+ * Generate app intent based on project configuration and semantic object
+ * App intent format depends on FE version and whether FLP sandbox is available
  *
- * @param projectInfo - Project information
- * @param semanticObject - Semantic object for the app intent
- * @param flpSandboxAvailable - Whether FLP sandbox is available
- * @param flpSandboxFlpIntent - FLP intent from the sandbox configuration
- * @returns App intent string
+ * @param projectInfo
+ * @param semanticObject
+ * @param flpSandboxAvailable
+ * @param flpSandboxFlpIntent
  */
 export function generateAppIntent(
     projectInfo: ImportProjectInfo,
@@ -75,14 +72,13 @@ export function generateAppIntent(
 }
 
 /**
- * Generate mock app intent for FLP sandbox testing.
- * Uses the most specific intent available, falling back to semantic object.
+ * Generate mock app intent for FLP sandbox testing
+ * Uses the most specific intent available, falling back to semantic object
  *
- * @param semanticObject - Semantic object for the app
- * @param flpSandboxAvailable - Whether FLP sandbox is available
- * @param flpSandboxMockFlpIntent - Mock FLP intent override
- * @param flpSandboxFlpIntent - Standard FLP intent
- * @returns Mock app intent string
+ * @param semanticObject
+ * @param flpSandboxAvailable
+ * @param flpSandboxMockFlpIntent
+ * @param flpSandboxFlpIntent
  */
 export function generateAppMockIntent(
     semanticObject: string,
@@ -96,13 +92,12 @@ export function generateAppMockIntent(
 }
 
 /**
- * Generate all FLP-related intents and availability flags.
- * Consolidates FLP sandbox checking and intent generation.
+ * Generate all FLP-related intents and availability flags
+ * Consolidates FLP sandbox checking and intent generation
  *
- * @param fs - mem-fs editor
- * @param projectInfo - Project information
- * @param semanticObject - Semantic object for the app
- * @returns FLP sandbox availability and computed intents
+ * @param fs
+ * @param projectInfo
+ * @param semanticObject
  */
 export function prepareFlpConfiguration(
     fs: Editor,

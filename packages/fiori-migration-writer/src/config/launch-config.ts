@@ -1,5 +1,5 @@
 /**
- * Helper functions for generating VS Code launch configuration during migration.
+ * Helper functions for generating VS Code launch configuration during migration
  */
 
 import { basename } from 'node:path';
@@ -35,9 +35,9 @@ export async function generateLaunchConfiguration(
 
     // Build debug options for launch config
     const debugOptions: DebugOptions = {
-        vscode: vscode as DebugOptions['vscode'],
+        vscode: vscode,
         sapClientParam: projectInfo.sapClient ? `sap-client=${projectInfo.sapClient}` : '',
-        flpAppId: appIntent?.replace('#', '') ?? '',
+        flpAppId: appIntent?.replace('#', '') || '',
         flpSandboxAvailable,
         isFioriElement:
             projectInfo.FEVersion === FioriElementsVersion.v2 || projectInfo.FEVersion === FioriElementsVersion.v4,

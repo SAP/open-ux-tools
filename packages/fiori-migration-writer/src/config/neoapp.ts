@@ -19,8 +19,8 @@ export interface NeoAppAndODataResult {
 }
 
 /**
- * Process neo-app configuration and determine OData version.
- * Handles destination extraction, UI5 version, and OData version determination.
+ * Process neo-app configuration and determine OData version
+ * Handles destination extraction, UI5 version, and OData version determination
  *
  * @param projectRoot - Root path of the project
  * @param existingDestination - Existing destination value

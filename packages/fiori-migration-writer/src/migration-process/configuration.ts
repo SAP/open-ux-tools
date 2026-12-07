@@ -7,7 +7,6 @@ import { getUi5ThemeBasedOnUi5Version } from '../utils/index.js';
 import { getSupportedThemes } from '../template/theme.js';
 import { getComponentMapping } from '../components/component-mapping.js';
 import { prepareProjectAndServiceData } from '../project/project-data.js';
-import type { ProjectMigrate, Service } from '../migration-types.js';
 
 /**
  * Configuration data prepared for migration
@@ -22,8 +21,8 @@ export interface PreparedConfigurationData {
     baseUiLibsStr: string;
     projectUI5Version: string;
     sapClientParam: string;
-    projectData: Partial<ProjectMigrate>;
-    serviceData: Partial<Service>;
+    projectData: any;
+    serviceData: any;
 }
 
 /**

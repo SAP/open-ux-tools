@@ -15,8 +15,8 @@ export interface SapLibrariesExtractionResult {
 }
 
 /**
- * Extract and filter SAP libraries from manifest into SAPUI5 libs and reuse libs.
- * Handles filtering by SAP namespaces and checking for legacy sap.ca.scfld.md in Component.js.
+ * Extract and filter SAP libraries from manifest into SAPUI5 libs and reuse libs
+ * Handles filtering by SAP namespaces and checking for legacy sap.ca.scfld.md in Component.js
  *
  * @param fs - mem-fs editor
  * @param manifestLibsTmp - Raw libraries object from manifest['sap.ui5'].dependencies.libs
@@ -30,8 +30,8 @@ export function extractSapLibraries(
     projectRoot: string,
     webappPath: string
 ): SapLibrariesExtractionResult {
-    const manifestLibs: Record<string, unknown> = {};
-    const reuseManifestLibs: Record<string, unknown> = {};
+    const manifestLibs: any = {};
+    const reuseManifestLibs: any = {};
 
     // Filter libraries by SAP namespaces
     Object.keys(manifestLibsTmp).forEach(function (manifestLibKey) {
@@ -41,9 +41,9 @@ export function extractSapLibraries(
                 return manifestLibKey === substring || manifestLibKey.startsWith(substring + '.');
             })
         ) {
-            manifestLibs[manifestLibKey] = manifestLibsTmp[manifestLibKey] as unknown;
+            manifestLibs[manifestLibKey] = manifestLibsTmp[manifestLibKey];
         } else if (!['sap.ca.scfld.md', 'sap.collaboration', 'sap.ca.ui'].includes(manifestLibKey)) {
-            reuseManifestLibs[manifestLibKey] = manifestLibsTmp[manifestLibKey] as unknown;
+            reuseManifestLibs[manifestLibKey] = manifestLibsTmp[manifestLibKey];
         }
     });
 

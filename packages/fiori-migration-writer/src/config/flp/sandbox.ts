@@ -20,8 +20,8 @@ export interface FlpSandboxProcessingResult {
 }
 
 /**
- * Process FLP sandbox HTML files to extract libraries, intents, and root intent flags.
- * Handles both flpSandbox.html and flpSandboxMockServer.html in parallel.
+ * Process FLP sandbox HTML files to extract libraries, intents, and root intent flags
+ * Handles both flpSandbox.html and flpSandboxMockServer.html in parallel
  *
  * @param fs - mem-fs editor
  * @param projectRoot - Root path of the project
@@ -48,7 +48,7 @@ export async function processFlpSandboxFiles(
 
     return {
         flpSandboxLibs: sandboxResult.libs,
-        flpSandboxFlpIntent: sandboxResult.intent ?? existingFlpIntent,
+        flpSandboxFlpIntent: sandboxResult.intent || existingFlpIntent,
         flpSandboxMockFlpIntent: mockResult.intent,
         hasRootIntent: {
             flpSandboxRootIntent: sandboxResult.hasRootIntent,
@@ -59,7 +59,7 @@ export async function processFlpSandboxFiles(
 }
 
 /**
- * Process main FLP sandbox file.
+ * Process main FLP sandbox file
  *
  * @param fs - mem-fs editor
  * @param filePath - Path to flpSandbox.html
@@ -95,7 +95,7 @@ async function processSandboxFile(
 }
 
 /**
- * Process mock FLP sandbox file.
+ * Process mock FLP sandbox file
  *
  * @param fs - mem-fs editor
  * @param filePath - Path to flpSandboxMockServer.html
@@ -132,7 +132,7 @@ async function processMockSandboxFile(
 }
 
 /**
- * Extract data-sap-ui-libs attribute value from HTML content.
+ * Extract data-sap-ui-libs attribute value from HTML content
  *
  * @param htmlContent - HTML file content
  * @returns Library string or empty string

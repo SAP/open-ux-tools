@@ -5,7 +5,7 @@ import { FLOOR_PLAN } from '../../types.js';
 
 /**
  * Determine default FLP intents (flpSandboxFlpIntent and flpSandboxMockFlpIntent)
- * based on floor plan and whether it's a SAP application.
+ * based on floor plan and whether it's a SAP app
  *
  * @param floorPlan - The floor plan type (e.g. FLOOR_PLAN.ListReportObjectPageV4)
  * @param isSAPApp - Whether this is a SAP application

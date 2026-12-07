@@ -5,16 +5,15 @@ import { FileName } from '../project-spec-types.js';
 import type { ImportProjectInfo } from '../types.js';
 
 /**
- * Updates the .extconfig.json file for extension projects.
- * Handles WebIDE Personal Edition migration and destination updates.
+ * Updates the .extconfig.json file for extension projects
+ * Handles WebIDE Personal Edition migration and destination updates
  *
  * @param fs - mem-fs editor
  * @param rootPath - Root path of the project
  * @param projectInfo - Project information containing extension settings
  */
 export function updateExtConfigJson(fs: Editor, rootPath: string, projectInfo: ImportProjectInfo): void {
-    type ExtSettings = Record<string, Record<string, unknown>>;
-    let extensionProjectSettingsJSON: ExtSettings | undefined;
+    let extensionProjectSettingsJSON;
     let deleteProjectJson = false;
     try {
         // Migration of WebIDE Personal Edition created projects
@@ -22,11 +21,11 @@ export function updateExtConfigJson(fs: Editor, rootPath: string, projectInfo: I
         const webDepStr = '/webidedispatcher/destinations/';
         deleteProjectJson = extensionProjectSettingsStr.includes(webDepStr);
         extensionProjectSettingsStr = extensionProjectSettingsStr.replaceAll(webDepStr, '/destinations/');
-        extensionProjectSettingsJSON = JSON.parse(extensionProjectSettingsStr) as ExtSettings;
+        extensionProjectSettingsJSON = JSON.parse(extensionProjectSettingsStr);
     } catch {
         // Expected: JSON stringify/parse may fail if extensionProjectSettings contains circular references
         // or invalid data. Safe to fallback to original content - migration will proceed with unmodified settings.
-        extensionProjectSettingsJSON = projectInfo.extensionProjectSettings as ExtSettings;
+        extensionProjectSettingsJSON = projectInfo.extensionProjectSettings;
     }
     // apply Destination in extensionProjectSettings
     if (
@@ -54,11 +53,11 @@ export function updateExtConfigJson(fs: Editor, rootPath: string, projectInfo: I
                 `/destinations/${originalDest}`,
                 `/destinations/${projectInfo.destination}`
             );
-            extensionProjectSettingsJSON = JSON.parse(extensionProjectSettingsStr) as ExtSettings;
+            extensionProjectSettingsJSON = JSON.parse(extensionProjectSettingsStr);
         } catch {
             // Expected: JSON stringify/parse may fail if destination replacement creates invalid JSON.
             // Safe to fallback to original content - migration will proceed with unmodified settings.
-            extensionProjectSettingsJSON = projectInfo.extensionProjectSettings as ExtSettings;
+            extensionProjectSettingsJSON = projectInfo.extensionProjectSettings;
         }
     }
     // write .extconfig.json for extension project
