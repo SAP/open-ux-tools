@@ -40,10 +40,11 @@ export const MigrationErrorCode = {
     UNKNOWN_ERROR: 'UNKNOWN_ERROR'
 } as const;
 
+// eslint-disable-next-line no-redeclare -- Intentional: type and const share name (common TS pattern)
 export type MigrationErrorCode = (typeof MigrationErrorCode)[keyof typeof MigrationErrorCode];
 
 // Pre-computed set of valid error code values for efficient lookup
-const VALID_ERROR_CODES = new Set(Object.values(MigrationErrorCode));
+const VALID_ERROR_CODES = new Set<string>(Object.values(MigrationErrorCode));
 
 /**
  * Extracts a known MigrationErrorCode from an error object's code property.
