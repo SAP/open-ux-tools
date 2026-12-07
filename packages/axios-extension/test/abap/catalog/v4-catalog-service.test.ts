@@ -21,7 +21,7 @@ describe('V4CatalogService', () => {
         nock.enableNetConnect();
     });
 
-    const server = 'https://iccsrm.sap.com:44300';
+    const server = 'https://sap.example';
     const config = {
         baseURL: server,
         auth: {

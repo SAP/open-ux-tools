@@ -1,5 +1,33 @@
 # sap-ux-sap-systems-ext
 
+## 1.0.62
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui5-config and @sap-ux/adp-tooling (js-yaml 5) [[1db2adf](https://github.com/SAP/open-ux-tools/commit/1db2adf622425851bca6e067821ed910f3e1fed9)]
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-access [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
+## 1.0.61
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension, @sap-ux/i18n, @sap-ux/nodejs-utils, @sap-ux/project-access, @sap-ux/store, @sap-ux/telemetry, @sap-ux/text-document-utils, @sap-ux/ui-components, @sap-ux/ui5-config [[868a818](https://github.com/SAP/open-ux-tools/commit/868a8182f5e2315570dd4c861417c2bd3db13d35)]
+
 ## 1.0.60
 
 ### Patch Changes
