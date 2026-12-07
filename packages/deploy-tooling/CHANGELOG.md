@@ -1,5 +1,28 @@
 # @sap-ux/deploy-tooling
 
+## 1.0.68
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-input-validator 1.0.32 → 1.0.33
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/system-access 1.0.26 → 1.0.26
+
+## 1.0.67
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+- @sap-ux/project-input-validator 1.0.31 → 1.0.32
+- @sap-ux/system-access 1.0.26 → 1.0.26
+
 ## 1.0.66
 
 ### Patch Changes

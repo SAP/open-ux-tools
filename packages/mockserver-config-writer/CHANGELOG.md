@@ -1,5 +1,22 @@
 # @sap-ux/mockserver-config-writer
 
+## 1.0.31
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+
+## 1.0.30
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+
 ## 1.0.29
 
 ### Patch Changes

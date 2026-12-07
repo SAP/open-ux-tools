@@ -1,5 +1,13 @@
 # @sap-ux/ui5-config
 
+## 1.0.14
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade js-yaml 4.3.1 → 5.5.0 [[1db2adf](https://github.com/SAP/open-ux-tools/commit/1db2adf622425851bca6e067821ed910f3e1fed9)]
+
 ## 1.0.13
 
 ### Patch Changes

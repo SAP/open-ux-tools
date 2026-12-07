@@ -307,6 +307,29 @@ describe('editor session lifecycle', () => {
         expect(killSpy).toHaveBeenCalledWith(-1234, 'SIGKILL');
     });
 
+    test('parent exit triggers descendant cleanup before any explicit stop request', async () => {
+        jest.useFakeTimers();
+        await trackEditorProcess(child.asChild(), true);
+        let groupAlive = true;
+        killSpy.mockImplementation((_pid, signal) => {
+            if (signal === 'SIGKILL') {
+                groupAlive = false;
+            }
+            if (!groupAlive) {
+                throw Object.assign(new Error('gone'), { code: 'ESRCH' });
+            }
+            return true;
+        });
+        child.exit();
+        await jest.advanceTimersByTimeAsync(4000);
+        expect(groupAlive).toBe(false);
+        expect(killSpy).toHaveBeenCalledWith(-1234, 'SIGTERM');
+        expect(killSpy).toHaveBeenCalledWith(-1234, 'SIGKILL');
+        killSpy.mockClear();
+        await stopEditorSessions();
+        expect(killSpy).not.toHaveBeenCalled();
+    });
+
     test('tracking an already-exited parent still starts cleanup of its remaining group', async () => {
         child.exit();
         let groupAlive = true;
@@ -438,6 +461,31 @@ describe('editor session lifecycle', () => {
             [-1234, 0]
         ]);
         expect(child.kill).not.toHaveBeenCalled();
+    });
+
+    test('shutdown escalates an unregistered owned process group, including surviving descendants', async () => {
+        jest.useFakeTimers();
+        await trackEditorProcess(child.asChild(), true);
+        killSpy.mockImplementation((_pid, signal) => {
+            if (signal === 'SIGKILL') {
+                child.exit();
+            }
+            if (signal === 0 && child.exitCode !== null) {
+                throw Object.assign(new Error('gone'), { code: 'ESRCH' });
+            }
+            return true;
+        });
+        const shutdown = stopEditorSessions();
+        await jest.advanceTimersByTimeAsync(2000);
+        await shutdown;
+        expect(child.exitCode).toBe(0);
+        expect(killSpy.mock.calls).toEqual([
+            [-1234, 'SIGTERM'],
+            [-1234, 'SIGKILL'],
+            [-1234, 0]
+        ]);
+        expect(child.kill).not.toHaveBeenCalled();
+        expect(mockWrite).not.toHaveBeenCalled();
     });
 
     test('still cleans up descendants when the CLI parent exits first', async () => {
