@@ -93,8 +93,14 @@ async function handle412Error(
     logger: Logger,
     archive: Buffer
 ) {
-    logger.warn('An app in the same repository with different sap app id found.');
-    if (config.yes || (await promptConfirmation('Do you want to overwrite (Y/n)?'))) {
+    logger.debug('An app in the same repository with different sap app id found.');
+    logger.warn(
+        'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
+    );
+    if (
+        config.yes ||
+        (await promptConfirmation('Do you want to ignore these and deploy with safe-mode disabled? (Y/n)'))
+    ) {
         await command(provider, { ...config, safe: false, retry: false }, logger, archive);
         return true;
     } else {
