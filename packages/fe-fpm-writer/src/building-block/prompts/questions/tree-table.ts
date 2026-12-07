@@ -52,7 +52,7 @@ export async function getTreeTableBuildingBlockPrompts(
     return {
         groups,
         questions: [
-            getViewOrFragmentPathPrompt(context, t('viewOrFragmentPath.validate') as string, {
+            getViewOrFragmentPathPrompt(context, t('viewOrFragmentPath.validation') as string, {
                 message: t('viewOrFragmentPath.message') as string,
                 guiOptions: {
                     groupId: groupIds.commonTreeTableBuildingBlockProperties,

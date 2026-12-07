@@ -3,7 +3,8 @@ import {
     getFragmentAndViewFiles,
     MIN_UI5_VERSION_RICH_TEXT_EDITOR,
     MIN_UI5_VERSION_PAGE_BUILDING_BLOCK,
-    MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT
+    MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT,
+    MIN_UI5_VERSION_TREE_TABLE
 } from '@sap-ux/fe-fpm-writer';
 import { UIAnnotationTerms } from '@sap-ux/vocabularies-types/vocabularies/UI.js';
 import { create } from 'mem-fs';
@@ -146,10 +147,14 @@ export const ANNOTATION_SHELL_TERMS: Partial<Record<BuildingBlockType, UIAnnotat
     [BuildingBlockType.Chart]: UIAnnotationTerms.Chart
 };
 
-// UIAnnotationTerms values are the fully qualified OData term names — the exact form used in XML annotations.
-// Deduplicated because several BB types can share a shell term (e.g. Table and TreeTable both use LineItem),
-// and the description should list each distinct term once.
-export const annotationShellTermLabels = [...new Set(Object.values(ANNOTATION_SHELL_TERMS))].join(', ');
+/**
+ * Produces a human-readable mapping of each BB type to its annotation shell term.
+ * UIAnnotationTerms values are the fully qualified OData term names — the exact form used in XML annotations.
+ * Listed per type because several BB types can share a shell term (e.g. Table and TreeTable both use LineItem).
+ */
+export const annotationShellTermLabels = Object.entries(ANNOTATION_SHELL_TERMS)
+    .map(([type, term]) => `${toDisplayName(type)} → ${term}`)
+    .join(', ');
 
 /** Comma-separated PascalCase display names of BB types that get an auto-generated annotation shell. */
 export const annotationShellTypeNames = Object.keys(ANNOTATION_SHELL_TERMS).map(toDisplayName).join(', ');
@@ -175,10 +180,10 @@ export interface BbTypeVersionRequirement {
 }
 
 /**
- * Maps each BB type that has a hard minimum UI5 version gate in @sap-ux/fe-fpm-writer to its requirement.
- * Only RichTextEditor(/ButtonGroups) and Page are gated in the writer — every other building block type
- * has no minimum version enforced there, so no invented floor is listed for them. Thresholds are imported
- * as real constants from the writer so they can never drift from the actual gates.
+ * Maps each BB type that has a minimum UI5 version constant in @sap-ux/fe-fpm-writer to its requirement.
+ * Only RichTextEditor(/ButtonGroups), Page and TreeTable have such a constant — every other building block
+ * type has no minimum version there, so no invented floor is listed for them. Thresholds are imported
+ * as real constants from the writer so they can never drift from the writer's values.
  */
 export const BB_TYPE_MIN_UI5_VERSION: Partial<Record<BuildingBlockType, BbTypeVersionRequirement>> = {
     [BuildingBlockType.RichTextEditor]: { minVersion: MIN_UI5_VERSION_RICH_TEXT_EDITOR },
@@ -186,13 +191,14 @@ export const BB_TYPE_MIN_UI5_VERSION: Partial<Record<BuildingBlockType, BbTypeVe
     [BuildingBlockType.Page]: {
         minVersion: MIN_UI5_VERSION_PAGE_BUILDING_BLOCK,
         fullLayoutVersion: MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT
-    }
+    },
+    [BuildingBlockType.TreeTable]: { minVersion: MIN_UI5_VERSION_TREE_TABLE }
 };
 
 /**
  * Human-readable note listing the UI5 version constraints. The per-version groups are derived entirely
- * from BB_TYPE_MIN_UI5_VERSION so they can never drift from the actual writer gates. Only RichTextEditor
- * and Page have real minimums; the trailing sentences state the universal OData V4 requirement, that the
+ * from BB_TYPE_MIN_UI5_VERSION so they can never drift from the writer's minimum UI5 version constants. Only RichTextEditor,
+ * Page and TreeTable have minimum UI5 version constants; the trailing sentences state the universal OData V4 requirement, that the
  * remaining types have no specific minimum, and Chart's contextPath behaviour below 1.97.
  */
 export const versionRequirementsNote: string = (() => {

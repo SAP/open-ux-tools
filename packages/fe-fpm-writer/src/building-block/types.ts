@@ -15,6 +15,8 @@ export const MIN_UI5_VERSION_PAGE_BUILDING_BLOCK = '1.136.0' as const;
 export const MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT = '1.145.0' as const;
 /** Minimum UI5 version required for RichTextEditor and RichTextEditorButtonGroups building blocks. */
 export const MIN_UI5_VERSION_RICH_TEXT_EDITOR = '1.117.0' as const;
+/** Minimum UI5 version required for the TreeTable building block, aligned with the Application Modeler Page Editor gate. */
+export const MIN_UI5_VERSION_TREE_TABLE = '1.145.0' as const;
 
 /**
  * Building block type.
@@ -400,6 +402,9 @@ export interface Table extends BuildingBlock {
  * A tree table renders hierarchical data and typically needs a hierarchy qualifier pointing to the
  * `RecursiveHierarchy` annotation of the entity.
  *
+ * MVP scope: only the `id`, `metaPath`, `contextPath` and `hierarchyQualifier` attributes are currently generated.
+ * The other attributes that `sap.fe.macros.TreeTable` inherits from `sap.fe.macros.Table` are not generated yet.
+ *
  * @example
  * <macros:TreeTable id="MyTreeTable" metaPath="/Products/@com.sap.vocabularies.UI.v1.LineItem" hierarchyQualifier="ProductsHierarchy" />
  * @extends {BuildingBlock}
@@ -407,6 +412,7 @@ export interface Table extends BuildingBlock {
 export interface TreeTable extends BuildingBlock {
     /**
      * The hierarchy qualifier used in the `RecursiveHierarchy` annotation.
+     * Required by `sap.fe.macros.TreeTable`.
      */
     hierarchyQualifier?: string;
 }

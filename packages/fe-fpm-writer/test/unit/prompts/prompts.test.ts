@@ -218,6 +218,13 @@ describe('Prompts', () => {
             expect(result).toStrictEqual({});
         });
 
+        test('Tree Table, viewOrFragmentPath validation message', async () => {
+            const { questions } = await promptsAPI.getPrompts(PromptsType.TreeTable);
+            const question = questions.find((q) => q.name === 'viewOrFragmentPath');
+            const validate = question?.validate as (value: string) => string | boolean;
+            expect(validate('')).toBe('A View or Fragment is required to generate the Tree Table building block');
+        });
+
         test('Test question cache', async () => {
             const getPromptsSpy = jest.spyOn(promptsAPI, 'getPrompts');
             // First call - read questions
