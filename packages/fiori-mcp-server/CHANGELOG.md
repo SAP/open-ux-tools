@@ -1,5 +1,19 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.9
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Bug Fixes
+
+- Use OS-specific Playwright startup timeouts with a PLAYWRIGHT_STARTUP_TIMEOUT_MS environment override for adaptation editor waits.
+
+    Fail RTA automation startup when the editor does not report app-loaded within the configured wait. Preserve other readiness errors and close the failed browser context so startup can be retried. [[a2f69b4](https://github.com/SAP/open-ux-tools/commit/a2f69b49f7743350d3ae159895b69ed51c096a38)]
+
 ## 1.18.8
 
 ### Patch Changes

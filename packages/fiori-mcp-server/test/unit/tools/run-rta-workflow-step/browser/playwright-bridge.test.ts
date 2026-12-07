@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { errors } from 'playwright-core';
 import type * as PlaywrightBridgeModule from '../../../../../src/tools/run-rta-workflow-step/browser/playwright-bridge.js';
 import type * as SessionModule from '../../../../../src/tools/run-rta-workflow-step/browser/session.js';
 
@@ -115,6 +116,7 @@ class FakeBrowser extends EventEmitter {
 const launchMock = jest.fn();
 
 jest.unstable_mockModule('playwright-core', () => ({
+    errors,
     chromium: {
         launch: (...args: unknown[]) => launchMock(...args)
     }
@@ -200,6 +202,8 @@ beforeEach(() => {
     delete process.env.PLAYWRIGHT_SESSION_STATE_PATH;
     delete process.env.PLAYWRIGHT_HEADLESS;
     delete process.env.PLAYWRIGHT_LOGIN_WAIT_MS;
+    delete process.env.PLAYWRIGHT_STARTUP_TIMEOUT_MS;
+    delete process.env.PLAYWRIGHT_APP_LOADED_WAIT_MS;
 });
 
 describe('browser/playwright-bridge', () => {
@@ -221,6 +225,147 @@ describe('browser/playwright-bridge', () => {
         expect(result).toEqual({ isSuccess: true, payload: { rtaStarted: true }, error: null });
 
         await fs.stopBrowser();
+    });
+
+    test('uses the configured startup timeout for navigation, app and document readiness, and the frame UI5 loader', async () => {
+        process.env.PLAYWRIGHT_STARTUP_TIMEOUT_MS = '180000';
+        const frame = new FakeFrame('preview');
+        const page = new FakePage([frame]);
+        setupBrowser([page]);
+
+        const bridge = await loadPlaywrightBridge();
+        await bridge.callFrontendAction(SITE_A, 'com.sap.ui.flex.startRTA.v1', {}, 'preview');
+
+        expect(page.goto).toHaveBeenCalledWith(SITE_A, { waitUntil: 'networkidle', timeout: 180000 });
+        expect(page.waitForFunction).toHaveBeenNthCalledWith(1, expect.any(Function), expect.any(String), {
+            timeout: 180000
+        });
+        expect(page.waitForFunction).toHaveBeenNthCalledWith(2, expect.any(Function), undefined, { timeout: 180000 });
+        expect(frame.waitForFunction).toHaveBeenLastCalledWith(expect.any(Function), undefined, { timeout: 180000 });
+        expect(page.waitForFunction).toHaveBeenCalledTimes(2);
+
+        await bridge.stopBrowser();
+    });
+
+    test('does not call RTA until app-loaded arrives', async () => {
+        const frame = new FakeFrame('preview');
+        const page = new FakePage([frame]);
+        setupBrowser([page]);
+        let emitAppLoaded: () => void = () => {};
+        let markWaitStarted: () => void = () => {};
+        const waitStarted = new Promise<void>((resolve) => {
+            markWaitStarted = resolve;
+        });
+        const appLoaded = new Promise<void>((resolve) => {
+            emitAppLoaded = resolve;
+        });
+        page.waitForFunction.mockImplementationOnce(async () => {
+            markWaitStarted();
+            await appLoaded;
+        });
+
+        const bridge = await loadPlaywrightBridge();
+        const started = bridge.callFrontendAction(SITE_A, 'com.sap.ui.flex.startRTA.v1', {}, 'preview');
+        await waitStarted;
+        expect(frame.evaluate).not.toHaveBeenCalled();
+        expect(bridge.isRegistryEmpty()).toBe(true);
+
+        emitAppLoaded();
+        await expect(started).resolves.toMatchObject({ isSuccess: true });
+        expect(frame.evaluate).toHaveBeenCalledTimes(1);
+
+        await bridge.stopBrowser();
+    });
+
+    test.each([
+        {
+            reason: 'app-loaded timeout',
+            error: new errors.TimeoutError('Timeout 2500ms exceeded'),
+            expectedMessage: 'app-loaded within 2500 ms'
+        },
+        {
+            reason: 'page closure while waiting for app-loaded',
+            error: new Error('Target page, context or browser has been closed'),
+            expectedMessage: 'Target page, context or browser has been closed'
+        }
+    ])('cleans up after $reason without calling RTA and permits a fresh retry', async ({ error, expectedMessage }) => {
+        process.env.PLAYWRIGHT_APP_LOADED_WAIT_MS = '2500';
+        const frame = new FakeFrame('preview');
+        const page = new FakePage([frame]);
+        const retryFrame = new FakeFrame('preview');
+        const { browser } = setupBrowser([page, new FakePage([retryFrame])]);
+        page.waitForFunction.mockRejectedValueOnce(error);
+
+        const bridge = await loadPlaywrightBridge();
+        await expect(bridge.callFrontendAction(SITE_A, 'com.sap.ui.flex.startRTA.v1', {}, 'preview')).rejects.toThrow(
+            expectedMessage
+        );
+        expect(frame.evaluate).not.toHaveBeenCalled();
+        expect(page.waitForFunction).toHaveBeenCalledTimes(1);
+        expect(browser.contexts[0].close).toHaveBeenCalledTimes(1);
+        expect(bridge.isRegistryEmpty()).toBe(true);
+
+        await expect(
+            bridge.callFrontendAction(SITE_A, 'com.sap.ui.flex.startRTA.v1', {}, 'preview')
+        ).resolves.toMatchObject({ isSuccess: true });
+        expect(retryFrame.evaluate).toHaveBeenCalledTimes(1);
+        await bridge.stopBrowser();
+    });
+
+    test('still waits for document readiness after the editor emits app-loaded', async () => {
+        const frame = new FakeFrame('preview');
+        const page = new FakePage([frame]);
+        setupBrowser([page]);
+        let markDocumentReady: () => void = () => {};
+        let markWaitStarted: () => void = () => {};
+        const waitStarted = new Promise<void>((resolve) => {
+            markWaitStarted = resolve;
+        });
+        const documentReady = new Promise<void>((resolve) => {
+            markDocumentReady = resolve;
+        });
+        page.waitForFunction.mockResolvedValueOnce(undefined); // app-loaded
+        page.waitForFunction.mockImplementationOnce(async () => {
+            markWaitStarted();
+            await documentReady;
+        });
+
+        const bridge = await loadPlaywrightBridge();
+        const started = bridge.callFrontendAction(SITE_A, 'com.sap.ui.flex.startRTA.v1', {}, 'preview');
+        await waitStarted;
+        expect(frame.evaluate).not.toHaveBeenCalled();
+
+        markDocumentReady();
+        await expect(started).resolves.toMatchObject({ isSuccess: true });
+        expect(frame.evaluate).toHaveBeenCalledTimes(1);
+
+        await bridge.stopBrowser();
+    });
+
+    test('fails without calling RTA when document readiness times out and permits a fresh retry', async () => {
+        process.env.PLAYWRIGHT_STARTUP_TIMEOUT_MS = '2500';
+        const frame = new FakeFrame('preview');
+        const page = new FakePage([frame]);
+        const retryFrame = new FakeFrame('preview');
+        const { browser } = setupBrowser([page, new FakePage([retryFrame])]);
+        page.waitForFunction.mockResolvedValueOnce(undefined); // app-loaded
+        page.waitForFunction.mockRejectedValueOnce(new Error('Timeout 2500ms exceeded'));
+
+        const bridge = await loadPlaywrightBridge();
+        await expect(bridge.callFrontendAction(SITE_A, 'com.sap.ui.flex.startRTA.v1', {}, 'preview')).rejects.toThrow(
+            'Timeout 2500ms exceeded'
+        );
+        expect(frame.evaluate).not.toHaveBeenCalled();
+        expect(browser.contexts[0].close).toHaveBeenCalledTimes(1);
+        expect(bridge.isRegistryEmpty()).toBe(true);
+
+        await expect(
+            bridge.callFrontendAction(SITE_A, 'com.sap.ui.flex.startRTA.v1', {}, 'preview')
+        ).resolves.toMatchObject({
+            isSuccess: true
+        });
+        expect(retryFrame.evaluate).toHaveBeenCalledTimes(1);
+        await bridge.stopBrowser();
     });
 
     test('closes the browser context and rethrows when page navigation fails', async () => {
@@ -270,7 +415,7 @@ describe('browser/playwright-bridge', () => {
         page.evaluate.mockClear();
 
         // Second call reuses the connected page, so the ONLY waitForFunction left is the
-        // action's 60s UI5-loader wait. Make it reject: that wait is inside the try/catch,
+        // action's UI5-loader wait. Make it reject: that wait is inside the try/catch,
         // so a loader timeout must surface as FrontendActionError, not escape as fatal.
         page.waitForFunction.mockReset();
         page.waitForFunction.mockRejectedValueOnce(new Error('Timeout 60000ms exceeded'));
@@ -754,7 +899,7 @@ describe('browser/playwright-bridge', () => {
         const fs = await loadPlaywrightBridge();
         await expect(fs.callFrontendAction('http://localhost:8080/a', 'a')).rejects.toThrow(/503/);
 
-        // Torn down, nothing registered → no 30 s readyState wait, no stale entry.
+        // Torn down, nothing registered → no readyState wait, no stale entry.
         expect(browser.contexts[0].close).toHaveBeenCalled();
         expect(fs.isRegistryEmpty()).toBe(true);
         // evaluate is called once to read body text for login-page classification,
