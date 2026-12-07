@@ -60,7 +60,7 @@ describe('getReentranceTicket()', () => {
             backendUrl: serverOrigin,
             logger: new ToolsLogger({ transports: [new NullTransport()] })
         });
-        expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining(REDIRECT_URL));
+        expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent(REDIRECT_URL)));
         // default SCENARIO is FTO1 if none provided via env variable
         expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining('FTO1'));
         expect(result).toEqual({ reentranceTicket: 'some_ticket', backend: expect.any(Object) });

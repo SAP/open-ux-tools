@@ -29,13 +29,13 @@ export async function getReentranceTicket({
     return new Promise((resolve, reject) => {
         // Start local server to listen to redirect call, with timeout
         const { server, redirectUrl } = setupRedirectHandling({ resolve, reject, timeout, backend, logger });
-        server.listen(0, '127.0.0.1', () => {
+        server.listen(0, 'localhost', () => {
             const redirectPort = (server.address() as AddressInfo).port;
 
             // Open browser to handle SAML flow and return the reentrance ticket
             const scenario = process.env.FIORI_TOOLS_SCENARIO ?? 'FTO1';
             const endpoint = process.env.FIORI_TOOLS_REENTRANCE_ENDPOINT ?? ADT_REENTRANCE_ENDPOINT;
-            const url = `${uiHostname}${endpoint}?scenario=${scenario}&redirect-url=${redirectUrl(redirectPort)}`;
+            const url = `${uiHostname}${endpoint}?scenario=${scenario}&redirect-url=${encodeURIComponent(redirectUrl(redirectPort))}`;
 
             const result = open(url)?.catch((error) => logger.error(error));
             return result;

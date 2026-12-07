@@ -64,7 +64,7 @@ export function setupRedirectHandling({
             }
             const reentranceTicket = reqUrl.searchParams.get('reentrance-ticket')?.toString();
             if (reentranceTicket) {
-                logger.debug('Got reentrance ticket: ' + reentranceTicket.slice(0, 8) + '…[redacted]');
+                logger.debug(`Got reentrance ticket [length: ${reentranceTicket.length}]`);
                 const logoffUrlPromise = backend ? backend.logoffUrl() : Promise.resolve(logoffUrl ?? '');
                 logoffUrlPromise
                     .then((url) => {
@@ -84,6 +84,12 @@ export function setupRedirectHandling({
                 reject(new ConnectionError('Error getting reentrance ticket'));
             }
         }
+    });
+    // Port 0 (random assignment) makes bind failures nearly impossible, but guard
+    // against OS-level errors so they reject immediately rather than hanging to timeout.
+    server.on('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
     });
 
     return {

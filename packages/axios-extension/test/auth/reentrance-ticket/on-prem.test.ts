@@ -67,6 +67,11 @@ describe('probeOnPremReentranceTicket()', () => {
         nock(SYSTEM).get(ADT_PATH).reply(503);
         await expect(probeOnPremReentranceTicket(SYSTEM)).rejects.toThrow();
     });
+
+    it('respects caller-supplied timeout parameter', async () => {
+        nock(SYSTEM).get(ADT_PATH).reply(200);
+        await expect(probeOnPremReentranceTicket(SYSTEM, undefined, undefined, 1000)).resolves.toBeUndefined();
+    });
 });
 
 describe('getOnPremReentranceTicket()', () => {
@@ -129,9 +134,16 @@ describe('getOnPremReentranceTicket()', () => {
         expect(mockOpen).not.toHaveBeenCalled();
     });
 
-    it('embeds redirect-url unencoded in browser URL', async () => {
+    it('URL-encodes redirect-url in browser URL', async () => {
         await getOnPremReentranceTicket({ systemUrl: SYSTEM, logger });
-        expect(mockOpen).toHaveBeenCalledWith(expect.stringContaining(`redirect-url=${REDIRECT_URL}`));
+        expect(mockOpen).toHaveBeenCalledWith(
+            expect.stringContaining(`redirect-url=${encodeURIComponent(REDIRECT_URL)}`)
+        );
+    });
+
+    it('passes caller timeout to setupRedirectHandling', async () => {
+        await getOnPremReentranceTicket({ systemUrl: SYSTEM, logger, timeout: 12000 });
+        expect(mockSetupRedirectHandling).toHaveBeenCalledWith(expect.objectContaining({ timeout: 12000 }));
     });
 
     it('logoffUrl passed to redirect handler has no double-slash when systemUrl has trailing slash', async () => {

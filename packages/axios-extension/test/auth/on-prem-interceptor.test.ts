@@ -22,6 +22,23 @@ describe('attachOnPremReentranceTicketAuthInterceptor', () => {
         await expect(provider.get('/test')).rejects.toThrow('provider baseURL is not configured');
     });
 
+    it('attaches MYSAPSSO2 and x-sap-security-session headers to the request', async () => {
+        const provider = new AbapServiceProvider({ baseURL: 'http://on-prem.example' });
+        mockGetOnPremReentranceTicket.mockResolvedValue({ reentranceTicket: 'ticket-xyz' });
+        nock('http://on-prem.example')
+            .matchHeader('mysapsso2', 'ticket-xyz')
+            .matchHeader('x-sap-security-session', 'create')
+            .get('/test')
+            .reply(200, {});
+
+        attachOnPremReentranceTicketAuthInterceptor({ provider });
+        await provider.get('/test');
+
+        expect(mockGetOnPremReentranceTicket).toHaveBeenCalledWith(
+            expect.objectContaining({ systemUrl: 'http://on-prem.example' })
+        );
+    });
+
     it('ejects the interceptor after a successful ticket fetch so subsequent requests do not re-open the browser', async () => {
         const provider = new AbapServiceProvider({ baseURL: 'http://on-prem.example' });
         mockGetOnPremReentranceTicket.mockResolvedValue({ reentranceTicket: 'test-ticket' });
