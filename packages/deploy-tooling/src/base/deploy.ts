@@ -93,7 +93,7 @@ async function handle412Error(
     logger: Logger,
     archive: Buffer
 ) {
-    logger.debug('An app in the same repository with different sap app id found.');
+    logger.debug('The backend rejected the request with HTTP 412 (Precondition Failed).');
     logger.warn(
         'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
     );
