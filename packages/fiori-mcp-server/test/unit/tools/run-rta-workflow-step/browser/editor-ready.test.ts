@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import type { Page } from 'playwright-core';
+import { errors, type Page } from 'playwright-core';
 import {
     appLoadedListenerScript,
     installAppLoadedListener,
@@ -160,15 +160,27 @@ describe('browser/editor-ready', () => {
         expect(arg).toMatchObject({ envelopeType: CONFIG.envelopeType, actionType: CONFIG.actionType });
     });
 
-    test('waitForAppLoaded resolves true when the flag is observed', async () => {
+    test('waitForAppLoaded resolves when the flag is observed', async () => {
         const page = createPage(async () => undefined); // waitForFunction resolves → signal seen
-        await expect(waitForAppLoaded(page as unknown as Page, 1000)).resolves.toBe(true);
+        await expect(waitForAppLoaded(page as unknown as Page, 1000)).resolves.toBeUndefined();
     });
 
-    test('waitForAppLoaded resolves false on timeout without throwing', async () => {
+    test('waitForAppLoaded reports an actionable readiness timeout with the original cause', async () => {
+        const timeout = new errors.TimeoutError('Timeout 1000ms exceeded');
         const page = createPage(async () => {
-            throw new Error('Timeout 1000ms exceeded');
+            throw timeout;
         });
-        await expect(waitForAppLoaded(page as unknown as Page, 1000)).resolves.toBe(false);
+        await expect(waitForAppLoaded(page as unknown as Page, 1000)).rejects.toMatchObject({
+            message: expect.stringContaining('app-loaded within 1000 ms'),
+            cause: timeout
+        });
+    });
+
+    test('waitForAppLoaded preserves errors other than timeouts', async () => {
+        const error = new Error('Target page, context or browser has been closed');
+        const page = createPage(async () => {
+            throw error;
+        });
+        await expect(waitForAppLoaded(page as unknown as Page, 1000)).rejects.toBe(error);
     });
 });

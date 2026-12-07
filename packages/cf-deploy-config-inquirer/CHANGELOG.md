@@ -1,5 +1,25 @@
 # @sap-ux/cf-deploy-config-inquirer
 
+## 1.0.66
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+
+## 1.0.65
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+
 ## 1.0.64
 
 ### Patch Changes

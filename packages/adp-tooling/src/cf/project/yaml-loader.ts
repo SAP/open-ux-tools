@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 
 import type { MtaYaml } from '../../types.js';
 
@@ -17,7 +17,7 @@ export function getYamlContent<T = MtaYaml>(filePath: string): T {
     const content = fs.readFileSync(filePath, 'utf-8');
     let parsed: T;
     try {
-        parsed = yaml.load(content) as T;
+        parsed = load(content) as T;
         return parsed;
     } catch (e) {
         throw new Error(`Error parsing file ${filePath}: ${e.message}`);
