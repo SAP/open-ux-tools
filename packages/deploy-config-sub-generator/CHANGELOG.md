@@ -1,5 +1,20 @@
 # @sap-ux/deploy-config-sub-generator
 
+## 1.0.106
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/abap-deploy-config-sub-generator 1.0.92 → 1.0.93
+- @sap-ux/cf-deploy-config-sub-generator 1.0.71 → 1.0.72
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/odata-service-inquirer 3.2.40 → 3.2.41
+- @sap-ux/deploy-config-generator-shared 1.0.58 → 1.0.59
+
 ## 1.0.105
 
 ### Patch Changes

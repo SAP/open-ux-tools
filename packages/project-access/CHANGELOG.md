@@ -1,5 +1,17 @@
 # @sap-ux/project-access
 
+## 2.3.9
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade json-parse-even-better-errors 5.0.0→6.0.0 [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+
 ## 2.3.8
 
 ### Patch Changes

@@ -1,5 +1,47 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.10
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Bug Fixes
+
+- Always save fetched OData metadata for adaptation projects to `.context` and return `metadataFile` and `sizeBytes`, allowing agents to inspect metadata from disk without loading the full EDMX into tool responses. [[b2070ef](https://github.com/SAP/open-ux-tools/commit/b2070ef5b7e164a45e2459ee1352b181d3d89a43)]
+
+## 1.18.9
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Bug Fixes
+
+- Use OS-specific Playwright startup timeouts with a PLAYWRIGHT_STARTUP_TIMEOUT_MS environment override for adaptation editor waits.
+
+    Fail RTA automation startup when the editor does not report app-loaded within the configured wait. Preserve other readiness errors and close the failed browser context so startup can be retried. [[a2f69b4](https://github.com/SAP/open-ux-tools/commit/a2f69b49f7743350d3ae159895b69ed51c096a38)]
+
+## 1.18.8
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui5-config and @sap-ux/adp-tooling (js-yaml 5) [[1db2adf](https://github.com/SAP/open-ux-tools/commit/1db2adf622425851bca6e067821ed910f3e1fed9)]
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-access, @sap-ux/project-input-validator [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
 ## 1.18.7
 
 ### Patch Changes

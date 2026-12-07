@@ -1,5 +1,13 @@
 # @sap-ux/project-integrity
 
+## 1.0.31
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+
 ## 1.0.30
 
 ### Patch Changes

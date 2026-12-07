@@ -1,5 +1,14 @@
 # @sap-ux/ui5-library-writer
 
+## 1.1.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+
 ## 1.1.1
 
 ### Patch Changes

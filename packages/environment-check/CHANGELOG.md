@@ -1,5 +1,15 @@
 # @sap-ux/environment-check
 
+## 1.0.47
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+
 ## 1.0.46
 
 ### Patch Changes
