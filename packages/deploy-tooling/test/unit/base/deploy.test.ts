@@ -58,10 +58,10 @@ describe('base/deploy', () => {
 
     describe('deploy', () => {
         const archive = Buffer.from('TestData');
-        const axiosError = (status: 401 | 412) => {
+        const axiosError = (status: 401 | 412, headers?: Record<string, string>) => {
             return {
                 isAxiosError: true,
-                response: { status }
+                response: { status, headers }
             };
         };
 
@@ -258,6 +258,46 @@ describe('base/deploy', () => {
             } catch (error) {
                 expect(error).toBe(sameIdError);
             }
+        });
+
+        test('Logs sap-message header details before safe-mode prompt on 412', async () => {
+            const sapMessage = JSON.stringify({
+                message: 'Safe mode violation detected',
+                details: [
+                    { severity: 'error', message: 'Object ZTEST is locked' },
+                    { severity: 'warning', message: 'Object ZOTHER has local changes' },
+                    { severity: 'info', message: 'Review complete' }
+                ]
+            });
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(
+                axiosError(412, { 'sap-message': sapMessage })
+            );
+            mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+            const errorSpy = jest.spyOn(nullLogger, 'error');
+            const infoSpy = jest.spyOn(nullLogger, 'info');
+
+            await deploy(archive, { app, target, yes: true }, nullLogger);
+
+            expect(warnSpy).toHaveBeenCalledWith('Safe mode violation detected');
+            expect(warnSpy).toHaveBeenCalledWith('Object ZOTHER has local changes');
+            expect(errorSpy).toHaveBeenCalledWith('Object ZTEST is locked');
+            expect(infoSpy).toHaveBeenCalledWith('Review complete');
+            expect(warnSpy).toHaveBeenCalledWith(
+                'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
+            );
+        });
+
+        test('Logs raw sap-message when header is not valid JSON on 412', async () => {
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(
+                axiosError(412, { 'sap-message': 'not-json' })
+            );
+            mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await deploy(archive, { app, target, yes: true }, nullLogger);
+
+            expect(warnSpy).toHaveBeenCalledWith('not-json');
         });
 
         test('Throw unknown error', async () => {

@@ -80,6 +80,7 @@ async function handleError(
  * Handler for 412 error code.
  *
  * @param command - the request type deploy | undeploy
+ * @param response - response that triggered the 412 error
  * @param provider - instance of the axios-extension abap service provider
  * @param config - configuration used for the previous request
  * @param logger - reference to the logger instance
@@ -88,12 +89,34 @@ async function handleError(
  */
 async function handle412Error(
     command: TryCommand,
+    response: AxiosError['response'],
     provider: AbapServiceProvider,
     config: AbapDeployConfig,
     logger: Logger,
     archive: Buffer
 ) {
     logger.debug('The backend rejected the request with HTTP 412 (Precondition Failed).');
+    const sapMessage = response?.headers?.['sap-message'];
+    if (sapMessage) {
+        try {
+            const parsed = JSON.parse(sapMessage) as { message: string; details?: { severity: string; message: string }[] };
+            logger.warn(parsed.message);
+            if (parsed.details) {
+                for (const detail of parsed.details) {
+                    const severity = detail.severity?.toLowerCase();
+                    if (severity === 'error') {
+                        logger.error(detail.message);
+                    } else if (severity === 'info' || severity === 'success') {
+                        logger.info(detail.message);
+                    } else {
+                        logger.warn(detail.message);
+                    }
+                }
+            }
+        } catch {
+            logger.warn(sapMessage);
+        }
+    }
     logger.warn(
         'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
     );
@@ -171,7 +194,7 @@ async function axiosErrorRetryHandler(
         case 401:
             return handle401Error(command, provider, config, logger, archive);
         case 412:
-            return handle412Error(command, provider, config, logger, archive);
+            return handle412Error(command, response, provider, config, logger, archive);
         default:
             return false;
     }
