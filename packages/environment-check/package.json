@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux/environment-check",
-    "version": "1.0.46",
+    "version": "1.0.47",
     "description": "SAP Fiori environment check",
     "type": "module",
     "repository": {
