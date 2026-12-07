@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.10
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Bug Fixes
+
+- Always save fetched OData metadata for adaptation projects to `.context` and return `metadataFile` and `sizeBytes`, allowing agents to inspect metadata from disk without loading the full EDMX into tool responses. [[b2070ef](https://github.com/SAP/open-ux-tools/commit/b2070ef5b7e164a45e2459ee1352b181d3d89a43)]
+
 ## 1.18.9
 
 ### Patch Changes
