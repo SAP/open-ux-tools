@@ -99,7 +99,10 @@ async function handle412Error(
     const sapMessage = response?.headers?.['sap-message'];
     if (sapMessage) {
         try {
-            const parsed = JSON.parse(sapMessage) as { message: string; details?: { severity: string; message: string }[] };
+            const parsed = JSON.parse(sapMessage) as {
+                message: string;
+                details?: { severity: string; message: string }[];
+            };
             logger.warn(parsed.message);
             if (parsed.details) {
                 for (const detail of parsed.details) {

@@ -269,9 +269,7 @@ describe('base/deploy', () => {
                     { severity: 'info', message: 'Review complete' }
                 ]
             });
-            mockedUi5RepoService.deploy.mockRejectedValueOnce(
-                axiosError(412, { 'sap-message': sapMessage })
-            );
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, { 'sap-message': sapMessage }));
             mockedUi5RepoService.deploy.mockResolvedValue(undefined);
             const warnSpy = jest.spyOn(nullLogger, 'warn');
             const errorSpy = jest.spyOn(nullLogger, 'error');
@@ -289,9 +287,7 @@ describe('base/deploy', () => {
         });
 
         test('Logs raw sap-message when header is not valid JSON on 412', async () => {
-            mockedUi5RepoService.deploy.mockRejectedValueOnce(
-                axiosError(412, { 'sap-message': 'not-json' })
-            );
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, { 'sap-message': 'not-json' }));
             mockedUi5RepoService.deploy.mockResolvedValue(undefined);
             const warnSpy = jest.spyOn(nullLogger, 'warn');
 
