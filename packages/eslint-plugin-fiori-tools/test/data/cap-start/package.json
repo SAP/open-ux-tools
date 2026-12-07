@@ -4,7 +4,8 @@
     "description": "A simple CAP project.",
     "dependencies": {
         "@sap/cds": "^9",
-        "@sap/cds-dk": "^9.8.3"
+        "@sap/cds-dk": "^9.8.3",
+        "@sap/cds-compiler": "^6"
     },
     "devDependencies": {},
     "scripts": {},

@@ -59,9 +59,12 @@ export interface MigrateOptions {
     strict?: boolean;
 }
 
+/**
+ * Orchestrates the migration of a single Fiori project.
+ */
 export class ProjectMigrator {
     /**
-     * migrate project
+     * Migrate a project to the latest Fiori tooling standards.
      *
      * @param options - Migration options object
      * @returns Promise with fs editor, migration result, and messages
@@ -74,11 +77,11 @@ export class ProjectMigrator {
             baseUri: baseUriOpt,
             ui5SnapshotUrl: ui5SnapshotUrlOpt,
             importProjectInfo: importProjectInfoOpt,
-            vscode: vscodeOpt,
             internalToggle: internalToggleOpt = false,
             fs: fsOpt,
             strict: strictOpt = false
         } = options;
+        const vscodeOpt: unknown = options.vscode;
 
         // Resolve relative paths to absolute to avoid issues with path traversal
         const projectRoot = resolve(projectRootInput);
@@ -156,14 +159,15 @@ export class ProjectMigrator {
     /**
      * Run the migration for the resolved project info, dispatching by project type.
      *
-     * @param editor
-     * @param projectInfo
-     * @param messages
-     * @param opts
-     * @param opts.vscode
-     * @param opts.ui5SnapshotUrl
-     * @param opts.internalToggle
-     * @param opts.strict
+     * @param editor - The mem-fs editor instance
+     * @param projectInfo - Resolved project information
+     * @param messages - Accumulated messages from prior steps
+     * @param opts - Additional migration options
+     * @param opts.vscode - Optional VS Code context
+     * @param opts.ui5SnapshotUrl - Optional UI5 snapshot URL
+     * @param opts.internalToggle - Whether internal features are enabled
+     * @param opts.strict - Whether strict validation mode is enabled
+     * @returns Migration result with status and messages
      */
     private static async runMigrationForProjectInfo(
         editor: Editor,
@@ -172,7 +176,7 @@ export class ProjectMigrator {
         opts: { vscode: any; ui5SnapshotUrl?: string; internalToggle: boolean; strict: boolean }
     ): Promise<{ result: boolean; messages: Message[] }> {
         const isSupportedApp =
-            projectInfo.isSAPApp ||
+            (projectInfo.isSAPApp ?? false) ||
             projectInfo.FEVersion === FioriElementsVersion.v2 ||
             projectInfo.FEVersion === FioriElementsVersion.v4 ||
             projectInfo.type === MigrationTypes.projectExtension;
@@ -207,8 +211,8 @@ export class ProjectMigrator {
     }
 
     /**
-     * Copy files from templates into the project
-     * Orchestrates the migration process through distinct phases
+     * Copy common files from templates into the project.
+     * Orchestrates the migration process through distinct phases.
      *
      * @param fs - mem-fs editor
      * @param projectInfo - Project information
@@ -327,8 +331,8 @@ export class ProjectMigrator {
                 fs,
                 projectInfo,
                 rootPath,
-                manifestJSON: templateContext.manifestJSON,
-                vscode,
+                manifestJSON: templateContext.manifestJSON as unknown,
+                vscode: vscode as unknown,
                 appIntent: templateContext.appIntent,
                 appMockIntent: templateContext.appMockIntent,
                 flpSandboxAvailable: templateContext.flpSandboxAvailable,
@@ -352,11 +356,12 @@ export class ProjectMigrator {
     }
 
     /**
-     * Copy files from templates into the project
+     * Copy adaptation files into the project.
      *
      * @param fs - mem-fs editor
-     * @param projectInfo
-     * @param snapshotUrl
+     * @param projectInfo - Project information
+     * @param snapshotUrl - Optional UI5 snapshot URL
+     * @returns Migration result with fs editor, status, and messages
      */
     private static async copyAdaptationFiles(
         fs: Editor,
@@ -367,10 +372,11 @@ export class ProjectMigrator {
     }
 
     /**
-     * Copy files from templates into the project
+     * Copy library files into the project.
      *
-     * @param fs
-     * @param projectInfo
+     * @param fs - mem-fs editor
+     * @param projectInfo - Project information
+     * @returns Migration result with fs editor, status, and messages
      */
     private static async copyLibraryFiles(
         fs: Editor,

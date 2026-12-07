@@ -2,42 +2,43 @@ import { DirName } from '../project-spec-types.js';
 import type { TemplateData } from '../types.js';
 
 /**
- * Data source types from manifest
+ * Data source types from manifest.
  */
-const DataSourceType = {
+const DATA_SOURCE_TYPES = {
     OData: 'OData',
     ODataAnnotation: 'ODataAnnotation'
 } as const;
 
-type DataSourceType = (typeof DataSourceType)[keyof typeof DataSourceType];
-
 /**
- * Check if a data source should be processed
+ * Check if a data source should be processed.
  *
- * @param dataSource
+ * @param dataSource - The data source object from the manifest
+ * @returns True if the data source should be processed
  */
 function shouldProcessDataSource(dataSource: any): boolean {
     return (
-        dataSource.type === DataSourceType.OData ||
+        dataSource.type === DATA_SOURCE_TYPES.OData ||
         dataSource.type === undefined ||
-        dataSource.type === DataSourceType.ODataAnnotation
+        dataSource.type === DATA_SOURCE_TYPES.ODataAnnotation
     );
 }
 
 /**
- * Determine the local file system path for a data source
+ * Determine the local file system path for a data source.
  *
- * @param dataSource
- * @param dataSourceKey
- * @param templateData
+ * @param dataSource - The data source object from the manifest
+ * @param dataSourceKey - The key of the data source in the manifest
+ * @param templateData - Template data containing the main service path
+ * @returns The local file system path, or undefined if not applicable
  */
 function determineLocalFsPath(dataSource: any, dataSourceKey: string, templateData: TemplateData): string | undefined {
     let localFsPath: string | undefined;
 
-    if (dataSource.type === DataSourceType.OData || dataSource.type === undefined) {
+    if (dataSource.type === DATA_SOURCE_TYPES.OData || dataSource.type === undefined) {
         localFsPath = templateData.mainServiceFsPath;
     } else {
-        localFsPath = dataSource.settings?.localUri ?? `${DirName.LocalService}/${dataSourceKey}.xml`;
+        localFsPath =
+            (dataSource.settings?.localUri as string | undefined) ?? `${DirName.LocalService}/${dataSourceKey}.xml`;
     }
 
     // Fix case for 'localservice' -> 'localService'
@@ -45,19 +46,21 @@ function determineLocalFsPath(dataSource: any, dataSourceKey: string, templateDa
 }
 
 /**
- * Check if localUri needs updating
+ * Check if localUri needs updating.
  *
- * @param settings
+ * @param settings - The data source settings object
+ * @returns True if the localUri property is missing, empty, or uses incorrect casing
  */
 function needsLocalUriUpdate(settings: any): boolean {
     return !settings.localUri || settings.localUri.length === 0 || settings.localUri.includes('localservice');
 }
 
 /**
- * Update settings with local URI
+ * Update settings with local URI.
  *
- * @param dataSource
- * @param localFsPath
+ * @param dataSource - The data source object to update
+ * @param localFsPath - The local file system path to set
+ * @returns True if the settings were modified
  */
 function updateLocalUri(dataSource: any, localFsPath: string): boolean {
     if (dataSource.settings) {
@@ -73,11 +76,12 @@ function updateLocalUri(dataSource: any, localFsPath: string): boolean {
 }
 
 /**
- * Process a single data source entry
+ * Process a single data source entry.
  *
- * @param dataSource
- * @param dataSourceKey
- * @param templateData
+ * @param dataSource - The data source object from the manifest
+ * @param dataSourceKey - The key of the data source in the manifest
+ * @param templateData - Template data for path resolution
+ * @returns True if the data source was modified
  */
 export function processDataSource(dataSource: any, dataSourceKey: string, templateData: TemplateData): boolean {
     let modified = false;
@@ -88,7 +92,7 @@ export function processDataSource(dataSource: any, dataSourceKey: string, templa
 
     // Set type if undefined
     if (dataSource.type === undefined) {
-        dataSource.type = DataSourceType.OData;
+        dataSource.type = DATA_SOURCE_TYPES.OData;
         modified = true;
     }
 

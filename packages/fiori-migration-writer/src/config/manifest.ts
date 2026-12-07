@@ -1,7 +1,7 @@
 import type { Manifest } from '../project-spec-types.js';
 
 /**
- * Adapts minUI5Version in manifest by removing 'snapshot' from version strings
+ * Adapts minUI5Version in manifest by removing 'snapshot' from version strings.
  *
  * @param manifestJson - The manifest object to modify
  * @param _ui5Version - Optional UI5 version (currently unused, kept for backward compatibility)
