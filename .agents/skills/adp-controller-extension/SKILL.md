@@ -233,7 +233,7 @@ When implementing controller logic, call `download_base_app_adp({ appPath })` wi
 
 On `status: "success"`, inspect the relevant base app controllers and helper modules under `<appPath>/.context/` for existing behavior and supported extension points. Prefer `*-dbg.js` files when available for readable, unminified code. 
 
-If the only files present under `<appPath>/.context/` are `Component.js` and `Component-dbg.js` and the component only extends a framework base class with no custom methods (the standard SAP Fiori elements template pattern), the base app contains no custom controller or controller-extension code to inspect or reuse. Note this finding and proceed directly to Step 8.
+If the only files present under `<appPath>/.context/` are `Component.js` and `Component-dbg.js` and the component only extends a framework base class with no custom methods (the standard SAP Fiori elements floorplan pattern), the base app contains no custom controller or controller-extension code to inspect or reuse. Note this finding and proceed directly to Step 8.
 
 Use these findings when preparing the payload in Step 8 and generating code in Step 12. Reuse suitable public APIs where possible and implement changes in the adaptation project, leaving downloaded resources unchanged. If downloading fails, report the returned message.
 
@@ -379,7 +379,7 @@ Report to the user: summary of all changes made, files created, any issues encou
 | `start` returns `rtaStarted: false` | Follow the documented startup/login recovery. If the retry still fails, report the blocker and stop; do not create change files manually. |
 | `get_overlays` returns empty | Wait 5 s, retry. If still empty, ask the user to confirm the editor is on the right view. |
 | Expected action id is not in the chosen overlay's `actionIds` | **Stop.** This is the hard-stop case from *Confidence & HITL Gating*. Do not silently switch controls or actions. Tell the user what you expected, what came back, and ask how to proceed. |
-| Step 7 or 7a fails | Check backend connectivity (network/VPN, configured backend URL, and authentication), especially for `read_odata_metadata_adp`. Check the installed version in `<appPath>/node_modules/@ui5/task-adaptation/package.json`. If missing or below `1.7.0`, ask the user to update `@ui5/task-adaptation` to `1.7.0` or higher before retrying. Otherwise, report the original error. |
+| Step 7 or 7a fails | Check back-end connectivity, that is network and VPN, configured back-end URL, and authentication, especially for `read_odata_metadata_adp`. Check the installed version in `<appPath>/node_modules/@ui5/task-adaptation/package.json`. If missing or below `1.7.0`, ask the user to update `@ui5/task-adaptation` to `1.7.0` or higher before retrying. Otherwise, report the original error. |
 | Action execution fails | Report error, offer retry with different params. |
 | Save fails | Report error. Inform user changes may be lost. |
 | `adp_controller_extension` Phase 1 (knowledge base) fails | Surface the error and stop. Ask the user to verify `appPath` points to an adaptation project root (a folder containing `webapp/manifest.appdescr_variant`). |
