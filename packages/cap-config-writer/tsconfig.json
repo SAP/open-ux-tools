@@ -1,26 +1,22 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "../../types/mem-fs-editor.d.ts",
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist"
-  },
-  "references": [
-    {
-      "path": "../fiori-generator-shared"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "../../types/mem-fs-editor.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist"
     },
-    {
-      "path": "../logger"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../yaml"
-    }
-  ]
+    "references": [
+        {
+            "path": "../fiori-generator-shared"
+        },
+        {
+            "path": "../logger"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../yaml"
+        }
+    ]
 }

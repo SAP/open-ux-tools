@@ -1,27 +1,23 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "../../types/mem-fs-editor.d.ts",
-    "src",
-    "src/**/*.json"
-  ],
-  "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
-    "noImplicitAny": false
-  },
-  "references": [
-    {
-      "path": "../axios-extension"
+    "extends": "../../tsconfig.json",
+    "include": ["../../types/i18next.d.ts", "../../types/mem-fs-editor.d.ts", "src", "src/**/*.json"],
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist",
+        "noImplicitAny": false
     },
-    {
-      "path": "../mockserver-config-writer"
-    },
-    {
-      "path": "../project-access"
-    },
-    {
-      "path": "../ui5-config"
-    }
-  ]
+    "references": [
+        {
+            "path": "../axios-extension"
+        },
+        {
+            "path": "../mockserver-config-writer"
+        },
+        {
+            "path": "../project-access"
+        },
+        {
+            "path": "../ui5-config"
+        }
+    ]
 }
