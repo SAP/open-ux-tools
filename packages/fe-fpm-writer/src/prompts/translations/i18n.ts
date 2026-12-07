@@ -244,18 +244,18 @@ const ns1 = {
         'treeTable': {
             'treeTableBuildingBlockPropertiesTitle': 'Tree Table Building Block Properties',
             'treeTableBuildingBlockPropertiesDescription': [
-                'Select the `View or Fragment File` where you would like to insert the tree table building block and provide a `Building Block ID` to identify the tree table.',
-                'Select an `Entity Set`, and a `Line Item Annotation` you would like to use for the tree table building block.',
-                'Select an `Aggregation Path` to determine where you would like the tree table to appear on the page.',
+                'Select the `View or Fragment File` where you would like to insert the Tree Table building block and provide a `Building Block ID` to identify the Tree Table.',
+                'Select an `Entity Set`, and a `Line Item Annotation` you would like to use for the Tree Table building block.',
+                'Select an `Aggregation Path` to determine where you would like the Tree Table to appear on the page.',
                 'Provide the `Hierarchy Qualifier` of the `RecursiveHierarchy` annotation that defines the hierarchy.'
             ],
             'viewOrFragmentPath': {
                 'message': 'View or Fragment File',
-                'validation': 'A View or Fragment is required to generate the tree table building block'
+                'validation': 'A View or Fragment is required to generate the Tree Table building block'
             },
             'id': {
                 'message': 'Building Block ID',
-                'validation': 'An ID is required to generate the tree table building block'
+                'validation': 'An ID is required to generate the Tree Table building block'
             },
             'bindingContextType': 'Binding Context Path Type',
             'entity': 'Entity',
