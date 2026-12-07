@@ -192,9 +192,7 @@ export interface ExecuteUfaActionResult {
  *   `appPath` to save it under.
  */
 export type ODataMetadataEntry =
-    | { url: string; metadata: string }
-    | { url: string; metadataFile: string; sizeBytes: number }
-    | { url: string; error: string };
+    { url: string; metadataFile: string; sizeBytes: number } | { url: string; error: string };
 
 /**
  * Result of {@link getODataMetadata}: one entry per requested OData URI.
