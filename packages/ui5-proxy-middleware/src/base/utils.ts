@@ -13,7 +13,6 @@ import {
     SANDBOX2_LINK,
     SANDBOX2_REPLACE_REGEX
 } from './constants.js';
-import type { Url } from 'node:url';
 import { t } from '../i18n.js';
 
 import type { ReaderCollection } from '@ui5/fs';
@@ -318,7 +317,7 @@ export function proxyErrorHandler(
     req: IncomingMessage & { next?: Function; originalUrl?: string },
     logger: ToolsLogger,
     _res?: ServerResponse | Socket,
-    _target?: string | Partial<Url>
+    _target?: unknown
 ): void {
     if (err && err.stack?.toLowerCase() !== 'error') {
         if (typeof req.next === 'function') {

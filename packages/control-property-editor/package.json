@@ -41,7 +41,7 @@
         "@types/react": "18.3.23",
         "eslint": "9.39.1",
         "eslint-plugin-react": "7.37.5",
-        "http-proxy-middleware": "3.0.7",
+        "http-proxy-middleware": "4.2.2",
         "i18next": "26.5.11",
         "jest-environment-jsdom": "30.5.2",
         "jest-scss-transform": "1.0.4",
@@ -67,6 +67,6 @@
         "uuid": "14.0.3"
     },
     "engines": {
-        "node": ">=22.x"
+        "node": ">=22.22.2"
     }
 }
