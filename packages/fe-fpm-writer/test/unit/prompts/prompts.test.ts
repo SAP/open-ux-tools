@@ -225,6 +225,15 @@ describe('Prompts', () => {
             expect(validate('')).toBe('A View or Fragment is required to generate the Tree Table building block');
         });
 
+        test('Tree Table, hierarchyQualifier is required', async () => {
+            const { questions } = await promptsAPI.getPrompts(PromptsType.TreeTable);
+            const question = questions.find((q) => q.name === 'buildingBlockData.hierarchyQualifier');
+            const validate = question?.validate as (value: string) => string | boolean;
+            expect(validate('')).toBe('A Hierarchy Qualifier is required to generate the Tree Table building block');
+            expect(validate('   ')).toBe('A Hierarchy Qualifier is required to generate the Tree Table building block');
+            expect(validate('ProductsHierarchy')).toBe(true);
+        });
+
         test('Test question cache', async () => {
             const getPromptsSpy = jest.spyOn(promptsAPI, 'getPrompts');
             // First call - read questions

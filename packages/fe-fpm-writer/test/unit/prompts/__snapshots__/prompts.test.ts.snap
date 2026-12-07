@@ -1030,6 +1030,7 @@ Object {
       "message": "Hierarchy Qualifier",
       "name": "buildingBlockData.hierarchyQualifier",
       "type": "input",
+      "validate": [Function],
     },
   ],
 }
@@ -2730,6 +2731,7 @@ Object {
       "message": "Hierarchy Qualifier",
       "name": "buildingBlockData.hierarchyQualifier",
       "type": "input",
+      "validate": [Function],
     },
   ],
 }

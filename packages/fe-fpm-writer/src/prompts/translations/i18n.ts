@@ -265,7 +265,8 @@ const ns1 = {
             'aggregation': 'Aggregation Path',
             'hierarchyQualifier': {
                 'message': 'Hierarchy Qualifier',
-                'placeholder': 'Enter the RecursiveHierarchy annotation qualifier'
+                'placeholder': 'Enter the RecursiveHierarchy annotation qualifier',
+                'validation': 'A Hierarchy Qualifier is required to generate the Tree Table building block'
             },
             'valuesDependentOnEntityTypeInfo': 'Values are dependent on entity set'
         },

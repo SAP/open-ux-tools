@@ -125,6 +125,8 @@ export async function getTreeTableBuildingBlockPrompts(
                 type: 'input',
                 name: 'buildingBlockData.hierarchyQualifier',
                 message: t('hierarchyQualifier.message') as string,
+                // Required by sap.fe.macros.TreeTable; Inquirer does not enforce `guiOptions.mandatory` on its own
+                validate: (value: string) => (value?.trim() ? true : (t('hierarchyQualifier.validation') as string)),
                 guiOptions: {
                     groupId: groupIds.commonTreeTableBuildingBlockProperties,
                     mandatory: true,
