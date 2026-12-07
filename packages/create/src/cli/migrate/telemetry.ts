@@ -30,6 +30,8 @@ export type MigrationEventName = (typeof MigrationEventName)[keyof typeof Migrat
 export const TELEMETRY_SOURCE = 'CLI';
 
 const CONSUMER_MODULE_NAME = '@sap-ux/create';
+// Upper bound for telemetry initialization, so an unreachable backend never blocks the CLI at startup
+const INIT_TIMEOUT_MS = 3000;
 // Upper bound for sending an event, so an unreachable backend never blocks the CLI for long
 const SEND_TIMEOUT_MS = 3000;
 
@@ -65,6 +67,7 @@ export function getTelemetryOptOutEnvVariable(): string | undefined {
 export async function initCliTelemetry(version: string): Promise<void> {
     sendingFailed = false;
     sessionId = randomUUID();
+    let timer: NodeJS.Timeout | undefined;
     try {
         // Bound telemetry initialization with a timeout to prevent blocking the CLI
         await Promise.race([
@@ -74,9 +77,9 @@ export async function initCliTelemetry(version: string): Promise<void> {
                 watchTelemetrySettingStore: false,
                 resourceId: 'ApplicationInsightsInstrumentationKeyPLACEH0LDER'
             }),
-            new Promise((_resolve, reject) =>
-                setTimeout(() => reject(new Error('Telemetry initialization timeout')), 3000)
-            )
+            new Promise((_resolve, reject) => {
+                timer = setTimeout(() => reject(new Error('Telemetry initialization timeout')), INIT_TIMEOUT_MS);
+            })
         ]);
         // Events are sent in blocking mode (the process may exit right after), which does not check the opt-out
         // setting itself, so it is resolved once here.
@@ -86,6 +89,8 @@ export async function initCliTelemetry(version: string): Promise<void> {
     } catch (error) {
         telemetryEnabled = false;
         getLogger().debug(`Unable to initialize telemetry: ${(error as Error).message}`);
+    } finally {
+        clearTimeout(timer);
     }
 }
 

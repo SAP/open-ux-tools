@@ -742,6 +742,8 @@ function getSystemResolvedVia(
     options: MigrateCommandOptions,
     matchedSystem: MigrationSystem | undefined
 ): SystemResolvedVia {
+    // Commander yields undefined for unset flags, so ?? (nullish coalescing) is appropriate here.
+    // It correctly treats undefined as "not provided" while still short-circuiting on the first truthy value.
     if (options.destination ?? options.sapSystemName ?? options.hostname) {
         return 'cliOption';
     }
@@ -923,7 +925,9 @@ async function migrateProject(
         migrationSuccess: result.result
     };
 
-    if (result.result) {
+    // Success logic mirrors telemetry classification: result.result must be true AND no ERROR messages.
+    // Both CLI flow and telemetry must agree on whether a migration succeeded or failed.
+    if (success) {
         await handleMigrationSuccess(result, options, resolvedPath, migrationLogEntry, logger);
         if (!options.skipInstall) {
             summary.npmInstallSuccess = migrationLogEntry.npmInstall?.success ? 'true' : 'false';
