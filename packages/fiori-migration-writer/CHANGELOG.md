@@ -1,5 +1,76 @@
 # @sap-ux/fiori-migration-writer
 
+## 1.2.13
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Upgrade json-parse-even-better-errors 5.0.0→6.0.0 [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.2 → 1.4.3
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/ui5-application-writer 2.2.0 → 2.2.1
+- @sap-ux/launch-config 1.0.33 → 1.0.34
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+
+## 1.2.12
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/i18n 1.0.8 → 1.0.9
+- @sap-ux/adp-tooling 1.4.1 → 1.4.2
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/ui5-application-writer 2.2.0 → 2.2.0
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/launch-config 1.0.32 → 1.0.33
+
+## 1.2.11
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/adp-tooling 1.4.0 → 1.4.1
+
+## 1.2.10
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-application-writer 2.1.9 → 2.2.0
+- @sap-ux/adp-tooling 1.3.3 → 1.4.0
+
+## 1.2.9
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.2 → 1.3.3
+
+## 1.2.8
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/adp-tooling 1.3.1 → 1.3.2
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+
 ## 1.2.7
 
 ### Patch Changes

@@ -1,5 +1,77 @@
 # @sap-ux/abap-deploy-config-sub-generator
 
+## 1.0.93
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.2 → 1.4.3
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/abap-deploy-config-inquirer 2.0.68 → 2.0.69
+- @sap-ux/abap-deploy-config-writer 1.0.44 → 1.0.45
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/deploy-config-generator-shared 1.0.58 → 1.0.59
+
+## 1.0.92
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.1 → 1.4.2
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/abap-deploy-config-writer 1.0.43 → 1.0.44
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/abap-deploy-config-inquirer 2.0.67 → 2.0.68
+- @sap-ux/deploy-config-generator-shared 1.0.57 → 1.0.58
+
+## 1.0.91
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/abap-deploy-config-inquirer 2.0.66 → 2.0.67
+- @sap-ux/adp-tooling 1.4.0 → 1.4.1
+- @sap-ux/deploy-config-generator-shared 1.0.56 → 1.0.57
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/abap-deploy-config-writer 1.0.42 → 1.0.43
+
+## 1.0.90
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.3 → 1.4.0
+
+## 1.0.89
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.2 → 1.3.3
+
+## 1.0.88
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/abap-deploy-config-inquirer 2.0.65 → 2.0.66
+- @sap-ux/adp-tooling 1.3.1 → 1.3.2
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/deploy-config-generator-shared 1.0.55 → 1.0.56
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/abap-deploy-config-writer 1.0.41 → 1.0.42
+
 ## 1.0.87
 
 ### Patch Changes

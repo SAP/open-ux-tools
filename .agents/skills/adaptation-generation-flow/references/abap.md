@@ -1,14 +1,14 @@
 # ABAP Generation
 
-Read this reference only after the user explicitly specifies or selects ABAP for the current generation request, following the target-selection rule in [SKILL.md](../SKILL.md#mandatory-inputs). The common orchestration and result handling remain in [SKILL.md](../SKILL.md).
+Read this reference only after resolving ABAP as this project's target, following the target-selection rule in [SKILL.md](../SKILL.md#mandatory-inputs). The common orchestration and result handling remain in [SKILL.md](../SKILL.md).
 
 Use the exact ABAP environment label defined in [SKILL.md](../SKILL.md#user-facing-wording) when presenting the ABAP choice. Its tool value remains `ABAP`; project-type values are unchanged.
 
 ## Select the system and base application
 
-1. Reuse the stored SAP system name supplied by the user. If none was supplied, call `list_sap_systems` and ask the user to select a system. Pass the selected system name as `system`. Do not collect credentials in chat.
-2. Reuse the base application's technical ID supplied by the user. If it is missing, ask for it. Pass it as `application`.
-3. Obtain the absolute parent folder for the generated project and continue with the configuration below. Preserve inputs and choices the user has already supplied.
+1. Reuse the stored SAP system name supplied for the current generation task or explicitly requested for reuse. Otherwise, call `list_sap_systems` and ask the user to select a system, even if an earlier project used one. Pass the selected system name as `system`. Do not collect credentials in chat.
+2. Reuse the base application's technical ID supplied for the current task or explicitly requested for reuse. Otherwise, ask for it; an earlier project's application is not a default. Pass it as `application`.
+3. Obtain the absolute parent folder for the generated project and continue with the configuration below. Preserve inputs and choices belonging to the current task.
 
 The `generate_adaptation_project` tool validates backend access, application availability, and manifest loading. Follow the main skill's guidance for handling `InputRequired` and `Error` responses.
 

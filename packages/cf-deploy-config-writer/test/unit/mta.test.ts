@@ -38,7 +38,7 @@ const { isMTAFound, useAbapDirectServiceBinding, MtaConfig, getMtaConfig, addRou
 const { RouterModuleType } = await import('../../src/types/index.js');
 const { create: createEditor } = await import('mem-fs-editor');
 const { create: createStore } = await import('mem-fs');
-const jsYaml = (await import('js-yaml')).default;
+const { load: jsYamlLoad } = await import('js-yaml');
 const { deployMode, SRV_API } = await import('../../src/constants.js');
 
 import type { CFBaseConfig } from '../../src/index.js';
@@ -410,7 +410,7 @@ describe('Validate common flows', () => {
         const savedYaml = fs.readFileSync(`${appDir}/mta.yaml`, 'utf-8');
         expect(savedYaml.match(/type: approuter\.nodejs/g) ?? []).toHaveLength(1);
         // And: cleanup still runs, wiring the missing destination service onto the reused approuter
-        const doc = jsYaml.load(savedYaml) as { modules: { type: string; requires?: { name: string }[] }[] };
+        const doc = jsYamlLoad(savedYaml) as { modules: { type: string; requires?: { name: string }[] }[] };
         const router = doc.modules.find((module) => module.type === 'approuter.nodejs');
         expect(router?.requires?.some((require) => require.name.endsWith('-destination'))).toBe(true);
     });

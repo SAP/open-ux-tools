@@ -970,7 +970,6 @@
     "VariableID:1:1059",
     "VariableID:1:1060",
     "VariableID:1:1061",
-    "VariableID:1:1062",
     "VariableID:1:1063",
     "VariableID:1:1064",
     "VariableID:1:1065",
@@ -1006,7 +1005,23 @@
     "VariableID:1:1097",
     "VariableID:1:1098",
     "VariableID:1:1099",
-    "VariableID:1:1100"
+    "VariableID:1:1100",
+    "VariableID:1:1101",
+    "VariableID:1:1102",
+    "VariableID:1:1103",
+    "VariableID:1:1104",
+    "VariableID:1:1105",
+    "VariableID:1:1106",
+    "VariableID:1:1107",
+    "VariableID:1:1108",
+    "VariableID:1:1109",
+    "VariableID:1:1110",
+    "VariableID:1:1111",
+    "VariableID:1:1112",
+    "VariableID:1:1113",
+    "VariableID:1:1114",
+    "VariableID:1:1115",
+    "VariableID:1:1116"
   ],
   "variables": [
     {
@@ -28766,16 +28781,16 @@
       "type": "COLOR",
       "valuesByMode": {
         "1:0": {
-          "r": 0,
-          "g": 0,
-          "b": 0,
-          "a": 0.4666666666666667
+          "r": 0.4392156862745098,
+          "g": 0.4392156862745098,
+          "b": 0.4392156862745098,
+          "a": 1
         },
         "1:1": {
-          "r": 1,
-          "g": 1,
-          "b": 1,
-          "a": 0.33725490196078434
+          "r": 0.5490196078431373,
+          "g": 0.5490196078431373,
+          "b": 0.5490196078431373,
+          "a": 1
         },
         "1:2": {
           "r": 1,
@@ -28793,19 +28808,19 @@
       "resolvedValuesByMode": {
         "1:0": {
           "resolvedValue": {
-            "r": 0,
-            "g": 0,
-            "b": 0,
-            "a": 0.4666666666666667
+            "r": 0.4392156862745098,
+            "g": 0.4392156862745098,
+            "b": 0.4392156862745098,
+            "a": 1
           },
           "alias": null
         },
         "1:1": {
           "resolvedValue": {
-            "r": 1,
-            "g": 1,
-            "b": 1,
-            "a": 0.33725490196078434
+            "r": 0.5490196078431373,
+            "g": 0.5490196078431373,
+            "b": 0.5490196078431373,
+            "a": 1
           },
           "alias": null
         },
@@ -34391,10 +34406,10 @@
       "type": "COLOR",
       "valuesByMode": {
         "1:0": {
-          "r": 0.2588235294,
-          "g": 0.2588235294,
-          "b": 0.2588235294,
-          "a": 0.75
+          "r": 0.3764705882352941,
+          "g": 0.3764705882352941,
+          "b": 0.3764705882352941,
+          "a": 1
         },
         "1:1": {
           "r": 0.9058823529,
@@ -34418,10 +34433,10 @@
       "resolvedValuesByMode": {
         "1:0": {
           "resolvedValue": {
-            "r": 0.2588235294,
-            "g": 0.2588235294,
-            "b": 0.2588235294,
-            "a": 0.75
+            "r": 0.3764705882352941,
+            "g": 0.3764705882352941,
+            "b": 0.3764705882352941,
+            "a": 1
           },
           "alias": null
         },
@@ -35817,14 +35832,14 @@
       "valuesByMode": {
         "1:0": {
           "r": 0,
-          "g": 0.3725490196,
-          "b": 0.7215686275,
+          "g": 0.4117647058823529,
+          "b": 0.8,
           "a": 1
         },
         "1:1": {
-          "r": 0,
-          "g": 0.4705882353,
-          "b": 0.831372549,
+          "r": 0.18823529411764706,
+          "g": 0.49411764705882355,
+          "b": 0.6235294117647059,
           "a": 1
         },
         "1:2": {
@@ -35844,17 +35859,17 @@
         "1:0": {
           "resolvedValue": {
             "r": 0,
-            "g": 0.3725490196,
-            "b": 0.7215686275,
+            "g": 0.4117647058823529,
+            "b": 0.8,
             "a": 1
           },
           "alias": null
         },
         "1:1": {
           "resolvedValue": {
-            "r": 0,
-            "g": 0.4705882353,
-            "b": 0.831372549,
+            "r": 0.18823529411764706,
+            "g": 0.49411764705882355,
+            "b": 0.6235294117647059,
             "a": 1
           },
           "alias": null
@@ -36041,15 +36056,15 @@
       "type": "COLOR",
       "valuesByMode": {
         "1:0": {
-          "r": 0.8549019608,
-          "g": 0.8549019608,
-          "b": 0.8549019608,
-          "a": 0.31
+          "r": 0,
+          "g": 0.38823529411764707,
+          "b": 0.7568627450980392,
+          "a": 1
         },
         "1:1": {
-          "r": 0.1490196078,
-          "g": 0.1529411765,
-          "b": 0.1568627451,
+          "r": 0.16862745098039217,
+          "g": 0.44313725490196076,
+          "b": 0.5607843137254902,
           "a": 1
         },
         "1:2": {
@@ -36068,18 +36083,18 @@
       "resolvedValuesByMode": {
         "1:0": {
           "resolvedValue": {
-            "r": 0.8549019608,
-            "g": 0.8549019608,
-            "b": 0.8549019608,
-            "a": 0.31
+            "r": 0,
+            "g": 0.38823529411764707,
+            "b": 0.7568627450980392,
+            "a": 1
           },
           "alias": null
         },
         "1:1": {
           "resolvedValue": {
-            "r": 0.1490196078,
-            "g": 0.1529411765,
-            "b": 0.1568627451,
+            "r": 0.16862745098039217,
+            "g": 0.44313725490196076,
+            "b": 0.5607843137254902,
             "a": 1
           },
           "alias": null
@@ -63797,10 +63812,10 @@
           "a": 0
         },
         "1:1": {
-          "r": 0,
-          "g": 0,
-          "b": 0,
-          "a": 0
+          "r": 0.2235294117647059,
+          "g": 0.5803921568627451,
+          "b": 0.7372549019607844,
+          "a": 1
         },
         "1:2": {
           "r": 0,
@@ -63827,10 +63842,10 @@
         },
         "1:1": {
           "resolvedValue": {
-            "r": 0,
-            "g": 0,
-            "b": 0,
-            "a": 0
+            "r": 0.2235294117647059,
+            "g": 0.5803921568627451,
+            "b": 0.7372549019607844,
+            "a": 1
           },
           "alias": null
         },
@@ -73160,81 +73175,6 @@
       "codeSyntax": {}
     },
     {
-      "id": "VariableID:1:1062",
-      "name": "agentsMobileDiff-modifiedForeground",
-      "description": "",
-      "type": "COLOR",
-      "valuesByMode": {
-        "1:0": {
-          "r": 0.5372549019607843,
-          "g": 0.3333333333333333,
-          "b": 0.011764705882352941,
-          "a": 1
-        },
-        "1:1": {
-          "r": 0.8862745098039215,
-          "g": 0.7529411764705882,
-          "b": 0.5529411764705883,
-          "a": 1
-        },
-        "1:2": {
-          "r": 0.8862745098039215,
-          "g": 0.7529411764705882,
-          "b": 0.5529411764705883,
-          "a": 1
-        },
-        "1:3": {
-          "r": 0.8862745098039215,
-          "g": 0.7529411764705882,
-          "b": 0.5529411764705883,
-          "a": 1
-        }
-      },
-      "resolvedValuesByMode": {
-        "1:0": {
-          "resolvedValue": {
-            "r": 0.5372549019607843,
-            "g": 0.3333333333333333,
-            "b": 0.011764705882352941,
-            "a": 1
-          },
-          "alias": null
-        },
-        "1:1": {
-          "resolvedValue": {
-            "r": 0.8862745098039215,
-            "g": 0.7529411764705882,
-            "b": 0.5529411764705883,
-            "a": 1
-          },
-          "alias": null
-        },
-        "1:2": {
-          "resolvedValue": {
-            "r": 0.8862745098039215,
-            "g": 0.7529411764705882,
-            "b": 0.5529411764705883,
-            "a": 1
-          },
-          "alias": null
-        },
-        "1:3": {
-          "resolvedValue": {
-            "r": 0.8862745098039215,
-            "g": 0.7529411764705882,
-            "b": 0.5529411764705883,
-            "a": 1
-          },
-          "alias": null
-        }
-      },
-      "scopes": [
-        "ALL_SCOPES"
-      ],
-      "hiddenFromPublishing": false,
-      "codeSyntax": {}
-    },
-    {
       "id": "VariableID:1:1063",
       "name": "agentsMobileDiff-deletedForeground",
       "description": "",
@@ -75041,9 +74981,9 @@
       "type": "COLOR",
       "valuesByMode": {
         "1:0": {
-          "r": 0.9176470588235294,
-          "g": 0.9176470588235294,
-          "b": 0.9176470588235294,
+          "r": 0.9411764705882353,
+          "g": 0.9411764705882353,
+          "b": 0.9529411764705882,
           "a": 1
         },
         "1:1": {
@@ -75068,9 +75008,9 @@
       "resolvedValuesByMode": {
         "1:0": {
           "resolvedValue": {
-            "r": 0.9176470588235294,
-            "g": 0.9176470588235294,
-            "b": 0.9176470588235294,
+            "r": 0.9411764705882353,
+            "g": 0.9411764705882353,
+            "b": 0.9529411764705882,
             "a": 1
           },
           "alias": null
@@ -75866,9 +75806,9 @@
       "type": "COLOR",
       "valuesByMode": {
         "1:0": {
-          "r": 0.9529411764705882,
-          "g": 0.9529411764705882,
-          "b": 0.9529411764705882,
+          "r": 0.807843137254902,
+          "g": 0.807843137254902,
+          "b": 0.807843137254902,
           "a": 1
         },
         "1:1": {
@@ -75893,9 +75833,9 @@
       "resolvedValuesByMode": {
         "1:0": {
           "resolvedValue": {
-            "r": 0.9529411764705882,
-            "g": 0.9529411764705882,
-            "b": 0.9529411764705882,
+            "r": 0.807843137254902,
+            "g": 0.807843137254902,
+            "b": 0.807843137254902,
             "a": 1
           },
           "alias": null
@@ -75924,6 +75864,1206 @@
             "g": 0.7647058823529411,
             "b": 0.8745098039215686,
             "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1101",
+      "name": "agentSessionNeedsInput-foreground",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0.7019607843137254,
+          "g": 0.4196078431372549,
+          "b": 0,
+          "a": 1
+        },
+        "1:1": {
+          "r": 0.8,
+          "g": 0.6549019607843137,
+          "b": 0,
+          "a": 1
+        },
+        "1:2": {
+          "r": 0.8,
+          "g": 0.6549019607843137,
+          "b": 0,
+          "a": 1
+        },
+        "1:3": {
+          "r": 1,
+          "g": 0.8274509803921568,
+          "b": 0.4392156862745098,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0.7019607843137254,
+            "g": 0.4196078431372549,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0.8,
+            "g": 0.6549019607843137,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0.8,
+            "g": 0.6549019607843137,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 1,
+            "g": 0.8274509803921568,
+            "b": 0.4392156862745098,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1102",
+      "name": "editorCommentsWidget-rangeBorder",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0.5647058823529412,
+          "b": 0.9450980392156862,
+          "a": 1
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0.4980392156862745,
+          "b": 0.8313725490196079,
+          "a": 1
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0.4980392156862745,
+          "b": 0.8313725490196079,
+          "a": 1
+        },
+        "1:3": {
+          "r": 0.43529411764705883,
+          "g": 0.7647058823529411,
+          "b": 0.8745098039215686,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0.5647058823529412,
+            "b": 0.9450980392156862,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0.4980392156862745,
+            "b": 0.8313725490196079,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0.4980392156862745,
+            "b": 0.8313725490196079,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0.43529411764705883,
+            "g": 0.7647058823529411,
+            "b": 0.8745098039215686,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1103",
+      "name": "editorHoverWidget-linkForeground",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1104",
+      "name": "modernActivityBar-background",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0.17254901960784313,
+          "g": 0.17254901960784313,
+          "b": 0.17254901960784313,
+          "a": 1
+        },
+        "1:1": {
+          "r": 0.2,
+          "g": 0.2,
+          "b": 0.2,
+          "a": 1
+        },
+        "1:2": {
+          "r": 0.2,
+          "g": 0.2,
+          "b": 0.2,
+          "a": 1
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0.17254901960784313,
+            "g": 0.17254901960784313,
+            "b": 0.17254901960784313,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0.2,
+            "g": 0.2,
+            "b": 0.2,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0.2,
+            "g": 0.2,
+            "b": 0.2,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1105",
+      "name": "panelTitle-connectedTabsBorder",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1106",
+      "name": "agentsActivityBar-background",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1107",
+      "name": "agentsActivityBar-border",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1108",
+      "name": "agentsCIBanner-border",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0.7019607843137254,
+          "g": 0.34901960784313724,
+          "b": 0,
+          "a": 1
+        },
+        "1:1": {
+          "r": 0.8196078431372549,
+          "g": 0.5254901960784314,
+          "b": 0.08627450980392157,
+          "a": 1
+        },
+        "1:2": {
+          "r": 0.8196078431372549,
+          "g": 0.5254901960784314,
+          "b": 0.08627450980392157,
+          "a": 1
+        },
+        "1:3": {
+          "r": 1,
+          "g": 0.7215686274509804,
+          "b": 0.4235294117647059,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0.7019607843137254,
+            "g": 0.34901960784313724,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0.8196078431372549,
+            "g": 0.5254901960784314,
+            "b": 0.08627450980392157,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0.8196078431372549,
+            "g": 0.5254901960784314,
+            "b": 0.08627450980392157,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 1,
+            "g": 0.7215686274509804,
+            "b": 0.4235294117647059,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1109",
+      "name": "agentsCIBanner-iconForeground",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0.7019607843137254,
+          "g": 0.34901960784313724,
+          "b": 0,
+          "a": 1
+        },
+        "1:1": {
+          "r": 0.8196078431372549,
+          "g": 0.5254901960784314,
+          "b": 0.08627450980392157,
+          "a": 1
+        },
+        "1:2": {
+          "r": 0.8196078431372549,
+          "g": 0.5254901960784314,
+          "b": 0.08627450980392157,
+          "a": 1
+        },
+        "1:3": {
+          "r": 1,
+          "g": 0.7215686274509804,
+          "b": 0.4235294117647059,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0.7019607843137254,
+            "g": 0.34901960784313724,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0.8196078431372549,
+            "g": 0.5254901960784314,
+            "b": 0.08627450980392157,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0.8196078431372549,
+            "g": 0.5254901960784314,
+            "b": 0.08627450980392157,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 1,
+            "g": 0.7215686274509804,
+            "b": 0.4235294117647059,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1110",
+      "name": "agentsCIBanner-buttonBackground",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0.7019607843137254,
+          "g": 0.34901960784313724,
+          "b": 0,
+          "a": 1
+        },
+        "1:1": {
+          "r": 0.7019607843137254,
+          "g": 0.34901960784313724,
+          "b": 0,
+          "a": 1
+        },
+        "1:2": {
+          "r": 0.7019607843137254,
+          "g": 0.34901960784313724,
+          "b": 0,
+          "a": 1
+        },
+        "1:3": {
+          "r": 1,
+          "g": 0.7215686274509804,
+          "b": 0.4235294117647059,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0.7019607843137254,
+            "g": 0.34901960784313724,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0.7019607843137254,
+            "g": 0.34901960784313724,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0.7019607843137254,
+            "g": 0.34901960784313724,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 1,
+            "g": 0.7215686274509804,
+            "b": 0.4235294117647059,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1111",
+      "name": "agentsCIBanner-buttonForeground",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 1
+        },
+        "1:1": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 1
+        },
+        "1:2": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 1
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1112",
+      "name": "agentsCIBanner-buttonHoverBackground",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0.6196078431372549,
+          "g": 0.2901960784313726,
+          "b": 0,
+          "a": 1
+        },
+        "1:1": {
+          "r": 0.6196078431372549,
+          "g": 0.2901960784313726,
+          "b": 0,
+          "a": 1
+        },
+        "1:2": {
+          "r": 0.6196078431372549,
+          "g": 0.2901960784313726,
+          "b": 0,
+          "a": 1
+        },
+        "1:3": {
+          "r": 0.9411764705882353,
+          "g": 0.6274509803921569,
+          "b": 0.3137254901960784,
+          "a": 1
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0.6196078431372549,
+            "g": 0.2901960784313726,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0.6196078431372549,
+            "g": 0.2901960784313726,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0.6196078431372549,
+            "g": 0.2901960784313726,
+            "b": 0,
+            "a": 1
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0.9411764705882353,
+            "g": 0.6274509803921569,
+            "b": 0.3137254901960784,
+            "a": 1
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1113",
+      "name": "sideBarTitle-connectedTabsBorder",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1114",
+      "name": "modernSideBar-background",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1115",
+      "name": "modernSideBar-border",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        }
+      },
+      "scopes": [
+        "ALL_SCOPES"
+      ],
+      "hiddenFromPublishing": false,
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:1:1116",
+      "name": "modernSideBar-foreground",
+      "description": "",
+      "type": "COLOR",
+      "valuesByMode": {
+        "1:0": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:1": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:2": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        },
+        "1:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 0
+        }
+      },
+      "resolvedValuesByMode": {
+        "1:0": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:1": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:2": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
+          },
+          "alias": null
+        },
+        "1:3": {
+          "resolvedValue": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0
           },
           "alias": null
         }

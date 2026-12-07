@@ -1,4 +1,4 @@
-import { type Page } from 'playwright-core';
+import { errors, type Page } from 'playwright-core';
 
 // Editor-readiness detection via the control-property-editor's `app-loaded`
 // postMessage signal. The editor shell hosts the app in a `preview` iframe; once
@@ -77,22 +77,29 @@ export async function installAppLoadedListener(page: Page): Promise<void> {
 
 /**
  * Waits until the editor's `app-loaded` signal has been observed (the listener
- * from {@link installAppLoadedListener} set its flag), up to `budgetMs`. Resolves
- * `true` when seen, `false` on timeout — never throws.
+ * from {@link installAppLoadedListener} set its flag), up to `budgetMs`.
+ * Startup must stop if readiness cannot be confirmed.
  *
  * @param page The instrumented editor page.
  * @param budgetMs Maximum time to wait for the signal.
- * @returns `true` if the app-loaded signal arrived within the budget, else `false`.
+ * @returns Resolves when the app-loaded signal is observed.
+ * @throws {Error} An actionable error on timeout; other Playwright errors are preserved.
  */
-export async function waitForAppLoaded(page: Page, budgetMs: number): Promise<boolean> {
+export async function waitForAppLoaded(page: Page, budgetMs: number): Promise<void> {
     try {
         await page.waitForFunction(
             (flag) => (window as unknown as Record<string, unknown>)[flag] === true,
             APP_LOADED_FLAG,
             { timeout: budgetMs }
         );
-        return true;
-    } catch {
-        return false;
+    } catch (error) {
+        if (error instanceof errors.TimeoutError) {
+            throw new Error(
+                `The adaptation editor did not report app-loaded within ${budgetMs} ms. ` +
+                    'RTA automation was not started. Check the editor startup errors and retry the "start" step.',
+                { cause: error }
+            );
+        }
+        throw error;
     }
 }

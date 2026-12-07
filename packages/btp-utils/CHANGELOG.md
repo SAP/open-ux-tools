@@ -1,5 +1,17 @@
 # @sap-ux/btp-utils
 
+## 2.0.10
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-01
+
+#### Bug Fixes
+
+- Initialize BAS proxy settings when the main adaptation generator starts so interactive and JSON-driven Yeoman CLI requests use the authenticated proxy. [[aeb8bd8](https://github.com/SAP/open-ux-tools/commit/aeb8bd8867c546b0d0dfd64e1c00b2a60eb56173)]
+
 ## 2.0.9
 
 ### Patch Changes

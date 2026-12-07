@@ -1,5 +1,13 @@
 # @sap-ux/nodejs-utils
 
+## 1.0.17
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+
 ## 1.0.16
 
 ### Patch Changes

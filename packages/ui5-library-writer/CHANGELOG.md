@@ -1,5 +1,32 @@
 # @sap-ux/ui5-library-writer
 
+## 1.1.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+
+## 1.1.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+
+## 1.1.0
+
+### Minor Changes
+
+#### Features
+
+- Migrate TypeScript templates to v6 with bundler moduleResolution for future compatibility with TypeScript 7
+
+    FIX: Enhanced cap-config-writer to also process the include array for CAP TypeScript projects [[e2fa8e1](https://github.com/SAP/open-ux-tools/commit/e2fa8e18cde5b8bc8146cf76460711a45a6b135f)]
+
 ## 1.0.30
 
 ### Patch Changes

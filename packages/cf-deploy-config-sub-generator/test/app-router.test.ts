@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import * as memfs from 'memfs';
-import yaml from 'js-yaml';
+import { load as yamlLoad } from 'js-yaml';
 import yeomanTest from 'yeoman-test';
 import { TestFixture } from './fixtures/index.js';
 import type { Editor } from 'mem-fs-editor';
@@ -152,10 +152,10 @@ describe('App router generator tests', () => {
         const appRouterDir = join(`${targetFolder}/${sapUxTest}`);
 
         const mtaContent = mockedFs.readFileSync(`${appRouterDir}/mta.yaml`, 'utf-8');
-        const mtaConfig = yaml.load(mtaContent as string);
+        const mtaConfig = yamlLoad(mtaContent as string);
 
         const expectMtaContent = testFixture.getContents('sap-ux-test/mta.minimum.yaml');
-        const expectMtaConfig = yaml.load(expectMtaContent);
+        const expectMtaConfig = yamlLoad(expectMtaContent);
         expect(mtaConfig).toEqual(expectMtaConfig);
         commonChecks(testFixture, appRouterDir);
     });
@@ -189,10 +189,10 @@ describe('App router generator tests', () => {
         const appRouterDir = join(`${targetFolder}/${sapUxTest}`);
 
         const mtaContent = mockedFs.readFileSync(join(`${appRouterDir}/mta.yaml`), 'utf-8');
-        const mtaConfig = yaml.load(mtaContent as string);
+        const mtaConfig = yamlLoad(mtaContent as string);
 
         const expectMtaContent = testFixture.getContents(join(`${sapUxTest}/mta.connectivity.yaml`));
-        const expectMtaConfig = yaml.load(expectMtaContent);
+        const expectMtaConfig = yamlLoad(expectMtaContent);
         expect(mtaConfig).toEqual(expectMtaConfig);
 
         const xsappContent = mockedFs.readFileSync(join(`${appRouterDir}/router/xs-app.json`), 'utf-8');
@@ -233,10 +233,10 @@ describe('App router generator tests', () => {
         const appRouterDir = join(`${targetFolder}/${sapUxTest}`);
 
         const mtaContent = mockedFs.readFileSync(`${appRouterDir}/mta.yaml`, 'utf-8');
-        const mtaConfig = yaml.load(mtaContent as string);
+        const mtaConfig = yamlLoad(mtaContent as string);
 
         const expectMtaContent = testFixture.getContents('sap-ux-test/mta.abapservice.yaml');
-        const expectMtaConfig = yaml.load(expectMtaContent);
+        const expectMtaConfig = yamlLoad(expectMtaContent);
         expect(mtaConfig).toEqual(expectMtaConfig);
 
         const xsappContent = mockedFs.readFileSync(`${appRouterDir}/router/xs-app.json`, 'utf-8');
@@ -277,9 +277,9 @@ describe('App router generator tests', () => {
         const appRouterDir = join(`${targetFolder}/${sapUxTest}`);
 
         const mtaContent = mockedFs.readFileSync(`${appRouterDir}/mta.yaml`, 'utf-8');
-        const mtaConfig = yaml.load(mtaContent as string);
+        const mtaConfig = yamlLoad(mtaContent as string);
         const expectMtaContent = testFixture.getContents('sap-ux-test/mta.maximum.yaml');
-        const expectMtaConfig = yaml.load(expectMtaContent);
+        const expectMtaConfig = yamlLoad(expectMtaContent);
         expect(mtaConfig).toEqual(expectMtaConfig);
 
         const xsappContent = mockedFs.readFileSync(`${appRouterDir}/router/xs-app.json`, 'utf-8');
@@ -320,9 +320,9 @@ describe('App router generator tests', () => {
         const appRouterDir = join(`${targetFolder}/${sapUxTest}`);
 
         const mtaContent = mockedFs.readFileSync(`${appRouterDir}/mta.yaml`, 'utf-8');
-        const mtaConfig = yaml.load(mtaContent as string);
+        const mtaConfig = yamlLoad(mtaContent as string);
         const expectMtaContent = testFixture.getContents('sap-ux-test/mta.managed.yaml');
-        const expectMtaConfig = yaml.load(expectMtaContent);
+        const expectMtaConfig = yamlLoad(expectMtaContent);
         expect(mtaConfig).toEqual(expectMtaConfig);
     });
 
@@ -354,9 +354,9 @@ describe('App router generator tests', () => {
         const appRouterDir = join(`${targetFolder}/${sapUxTest}`);
 
         const mtaContent = mockedFs.readFileSync(`${appRouterDir}/mta.yaml`, 'utf-8');
-        const mtaConfig = yaml.load(mtaContent as string);
+        const mtaConfig = yamlLoad(mtaContent as string);
         const expectMtaContent = testFixture.getContents('sap-ux-test/mta.appfront.yaml');
-        const expectMtaConfig = yaml.load(expectMtaContent);
+        const expectMtaConfig = yamlLoad(expectMtaContent);
         expect(mtaConfig).toEqual(expectMtaConfig);
         expect(mockedFs.readFileSync(`${appRouterDir}/xs-security.json`, 'utf-8')).toMatchInlineSnapshot(`
             "{
