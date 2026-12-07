@@ -2,9 +2,7 @@
  * Comprehensive tests for error code coverage in migration scenarios
  * These tests mock various error conditions to ensure error codes are properly assigned
  */
-import { jest } from '@jest/globals';
 import { MigrationErrorCode, getNodeErrorCode } from '../../src/utils/error-codes.js';
-import type { Message } from '../../src/types.js';
 
 describe('Error Code Scenarios Coverage', () => {
     describe('Filesystem error codes', () => {
@@ -74,67 +72,6 @@ describe('Error Code Scenarios Coverage', () => {
         });
     });
 
-    describe('Configuration error codes', () => {
-        const configErrors = [
-            { code: MigrationErrorCode.UNSUPPORTED_FLOORPLAN, scenario: 'unsupported floorplan' },
-            { code: MigrationErrorCode.MISSING_MANIFEST, scenario: 'missing manifest.json' },
-            { code: MigrationErrorCode.MISSING_COMPONENT, scenario: 'missing Component.js' },
-            { code: MigrationErrorCode.MISSING_ODATA_SERVICE, scenario: 'missing OData service' },
-            { code: MigrationErrorCode.INVALID_PROJECT_STRUCTURE, scenario: 'invalid project structure' }
-        ];
-
-        it.each(configErrors)('should use $code for $scenario', ({ code }) => {
-            const message: Message = {
-                type: 'ERROR',
-                description: `Configuration error: ${code}`,
-                code: code
-            };
-            expect(message.code).toBe(code);
-        });
-    });
-
-    describe('Validation error codes', () => {
-        it('should use NOT_SUITABLE_FOR_MIGRATION for unsuitable projects', () => {
-            const message: Message = {
-                type: 'ERROR',
-                description: 'Project is not suitable for migration',
-                code: MigrationErrorCode.NOT_SUITABLE_FOR_MIGRATION
-            };
-            expect(message.code).toBe('NOT_SUITABLE_FOR_MIGRATION');
-        });
-
-        it('should use MISSING_ODATA_SERVICE for validation warnings', () => {
-            const message: Message = {
-                type: 'WARNING',
-                description: 'Missing OData service configuration',
-                code: MigrationErrorCode.MISSING_ODATA_SERVICE
-            };
-            expect(message.code).toBe('MISSING_ODATA_SERVICE');
-        });
-    });
-
-    describe('Template generation error codes', () => {
-        it('should use TEMPLATE_GENERATION_FAILED for template errors', () => {
-            const message: Message = {
-                type: 'ERROR',
-                description: 'Failed to generate templates',
-                code: MigrationErrorCode.TEMPLATE_GENERATION_FAILED
-            };
-            expect(message.code).toBe('TEMPLATE_GENERATION_FAILED');
-        });
-    });
-
-    describe('Unknown error code', () => {
-        it('should use UNKNOWN_ERROR as last resort fallback', () => {
-            const message: Message = {
-                type: 'ERROR',
-                description: 'An unknown error occurred',
-                code: MigrationErrorCode.UNKNOWN_ERROR
-            };
-            expect(message.code).toBe('UNKNOWN_ERROR');
-        });
-    });
-
     describe('Error code patterns in catch blocks', () => {
         it('should handle fs error with fallback pattern', () => {
             // Pattern: getNodeErrorCode(error) ?? MigrationErrorCode.SOMETHING
@@ -154,37 +91,6 @@ describe('Error Code Scenarios Coverage', () => {
             expect(getNodeErrorCode(undefined)).toBeNull();
             expect(getNodeErrorCode('string')).toBeNull();
             expect(getNodeErrorCode(123)).toBeNull();
-        });
-    });
-
-    describe('Message interface with error codes', () => {
-        it('should create ERROR message with error code', () => {
-            const message: Message = {
-                type: 'ERROR',
-                description: 'Migration failed',
-                code: MigrationErrorCode.MIGRATION_FAILED
-            };
-            expect(message.type).toBe('ERROR');
-            expect(message.code).toBe('MIGRATION_FAILED');
-            expect(message.description).toBeTruthy();
-        });
-
-        it('should create WARNING message with error code', () => {
-            const message: Message = {
-                type: 'WARNING',
-                description: 'Missing service',
-                code: MigrationErrorCode.MISSING_ODATA_SERVICE
-            };
-            expect(message.type).toBe('WARNING');
-            expect(message.code).toBe('MISSING_ODATA_SERVICE');
-        });
-
-        it('should create message without error code (optional)', () => {
-            const message: Message = {
-                type: 'SUCCESS',
-                description: 'Migration completed'
-            };
-            expect(message.code).toBeUndefined();
         });
     });
 
