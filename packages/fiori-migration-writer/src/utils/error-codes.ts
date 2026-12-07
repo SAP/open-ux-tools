@@ -42,17 +42,21 @@ export const MigrationErrorCode = {
 
 export type MigrationErrorCode = (typeof MigrationErrorCode)[keyof typeof MigrationErrorCode];
 
+// Pre-computed set of valid error code values for efficient lookup
+const VALID_ERROR_CODES = new Set(Object.values(MigrationErrorCode));
+
 /**
- * Helper to get Node.js filesystem error code from an error object.
- * Returns the error code if it's a known filesystem error, otherwise null.
+ * Extracts a known MigrationErrorCode from an error object's code property.
+ * Preserves both Node.js filesystem error codes (ENOENT, EACCES, etc.) and
+ * application error codes (MANIFEST_PARSE_ERROR, etc.) if they are recognized.
  *
  * @param error - Error object that may have a code property
- * @returns The error code if it's a known fs error, null otherwise
+ * @returns The error code if it matches a known MigrationErrorCode, null otherwise
  */
 export function getNodeErrorCode(error: unknown): MigrationErrorCode | null {
     if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
         const code = error.code;
-        if (Object.hasOwn(MigrationErrorCode, code)) {
+        if (VALID_ERROR_CODES.has(code)) {
             return code as MigrationErrorCode;
         }
     }

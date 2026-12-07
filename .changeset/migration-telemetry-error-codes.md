@@ -1,5 +1,5 @@
 ---
-"@sap-ux/fiori-migration-writer": patch
+"@sap-ux/fiori-migration-writer": minor
 ---
 
-FIX: Error codes now set explicitly at each catch block near error sources (ejs, fs calls). Removed extractErrorCode regex matching - error codes must be provided when creating MigrationError instances.
+FEAT: Add error codes to Message interface for telemetry-safe error reporting. Exports MigrationErrorCode enum, getNodeErrorCode helper, and adds optional `code` field to Message interface. Error codes contain no PII or sensitive data.

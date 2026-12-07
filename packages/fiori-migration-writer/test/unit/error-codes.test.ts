@@ -42,6 +42,22 @@ describe('error-codes', () => {
             expect(getNodeErrorCode(eexistError)).toBe('EEXIST');
         });
 
+        it('should extract application error codes from wrapped errors', () => {
+            // Test that application error codes like MANIFEST_PARSE_ERROR are preserved
+            const manifestError = Object.assign(new Error('Manifest parsing failed'), {
+                code: 'MANIFEST_PARSE_ERROR'
+            });
+            expect(getNodeErrorCode(manifestError)).toBe('MANIFEST_PARSE_ERROR');
+
+            const migrationError = Object.assign(new Error('Migration failed'), { code: 'MIGRATION_FAILED' });
+            expect(getNodeErrorCode(migrationError)).toBe('MIGRATION_FAILED');
+
+            const validationError = Object.assign(new Error('Not suitable'), {
+                code: 'NOT_SUITABLE_FOR_MIGRATION'
+            });
+            expect(getNodeErrorCode(validationError)).toBe('NOT_SUITABLE_FOR_MIGRATION');
+        });
+
         it('should return null for non-filesystem errors', () => {
             const genericError = new Error('generic error');
             expect(getNodeErrorCode(genericError)).toBeNull();
