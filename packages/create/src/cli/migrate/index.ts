@@ -925,9 +925,13 @@ async function migrateProject(
         migrationSuccess: result.result
     };
 
-    // Success logic mirrors telemetry classification: result.result must be true AND no ERROR messages.
-    // Both CLI flow and telemetry must agree on whether a migration succeeded or failed.
-    if (success) {
+    // Note: CLI success is based on result.result only, while telemetry success requires both
+    // result.result AND no ERROR messages (via isMigrationSuccessful). This is intentional:
+    // - The migrator can return result=true with ERROR messages for non-fatal errors
+    // - Telemetry reports these as failed to track issues requiring attention
+    // - CLI treats them as successful to allow npm install and project completion
+    // This matches the IDE behavior where partial success is possible.
+    if (result.result) {
         await handleMigrationSuccess(result, options, resolvedPath, migrationLogEntry, logger);
         if (!options.skipInstall) {
             summary.npmInstallSuccess = migrationLogEntry.npmInstall?.success ? 'true' : 'false';
