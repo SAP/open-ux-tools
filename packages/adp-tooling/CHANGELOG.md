@@ -1,5 +1,16 @@
 # @sap-ux/adp-tooling
 
+## 1.4.4
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/odata-service-writer 1.0.34 → 1.0.34
+- @sap-ux/system-access 1.0.26 → 1.0.27
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+
 ## 1.4.3
 
 ### Patch Changes

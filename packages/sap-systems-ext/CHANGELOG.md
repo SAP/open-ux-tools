@@ -1,5 +1,29 @@
 # sap-ux-sap-systems-ext
 
+## 1.0.64
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-08
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension [[34c031a](https://github.com/SAP/open-ux-tools/commit/34c031afc361746e32e3aef00bc21daae9676d43)]
+
+## 1.0.63
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Dependency Updates
+
+- Upgrade @vscode/vsce 3.9.2 → 4.1.1 [[66fcc02](https://github.com/SAP/open-ux-tools/commit/66fcc02fa112eccb14047fa205a2a92a7be4607d)]
+
 ## 1.0.62
 
 ### Patch Changes

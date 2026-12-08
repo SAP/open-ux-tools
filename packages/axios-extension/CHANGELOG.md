@@ -1,5 +1,21 @@
 # @sap-ux/axios-extension
 
+## 2.2.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-12-08
+
+#### Features
+
+- Add on-premise reentrance ticket SSO support via probeOnPremReentranceTicket, getOnPremReentranceTicket, attachOnPremReentranceTicketAuthInterceptor, and createForAbapOnPremWithReentranceTicket [[34c031a](https://github.com/SAP/open-ux-tools/commit/34c031afc361746e32e3aef00bc21daae9676d43)]
+
+#### Features
+
+- Add on-premise ABAP reentrance ticket SSO support via dedicated ADT endpoint, shared one-time interceptor helper, and `createForAbapOnPremWithReentranceTicket` factory. Also fixes interceptor eject-on-failure for both cloud and on-prem flows, 5xx probe handling, redirect-url encoding, and logoffUrl double-slash. `getReentranceTicketAuthInterceptor` is deprecated in favour of `attachReentranceTicketAuthInterceptor`. [[34c031a](https://github.com/SAP/open-ux-tools/commit/34c031afc361746e32e3aef00bc21daae9676d43)]
+
 ## 2.1.12
 
 ### Patch Changes
