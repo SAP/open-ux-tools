@@ -4,7 +4,7 @@ description: Invokes the @sap-ux/create CLI — generate, add, convert, remove, 
 argument-hint: command and subcommand (e.g., add mockserver-config, generate adaptation-project)
 metadata:
   author: sap-fiori-tools
-  version: "1.5.24"
+  version: "1.5.41"
 ---
 
 ## How to use this CLI
@@ -159,8 +159,8 @@ Manage the collection of anonymous usage data. The setting is shared with other 
 
 | Subcommand | Description |
 |---|---|
-| `enable` | Enable the collection of anonymous usage data |
-| `disable` | Disable the collection of anonymous usage data |
-| `status` | Show whether the collection of anonymous usage data is enabled |
+| `enable` | Enable the Collection of Anonymous Usage Data |
+| `disable` | Disable the Collection of Anonymous Usage Data |
+| `status` | Show Whether the Collection of Anonymous Usage Data Is Enabled |
 
 > Full options and flags: `references/telemetry.md`

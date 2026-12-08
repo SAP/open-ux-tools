@@ -634,17 +634,17 @@ Manage the collection of anonymous usage data. The setting is shared with other 
 
 ## [`telemetry enable`](#telemetry-enable)
 
-Enable the collection of anonymous usage data
+Enable the Collection of Anonymous Usage Data
 
 --------------------------------
 
 ## [`telemetry disable`](#telemetry-disable)
 
-Disable the collection of anonymous usage data
+Disable the Collection of Anonymous Usage Data
 
 --------------------------------
 
 ## [`telemetry status`](#telemetry-status)
 
-Show whether the collection of anonymous usage data is enabled
+Show Whether the Collection of Anonymous Usage Data Is Enabled
 
