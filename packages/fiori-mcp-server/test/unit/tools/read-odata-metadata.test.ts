@@ -3,12 +3,10 @@ import { jest } from '@jest/globals';
 const mockLoggerWarn = jest.fn<any>();
 const mockLoggerInfo = jest.fn<any>();
 const mockFormatXml = jest.fn<any>((xml: string) => `<formatted>${xml}</formatted>`);
-// Mirrors the real persistMetadata: inline when small, spill to a file reference when large.
-const mockPersistMetadata = jest.fn<any>((appPath: string, uri: string, formatted: string) =>
-    formatted.length < 100_000
-        ? { metadata: formatted }
-        : { metadataFile: `${appPath}/.context/${uri}-metadata.xml`, sizeBytes: formatted.length }
-);
+const mockPersistMetadata = jest.fn((appPath: string, uri: string, formatted: string) => ({
+    metadataFile: `${appPath}/.context/${uri}-metadata.xml`,
+    sizeBytes: Buffer.byteLength(formatted)
+}));
 
 const mockGetMergedManifest = jest.fn<() => Promise<object>>();
 const mockValidateAdpUi5Version = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
@@ -24,10 +22,10 @@ jest.unstable_mockModule('../../../src/utils', () => ({
     }
 }));
 
-const mockReadUi5Config = jest.fn<any>();
+const mockGetAdpConfig = jest.fn<any>();
 const mockIsCFEnvironment = jest.fn<any>().mockResolvedValue(false);
 jest.unstable_mockModule('@sap-ux/adp-tooling', () => ({
-    readUi5Config: mockReadUi5Config,
+    getAdpConfig: mockGetAdpConfig,
     isCFEnvironment: mockIsCFEnvironment,
     getMergedManifest: mockGetMergedManifest
 }));
@@ -57,11 +55,7 @@ describe('readODataMetadataAdp', () => {
         jest.clearAllMocks();
         mockIsCFEnvironment.mockResolvedValue(false);
         mockFormatXml.mockImplementation((xml: string) => `<formatted>${xml}</formatted>`);
-        mockReadUi5Config.mockResolvedValue({
-            findCustomMiddleware: jest.fn<any>().mockReturnValue({
-                configuration: { adp: { target: { url: 'http://host', client: '100' } } }
-            })
-        });
+        mockGetAdpConfig.mockResolvedValue({ target: { url: 'http://host', client: '100' } });
     });
 
     test('rejects an unsupported UI5 version before reading manifests or contacting the backend', async () => {
@@ -99,7 +93,8 @@ describe('readODataMetadataAdp', () => {
         expect(result.entries).toHaveLength(1);
         expect(result.entries[0].id).toEqual('mainService');
         expect(result.entries[0].url).toEqual('/sap/opu/odata/main');
-        expect(result.entries[0].metadata).toEqual('<formatted><edmx/></formatted>');
+        expect(result.entries[0]).toHaveProperty('metadataFile');
+        expect(result.entries[0]).not.toHaveProperty('metadata');
         expect(mockGetMergedManifest).toHaveBeenCalledWith(APP_PATH);
     });
 
@@ -112,17 +107,25 @@ describe('readODataMetadataAdp', () => {
         expect(result.entries[0].model).toEqual(model);
     });
 
-    test('persists metadata keyed by the data-source URI and returns it inline when small', async () => {
+    test('persists small metadata keyed by the data-source URI and returns a file reference', async () => {
         setupProvider({ mainService: { type: 'OData', uri: '/sap/opu/odata/main' } });
 
         const result = await readODataMetadataAdp({ appPath: APP_PATH });
 
-        expect(mockPersistMetadata).toHaveBeenCalledWith(APP_PATH, '/sap/opu/odata/main', expect.any(String));
-        expect(result.entries[0]).toHaveProperty('metadata');
+        expect(mockPersistMetadata).toHaveBeenCalledWith(
+            APP_PATH,
+            '/sap/opu/odata/main',
+            '<formatted><edmx/></formatted>'
+        );
+        expect(result.entries[0]).toMatchObject({
+            metadataFile: expect.any(String),
+            sizeBytes: Buffer.byteLength('<formatted><edmx/></formatted>')
+        });
+        expect(result.entries[0]).not.toHaveProperty('metadata');
         expect(ReadODataMetadataOutputSchema.safeParse(result).success).toBe(true);
     });
 
-    test('spills large metadata to a file reference instead of returning it inline', async () => {
+    test('returns a file reference for large metadata', async () => {
         const provider = setupProvider({ mainService: { type: 'OData', uri: '/sap/opu/odata/main' } });
         provider.service.mockReturnValue({ metadata: jest.fn<any>().mockResolvedValue('x'.repeat(200_000)) });
 
@@ -134,11 +137,7 @@ describe('readODataMetadataAdp', () => {
     });
 
     test('passes url and client from ui5.yaml to createAbapServiceProvider', async () => {
-        mockReadUi5Config.mockResolvedValue({
-            findCustomMiddleware: jest.fn<any>().mockReturnValue({
-                configuration: { adp: { target: { url: 'http://myhost', client: '200' } } }
-            })
-        });
+        mockGetAdpConfig.mockResolvedValue({ target: { url: 'http://myhost', client: '200' } });
         setupProvider({});
 
         await readODataMetadataAdp({ appPath: APP_PATH });
@@ -151,19 +150,12 @@ describe('readODataMetadataAdp', () => {
         );
     });
 
-    test('defaults url and client to empty strings when middleware is not configured', async () => {
-        mockReadUi5Config.mockResolvedValue({
-            findCustomMiddleware: jest.fn<any>().mockReturnValue(undefined)
-        });
+    test('throws a clear error when no ABAP target is configured', async () => {
+        mockGetAdpConfig.mockResolvedValue({});
         setupProvider({});
 
-        await readODataMetadataAdp({ appPath: APP_PATH });
-
-        expect(mockCreateAbapServiceProvider).toHaveBeenCalledWith(
-            { url: '', client: '' },
-            expect.anything(),
-            expect.anything(),
-            expect.anything()
+        await expect(readODataMetadataAdp({ appPath: APP_PATH })).rejects.toThrow(
+            'requires an ABAP target system configured'
         );
     });
 
@@ -226,7 +218,7 @@ describe('readODataMetadataAdp', () => {
         const result = await readODataMetadataAdp({ appPath: APP_PATH });
 
         expect(result.entries).toHaveLength(2);
-        expect(result.entries.find((e) => e.id === 'good')).toHaveProperty('metadata');
+        expect(result.entries.find((e) => e.id === 'good')).toHaveProperty('metadataFile');
         expect(result.entries.find((e) => e.id === 'bad')).toHaveProperty('error', 'boom');
         expect(ReadODataMetadataOutputSchema.safeParse(result).success).toBe(true);
     });
@@ -249,7 +241,7 @@ describe('readODataMetadataAdp', () => {
             await readODataMetadataAdp({ appPath: APP_PATH });
 
             expect(mockGetMergedManifest).toHaveBeenCalledWith(APP_PATH);
-            expect(mockReadUi5Config).not.toHaveBeenCalled();
+            expect(mockGetAdpConfig).not.toHaveBeenCalled();
             expect(mockCreateAbapServiceProvider).not.toHaveBeenCalled();
         });
 
@@ -265,6 +257,7 @@ describe('readODataMetadataAdp', () => {
             expect(result.entries[0].id).toEqual('mainService');
             expect(result.entries[0].url).toEqual('/odata/v4/main/');
             expect(result.entries[0].metadata).toEqual('');
+            expect(ReadODataMetadataOutputSchema.safeParse(result).success).toBe(true);
         });
 
         test.each([{}, { 'sap.app': {} }, { 'sap.app': { dataSources: {} } }])(

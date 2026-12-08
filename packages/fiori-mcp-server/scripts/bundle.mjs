@@ -167,6 +167,19 @@ const sharpStubPlugin = {
 const onnxNodeWasmPlugin = {
     name: 'onnxruntime-node-wasm',
     setup(build) {
+        // transformers.node.cjs loads the runtime via createRequire(...)("onnxruntime-node"),
+        // which esbuild cannot intercept. Turn it into a plain require so the alias below applies.
+        build.onLoad({ filter: /@huggingface[\\/]transformers[\\/]dist[\\/]transformers\.node\.(cjs|mjs)$/ }, ({ path: p }) => {
+            const source = fs.readFileSync(p, 'utf8');
+            const patched = source.replace(/\brequireFromHere\("onnxruntime-node"\)/g, 'require("onnxruntime-node")');
+            if (patched === source) {
+                throw new Error(
+                    'onnxruntime-node require not found in transformers.node build — ' +
+                        'update the pattern in the onnxruntime-node-wasm plugin in bundle.mjs.'
+                );
+            }
+            return { contents: patched, loader: 'js' };
+        });
         build.onResolve({ filter: /^onnxruntime-node$/ }, () => ({
             path: 'onnxruntime-node-wasm-shim',
             namespace: 'onnxruntime-node-wasm-shim'
@@ -261,6 +274,12 @@ await esbuild.build({
 });
 
 console.log('✓ esbuild bundle complete');
+
+// Guard: a runtime require of onnxruntime-node means the WASM alias was bypassed
+// and doc search would fail with "Cannot find module 'onnxruntime-node'".
+if (/\w+\(["']onnxruntime-node["']\)/.test(fs.readFileSync(path.join(DIST, 'index.js'), 'utf8'))) {
+    throw new Error('Bundle still contains a runtime require("onnxruntime-node"); the WASM alias was not applied.');
+}
 
 // ── Step 1b: rewrite @zowe/secrets-for-zowe-sdk require in bundle ────────────
 // @sap-ux/store calls require('@zowe/secrets-for-zowe-sdk') at runtime via a

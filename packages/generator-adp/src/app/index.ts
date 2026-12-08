@@ -49,6 +49,7 @@ import {
     TelemetryHelper
 } from '@sap-ux/fiori-generator-shared';
 import { ToolsLogger } from '@sap-ux/logger';
+import { patchGlobalAgentProxySettings } from '@sap-ux/btp-utils';
 import type { Manifest } from '@sap-ux/project-access';
 import { AdaptationProjectType, type AbapServiceProvider } from '@sap-ux/axios-extension';
 import { isInternalFeaturesSettingEnabled } from '@sap-ux/feature-toggle';
@@ -230,6 +231,10 @@ export default class extends Generator {
      */
     private readonly isMtaYamlFound: boolean;
     /**
+     * Selected MTA root, kept in memory so prompting does not create a folder on disk.
+     */
+    private cfProjectPath: string;
+    /**
      * CF services answers.
      */
     private cfServicesAnswers: CfServicesAnswers;
@@ -289,6 +294,7 @@ export default class extends Generator {
     }
 
     async initializing(): Promise<void> {
+        patchGlobalAgentProxySettings();
         // Force the generator to overwrite existing files without additional prompting
         setYeomanEnvConflicterForce(this.env, this.options.force);
         await initI18n();
@@ -565,15 +571,14 @@ export default class extends Generator {
     /**
      * Prompts the user for the CF project path.
      *
-     * Offers a choice between creating a new MTA project (the generator scaffolds the folder and,
-     * during writing, its `mta.yaml`) or reusing an existing one. For a new MTA project the selected
-     * folder is the parent directory and the entered MTA name becomes the project folder.
+     * Offers a choice between creating a new MTA project during writing or reusing an existing one.
+     * For a new MTA project the selected folder is the parent directory and the entered MTA name
+     * becomes the project folder.
      */
     private async _promptForCfProjectPath(): Promise<void> {
         if (this.isMtaYamlFound) {
-            const path = this.destinationRoot(process.cwd());
-            getYamlContent(join(path, 'mta.yaml'));
-            this.logger.log(`Project path information: ${path}`);
+            this.cfProjectPath = process.cwd();
+            getYamlContent(join(this.cfProjectPath, 'mta.yaml'));
         } else {
             const pathAnswers = await this.prompt<ProjectLocationAnswers>([
                 getMtaModePrompt(),
@@ -581,13 +586,12 @@ export default class extends Generator {
                 getMtaIdPrompt()
             ]);
             const selectedLocation = fs.realpathSync(pathAnswers.projectLocation, 'utf-8');
-            const resolvedRoot =
+            this.cfProjectPath =
                 pathAnswers.mtaMode === MtaMode.New && pathAnswers.mtaId
                     ? join(selectedLocation, pathAnswers.mtaId)
                     : selectedLocation;
-            const path = this.destinationRoot(resolvedRoot);
-            this.logger.log(`Project path information: ${path}`);
         }
+        this.logger.log(`Project path information: ${this.cfProjectPath}`);
     }
 
     /**
@@ -676,7 +680,7 @@ export default class extends Generator {
             importKeyUserChanges: { hide: true }
         };
 
-        const projectPath = this.destinationPath();
+        const projectPath = this.cfProjectPath;
         const attributesQuestions = getPrompts(
             projectPath,
             {
@@ -773,7 +777,7 @@ export default class extends Generator {
      * from either the interactive prompter or the headless JSON discovery.
      */
     private async _generateAdpProjectArtifactsCF(): Promise<void> {
-        const projectPath = this.destinationPath();
+        const projectPath = this.cfProjectPath;
         const publicVersions = await fetchPublicVersions(this.logger);
         this.telemetryCollector.setBatch({ ui5VersionSelected: getLatestVersion(publicVersions) });
 
@@ -827,7 +831,7 @@ export default class extends Generator {
      */
     private _getProjectPath(): string {
         if (this.isCfEnv) {
-            return join(this.destinationPath(), this.attributeAnswers.projectName);
+            return join(this.cfProjectPath, this.attributeAnswers.projectName);
         }
         if (this.shouldCreateExtProject) {
             return join(process.cwd(), this.attributeAnswers.projectName);
@@ -988,7 +992,7 @@ export default class extends Generator {
         } = jsonInput;
 
         const projectPath = resolveCfProjectPath(mtaMode, targetFolder, this.logger, this.cfConfig, mtaId);
-        this.destinationRoot(projectPath);
+        this.cfProjectPath = projectPath;
         const resolvedApprouter =
             approuter ?? (mtaMode === MtaMode.Existing ? getApprouterType(projectPath) : AppRouterType.MANAGED);
 
@@ -1038,7 +1042,7 @@ export default class extends Generator {
             ...(businessSolution ? { businessSolutionName: businessSolution } : {})
         };
 
-        const projectName = resolveProjectName(this.destinationPath(), requestedProjectName);
+        const projectName = resolveProjectName(projectPath, requestedProjectName);
         const title = applicationTitle ?? manifest['sap.app']?.title ?? t('prompts.appTitleDefault');
         const namespace = requestedNamespace ?? getDefaultNamespace(projectName, this.isCustomerBase);
 
