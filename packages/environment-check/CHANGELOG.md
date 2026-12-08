@@ -1,5 +1,52 @@
 # @sap-ux/environment-check
 
+## 1.0.48
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+
+## 1.0.47
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+
+## 1.0.46
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+
+## 1.0.45
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Dependency Updates
+
+- Upgrade archiver 7.0.1→8.0.0 [[59ad4d0](https://github.com/SAP/open-ux-tools/commit/59ad4d0e65d6b8585d9539f59dc9c76d0a94bb54)]
+
+## 1.0.44
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+
 ## 1.0.43
 
 ### Patch Changes

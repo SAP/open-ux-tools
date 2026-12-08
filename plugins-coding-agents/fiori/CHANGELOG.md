@@ -1,5 +1,97 @@
 # @sap-ux/fiori-tools-plugin
 
+## 1.17.19
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-08
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[34c031a](https://github.com/SAP/open-ux-tools/commit/34c031afc361746e32e3aef00bc21daae9676d43)]
+
+## 1.17.18
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Dependency Updates
+
+- Sync release with the updated Fiori MCP server. [[b2070ef](https://github.com/SAP/open-ux-tools/commit/b2070ef5b7e164a45e2459ee1352b181d3d89a43)]
+
+## 1.17.17
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[a2f69b4](https://github.com/SAP/open-ux-tools/commit/a2f69b49f7743350d3ae159895b69ed51c096a38)]
+
+## 1.17.16
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui5-config and @sap-ux/adp-tooling (js-yaml 5) [[1db2adf](https://github.com/SAP/open-ux-tools/commit/1db2adf622425851bca6e067821ed910f3e1fed9)]
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
+## 1.17.15
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[868a818](https://github.com/SAP/open-ux-tools/commit/868a8182f5e2315570dd4c861417c2bd3db13d35)]
+
+## 1.17.14
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[c7148d1](https://github.com/SAP/open-ux-tools/commit/c7148d170e3202bcc74e1d46119d8ee8183458bf)]
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[cc81d7f](https://github.com/SAP/open-ux-tools/commit/cc81d7fa306327afb4bcb828bd9ef465ccd91188)]
+
+## 1.17.13
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-02
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[e2fa8e1](https://github.com/SAP/open-ux-tools/commit/e2fa8e18cde5b8bc8146cf76460711a45a6b135f)]
+
 ## 1.17.12
 
 ### Patch Changes

@@ -1,5 +1,49 @@
 # @sap-ux/cap-config-writer
 
+## 1.0.61
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+
+## 1.0.60
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+
+## 1.0.59
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+
+## 1.0.58
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+
+## 1.0.57
+
+### Patch Changes
+
+#### Features
+
+- Migrate TypeScript templates to v6 with bundler moduleResolution for future compatibility with TypeScript 7
+
+    FIX: Enhanced cap-config-writer to also process the include array for CAP TypeScript projects [[e2fa8e1](https://github.com/SAP/open-ux-tools/commit/e2fa8e18cde5b8bc8146cf76460711a45a6b135f)]
+
 ## 1.0.56
 
 ### Patch Changes

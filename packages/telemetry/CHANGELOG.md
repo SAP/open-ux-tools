@@ -1,5 +1,22 @@
 # @sap-ux/telemetry
 
+## 2.0.21
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+
+## 2.0.20
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+
 ## 2.0.19
 
 ### Patch Changes
