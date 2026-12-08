@@ -1,5 +1,13 @@
 # @sap-ux/odata-cli
 
+## 1.0.25
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+
 ## 1.0.24
 
 ### Patch Changes

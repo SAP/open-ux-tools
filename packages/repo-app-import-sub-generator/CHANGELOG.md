@@ -1,5 +1,20 @@
 # @sap-ux/repo-app-download-sub-generator
 
+## 1.2.123
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/odata-service-inquirer 3.2.41 → 3.2.42
+- @sap-ux/system-access 1.0.26 → 1.0.27
+- @sap-ux/fiori-elements-writer 3.1.115 → 3.1.116
+- @sap-ux/fiori-freestyle-writer 3.0.156 → 3.0.157
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+- @sap-ux/abap-deploy-config-writer 1.0.45 → 1.0.46
+
 ## 1.2.122
 
 ### Patch Changes
