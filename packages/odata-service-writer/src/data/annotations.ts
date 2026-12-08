@@ -294,9 +294,11 @@ function ensureValidAnnotationStructure(xml: string): string {
                 '\n        <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="local">\n        </Schema>\n    ';
 
             // Insert Schema before closing DataServices tag
+            // Match both self-closing and explicit closing tags with any prefix and attributes
             const enrichedXml = xml.replace(
-                /<edmx:DataServices>\s*<\/edmx:DataServices>/,
-                `<edmx:DataServices>${schemaToAdd}</edmx:DataServices>`
+                /<((?:[\w.-]+:)?DataServices)\b([^>]*?)(?:\/>|>\s*<\/\1\s*>)/,
+                (_match, tagName: string, attributes: string) =>
+                    `<${tagName}${attributes}>${schemaToAdd}</${tagName}>`
             );
 
             return enrichedXml;
