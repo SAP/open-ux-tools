@@ -5,8 +5,7 @@ import {
     type YUIQuestionBase,
     ERROR_TYPE,
     ErrorHandler,
-    registerAutocompletePlugin,
-    registerListPrompt,
+    registerPrompts,
     setTelemetryClient
 } from '@sap-ux/inquirer-common';
 import { type Logger } from '@sap-ux/logger';
@@ -74,10 +73,10 @@ async function getPrompts(
     setTelemetryClient(telemetryClient);
 
     const prompts = await getQuestions(promptOptions, connectedSystem);
-    if (promptOptions?.serviceSelection?.useAutoComplete ?? promptOptions?.capProject?.useAutoComplete) {
-        registerAutocompletePlugin(prompts as YUIQuestionBase<OdataServiceAnswers>[], promptModule);
-    }
-    registerListPrompt(prompts, promptModule);
+    registerPrompts(prompts as YUIQuestionBase<OdataServiceAnswers>[], promptModule, {
+        autocomplete:
+            (promptOptions?.serviceSelection?.useAutoComplete ?? promptOptions?.capProject?.useAutoComplete) === true
+    });
 
     return {
         prompts,

@@ -269,7 +269,8 @@ describe('Deployment Generator', () => {
             expect.not.objectContaining({
                 overwrite: expect.anything()
             }),
-            expect.any(Object)
+            expect.any(Object),
+            expect.anything()
         );
         expect(mockGetAbapQuestions).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -339,7 +340,8 @@ describe('Deployment Generator', () => {
                     hide: true
                 }
             },
-            expect.any(Object)
+            expect.any(Object),
+            expect.anything()
         );
         expect(mockGetAbapQuestions).toHaveBeenCalledWith({
             appRootPath: expect.stringContaining('project1'),
@@ -353,7 +355,8 @@ describe('Deployment Generator', () => {
             connectedSystem: undefined,
             indexGenerationAllowed: false,
             logger: expect.any(Object),
-            showOverwriteQuestion: false
+            showOverwriteQuestion: false,
+            promptModule: expect.anything()
         });
     });
 

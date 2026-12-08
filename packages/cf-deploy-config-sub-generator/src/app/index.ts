@@ -46,6 +46,7 @@ import {
     type CfDeployConfigAnswers,
     RouterModuleType
 } from '@sap-ux/cf-deploy-config-inquirer';
+import { getPromptModule } from '@sap-ux/inquirer-common';
 import type { Answers } from '@sap-ux/inquirer-common';
 
 /**
@@ -246,7 +247,8 @@ export default class extends DeploymentGenerator {
                 this.launchStandaloneFromYui,
                 this.options.overwrite
             ),
-            apiHubConfig: this.apiHubConfig
+            apiHubConfig: this.apiHubConfig,
+            promptModule: getPromptModule(this.env?.adapter)
         });
     }
 

@@ -95,6 +95,18 @@ export interface InquirerAdapter {
 }
 
 /**
+ * Yeoman environment's `QueuedAdapter` wraps the underlying terminal adapter and exposes
+ * the real inquirer prompt module on `actualAdapter`, not on itself. The `getPromptModule`
+ * helper accepts either shape so prompt plugins (e.g. autocomplete) register correctly.
+ */
+export interface QueuedAdapterLike {
+    promptModule?: PromptModule;
+    actualAdapter?: {
+        promptModule?: PromptModule;
+    };
+}
+
+/**
  * To be replaced when YUI specific types are available from `@sap-devx/yeoman-ui-types`.
  *
  */

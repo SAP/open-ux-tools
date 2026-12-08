@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { registerListPrompt } from '../../../src/prompts/register-list-prompt.js';
+import { registerListPrompt } from '../../../src/prompts/list-prompt.js';
 
 describe('registerListPrompt', () => {
     beforeEach(() => {

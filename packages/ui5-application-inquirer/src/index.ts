@@ -1,5 +1,5 @@
 import { type CdsUi5PluginInfo } from '@sap-ux/project-access';
-import { registerAutocompletePlugin, registerListPrompt } from '@sap-ux/inquirer-common';
+import { registerPrompts } from '@sap-ux/inquirer-common';
 import type {
     Answers,
     InquirerAdapter,
@@ -39,10 +39,9 @@ async function getPrompts(
     const ui5Versions = await getUI5Versions(filterOptions);
 
     const questions = await getQuestions(ui5Versions, promptOptions, capCdsInfo, isYUI);
-    if (promptOptions?.ui5Version?.useAutocomplete) {
-        registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
-    }
-    registerListPrompt(questions, promptModule);
+    registerPrompts(questions as YUIQuestionBase<Answers>[], promptModule, {
+        autocomplete: promptOptions?.ui5Version?.useAutocomplete === true
+    });
     return questions;
 }
 

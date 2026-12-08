@@ -11,7 +11,7 @@ import type {
     CfDeployConfigRouterQuestions
 } from './types.js';
 import { initI18nCfDeployConfigInquirer } from './i18n.js';
-import { registerAutocompletePlugin, registerListPrompt } from '@sap-ux/inquirer-common';
+import { registerPrompts } from '@sap-ux/inquirer-common';
 import type { Answers, InquirerAdapter, PromptModule, YUIQuestionBase } from '@sap-ux/inquirer-common';
 import type { Logger } from '@sap-ux/logger';
 import LoggerHelper from './logger-helper.js';
@@ -36,8 +36,7 @@ async function getPrompts(
     }
     await initI18nCfDeployConfigInquirer();
     const questions = await getQuestions(promptOptions, LoggerHelper.logger);
-    registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
-    registerListPrompt(questions, promptModule);
+    registerPrompts(questions as YUIQuestionBase<Answers>[], promptModule);
 
     return questions;
 }

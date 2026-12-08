@@ -6,7 +6,7 @@ import { getAbapQuestions, indexHtmlExists } from '@sap-ux/abap-deploy-config-su
 import { getCFQuestions } from '@sap-ux/cf-deploy-config-sub-generator';
 import { FileName } from '@sap-ux/project-access';
 import { getDeployTargetQuestion } from './deploy-target.js';
-import type { Answers, CommonPromptOptions, YUIQuestion } from '@sap-ux/inquirer-common';
+import type { Answers, CommonPromptOptions, PromptModule, YUIQuestion } from '@sap-ux/inquirer-common';
 import type { FioriToolsProxyConfigBackend } from '@sap-ux/ui5-config';
 import type { Editor } from 'mem-fs-editor';
 import type {
@@ -36,6 +36,7 @@ import type { DeployConfigOptions, DeployConfigSubGenPromptOptions, Target } fro
  * @param promptOpts.isCap - whether the project is a CAP project
  * @param promptOpts.apiHubConfig - API Hub configuration
  * @param promptOpts.isLibrary - whether the project is a library
+ * @param promptOpts.promptModule - optional inquirer prompt module from the calling adapter, used to register CLI prompt plugins (e.g. autocomplete)
  * @param targetDeployment - target deployment
  * @returns - deployment configuration answers
  */
@@ -51,7 +52,8 @@ export async function getSubGenPrompts(
         cfDestination,
         isCap,
         apiHubConfig,
-        isLibrary
+        isLibrary,
+        promptModule
     }: {
         launchDeployConfigAsSubGenerator: boolean;
         launchStandaloneFromYui: boolean;
@@ -62,6 +64,7 @@ export async function getSubGenPrompts(
         isCap: boolean;
         apiHubConfig: ApiHubConfig;
         isLibrary: boolean;
+        promptModule?: PromptModule;
     },
     targetDeployment?: string
 ): Promise<{ questions: YUIQuestion[]; abapAnswers: Partial<AbapDeployConfigAnswersInternal> }> {
@@ -89,7 +92,8 @@ export async function getSubGenPrompts(
             indexGenerationAllowed,
             showOverwriteQuestion: showOverwrite,
             promptOptions: options?.subGenPromptOptions as AbapDeployConfigPromptOptions,
-            logger: DeploymentGenerator.logger
+            logger: DeploymentGenerator.logger,
+            promptModule
         }));
     }
 
@@ -103,7 +107,8 @@ export async function getSubGenPrompts(
             isCap: isCap,
             addOverwrite: showOverwrite,
             apiHubConfig: apiHubConfig,
-            promptOptions: options?.subGenPromptOptions as CfDeployConfigPromptOptions
+            promptOptions: options?.subGenPromptOptions as CfDeployConfigPromptOptions,
+            promptModule
         });
     }
 

@@ -3,9 +3,15 @@ import { initI18n } from './i18n.js';
 import { PromptState } from './prompts/prompt-state.js';
 import { getAbapDeployConfigQuestions, getPackagePrompts, getTransportRequestPrompts } from './prompts/index.js';
 import { getPackageAnswer, getTransportAnswer, reconcileAnswers } from './utils.js';
-import { registerAutocompletePlugin, registerListPrompt } from '@sap-ux/inquirer-common';
+import { getPromptModule, registerPrompts } from '@sap-ux/inquirer-common';
 import LoggerHelper from './logger-helper.js';
-import type { InquirerAdapter, PromptModule, YUIQuestion, YUIQuestionBase } from '@sap-ux/inquirer-common';
+import type {
+    InquirerAdapter,
+    PromptModule,
+    QueuedAdapterLike,
+    YUIQuestion,
+    YUIQuestionBase
+} from '@sap-ux/inquirer-common';
 import {
     promptNames,
     PackageInputChoices,
@@ -43,8 +49,7 @@ async function getPrompts(
     AbapServiceProviderManager.resetIsDefaultProviderAbapCloud();
 
     const prompts = await getAbapDeployConfigQuestions(promptOptions);
-    registerAutocompletePlugin(prompts as YUIQuestionBase<AbapDeployConfigAnswersInternal>[], promptModule);
-    registerListPrompt(prompts, promptModule);
+    registerPrompts(prompts as YUIQuestionBase<AbapDeployConfigAnswersInternal>[], promptModule);
 
     return {
         prompts,
@@ -90,8 +95,10 @@ export {
     TargetSystemType,
     PackageInputChoices,
     TransportChoices,
+    getPromptModule,
     type InquirerAdapter,
     type PromptModule,
+    type QueuedAdapterLike,
     type AbapDeployConfigQuestion,
     type AbapDeployConfigAnswersInternal,
     type AbapDeployConfigAnswers,

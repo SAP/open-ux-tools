@@ -43,9 +43,9 @@ import type { AbapDeployConfigOptions } from './types.js';
 import type {
     AbapDeployConfigAnswersInternal,
     AbapDeployConfigPromptOptions,
-    AbapDeployConfigQuestion,
-    InquirerAdapter
+    AbapDeployConfigQuestion
 } from '@sap-ux/abap-deploy-config-inquirer';
+import { getPromptModule } from '@sap-ux/abap-deploy-config-inquirer';
 import { getVariantNamespace } from '../utils/project.js';
 import { getExistingAdpProjectType } from '@sap-ux/adp-tooling';
 import { AdaptationProjectType } from '@sap-ux/axios-extension';
@@ -221,7 +221,7 @@ export default class extends DeploymentGenerator {
                 projectType: this.projectType,
                 logger: DeploymentGenerator.logger,
                 promptOptions,
-                promptModule: (this.env?.adapter as InquirerAdapter | undefined)?.promptModule
+                promptModule: getPromptModule(this.env?.adapter)
             });
             const prompAnswers = await this.prompt(abapDeployConfigPrompts);
             this.answers = reconcileAnswers(prompAnswers, abapAnswers);

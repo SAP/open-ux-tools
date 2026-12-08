@@ -1,6 +1,6 @@
 import { getUI5Versions, type UI5VersionFilterOptions } from '@sap-ux/ui5-info';
 import {
-    registerAutocompletePlugin,
+    registerPrompts,
     type Answers,
     type InquirerAdapter,
     type PromptModule,
@@ -39,9 +39,9 @@ async function getPrompts(
         useAutocomplete: promptOptions?.useAutocomplete
     };
     const questions = getQuestions(ui5Versions, ui5LibPromptInputs);
-    if (promptOptions?.useAutocomplete) {
-        registerAutocompletePlugin(questions as YUIQuestionBase<Answers>[], promptModule);
-    }
+    registerPrompts(questions as YUIQuestionBase<Answers>[], promptModule, {
+        autocomplete: promptOptions?.useAutocomplete === true
+    });
     return questions;
 }
 

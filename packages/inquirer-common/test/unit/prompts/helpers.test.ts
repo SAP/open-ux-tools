@@ -7,6 +7,7 @@ import {
     extendAdditionalMessages,
     extendValidate,
     extendWithOptions,
+    getPromptModule,
     withCondition
 } from '../../../src/prompts/helpers.js';
 import type { PromptDefaultValue, YUIQuestion } from '../../../src/types.js';
@@ -413,5 +414,32 @@ describe('prompt helpers', () => {
         `);
         additionalMessages = extQuestions.find((question) => question.name === 'A')?.additionalMessages as Function;
         expect(additionalMessages('testName')).toEqual(testNameAddMsg);
+    });
+
+    describe('getPromptModule', () => {
+        const promptModule = { registerPrompt: jest.fn() };
+
+        it('returns undefined when no adapter is provided', () => {
+            expect(getPromptModule(undefined)).toBeUndefined();
+        });
+
+        it('returns undefined when the adapter exposes no prompt module', () => {
+            expect(getPromptModule({ prompt: jest.fn() })).toBeUndefined();
+        });
+
+        it('returns the prompt module when present directly on the adapter', () => {
+            expect(getPromptModule({ promptModule })).toBe(promptModule);
+        });
+
+        it('unwraps the prompt module from a QueuedAdapter `actualAdapter`', () => {
+            expect(getPromptModule({ actualAdapter: { promptModule } })).toBe(promptModule);
+        });
+
+        it('prefers the adapter`s own prompt module over `actualAdapter`', () => {
+            const actualPromptModule = { registerPrompt: jest.fn() };
+            expect(getPromptModule({ promptModule, actualAdapter: { promptModule: actualPromptModule } })).toBe(
+                promptModule
+            );
+        });
     });
 });

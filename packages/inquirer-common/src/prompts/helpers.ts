@@ -2,7 +2,9 @@ import type {
     Answers,
     CommonPromptOptions,
     PromptDefaultValue,
+    PromptModule,
     PromptSeverityMessage,
+    QueuedAdapterLike,
     Validator,
     YUIQuestionBase
 } from '../types.js';
@@ -156,4 +158,23 @@ export function extendWithOptions<T extends YUIQuestionBase<any> = YUIQuestionBa
         }
     });
     return questions;
+}
+
+/**
+ * Resolves the inquirer prompt module from a yeoman environment adapter.
+ *
+ * Yeoman environment wraps the real terminal adapter in a `QueuedAdapter`, which exposes the
+ * prompt module on `actualAdapter.promptModule` rather than directly on itself. Reading
+ * `adapter.promptModule` alone therefore returns `undefined` for a `QueuedAdapter`, which silently
+ * disables CLI prompt plugins such as autocomplete. This helper unwraps both shapes.
+ *
+ * The parameter is typed `unknown` because yeoman generators expose `this.env.adapter` with varying
+ * concrete adapter types (`QueuedAdapter`, `TerminalAdapter`); the relevant shape is extracted safely here.
+ *
+ * @param adapter - the environment adapter (e.g. `this.env.adapter` in a yeoman generator)
+ * @returns the prompt module if available, otherwise undefined
+ */
+export function getPromptModule(adapter?: unknown): PromptModule | undefined {
+    const queuedAdapter = adapter as QueuedAdapterLike | undefined;
+    return queuedAdapter?.promptModule ?? queuedAdapter?.actualAdapter?.promptModule;
 }

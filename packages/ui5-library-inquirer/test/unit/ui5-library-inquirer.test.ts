@@ -17,7 +17,7 @@ jest.unstable_mockModule('@sap-ux/inquirer-common', () => ({
     addi18nResourceBundle: jest.fn(),
     ui5VersionsGrouped: jest.fn(),
     searchChoices: jest.fn(),
-    registerAutocompletePlugin: jest.fn()
+    registerPrompts: jest.fn()
 }));
 
 const mockGetQuestions = jest.fn() as jest.Mock;

@@ -1,6 +1,7 @@
 export * from './prompts/utility.js';
-export * from './prompts/register-autocomplete-prompt.js';
-export * from './prompts/register-list-prompt.js';
+export * from './prompts/autocomplete-prompt.js';
+export * from './prompts/list-prompt.js';
+export * from './prompts/register-prompts.js';
 export * from './types.js';
 export type { OutputTabLinkResult, ShowOutputTabLink } from '@sap-devx/yeoman-ui-types';
 export * from './prompts/helpers.js';
