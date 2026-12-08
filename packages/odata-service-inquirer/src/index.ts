@@ -5,6 +5,7 @@ import {
     type YUIQuestionBase,
     ERROR_TYPE,
     ErrorHandler,
+    getPromptModule,
     registerPrompts,
     setTelemetryClient
 } from '@sap-ux/inquirer-common';
@@ -168,7 +169,7 @@ async function prompt(
             telemetryClient,
             isYUI,
             connectedSystem,
-            adapter?.promptModule
+            getPromptModule(adapter)
         )
     ).prompts;
     const answers = await adapter.prompt<OdataServiceAnswers>(odataServicePrompts);

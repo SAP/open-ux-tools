@@ -435,6 +435,20 @@ describe('prompt helpers', () => {
             expect(getPromptModule({ actualAdapter: { promptModule } })).toBe(promptModule);
         });
 
+        it('falls back to `adapter.prompt` when it is itself a registrable prompt module', () => {
+            const adapterPrompt = Object.assign(jest.fn(), { registerPrompt: jest.fn() });
+            expect(getPromptModule({ prompt: adapterPrompt })).toBe(adapterPrompt);
+        });
+
+        it('prefers `actualAdapter` over `adapter.prompt`', () => {
+            const adapterPrompt = Object.assign(jest.fn(), { registerPrompt: jest.fn() });
+            expect(getPromptModule({ prompt: adapterPrompt, actualAdapter: { promptModule } })).toBe(promptModule);
+        });
+
+        it('ignores `adapter.prompt` when it exposes no `registerPrompt`', () => {
+            expect(getPromptModule({ prompt: jest.fn() })).toBeUndefined();
+        });
+
         it('prefers the adapter`s own prompt module over `actualAdapter`', () => {
             const actualPromptModule = { registerPrompt: jest.fn() };
             expect(getPromptModule({ promptModule, actualAdapter: { promptModule: actualPromptModule } })).toBe(

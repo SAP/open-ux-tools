@@ -208,6 +208,23 @@ describe('getPrompts', () => {
         expect(await (targetFolderPrompt as any)?.validate(appRootPath, appValue)).toBe(true);
     });
 
+    it('should default the app selection to the same object instance as the first choice', async () => {
+        mockFormatAppChoices.mockImplementation(() =>
+            appList.map((choice: { name: string; value: object }) => ({ ...choice, value: { ...choice.value } }))
+        );
+        mockFetchAppList.mockResolvedValue([{ appId: 'app1', repoName: 'repo1' }]);
+
+        const quickDeployedAppConfig = {
+            appId: 'app1',
+            serviceProviderInfo: mockServiceProvider
+        } as unknown as QuickDeployedAppConfig;
+        const prompts = await getPrompts(appRootPath, quickDeployedAppConfig);
+        const appSelectionPrompt = prompts.find((p) => p.name === PromptNames.selectedApp) as any;
+        await appSelectionPrompt.when({ [PromptNames.systemSelection]: mockServiceProvider });
+
+        expect(appSelectionPrompt.default()).toBe(appSelectionPrompt.choices()[0].value);
+    });
+
     it('should return prompts allowing the user to override the default path and app selection when Quick Deployed App config is provided', async () => {
         const appListWithMoreOptions = [
             ...appList,

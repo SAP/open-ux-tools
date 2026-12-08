@@ -272,6 +272,42 @@ describe('registerAutocompletePlugin', () => {
         expect(muteOrder).toStrictEqual(['mute', 'run', 'unmute']);
     });
 
+    it('unmutes the host output on teardown even when its prior `muted` state is not a boolean', async () => {
+        let Registered:
+            (new (q: unknown, rl: unknown, a?: Record<string, unknown>) => { run: () => Promise<string> }) | undefined;
+        const registerPrompt = jest.fn((_name: string, prompt: unknown) => {
+            Registered = prompt as typeof Registered;
+        });
+
+        const muteOrder: string[] = [];
+        // A mute-stream variant that exposes `mute`/`unmute` but no readable boolean `muted`; the teardown
+        // must still undo the mute it applied rather than leaving the host output silenced for the rest of the run.
+        const output = {
+            write: () => true,
+            muted: undefined,
+            mute: jest.fn(() => muteOrder.push('mute')),
+            unmute: jest.fn(() => muteOrder.push('unmute')),
+            _dest: { write: () => true } as unknown as NodeJS.WritableStream
+        };
+        mockAutocomplete.mockImplementationOnce(async () => {
+            muteOrder.push('run');
+            return 'PKG_A';
+        });
+
+        const question = {
+            type: 'autocomplete',
+            name: 'packageAutocomplete',
+            message: 'Package',
+            source: jest.fn(async () => ['PKG_A'])
+        } as unknown as YUIQuestionBase;
+
+        registerAutocompletePlugin([question], { registerPrompt });
+        await new Registered!(question, { input: { read: () => null }, output }, {}).run();
+
+        expect(muteOrder).toStrictEqual(['mute', 'run', 'unmute']);
+        expect(output.unmute).toHaveBeenCalledTimes(1);
+    });
+
     it('restores the prior stdin raw-mode flag after the standalone closes its own readline', async () => {
         let Registered:
             (new (q: unknown, rl: unknown, a?: Record<string, unknown>) => { run: () => Promise<string> }) | undefined;

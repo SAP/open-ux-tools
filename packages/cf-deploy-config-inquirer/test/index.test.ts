@@ -72,6 +72,22 @@ describe('index', () => {
         expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('autocomplete', expect.any(Function));
     });
 
+    it('should register the list alias on `adapter.prompt` when the adapter has no promptModule', async () => {
+        const registerPrompt = jest.fn();
+        const selectPrompt = jest.fn();
+        const adapter: InquirerAdapter = {
+            prompt: Object.assign(jest.fn().mockResolvedValue({}), {
+                registerPrompt,
+                prompts: { select: selectPrompt }
+            }) as any
+        };
+        mockGetQuestions.mockResolvedValue([{ name: 'destinationName', type: 'list' }]);
+
+        await prompt(adapter, promptOptions);
+
+        expect(registerPrompt).toHaveBeenCalledWith('list', selectPrompt);
+    });
+
     it('should return prompts from getPrompts with router options enabled', async () => {
         const routerEnabledPromptOptions: CfDeployConfigPromptOptions = {
             ...promptOptions,

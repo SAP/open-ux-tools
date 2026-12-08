@@ -11,7 +11,7 @@ import type {
     CfDeployConfigRouterQuestions
 } from './types.js';
 import { initI18nCfDeployConfigInquirer } from './i18n.js';
-import { registerPrompts } from '@sap-ux/inquirer-common';
+import { getPromptModule, registerPrompts } from '@sap-ux/inquirer-common';
 import type { Answers, InquirerAdapter, PromptModule, YUIQuestionBase } from '@sap-ux/inquirer-common';
 import type { Logger } from '@sap-ux/logger';
 import LoggerHelper from './logger-helper.js';
@@ -73,7 +73,7 @@ async function prompt(
     promptOptions: CfDeployConfigPromptOptions,
     logger?: Logger
 ): Promise<CfDeployConfigAnswers> {
-    const cfPrompts = await getPrompts(promptOptions, logger, adapter?.promptModule);
+    const cfPrompts = await getPrompts(promptOptions, logger, getPromptModule(adapter));
     return await adapter.prompt<CfDeployConfigAnswers>(cfPrompts);
 }
 

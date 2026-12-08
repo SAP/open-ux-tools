@@ -208,11 +208,15 @@ abstract class HostReadlineAutocompletePrompt<V = unknown> {
         const wasRaw = typeof stdin.isRaw === 'boolean' ? stdin.isRaw : undefined;
         const wasMuted = typeof hostOutput?.muted === 'boolean' ? hostOutput.muted : undefined;
         this.rl?.pause?.();
+        // Track that this call muted the stream so the finally always undoes it, even when `muted` was not a
+        // readable boolean at capture time — otherwise the host output could be left muted after resolve.
+        const didMute = typeof hostOutput?.mute === 'function';
         hostOutput?.mute?.();
         try {
             return await this.handler(this.question, this.answers, this.context);
         } finally {
-            if (wasMuted !== undefined && hostOutput?.mute && hostOutput?.unmute) {
+            if (didMute && hostOutput?.mute && hostOutput?.unmute) {
+                // Restore the captured state when known; otherwise unmute, since this call did the muting.
                 if (wasMuted) {
                     hostOutput.mute();
                 } else {

@@ -161,12 +161,25 @@ export function extendWithOptions<T extends YUIQuestionBase<any> = YUIQuestionBa
 }
 
 /**
+ * Type guard for an inquirer prompt module, i.e. a callable exposing `registerPrompt`, as the documented
+ * `{ prompt: inquirer.prompt }` adapter shape does.
+ *
+ * @param value - the candidate, typically an adapter's `prompt` function
+ * @returns `true` when the value can have prompt types registered on it
+ */
+function isPromptModule(value: unknown): value is PromptModule {
+    return typeof value === 'function' && 'registerPrompt' in value && typeof value.registerPrompt === 'function';
+}
+
+/**
  * Resolves the inquirer prompt module from a yeoman environment adapter.
  *
  * Yeoman environment wraps the real terminal adapter in a `QueuedAdapter`, which exposes the
  * prompt module on `actualAdapter.promptModule` rather than directly on itself. Reading
  * `adapter.promptModule` alone therefore returns `undefined` for a `QueuedAdapter`, which silently
- * disables CLI prompt plugins such as autocomplete. This helper unwraps both shapes.
+ * disables CLI prompt plugins such as autocomplete. This helper unwraps both shapes. When neither exposes a
+ * prompt module, it falls back to the adapter's `prompt` if that is itself a registrable module, so that
+ * prompt types such as `list` are still registered for a bare `{ prompt: inquirer.prompt }` adapter.
  *
  * The parameter is typed `unknown` because yeoman generators expose `this.env.adapter` with varying
  * concrete adapter types (`QueuedAdapter`, `TerminalAdapter`); the relevant shape is extracted safely here.
@@ -175,6 +188,11 @@ export function extendWithOptions<T extends YUIQuestionBase<any> = YUIQuestionBa
  * @returns the prompt module if available, otherwise undefined
  */
 export function getPromptModule(adapter?: unknown): PromptModule | undefined {
-    const queuedAdapter = adapter as QueuedAdapterLike | undefined;
-    return queuedAdapter?.promptModule ?? queuedAdapter?.actualAdapter?.promptModule;
+    const queuedAdapter = adapter as (QueuedAdapterLike & { prompt?: unknown }) | undefined;
+    const adapterPrompt = queuedAdapter?.prompt;
+    return (
+        queuedAdapter?.promptModule ??
+        queuedAdapter?.actualAdapter?.promptModule ??
+        (isPromptModule(adapterPrompt) ? adapterPrompt : undefined)
+    );
 }

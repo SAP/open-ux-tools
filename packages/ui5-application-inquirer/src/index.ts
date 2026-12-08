@@ -1,5 +1,5 @@
 import { type CdsUi5PluginInfo } from '@sap-ux/project-access';
-import { registerPrompts } from '@sap-ux/inquirer-common';
+import { getPromptModule, registerPrompts } from '@sap-ux/inquirer-common';
 import type {
     Answers,
     InquirerAdapter,
@@ -60,7 +60,7 @@ async function prompt(
     capCdsInfo?: CdsUi5PluginInfo,
     isYUI = false
 ): Promise<UI5ApplicationAnswers> {
-    const ui5AppPrompts = await getPrompts(promptOptions, capCdsInfo, isYUI, adapter?.promptModule);
+    const ui5AppPrompts = await getPrompts(promptOptions, capCdsInfo, isYUI, getPromptModule(adapter));
 
     const answers = await adapter.prompt<UI5ApplicationAnswers>(ui5AppPrompts);
     // Apply default values to prompts in case they have not been executed

@@ -1,5 +1,6 @@
 import { getUI5Versions, type UI5VersionFilterOptions } from '@sap-ux/ui5-info';
 import {
+    getPromptModule,
     registerPrompts,
     type Answers,
     type InquirerAdapter,
@@ -54,7 +55,7 @@ async function getPrompts(
  */
 async function prompt(promptOptions?: UI5LibraryPromptOptions, adapter?: InquirerAdapter): Promise<UI5LibraryAnswers> {
     if (adapter) {
-        const ui5LibPrompts = await getPrompts(promptOptions, adapter.promptModule);
+        const ui5LibPrompts = await getPrompts(promptOptions, getPromptModule(adapter));
         return adapter.prompt(ui5LibPrompts);
     }
     // Without an adapter, fall back to inquirer's own prompt module so the CLI `autocomplete` plugin can

@@ -34,6 +34,25 @@ describe('index', () => {
         expect(prompts.prompts.length).toBe(24);
     });
 
+    it('should register the list alias on `adapter.prompt` when the adapter has no promptModule', async () => {
+        mockGetService.mockResolvedValueOnce({
+            getAll: jest.fn().mockResolvedValueOnce([mockTargetSystems])
+        });
+        mockGetAbapDeployConfigQuestions.mockResolvedValueOnce([{ name: 'targetSystem', type: 'list' } as any]);
+        const registerPrompt = jest.fn();
+        const selectPrompt = jest.fn();
+        const adapter = {
+            prompt: Object.assign(jest.fn().mockResolvedValueOnce({}), {
+                registerPrompt,
+                prompts: { select: selectPrompt }
+            })
+        };
+
+        await prompt(adapter as any);
+
+        expect(registerPrompt).toHaveBeenCalledWith('list', selectPrompt);
+    });
+
     it('should prompt with inquirer adapter', async () => {
         mockGetService.mockResolvedValueOnce({
             getAll: jest.fn().mockResolvedValueOnce([mockTargetSystems])

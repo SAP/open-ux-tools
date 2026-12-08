@@ -1,4 +1,4 @@
-import { type InquirerAdapter, type PromptModule, registerListPrompt } from '@sap-ux/inquirer-common';
+import { type InquirerAdapter, getPromptModule, registerListPrompt } from '@sap-ux/inquirer-common';
 import inquirer from 'inquirer';
 import { getQuestions } from './prompts/index.js';
 import type {
@@ -39,19 +39,6 @@ async function getPrompts(
 }
 
 /**
- * Narrows a value to an inquirer prompt module when it exposes a `registerPrompt` method, as the
- * documented `{ prompt: inquirer.prompt }` adapter does.
- *
- * @param value - the candidate, typically an adapter's `prompt` function
- * @returns the value typed as a {@link PromptModule} when registrable, otherwise `undefined`
- */
-function asPromptModule(value: unknown): PromptModule | undefined {
-    return typeof value === 'function' && typeof (value as { registerPrompt?: unknown }).registerPrompt === 'function'
-        ? (value as unknown as PromptModule)
-        : undefined;
-}
-
-/**
  * Prompt for ui5 library generation inputs.
  *
  * @param wsFolders - workspace folders to search for fiori artifacts
@@ -66,7 +53,7 @@ async function prompt(
 ): Promise<UI5LibraryReferenceAnswers> {
     const ui5LibPrompts = await getPrompts(wsFolders ?? [], promptOptions);
 
-    registerListPrompt(ui5LibPrompts, adapter?.promptModule ?? asPromptModule(adapter?.prompt ?? inquirer.prompt));
+    registerListPrompt(ui5LibPrompts, getPromptModule(adapter ?? { prompt: inquirer.prompt }));
     return adapter ? adapter.prompt(ui5LibPrompts) : inquirer.prompt(ui5LibPrompts);
 }
 

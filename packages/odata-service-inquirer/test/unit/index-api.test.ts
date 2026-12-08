@@ -172,6 +172,23 @@ describe('API tests', () => {
         expect(result).toEqual({ ...userAnswers, metadata: 'some metadata' });
     });
 
+    test('prompt - registers the list alias on `adapter.prompt` when the adapter has no promptModule', async () => {
+        const registerPrompt = jest.fn();
+        const selectPrompt = jest.fn();
+        const adapterNoModule = {
+            prompt: Object.assign(jest.fn().mockResolvedValue({}), {
+                registerPrompt,
+                prompts: { select: selectPrompt }
+            })
+        };
+        mockGetQuestions.mockResolvedValueOnce([{ name: 'test', type: 'list' }]);
+        PromptState.odataService = {};
+
+        await prompt(adapterNoModule as unknown as InquirerAdapter);
+
+        expect(registerPrompt).toHaveBeenCalledWith('list', selectPrompt);
+    });
+
     test('prompt - no autocomplete when disabled or missing promptModule', async () => {
         mockAdapter.prompt.mockResolvedValue({} as any);
         mockGetQuestions.mockResolvedValueOnce([]);

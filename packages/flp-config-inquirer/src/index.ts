@@ -1,8 +1,8 @@
 import isNil from 'lodash/isNil.js';
 
 import type { ManifestNamespace } from '@sap-ux/project-access';
-import type { InquirerAdapter, PromptDefaultValue, PromptModule } from '@sap-ux/inquirer-common';
-import { registerListPrompt } from '@sap-ux/inquirer-common';
+import type { InquirerAdapter, PromptDefaultValue } from '@sap-ux/inquirer-common';
+import { getPromptModule, registerListPrompt } from '@sap-ux/inquirer-common';
 
 import { initI18n, addi18nResourceBundle } from './i18n.js';
 import { promptNames } from './types.js';
@@ -28,19 +28,6 @@ async function getPrompts(
 }
 
 /**
- * Narrows a value to an inquirer prompt module when it exposes a `registerPrompt` method, as the
- * documented `{ prompt: inquirer.prompt }` adapter does.
- *
- * @param value - the candidate, typically an adapter's `prompt` function
- * @returns the value typed as a {@link PromptModule} when registrable, otherwise `undefined`
- */
-function asPromptModule(value: unknown): PromptModule | undefined {
-    return typeof value === 'function' && typeof (value as { registerPrompt?: unknown }).registerPrompt === 'function'
-        ? (value as unknown as PromptModule)
-        : undefined;
-}
-
-/**
  * Prompts the user for FLP configuration inputs.
  *
  * @param {InquirerAdapter} adapter - An instance of `InquirerAdapter` to handle prompting.
@@ -55,7 +42,7 @@ async function prompt(
 ): Promise<FLPConfigAnswers> {
     const flpPrompts = await getPrompts(inbounds, promptOptions);
 
-    registerListPrompt(flpPrompts, adapter.promptModule ?? asPromptModule(adapter.prompt));
+    registerListPrompt(flpPrompts, getPromptModule(adapter));
     const answers = await adapter.prompt<FLPConfigAnswers>(flpPrompts);
 
     // Apply default values to prompts in case they have not been executed

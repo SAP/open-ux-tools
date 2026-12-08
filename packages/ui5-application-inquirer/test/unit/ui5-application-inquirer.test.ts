@@ -171,6 +171,19 @@ describe('ui5-application-inquirer API', () => {
         expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('autocomplete', expect.any(Function));
     });
 
+    test('prompt, registers the list alias on `adapter.prompt` when the adapter has no promptModule', async () => {
+        const adapterRegisterPromptSpy = jest.fn();
+        const selectPrompt = jest.fn();
+        const adapterPrompt = Object.assign(jest.fn<any>().mockResolvedValue({ aPrompt: 'a prompt answer' }), {
+            registerPrompt: adapterRegisterPromptSpy,
+            prompts: { select: selectPrompt }
+        });
+
+        await prompt({ prompt: adapterPrompt } as InquirerAdapter);
+
+        expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('list', selectPrompt);
+    });
+
     test('prompt, defaults are applied from prompt options and prompt defaults if advanced option', async () => {
         const mockPromptsModule = {
             registerPrompt: jest.fn()
