@@ -18,7 +18,8 @@ import {
     getPackageAnswer,
     getTransportAnswer,
     reconcileAnswers,
-    DEFAULT_PACKAGE_ABAP
+    DEFAULT_PACKAGE_ABAP,
+    getPromptModule
 } from '@sap-ux/abap-deploy-config-inquirer';
 import { generate as generateAbapDeployConfig } from '@sap-ux/abap-deploy-config-writer';
 import { UI5Config } from '@sap-ux/ui5-config';
@@ -45,7 +46,6 @@ import type {
     AbapDeployConfigPromptOptions,
     AbapDeployConfigQuestion
 } from '@sap-ux/abap-deploy-config-inquirer';
-import { getPromptModule } from '@sap-ux/abap-deploy-config-inquirer';
 import { getVariantNamespace } from '../utils/project.js';
 import { getExistingAdpProjectType } from '@sap-ux/adp-tooling';
 import { AdaptationProjectType } from '@sap-ux/axios-extension';
