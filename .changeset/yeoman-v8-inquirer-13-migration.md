@@ -9,6 +9,7 @@
 "@sap-ux/flp-config-inquirer": minor
 "@sap-ux/adp-tooling": minor
 "@sap-ux/fe-fpm-writer": minor
+"@sap-ux/fe-fpm-cli": patch
 "@sap-ux/ui-prompting": minor
 "@sap-ux/deploy-config-sub-generator": minor
 "@sap-ux/deploy-config-generator-shared": patch
