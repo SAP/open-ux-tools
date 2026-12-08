@@ -412,7 +412,7 @@ export interface Table extends BuildingBlock {
 export interface TreeTable extends BuildingBlock {
     /**
      * The hierarchy qualifier used in the `RecursiveHierarchy` annotation.
-     * Required by `sap.fe.macros.TreeTable`.
+     * Needed for a functional `sap.fe.macros.TreeTable`; the attribute is omitted from the generated XML when not provided.
      */
     hierarchyQualifier?: string;
 }
