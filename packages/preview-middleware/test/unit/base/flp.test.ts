@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import type { AdpPreviewConfig, AdpPreview } from '@sap-ux/adp-tooling';
 import type { TemplateConfig } from '../../../src/base/config.js';
 import type { I18nEntry } from '@sap-ux/i18n';
-// eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareUtils } from '@ui5/server';
 import { fetchMock } from '../../__mock__/global.js';
 import { AdaptationProjectType } from '@sap-ux/axios-extension';

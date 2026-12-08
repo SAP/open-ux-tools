@@ -33,7 +33,7 @@ import { getTestResourcesPathPrefix, adjustPathForSandbox, getResourcesPathPrefi
 import { type Editor, create } from 'mem-fs-editor';
 import { create as createStorage } from 'mem-fs';
 import type { MergedAppDescriptor } from '@sap-ux/axios-extension';
-// eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareUtils } from '@ui5/server';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

@@ -16,7 +16,7 @@ import {
 } from '@sap-ux/project-access';
 
 import type { DescriptorVariant, AdpPreviewConfig, UI5YamlCustomTaskConfiguration } from '../types.js';
-// eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareUtils } from '@ui5/server';
 
 const ADP_CLOUD_PROJECT_BUILD_TASK_NAME = 'app-variant-bundler-build';

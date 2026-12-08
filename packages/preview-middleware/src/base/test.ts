@@ -1,6 +1,6 @@
 import type { Resource } from '@ui5/fs';
 import type { CompleteTestConfig, TestConfig, TestConfigDefaults } from '../types/index.js';
-// eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareUtils } from '@ui5/server';
 import { posix } from 'node:path';
 import { getTestResourcesPathPrefix, adjustPathForSandbox } from './utils/project.js';

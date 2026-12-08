@@ -19,7 +19,7 @@ import type { Socket } from 'node:net';
 import type { UI5ProxyConfig } from '@sap-ux/ui5-config';
 import { posix } from 'node:path';
 import type { ReaderCollection } from '@ui5/fs';
-//eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareParameters } from '@ui5/server';
 
 /**

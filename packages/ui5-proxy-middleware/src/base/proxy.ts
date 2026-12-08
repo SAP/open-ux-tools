@@ -17,7 +17,7 @@ import { getProxyForUrl } from 'proxy-from-env';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 import type { Socket } from 'node:net';
 import type { UI5ProxyConfig } from '@sap-ux/ui5-config';
-//eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareParameters } from '@ui5/server';
 import micromatch from 'micromatch';
 import isGlob from 'is-glob';

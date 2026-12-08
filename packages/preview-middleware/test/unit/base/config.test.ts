@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ToolsLogger } from '@sap-ux/logger';
 import { tmpdir } from 'node:os';
-// eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareUtils } from '@ui5/server';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

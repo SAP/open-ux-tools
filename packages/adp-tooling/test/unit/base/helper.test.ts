@@ -128,7 +128,7 @@ const {
     getDefaultProjectName
 } = await import('../../../src/base/helper.js');
 import { tmpdir } from 'node:os';
-//eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareUtils } from '@ui5/server';
 
 // Import types

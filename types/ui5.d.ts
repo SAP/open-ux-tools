@@ -105,7 +105,6 @@ declare module '@ui5/builder' {
 }
 
 declare module '@ui5/server' {
-    // eslint-disable-next-line sonarjs/no-implicit-dependencies
     import type { Ui5Document } from '@sap-ux/ui5-config';
     export interface MiddlewareUtils {
         /**
