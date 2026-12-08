@@ -125,9 +125,9 @@
         "notice": "SAP Fiori tools collects anonymous usage data to improve the product. Project paths, host names, and system names are not collected. To opt out, run `npx @sap-ux/create telemetry disable` or set the environment variable SAP_UX_FIORI_TOOLS_DISABLE_TELEMETRY=true. This notice is shown only once.",
         "command": {
             "description": "Manage the collection of anonymous usage data. The setting is shared with other SAP Fiori tools extensions.",
-            "enable": "Enable the collection of anonymous usage data",
-            "disable": "Disable the collection of anonymous usage data",
-            "status": "Show whether the collection of anonymous usage data is enabled"
+            "enable": "Enable the Collection of Anonymous Usage Data",
+            "disable": "Disable the Collection of Anonymous Usage Data",
+            "status": "Show Whether the Collection of Anonymous Usage Data Is Enabled"
         },
         "status": {
             "enabled": "Telemetry is enabled.",
