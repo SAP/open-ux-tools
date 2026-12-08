@@ -305,8 +305,13 @@ function ensureValidAnnotationStructure(xml: string): string {
                     // Explicit closing tag, check if content is empty/whitespace/comments
                     if (rest) {
                         const contentBetweenTags = rest.substring(0, rest.lastIndexOf('</'));
-                        // Check if only whitespace and/or XML comments (remove comments, check remainder)
-                        const withoutComments = contentBetweenTags.replace(/<!--[\s\S]*?-->/g, '');
+                        // Check if only whitespace and/or XML comments (iteratively remove until stable)
+                        let withoutComments = contentBetweenTags;
+                        let previous: string;
+                        do {
+                            previous = withoutComments;
+                            withoutComments = withoutComments.replace(/<!--[\s\S]*?-->/g, '');
+                        } while (withoutComments !== previous);
                         if (!withoutComments.trim()) {
                             return `<${tagName}${attributes}>${schemaToAdd}</${tagName}>`;
                         }
