@@ -181,7 +181,7 @@ describe('parseGenerateProjectDataInput existing data and options', () => {
         // Then the string is kept for the session and the number is a coded request error
         expect(parseGenerateProjectDataInput(withRoot).resourceRoot).toBe('/host/mockgen-resources');
         expect(() => parseGenerateProjectDataInput(withNumber)).toThrow(
-            expect.objectContaining({ code: 'REQUEST_INVALID', message: 'MockGen resourceRoot must be a string' })
+            expect.objectContaining({ code: 'REQUEST_INVALID', message: 'MockGen resourceRoot must be a string. Correct this value in the request.' })
         );
     });
 });

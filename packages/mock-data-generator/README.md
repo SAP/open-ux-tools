@@ -64,6 +64,8 @@ Missing or corrupt model files fail a `learned` or `auto` request with `RESOURCE
 | `sftFieldsPerCall`                   | Fields the model writes per call. Fewer fields finish sooner on a slow machine. |
 | `sampleDataset`, `syntheticScenario` | Your own sample texts, or explicit domains and consistency rules.               |
 
+The `sft` options control the local text model. SFT stands for supervised fine-tuning: the model is a small language model fine-tuned to write field values, which runs on your machine.
+
 ### Sessions and execution modes
 
 A session (`createMockDataGenerator()`) accepts `onProgress`, an optional absolute `answerCacheDirectory`, an optional absolute [`resourceRoot`](#bundling-the-package), and an execution mode. Execution modes are time-budget presets named after the host's purpose: `api` (default) and `start-mock` apply no preset, and `data-editor` keeps the local model within the limits an interactive editor can wait for (the `DATA_EDITOR_SFT_*` limits in `src/limits.ts`). Options you pass yourself always win over a preset.

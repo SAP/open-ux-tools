@@ -372,14 +372,14 @@ describe('fine-tuned row policy', () => {
 
     it('rejects invalid row-policy options', async () => {
         await expect(generateServiceForTesting(request, { rowsPerEntity: 1, sftModelRows: 0 })).rejects.toThrow(
-            'SFT model rows'
+            'sftModelRows'
         );
         await expect(
             generateServiceForTesting(request, {
                 rowsPerEntity: 1,
                 sftPriorityTargets: [1] as unknown as string[]
             })
-        ).rejects.toThrow('priority targets');
+        ).rejects.toThrow('sftPriorityTargets');
     });
 
     it('gives the data editor its budget and row policy unless the caller sets them', async () => {
@@ -460,7 +460,7 @@ describe('fine-tuned row policy', () => {
         expect(budgets[0]).toBeGreaterThan(0);
         expect(budgets[0]).toBeLessThanOrEqual(1_000 - 150 - 300);
         await expect(generateServiceForTesting(request, { rowsPerEntity: 1, sftDeadlineMs: 0 })).rejects.toThrow(
-            'SFT deadline'
+            'sftDeadlineMs'
         );
     });
 });

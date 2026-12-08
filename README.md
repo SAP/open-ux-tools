@@ -24,8 +24,8 @@ Our long-term vision is to completely transition our SAP Fiori tools to open sou
 As a starting point, we have extracted the templates for generating SAP Fiori applications. The templates have been dissected into small but easy to use building blocks that are simple to combine. We then continued adding the most important UI5 tooling middlewares. The repository also contains reusable helper modules e.g. to modify UI5 tooling configuration files.
 
 - Generate OData and CAP mock data with [MockGen](packages/mock-data-generator/README.md).
-- Configure a Fiori mock server with the [mock server config writer](packages/mockserver-config-writer/README.md).
-- Generate SAP Fiori apps with the [Fiori app sub-generator](packages/fiori-app-sub-generator/README.md).
+- Configure an SAP Fiori mock server with the [mock server config writer](packages/mockserver-config-writer/README.md).
+- Generate SAP Fiori apps with the [SAP Fiori app sub-generator](packages/fiori-app-sub-generator/README.md).
 - Browse the [workspace packages](packages/) and [examples](examples/).
 
 ## Requirements

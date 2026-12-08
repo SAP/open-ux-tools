@@ -121,7 +121,7 @@ describe('fine-tuned time budget', () => {
 
     it('rejects a fields-per-call option that is not a positive integer', async () => {
         await expect(generateServiceForTesting(request, { rowsPerEntity: 1, sftFieldsPerCall: 0 })).rejects.toThrow(
-            'SFT fields per call'
+            'sftFieldsPerCall'
         );
     });
 });

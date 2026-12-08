@@ -78,7 +78,7 @@ describe('coded failures', () => {
         expect(() => parseGenerateProjectDataInput(document)).toThrow(
             expect.objectContaining({
                 code: 'REQUEST_INVALID',
-                message: 'MockGen request.service.urlPath must be a string'
+                message: 'MockGen request.service.urlPath must be a string. Correct this value in the request.'
             })
         );
     });
@@ -87,7 +87,7 @@ describe('coded failures', () => {
         // Given a seed that is not an integer, When generation starts, Then it is rejected before generating
         await expect(generateServiceForTesting(request, { seed: 1.5, mode: 'deterministic' })).rejects.toMatchObject({
             code: 'REQUEST_INVALID',
-            message: 'Mock data generator seed must be a safe integer'
+            message: 'Mock data generator seed must be a safe integer. Leave it out to use the default.'
         });
     });
 
@@ -111,7 +111,8 @@ describe('coded failures', () => {
         // Then the coded error names the resource and keeps the parser error
         expect(error).toMatchObject({
             code: 'RESOURCE_INTEGRITY',
-            message: 'The packaged MockGen semantic rule store is invalid: lexicalRules must be a non-empty list'
+            message:
+                "The packaged MockGen semantic rule store is invalid: lexicalRules must be a non-empty list. Reinstall the package; if you pass resourceRoot, point it at an unchanged copy of the package's resources directory."
         });
         expect(error.cause).toBe(cause);
     });
@@ -155,8 +156,11 @@ describe('mockgen CLI logging', () => {
     });
 
     it.each([
-        [['generate', '--input'], 'MockGen requires unique --name value options'],
-        [['generate', '--input', 'a.json', '--input', 'b.json'], 'MockGen requires unique --name value options'],
+        [['generate', '--input'], 'MockGen requires unique --name value options. Pass each option once.'],
+        [
+            ['generate', '--input', 'a.json', '--input', 'b.json'],
+            'MockGen requires unique --name value options. Pass each option once.'
+        ],
         [['generate', '--output', 'a.json'], 'Usage: mockgen generate --input <request.json>']
     ])('rejects the command line %p as CLI_USAGE', async (args, message) => {
         // Given a recording logger
@@ -207,7 +211,7 @@ describe('translations', () => {
     it('interpolates values verbatim, without HTML escaping', () => {
         // Given a value with markup characters, When it is interpolated, Then it is kept as written
         expect(t('request.mustBeOneOf', { path: 'options.mode', values: '<a>, "b" & c' })).toBe(
-            'MockGen options.mode must be one of <a>, "b" & c'
+            'MockGen options.mode must be one of <a>, "b" & c. Correct this value in the request.'
         );
     });
 });
