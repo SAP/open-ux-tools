@@ -1,5 +1,17 @@
 # @sap-ux/deploy-config-generator-shared
 
+## 1.0.60
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-08
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+
 ## 1.0.59
 
 ### Patch Changes

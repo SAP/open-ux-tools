@@ -1,5 +1,15 @@
 # @sap-ux/deploy-tooling
 
+## 1.0.69
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/system-access 1.0.26 → 1.0.27
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+
 ## 1.0.68
 
 ### Patch Changes

@@ -1,8 +1,7 @@
 import { jest } from '@jest/globals';
+import nock from 'nock';
 import type { AbapServiceProvider } from '../../src/index.js';
 import type { ServiceInfo } from '../../src/auth/index.js';
-import type { InternalAxiosRequestConfig } from 'axios';
-import { AxiosHeaders } from 'axios';
 import { WebIDEUsage as WebIDEUsageType, type Destination } from '@sap-ux/btp-utils';
 import type { ABAPVirtualHostProvider } from '../../src/auth/reentrance-ticket/abap-virtual-host-provider.js';
 
@@ -13,51 +12,88 @@ jest.unstable_mockModule('../../src/auth/reentrance-ticket', () => ({
 
 const { ServiceProvider } = await import('../../src/base/service-provider.js');
 const { createForDestination } = await import('../../src/index.js');
-const { attachUaaAuthInterceptor, getReentranceTicketAuthInterceptor } = await import('../../src/auth/index.js');
+const { attachUaaAuthInterceptor, attachReentranceTicketAuthInterceptor, getReentranceTicketAuthInterceptor } =
+    await import('../../src/auth/index.js');
 
-describe('getReentranceTicketAuthInterceptor', () => {
-    const getReentranceTicketSpy = mockGetReentranceTicket;
-
-    it('adds reentrance ticket to the header', async () => {
-        const REENTRANCE_TICKET_VALUE = 'a_reentrance_ticket';
-        getReentranceTicketSpy.mockResolvedValueOnce({ reentranceTicket: REENTRANCE_TICKET_VALUE } as any);
-        const provider = new ServiceProvider({ baseURL: 'base_url.example' });
-        const request: InternalAxiosRequestConfig = { headers: new AxiosHeaders() };
-
-        const interceptor = getReentranceTicketAuthInterceptor({ provider, ejectCallback: () => 0 });
-        await interceptor(request);
-
-        expect(request.headers.MYSAPSSO2).toBe(REENTRANCE_TICKET_VALUE);
+describe('attachReentranceTicketAuthInterceptor', () => {
+    beforeEach(() => {
+        nock.cleanAll();
+        jest.resetAllMocks();
     });
 
-    it('Should update provider baseURL to api host', async () => {
-        const API_ORIGIN = 'http://api_host.example';
-        const ORIGINAL_ORIGIN = 'http://base_url.example';
+    it('adds reentrance ticket to request headers', async () => {
+        mockGetReentranceTicket.mockResolvedValue({ reentranceTicket: 'ticket-abc', backend: undefined });
+        nock('http://base-url.example')
+            .matchHeader('mysapsso2', 'ticket-abc')
+            .matchHeader('x-sap-security-session', 'create')
+            .get('/resource')
+            .reply(200, {});
+        const provider = new ServiceProvider({ baseURL: 'http://base-url.example' });
+
+        attachReentranceTicketAuthInterceptor({ provider });
+        await provider.get('/resource');
+
+        expect(mockGetReentranceTicket).toHaveBeenCalledWith(
+            expect.objectContaining({ backendUrl: 'http://base-url.example' })
+        );
+    });
+
+    it('updates provider baseURL to api host after ticket fetch', async () => {
+        const API_ORIGIN = 'http://api-host.example';
+        const ORIGINAL_ORIGIN = 'http://base-url.example';
         const backendMock = {
-            apiHostname: jest.fn().mockReturnValue(API_ORIGIN)
-        };
-        getReentranceTicketSpy.mockResolvedValueOnce({
-            reentranceTicket: 'foo',
-            backend: backendMock as unknown as ABAPVirtualHostProvider
-        } as any);
+            apiHostname: jest.fn().mockResolvedValue(API_ORIGIN)
+        } as unknown as ABAPVirtualHostProvider;
+        mockGetReentranceTicket.mockResolvedValue({ reentranceTicket: 'foo', backend: backendMock });
+        nock(ORIGINAL_ORIGIN).get('/resource').reply(200, {});
         const provider = new ServiceProvider({ baseURL: ORIGINAL_ORIGIN });
 
-        const interceptor = getReentranceTicketAuthInterceptor({ provider, ejectCallback: () => 0 });
-        expect(provider.defaults.baseURL).toBe(ORIGINAL_ORIGIN);
-
-        await interceptor({ headers: new AxiosHeaders() });
+        attachReentranceTicketAuthInterceptor({ provider });
+        await provider.get('/resource');
 
         expect(provider.defaults.baseURL).toBe(API_ORIGIN);
     });
 
-    it('calls eject after running once', async () => {
-        const provider = new ServiceProvider({ baseURL: 'base_url.example' });
+    it('ejects the interceptor after a successful ticket fetch so subsequent requests do not re-open the browser', async () => {
+        mockGetReentranceTicket.mockResolvedValue({ reentranceTicket: 'ticket' });
+        nock('http://base-url.example').get('/resource').twice().reply(200, {});
+        const provider = new ServiceProvider({ baseURL: 'http://base-url.example' });
+
+        attachReentranceTicketAuthInterceptor({ provider });
+        await provider.get('/resource');
+        mockGetReentranceTicket.mockClear();
+
+        await provider.get('/resource');
+        expect(mockGetReentranceTicket).not.toHaveBeenCalled();
+    });
+
+    it('ejects the interceptor after a failed ticket fetch so subsequent requests do not re-open the browser', async () => {
+        mockGetReentranceTicket.mockRejectedValue(new Error('auth failed'));
+        nock('http://base-url.example').get('/resource').twice().reply(200, {});
+        const provider = new ServiceProvider({ baseURL: 'http://base-url.example' });
+
+        attachReentranceTicketAuthInterceptor({ provider });
+        await expect(provider.get('/resource')).rejects.toThrow('auth failed');
+        mockGetReentranceTicket.mockClear();
+
+        await provider.get('/resource');
+        expect(mockGetReentranceTicket).not.toHaveBeenCalled();
+    });
+});
+
+describe('getReentranceTicketAuthInterceptor (deprecated)', () => {
+    beforeEach(() => {
+        jest.resetAllMocks();
+    });
+
+    it('sets MYSAPSSO2 header and calls ejectCallback', async () => {
+        mockGetReentranceTicket.mockResolvedValue({ reentranceTicket: 'dep-ticket', backend: undefined });
+        const provider = new ServiceProvider({ baseURL: 'http://base-url.example' });
         const ejectCallback = jest.fn();
-        getReentranceTicketSpy.mockResolvedValueOnce({ reentranceTicket: 'foo' } as any);
-
         const interceptor = getReentranceTicketAuthInterceptor({ provider, ejectCallback });
-        await interceptor({ headers: new AxiosHeaders() });
-
+        const request: any = { headers: {} };
+        const result = await interceptor(request);
+        expect(result.headers.MYSAPSSO2).toBe('dep-ticket');
         expect(ejectCallback).toHaveBeenCalledTimes(1);
     });
 });
