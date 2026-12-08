@@ -5,13 +5,7 @@ import { getAbapDeployConfigQuestions, getPackagePrompts, getTransportRequestPro
 import { getPackageAnswer, getTransportAnswer, reconcileAnswers } from './utils.js';
 import { getPromptModule, registerPrompts } from '@sap-ux/inquirer-common';
 import LoggerHelper from './logger-helper.js';
-import type {
-    InquirerAdapter,
-    PromptModule,
-    QueuedAdapterLike,
-    YUIQuestion,
-    YUIQuestionBase
-} from '@sap-ux/inquirer-common';
+import type { InquirerAdapter, PromptModule, YUIQuestion, YUIQuestionBase } from '@sap-ux/inquirer-common';
 import {
     promptNames,
     PackageInputChoices,
@@ -98,10 +92,10 @@ export {
     getPromptModule,
     type InquirerAdapter,
     type PromptModule,
-    type QueuedAdapterLike,
     type AbapDeployConfigQuestion,
     type AbapDeployConfigAnswersInternal,
     type AbapDeployConfigAnswers,
     type AbapDeployConfigPromptOptions
 };
 export { DEFAULT_PACKAGE_ABAP } from './constants.js';
+export type { QueuedAdapterLike } from '@sap-ux/inquirer-common';

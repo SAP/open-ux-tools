@@ -106,10 +106,10 @@ interface HostReadline {
  */
 function createAutocompleteHandler<V = unknown>(): (
     question: AutocompleteQuestionLike<V>,
-    answers?: Record<string, unknown>,
+    answers: Record<string, unknown>,
     context?: PromptContext
 ) => Promise<V> {
-    return async (question, answers = {}, context) => {
+    return async (question, answers, context) => {
         const config = {
             message: typeof question.message === 'function' ? question.message(answers) : (question.message ?? ''),
             ...(question.default !== undefined ? { default: question.default } : {}),
@@ -264,8 +264,8 @@ class StandaloneAutocompletePrompt<V = unknown> extends HostReadlineAutocomplete
  */
 function createSearchHandler<V = unknown>(
     search: SearchPrompt<V>
-): (question: AutocompleteQuestionLike<V>, answers?: Record<string, unknown>, context?: PromptContext) => Promise<V> {
-    return async (question, answers = {}, context) => {
+): (question: AutocompleteQuestionLike<V>, answers: Record<string, unknown>, context?: PromptContext) => Promise<V> {
+    return async (question, answers, context) => {
         const config = {
             message: typeof question.message === 'function' ? question.message(answers) : (question.message ?? ''),
             ...(question.default !== undefined ? { default: question.default as unknown as V } : {}),
