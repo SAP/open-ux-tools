@@ -445,7 +445,6 @@ describe('removeRemoteServiceAnnotationXmlFiles', () => {
             await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotation);
 
             const writtenPath = join('', 'webapp', 'localService', 'testService', 'badXmlAnnotation.xml');
-            const writtenContent = fs.read(writtenPath);
             // xmlFormatter will handle the error, but our enrichment should not throw
             expect(fs.exists(writtenPath)).toBe(true);
         });
