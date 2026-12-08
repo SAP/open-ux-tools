@@ -326,7 +326,7 @@ export function filterExcludeComponentNamespace(
     }
 
     return (pathname: string, _req: IncomingMessage): boolean => {
-        return !excludedPaths.some((excluded) => pathname.startsWith(excluded));
+        return !excludedPaths.some((excluded) => pathname === excluded || pathname.startsWith(excluded + '/'));
     };
 }
 

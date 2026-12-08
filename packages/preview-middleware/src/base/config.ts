@@ -567,6 +567,10 @@ export function createFlpTemplateConfig(
     let initPath: string | undefined;
     if (config.init && namespace) {
         initPath = posix.join(namespace, config.init);
+    } else if (config.init) {
+        logger?.warn(
+            `The 'init' option requires a namespace (sap.app.id in manifest.json). The init module '${config.init}' will not be loaded.`
+        );
     }
     return {
         appBasePath: appBasePath,
@@ -914,7 +918,12 @@ export async function generatePreviewFiles(
     const webappPath = await getWebappPath(basePath, fs);
     const webappTestPath = await getWebappTestPath(basePath, fs);
     const ui5Yaml = await readUi5Yaml(basePath, FileName.Ui5Yaml, fs).catch(() => undefined);
-    const isComponentType = ui5Yaml?.getType() === 'component';
+    let isComponentType = false;
+    try {
+        isComponentType = ui5Yaml?.getType() === 'component';
+    } catch {
+        // ui5.yaml exists but has no 'type' field — treat as application (legacy YAML)
+    }
     let manifest: Manifest | undefined;
     if (fs.exists(join(webappPath, 'manifest.json'))) {
         manifest = (await fs.readJSON(join(webappPath, 'manifest.json'))) as unknown as Manifest;

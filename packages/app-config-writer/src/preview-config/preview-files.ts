@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { getWebappTestPath } from '@sap-ux/project-access';
+import { getWebappPath, getWebappTestPath } from '@sap-ux/project-access';
 import type { Editor } from 'mem-fs-editor';
 import type { ToolsLogger } from '@sap-ux/logger';
 import { TEST_CONFIG_DEFAULTS } from '../common/ui5-yaml.js';
@@ -22,9 +22,15 @@ const renameMessage = (filePath: string): string =>
  * @param logger logger to report info to the user
  */
 export async function renameSandbox(fs: Editor, basePath: string, path: string, logger?: ToolsLogger): Promise<void> {
-    const webappTestPath = await getWebappTestPath(basePath);
-    const relativePath = path.replace(/^\/?test\//, '');
-    const filePath = join(webappTestPath, relativePath);
+    const isTestPath = /^\/?test\//.test(path);
+    let filePath: string;
+    if (isTestPath) {
+        const webappTestPath = await getWebappTestPath(basePath);
+        const relativePath = path.replace(/^\/?test\//, '');
+        filePath = join(webappTestPath, relativePath);
+    } else {
+        filePath = join(await getWebappPath(basePath), path);
+    }
     if (fs.exists(filePath)) {
         if (path.endsWith('unitTests.qunit.html')) {
             logger?.warn(

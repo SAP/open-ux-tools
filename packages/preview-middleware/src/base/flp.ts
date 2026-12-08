@@ -895,8 +895,9 @@ export class FlpSandbox {
      * @returns the location of the locate-reuse-libs script or undefined.
      */
     private async hasLocateReuseLibsScript(): Promise<boolean | undefined> {
-        const prefix = getResourcesPathPrefix(this.utils) ?? '';
-        const files = await this.project.byGlob(`${prefix}/**/locate-reuse-libs.js`);
+        const prefix = getResourcesPathPrefix(this.utils);
+        const globPattern = prefix ? posix.join(prefix, '**', 'locate-reuse-libs.js') : '**/locate-reuse-libs.js';
+        const files = await this.project.byGlob(globPattern);
         return files.length > 0;
     }
 
@@ -1136,7 +1137,7 @@ export class FlpSandbox {
             if (mergedOpa5Config.isolateJourneys) {
                 try {
                     const journeyFiles = await this.project.byGlob(mergedOpa5Config.pattern);
-                    journeyNamesForIsolation = generateImportList(toNamespace(id), journeyFiles);
+                    journeyNamesForIsolation = generateImportList(toNamespace(id), journeyFiles, this.utils);
                     opa5Path = posix.relative(posix.dirname(testsuiteConfig.path), mergedOpa5Config.path);
                 } catch (e) {
                     this.logger.error(
@@ -1498,7 +1499,7 @@ export class FlpSandbox {
      * @param utils middleware utils
      * @throws {Error} in case no manifest.appdescr_variant found
      */
-    async initAdp(config: AdpPreviewConfig, utils: MiddlewareUtils): Promise<void> {
+    async initAdp(config: AdpPreviewConfig, utils?: MiddlewareUtils): Promise<void> {
         const variant = await loadAppVariant(this.project, utils);
         const adp = new AdpPreview(config, this.project, this.utils, this.logger as ToolsLogger);
         const layer = await adp.init(variant);

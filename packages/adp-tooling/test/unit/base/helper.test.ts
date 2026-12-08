@@ -677,6 +677,28 @@ describe('helper', () => {
             expect(mockRootProject.byPath).toHaveBeenCalledWith('/manifest.appdescr_variant');
             expect(mockResource.getString).toHaveBeenCalled();
         });
+
+        test('should load app variant from /resources/<namespace> path for component type projects', async () => {
+            const mockResource = {
+                getString: jest.fn<() => Promise<string>>().mockResolvedValue(JSON.stringify(mockVariantContent))
+            };
+            const mockRootProject = {
+                byPath: jest.fn<() => Promise<any>>().mockResolvedValue(mockResource)
+            } as unknown as ReaderCollection;
+            const componentUtils = {
+                getProject() {
+                    return {
+                        getType: () => 'component',
+                        getNamespace: () => 'my/ns'
+                    };
+                }
+            } as unknown as MiddlewareUtils;
+
+            const result = await loadAppVariant(mockRootProject, componentUtils);
+
+            expect(mockRootProject.byPath).toHaveBeenCalledWith('/resources/my/ns/manifest.appdescr_variant');
+            expect(result).toEqual(mockVariantContent);
+        });
     });
 
     describe('getBaseAppId', () => {

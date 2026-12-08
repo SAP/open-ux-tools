@@ -378,7 +378,7 @@ describe('FlpSandbox', () => {
             await flp.init(manifest);
             expect(flp.flpConfig.libs).toBe(true);
             const locateCall = byGlobMock.mock.calls.find(([g]) => g.includes('locate-reuse-libs'));
-            expect(locateCall?.[0]).toBe('/**/locate-reuse-libs.js');
+            expect(locateCall?.[0]).toBe('**/locate-reuse-libs.js');
         });
 
         test('locate-reuse-libs found for component type uses namespace-scoped glob', async () => {
