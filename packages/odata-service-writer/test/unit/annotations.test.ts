@@ -449,5 +449,32 @@ describe('removeRemoteServiceAnnotationXmlFiles', () => {
             // xmlFormatter will handle the error, but our enrichment should not throw
             expect(fs.exists(writtenPath)).toBe(true);
         });
+
+        it('handles DataServices with nested comments requiring multiple removal iterations', async () => {
+            // Tests the iterative comment removal security fix (prevents incomplete sanitization)
+            const nestedCommentsXml = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+    <edmx:Reference Uri="https://test.example/vocab.xml">
+        <edmx:Include Namespace="test.vocab" Alias="TV"/>
+    </edmx:Reference>
+    <edmx:DataServices>
+        <!-- outer comment <!-- inner comment --> more comment -->
+        <!-- comment 1 -->
+        <!-- comment 2 -->
+    </edmx:DataServices>
+</edmx:Edmx>`;
+
+            const annotation = {
+                name: 'nestedCommentsAnnotation',
+                technicalName: 'nested_comments_annotation',
+                xml: nestedCommentsXml
+            };
+
+            await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotation);
+
+            const writtenPath = join('', 'webapp', 'localService', 'testService', 'nestedCommentsAnnotation.xml');
+            const writtenContent = fs.read(writtenPath);
+            expect(writtenContent).toContain('<Schema');
+            expect(writtenContent).toContain('Namespace="local"');
+        });
     });
 });
