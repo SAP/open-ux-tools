@@ -1,5 +1,35 @@
 # @sap-ux/fiori-migration-writer
 
+## 1.2.14
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/adp-tooling 1.4.3 → 1.4.4
+
+## 1.2.13
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Upgrade json-parse-even-better-errors 5.0.0→6.0.0 [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.2 → 1.4.3
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/ui5-application-writer 2.2.0 → 2.2.1
+- @sap-ux/launch-config 1.0.33 → 1.0.34
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+
 ## 1.2.12
 
 ### Patch Changes

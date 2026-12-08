@@ -1,6 +1,6 @@
 import { chromium, type Browser, type BrowserContext, type Frame, type Page } from 'playwright-core';
 import { logger } from '../../../utils/logger.js';
-import { appLoadedWaitMs, isHeadless, loginWaitMs } from './env.js';
+import { appLoadedWaitMs, isHeadless, loginWaitMs, startupTimeoutMs } from './env.js';
 import { installAppLoadedListener, waitForAppLoaded } from './editor-ready.js';
 import {
     isBackendLoginPage,
@@ -80,7 +80,7 @@ interface PageRPC {
  * @returns An RPC handle for the page.
  */
 async function createPageRPC(page: Page, context: BrowserContext, fullUrl: string): Promise<PageRPC> {
-    await page.waitForFunction(() => document.readyState === 'complete', undefined, { timeout: 30000 });
+    await page.waitForFunction(() => document.readyState === 'complete', undefined, { timeout: startupTimeoutMs() });
 
     const callFrontendAction: PageRPC['callFrontendAction'] = async <TReturn = unknown>(
         actionName: string,
@@ -99,14 +99,14 @@ async function createPageRPC(page: Page, context: BrowserContext, fullUrl: strin
 
         let serialized: string;
         try {
-            // Wait up to 60 s for the UI5 loader (`sap.ui.require`) to be present; RTA
-            // needs time to start before the implementing modules can be required. This
+            // Wait for the UI5 loader (`sap.ui.require`) within the configured startup
+            // timeout before requiring the implementing modules. This
             // is inside the try so a loader timeout surfaces as a FrontendActionError
             // (per the catch below) rather than escaping as a fatal exception.
             await (executionContext as Page | Frame).waitForFunction(
                 () => !!(window as unknown as Ui5LoaderWindow).sap?.ui?.require,
                 undefined,
-                { timeout: 60000 }
+                { timeout: startupTimeoutMs() }
             );
             serialized = await executionContext.evaluate(runActionInPage, { mod: module, fn: method, p: payload });
         } catch (error) {
@@ -209,7 +209,7 @@ function isEditorErrorStatus(status: number | undefined): boolean {
 /**
  * Builds the actionable error thrown when the editor URL served an HTTP error
  * page instead of the app, so `start` fails fast with a clear cause rather than
- * exhausting the 30 s readyState wait and 60 s per-action backstop on a dead page.
+ * exhausting the configured readyState wait and per-action backstop on a dead page.
  *
  * @param status HTTP status the editor returned.
  * @param site Editor URL that was navigated to.
@@ -303,7 +303,7 @@ export async function callFrontendAction<TReturn = unknown>(
         });
 
         try {
-            const response = await page.goto(site, { waitUntil: 'networkidle', timeout: 60000 });
+            const response = await page.goto(site, { waitUntil: 'networkidle', timeout: startupTimeoutMs() });
 
             const readiness = await classifyEditorReadiness(page, response, frameId);
             // Two terminal outcomes tear down and exit here; `ready` falls through.
