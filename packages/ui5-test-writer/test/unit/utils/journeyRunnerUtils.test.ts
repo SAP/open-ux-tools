@@ -18,7 +18,6 @@ await initI18n();
 /**
  * Builds a `OpaPageWriteInfo` with the same shape that the writer produces:
  * `fileName` carries the `.gen` suffix and `dotFileExtension` is the file's extension with leading dot.
- *
  * @param targetKey - the page's target key (matches the manifest target id)
  * @returns a fully populated OpaPageWriteInfo
  */
@@ -57,12 +56,11 @@ const JOURNEY_RUNNER_FILE = `sap.ui.define([
 
 /**
  * Builds a TS-shaped `OpaPageWriteInfo` with all the metadata fields the TS splicer needs.
- *
  * @param targetKey - the page's target key
  * @param template - the framework template
  * @returns a fully populated OpaPageWriteInfo
  */
-function makeTsPage(targetKey: string, template: 'ListReport' | 'ObjectPage'): OpaPageWriteInfo {
+function makeTsPage(targetKey: string, template: 'ListReport' | 'ObjectPage' | 'FPM'): OpaPageWriteInfo {
     return {
         targetKey,
         appPath: 'myApp',
@@ -348,6 +346,21 @@ describe('splicePageIntoJourneyRunnerTs()', () => {
         const result = splicePageIntoJourneyRunnerTs(JOURNEY_RUNNER_TS_FILE, [page]);
         expect(result).toContain('entitySet: ""');
         expect(result).toContain('contextPath: ""');
+    });
+
+    test('splices an FPM page as a TemplatePage cast, not new FPM / import FPM', () => {
+        const result = splicePageIntoJourneyRunnerTs(JOURNEY_RUNNER_TS_FILE, [makeTsPage('CustomPage', 'FPM')]);
+        // FPM has no dedicated sap/fe/test class; the runtime page is a TemplatePage, so the splicer
+        // must import TemplatePage and construct via the (id, defs) cast — matching the fresh template.
+        expect(result).toContain('import TemplatePage from "sap/fe/test/TemplatePage";');
+        expect(result).toContain(
+            'onTheCustomPageGenerated: new (TemplatePage as unknown as new (id: string, defs: object) => object)('
+        );
+        expect(result).toContain('"my.app::CustomPage"');
+        expect(result).toContain('CustomCustomPageGenerated');
+        // The broken forms must NOT appear.
+        expect(result).not.toContain('import FPM from "sap/fe/test/FPM"');
+        expect(result).not.toContain('new FPM(');
     });
 });
 

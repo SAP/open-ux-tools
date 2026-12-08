@@ -27,6 +27,8 @@ sap.ui.define([
         const defaultTableId = <%- tableIdentifiers && tableIdentifiers.length > 0 ? '"' + tableIdentifiers[0] + '"' : '""' %>;
 
         opaTest("Start application", function (Given, When, Then) {
+            Given.iResetMockData({ ServiceUri: <%- JSON.stringify(serviceUri) %> });
+            Given.iResetTestData();
             Given.iStartMyApp();
             <%_ startPages.forEach(function(pageName) { %>
             Then.onThe<%- pageName %>Generated.iSeeThisPage();
@@ -46,11 +48,11 @@ sap.ui.define([
 <%_ } -%>
 <%_ if (semanticKey && semanticKey.missingFromFilterBar && semanticKey.missingFromFilterBar.length > 0) { %>
         opaTest("Add semantic key properties to filter bar", function (Given, When, Then) {
-            When.onThe<%- startLR%>Generated.onFilterBar().iOpenFilterAdaptation();
+            When.onThe<%- startLR%>Generated.onFilterBar().iOpenFilterAdaptation()
             <%_ semanticKey.missingFromFilterBar.forEach(function(property) { _%>
-            When.onThe<%- startLR%>Generated.onFilterBar().iAddAdaptationFilterField({ property: "<%- property %>" });
+                .and.iAddAdaptationFilterField({ property: "<%- property %>" })
             <%_ }); -%>
-            When.onThe<%- startLR%>Generated.onFilterBar().iConfirmFilterAdaptation();
+                .and.iConfirmFilterAdaptation();
             <%_ semanticKey.missingFromFilterBar.forEach(function(property) { _%>
             Then.onThe<%- startLR%>Generated.onFilterBar().iCheckFilterField({ property: "<%- property %>" });
             <%_ }); -%>
@@ -69,32 +71,41 @@ sap.ui.define([
         //     When.onThe<%- startLR%>Generated.onFilterBar().iChangeSearchField("Search Term");
         //     When.onThe<%- startLR%>Generated.onFilterBar().iExecuteSearch();
         //     Then.onThe<%- startLR%>Generated.onTable(defaultTableId).iCheckRows();
+        //     When.onThe<%- startLR%>Generated.onFilterBar().iChangeSearchField(undefined);
+        //     Then.onThe<%- startLR%>Generated.onFilterBar().iCheckSearchField(undefined);
         // });
 
-<%_ if ((toolBarActions && toolBarActions.length > 0 ) || (tableColumns && Object.keys(tableColumns).length > 0)) { -%>
-        opaTest("Check table columns and actions", function (Given, When, Then) {
-            <%_ if (toolBarActions && toolBarActions.length > 0) { -%>
-            <%_ if (createButton.visible && !isALP) { _%>
+<%_ if (createButton.visible && !isALP) { -%>
+        opaTest("Check the create button", function (Given, When, Then) {
             Then.onThe<%- startLR%>Generated.onTable(defaultTableId).iCheckCreate({ visible: true });
             // When.onThe<%- startLR%>Generated.onTable(defaultTableId).iPressCreate();
-            <%_ } _%>
-            <%_ if (deleteButton.visible) { _%>
+        });
+
+<%_ } -%>
+<%_ if (deleteButton.visible) { -%>
+        opaTest("Check the delete button", function (Given, When, Then) {
             // When.onThe<%- startLR%>Generated.onTable(defaultTableId).iPressDelete();
             Then.onThe<%- startLR%>Generated.onTable(defaultTableId).iCheckDelete({ visible: true });
-            <%_ } _%>
-            <%_ toolBarActions.forEach(function(item) { _%>
-            <%_ if (item.visible) { _%>
+        });
+
+<%_ } -%>
+<%_ (toolBarActions || []).forEach(function(item) { -%>
+<%_ if (item.visible) { -%>
+        opaTest(<%- JSON.stringify("Check the " + item.label + " action") %>, function (Given, When, Then) {
             // When.onThe<%- startLR%>Generated.onTable(defaultTableId).iPressAction("<%- item.label %>");
             Then.onThe<%- startLR%>Generated.onTable(defaultTableId).iCheckAction("<%- item.label %>", { enabled: <%- item.enabled === true %> });
-            <%_ } _%>
-            <%_ }); -%>
-            <%_ } -%>
-            <%_ if (tableColumns && Object.keys(tableColumns).length > 0) { -%>
-            Then.onThe<%- startLR %>Generated.onTable(defaultTableId).iCheckColumns(undefined, <%- JSON.stringify(tableColumns) %>);
-            <%_ } -%>
         });
-<%_ } -%>
 
+<%_ } -%>
+<%_ }); -%>
+<%_ if (startLR && defaultFilterValues && defaultFilterValues.length > 0) { -%>
+        opaTest("Check default filter values from SelectionVariant", function (Given, When, Then) {
+            <%_ defaultFilterValues.forEach(function(filter) { _%>
+            Then.onThe<%- startLR %>Generated.onFilterBar().iCheckFilterField({ property: <%- JSON.stringify(filter.property) %> }, <%- filter.value2 !== undefined ? JSON.stringify([filter.value, filter.value2]) : JSON.stringify(filter.value) %><%- filter.operator ? ', ' + JSON.stringify(filter.operator) : '' %>);
+            <%_ }); -%>
+        });
+
+<%_ } -%>
 <%_ if (startLR) { -%>
         opaTest("Navigate to ObjectPage", function (Given, When, Then) {
             // Note: this test will fail if the ListReport page doesn't show any data

@@ -1,11 +1,11 @@
 import { jest } from '@jest/globals';
+import type { IMessageSeverity } from '@sap-devx/yeoman-ui-types';
+import { Severity } from '@sap-devx/yeoman-ui-types';
 import type { ConfigAnswers, FlexUICapability, SourceApplication, SystemLookup, UI5Version } from '@sap-ux/adp-tooling';
-import type { AxiosError, AbapServiceProvider } from '@sap-ux/axios-extension';
+import type { AbapServiceProvider, AxiosError } from '@sap-ux/axios-extension';
 import type { InputQuestion, ListQuestion, YUIQuestion } from '@sap-ux/inquirer-common';
 import type { ToolsLogger } from '@sap-ux/logger';
 import type { Manifest, ManifestNamespace } from '@sap-ux/project-access';
-import { Severity } from '@sap-devx/yeoman-ui-types';
-import type { IMessageSeverity } from '@sap-devx/yeoman-ui-types';
 
 const mockIsInternalFeaturesSettingEnabled = jest.fn<typeof realFeatureToggle.isInternalFeaturesSettingEnabled>();
 const mockShowApplicationQuestion = jest.fn().mockResolvedValue(true);
@@ -14,6 +14,7 @@ const mockGetAppAdditionalMessages = jest.fn() as jest.Mock;
 const mockGetSystemAdditionalMessages = jest.fn() as jest.Mock;
 const mockGetHostEnvironment = jest.fn<typeof realFioriGenShared.getHostEnvironment>();
 const mockGetConfiguredProvider = jest.fn<typeof realAdpTooling.getConfiguredProvider>();
+const mockIsAuthRequired = jest.fn<typeof realAdpTooling.isAuthRequired>().mockResolvedValue(false);
 const mockLoadApps = jest.fn<typeof realAdpTooling.loadApps>();
 const mockGetSystemUI5Version = jest.fn<typeof realAdpTooling.getSystemUI5Version>();
 const mockFetchPublicVersions = jest.fn<typeof realAdpTooling.fetchPublicVersions>();
@@ -60,6 +61,7 @@ const realAdpTooling = await import('@sap-ux/adp-tooling');
 jest.unstable_mockModule('@sap-ux/adp-tooling', () => ({
     ...realAdpTooling,
     getConfiguredProvider: mockGetConfiguredProvider,
+    isAuthRequired: mockIsAuthRequired,
     loadApps: mockLoadApps,
     getSystemUI5Version: mockGetSystemUI5Version,
     fetchPublicVersions: mockFetchPublicVersions.mockResolvedValue({
@@ -113,10 +115,10 @@ const provider = {
 
 const sourceSystems: SystemLookup = {
     getSystems: jest.fn().mockResolvedValue([
-        { Name: 'SystemB', Client: '200', Url: 'urlB', Authentication: 'Basic' },
-        { Name: 'systemA', Client: '010', Url: 'urlA', Authentication: 'NoAuthentication' }
+        { Name: 'SystemB', Client: '200', Url: 'urlB' },
+        { Name: 'systemA', Client: '010', Url: 'urlA' }
     ]),
-    getSystemRequiresAuth: jest.fn().mockResolvedValue(false)
+    isBasicAuthConfigured: jest.fn().mockResolvedValue(false)
 } as unknown as SystemLookup;
 
 const dummyApps = [
@@ -151,6 +153,7 @@ describe('ConfigPrompter Integration Tests', () => {
         mockGetHostEnvironment.mockReturnValue(hostEnvironment.vscode);
         mockLoadApps.mockResolvedValue(dummyApps);
         mockGetConfiguredProvider.mockResolvedValue(provider);
+        mockIsAuthRequired.mockResolvedValue(false);
         mockGetAppAdditionalMessages.mockResolvedValue(undefined);
         mockIsInternalFeaturesSettingEnabled.mockReturnValue(false);
         configPrompter = new ConfigPrompter(sourceSystems, layer, logger, telemetryCollector);
@@ -207,6 +210,19 @@ describe('ConfigPrompter Integration Tests', () => {
             });
         });
 
+        it('system prompt validate should call getConfiguredProvider without username and password', async () => {
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+            expect(systemPrompt).toBeDefined();
+
+            await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(mockGetConfiguredProvider).toHaveBeenCalledWith(
+                { system: dummyAnswers.system, client: undefined },
+                expect.anything()
+            );
+        });
+
         it('system prompt validate should set ui5 properties when system ui5 version is NOT detected', async () => {
             const prompts = configPrompter.getPrompts();
             const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
@@ -235,9 +251,9 @@ describe('ConfigPrompter Integration Tests', () => {
 
         it('system prompt validate should reset state values when switching systems', async () => {
             const systemLookup = {
-                ...sourceSystems,
-                getSystemRequiresAuth: jest.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+                ...sourceSystems
             } as unknown as SystemLookup;
+            mockIsAuthRequired.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
             isAbapCloudMock.mockResolvedValue(true);
             mockGetSupportedProject.mockResolvedValue(SupportedProject.CLOUD_READY);
             mockGetFlexUICapability.mockResolvedValue({
@@ -315,6 +331,20 @@ describe('ConfigPrompter Integration Tests', () => {
             const result = await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
 
             expect(result).toEqual(true);
+        });
+
+        it('system prompt validate should return error message when system info call fails with a non-Axios error', async () => {
+            const nonAxiosError = new Error('Network connection refused');
+            isAbapCloudMock.mockRejectedValueOnce(nonAxiosError);
+            mockIsAxiosError.mockReturnValueOnce(false);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+            expect(systemPrompt).toBeDefined();
+
+            const result = await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(result).toEqual(nonAxiosError.message);
         });
 
         it('should set system additional messages when additionalMessages callback gets called', async () => {
@@ -401,6 +431,151 @@ describe('ConfigPrompter Integration Tests', () => {
 
             expect(result).toEqual(true);
             expect(configPrompter.projectType).toEqual(AdaptationProjectType.ON_PREMISE);
+        });
+
+        it('system prompt validate should set isAuthRequired to false in BAS when the system is authenticated', async () => {
+            const systemLookup = {
+                ...sourceSystems
+            } as unknown as SystemLookup;
+            mockIsAppStudio.mockReturnValue(true);
+            mockIsAuthRequired.mockResolvedValue(false);
+            configPrompter = new ConfigPrompter(systemLookup, layer, logger, telemetryCollector);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+
+            const result = await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(result).toEqual(true);
+            expect(configPrompter['isAuthRequired']).toBe(false);
+        });
+
+        it('system prompt validate should set isAuthRequired to true in BAS when the system is NOT authenticated', async () => {
+            const systemLookup = {
+                ...sourceSystems
+            } as unknown as SystemLookup;
+            mockIsAppStudio.mockReturnValue(true);
+            mockIsAxiosError.mockReturnValue(true);
+            mockIsAuthRequired.mockResolvedValue(true);
+            configPrompter = new ConfigPrompter(systemLookup, layer, logger, telemetryCollector);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+
+            const result = await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(result).toEqual(true);
+            expect(configPrompter['isAuthRequired']).toBe(true);
+        });
+
+        it('system prompt validate should return error message when getCsrfToken fails with a non-401 error in BAS', async () => {
+            const axiosError = {
+                isAxiosError: true,
+                message: 'Internal Server Error',
+                response: { status: 500 }
+            } as AxiosError;
+            mockIsAppStudio.mockReturnValue(true);
+            mockIsAxiosError.mockReturnValue(true);
+            mockIsAuthRequired.mockRejectedValue(axiosError);
+            configPrompter = new ConfigPrompter(sourceSystems, layer, logger, telemetryCollector);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+
+            const result = await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(result).toEqual(axiosError.message);
+        });
+
+        it('system prompt validate should set systemAdditionalMessage when in VSCode, auth is required, and Basic auth is stored', async () => {
+            mockIsAppStudio.mockReturnValue(false);
+            mockIsAuthRequired.mockResolvedValue(true);
+            const systemLookupWithBasicAuth: SystemLookup = {
+                ...sourceSystems,
+                isBasicAuthConfigured: jest.fn().mockResolvedValue(true)
+            } as unknown as SystemLookup;
+            configPrompter = new ConfigPrompter(systemLookupWithBasicAuth, layer, logger, telemetryCollector);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+
+            const result = await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(result).toBe(true);
+            expect(configPrompter['isAuthRequired']).toBe(true);
+            expect(configPrompter['systemAdditionalMessage']).toEqual({
+                message: t('warnings.authenticationFailedUpdateCredentialsMessage'),
+                severity: Severity.information
+            });
+        });
+
+        it('system prompt validate should not set systemAdditionalMessage when in VSCode, auth is required, but no Basic auth is stored', async () => {
+            mockIsAppStudio.mockReturnValue(false);
+            mockIsAuthRequired.mockResolvedValue(true);
+            const systemLookupNoBasicAuth: SystemLookup = {
+                ...sourceSystems,
+                isBasicAuthConfigured: jest.fn().mockResolvedValue(false)
+            } as unknown as SystemLookup;
+            configPrompter = new ConfigPrompter(systemLookupNoBasicAuth, layer, logger, telemetryCollector);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+
+            await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(configPrompter['systemAdditionalMessage']).toBeUndefined();
+        });
+
+        it('system prompt validate should not set systemAdditionalMessage when in BAS, auth is required, and Basic auth is configured (isAuthRequired throws instead)', async () => {
+            mockIsAppStudio.mockReturnValue(true);
+            mockIsAuthRequired.mockRejectedValue(
+                new Error('Unauthorized. Please check the SAP BTP destination authentication configuration.')
+            );
+            configPrompter = new ConfigPrompter(sourceSystems, layer, logger, telemetryCollector);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+
+            const result = await systemPrompt?.validate?.(dummyAnswers.system, dummyAnswers);
+
+            expect(typeof result).toBe('string');
+            expect(configPrompter['systemAdditionalMessage']).toBeUndefined();
+        });
+
+        it('system prompt validate should reset systemAdditionalMessage when switching to a different system', async () => {
+            const systemLookupWithBasicAuth: SystemLookup = {
+                ...sourceSystems,
+                isBasicAuthConfigured: jest.fn().mockResolvedValue(true)
+            } as unknown as SystemLookup;
+            mockIsAppStudio.mockReturnValue(false);
+            mockIsAuthRequired.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+            isAbapCloudMock.mockResolvedValue(false);
+            mockGetSupportedProject.mockResolvedValue(SupportedProject.ON_PREM);
+            mockGetSystemUI5Version.mockResolvedValue('1.135.0');
+            configPrompter = new ConfigPrompter(systemLookupWithBasicAuth, layer, logger, telemetryCollector);
+
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+
+            await systemPrompt?.validate?.('SYS010', dummyAnswers);
+            expect(configPrompter['systemAdditionalMessage']).toBeDefined();
+
+            await systemPrompt?.validate?.('SYS020', dummyAnswers);
+            expect(configPrompter['systemAdditionalMessage']).toBeUndefined();
+        });
+
+        it('system prompt additionalMessages should use cached systemAdditionalMessage and not recompute (??= behaviour)', async () => {
+            const prompts = configPrompter.getPrompts();
+            const systemPrompt = prompts.find((p) => p.name === configPromptNames.system);
+            const presetMessage: IMessageSeverity = { message: 'Pre-set message', severity: Severity.warning };
+            const newMessage: IMessageSeverity = { message: 'New message', severity: Severity.information };
+            configPrompter['systemAdditionalMessage'] = presetMessage;
+            mockGetSystemAdditionalMessages.mockReturnValue(newMessage);
+
+            const result = await systemPrompt?.additionalMessages?.();
+
+            expect(result).toEqual(presetMessage);
+            expect(mockGetSystemAdditionalMessages).not.toHaveBeenCalled();
         });
     });
 
@@ -757,7 +932,7 @@ describe('ConfigPrompter Integration Tests', () => {
             expect(result).toEqual(true);
             expect(configPrompter.projectType).toBe(AdaptationProjectType.CLOUD_READY);
             expect(configPrompter.baseAppInbounds).toEqual(baseAppInbounds);
-            expect(mockGetBaseAppInbounds).toHaveBeenCalledWith(app.id, provider);
+            expect(mockGetBaseAppInbounds).toHaveBeenCalledWith(app.id, provider, configPrompter['logger']);
         });
 
         it('cloud application prompt validate should return error message if base app inbounds api call fails', async () => {
@@ -776,7 +951,7 @@ describe('ConfigPrompter Integration Tests', () => {
             expect(configPrompter.projectType).toBe(AdaptationProjectType.CLOUD_READY);
             expect(configPrompter.baseAppInbounds).toBeUndefined();
 
-            expect(mockGetBaseAppInbounds).toHaveBeenCalledWith(app.id, provider);
+            expect(mockGetBaseAppInbounds).toHaveBeenCalledWith(app.id, provider, configPrompter['logger']);
         });
 
         it('application prompt validate should return string when manifest fetching fails in VS Code', async () => {

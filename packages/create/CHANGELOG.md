@@ -1,5 +1,1323 @@
 # @sap-ux/create
 
+## 1.5.41
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/abap-deploy-config-inquirer 2.0.69 → 2.0.70
+- @sap-ux/adp-tooling 1.4.3 → 1.4.4
+- @sap-ux/app-config-writer 1.1.42 → 1.1.43
+- @sap-ux/fiori-migration-writer 1.2.13 → 1.2.14
+- @sap-ux/flp-config-inquirer 1.0.87 → 1.0.88
+- @sap-ux/odata-service-writer 1.0.34 → 1.0.34
+- @sap-ux/preview-middleware 1.2.55 → 1.2.56
+- @sap-ux/system-access 1.0.26 → 1.0.27
+- @sap-ux/cap-config-writer 1.0.60 → 1.0.61
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+- @sap-ux/ui5-test-writer 1.19.30 → 1.19.31
+- @sap-ux/abap-deploy-config-writer 1.0.45 → 1.0.46
+
+## 1.5.40
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.2 → 1.4.3
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/fiori-migration-writer 1.2.12 → 1.2.13
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/project-input-validator 1.0.32 → 1.0.33
+- @sap-ux/flp-config-inquirer 1.0.86 → 1.0.87
+- @sap-ux/preview-middleware 1.2.54 → 1.2.55
+- @sap-ux/abap-deploy-config-inquirer 2.0.68 → 2.0.69
+- @sap-ux/abap-deploy-config-writer 1.0.44 → 1.0.45
+- @sap-ux/app-config-writer 1.1.41 → 1.1.42
+- @sap-ux/mockserver-config-writer 1.0.30 → 1.0.31
+- @sap-ux/odata-service-writer 1.0.33 → 1.0.34
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/cap-config-writer 1.0.59 → 1.0.60
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/system-access 1.0.26 → 1.0.26
+- @sap-ux/ui5-test-writer 1.19.29 → 1.19.30
+
+## 1.5.39
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.19.28 → 1.19.29
+- @sap-ux/adp-tooling 1.4.1 → 1.4.2
+- @sap-ux/fiori-migration-writer 1.2.11 → 1.2.12
+- @sap-ux/preview-middleware 1.2.53 → 1.2.54
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/flp-config-inquirer 1.0.85 → 1.0.86
+- @sap-ux/app-config-writer 1.1.40 → 1.1.41
+- @sap-ux/abap-deploy-config-writer 1.0.43 → 1.0.44
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/cap-config-writer 1.0.58 → 1.0.59
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+- @sap-ux/mockserver-config-writer 1.0.29 → 1.0.30
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.33
+- @sap-ux/project-input-validator 1.0.31 → 1.0.32
+- @sap-ux/system-access 1.0.26 → 1.0.26
+- @sap-ux/abap-deploy-config-inquirer 2.0.67 → 2.0.68
+
+## 1.5.38
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/project-input-validator 1.0.30 → 1.0.31
+- @sap-ux/abap-deploy-config-inquirer 2.0.66 → 2.0.67
+- @sap-ux/adp-tooling 1.4.0 → 1.4.1
+- @sap-ux/app-config-writer 1.1.39 → 1.1.40
+- @sap-ux/fiori-migration-writer 1.2.10 → 1.2.11
+- @sap-ux/flp-config-inquirer 1.0.84 → 1.0.85
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+- @sap-ux/preview-middleware 1.2.52 → 1.2.53
+- @sap-ux/system-access 1.0.25 → 1.0.26
+- @sap-ux/cap-config-writer 1.0.57 → 1.0.58
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+- @sap-ux/ui5-test-writer 1.19.27 → 1.19.28
+- @sap-ux/abap-deploy-config-writer 1.0.42 → 1.0.43
+
+## 1.5.37
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.3 → 1.4.0
+- @sap-ux/cap-config-writer 1.0.56 → 1.0.57
+- @sap-ux/app-config-writer 1.1.38 → 1.1.39
+- @sap-ux/fiori-migration-writer 1.2.9 → 1.2.10
+- @sap-ux/ui5-test-writer 1.19.26 → 1.19.27
+- @sap-ux/flp-config-inquirer 1.0.83 → 1.0.84
+- @sap-ux/preview-middleware 1.2.51 → 1.2.52
+
+## 1.5.36
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.3.2 → 1.3.3
+- @sap-ux/preview-middleware 1.2.50 → 1.2.51
+- @sap-ux/fiori-migration-writer 1.2.8 → 1.2.9
+- @sap-ux/flp-config-inquirer 1.0.82 → 1.0.83
+- @sap-ux/app-config-writer 1.1.38 → 1.1.38
+- @sap-ux/ui5-test-writer 1.19.25 → 1.19.26
+
+## 1.5.35
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/abap-deploy-config-inquirer 2.0.65 → 2.0.66
+- @sap-ux/adp-tooling 1.3.1 → 1.3.2
+- @sap-ux/app-config-writer 1.1.37 → 1.1.38
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/fiori-migration-writer 1.2.7 → 1.2.8
+- @sap-ux/flp-config-inquirer 1.0.81 → 1.0.82
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+- @sap-ux/preview-middleware 1.2.49 → 1.2.50
+- @sap-ux/system-access 1.0.24 → 1.0.25
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+- @sap-ux/cap-config-writer 1.0.55 → 1.0.56
+- @sap-ux/ui5-test-writer 1.19.24 → 1.19.25
+- @sap-ux/abap-deploy-config-writer 1.0.41 → 1.0.42
+
+## 1.5.34
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.0.64 → 2.0.65
+
+## 1.5.33
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/fiori-migration-writer 1.2.6 → 1.2.7
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.32
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/abap-deploy-config-inquirer 2.0.63 → 2.0.64
+- @sap-ux/adp-tooling 1.3.0 → 1.3.1
+- @sap-ux/app-config-writer 1.1.36 → 1.1.37
+- @sap-ux/flp-config-inquirer 1.0.80 → 1.0.81
+- @sap-ux/preview-middleware 1.2.48 → 1.2.49
+- @sap-ux/system-access 1.0.23 → 1.0.24
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/abap-deploy-config-writer 1.0.40 → 1.0.41
+- @sap-ux/cap-config-writer 1.0.54 → 1.0.55
+- @sap-ux/mockserver-config-writer 1.0.28 → 1.0.29
+- @sap-ux/project-input-validator 1.0.29 → 1.0.30
+- @sap-ux/ui5-test-writer 1.19.23 → 1.19.24
+
+## 1.5.32
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.2.5 → 1.3.0
+- @sap-ux/fiori-migration-writer 1.2.5 → 1.2.6
+- @sap-ux/flp-config-inquirer 1.0.79 → 1.0.80
+- @sap-ux/preview-middleware 1.2.47 → 1.2.48
+- @sap-ux/app-config-writer 1.1.36 → 1.1.36
+- @sap-ux/ui5-test-writer 1.19.22 → 1.19.23
+
+## 1.5.31
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.2.4 → 1.2.5
+- @sap-ux/axios-extension 2.1.8 → 2.1.9
+- @sap-ux/fiori-migration-writer 1.2.4 → 1.2.5
+- @sap-ux/flp-config-inquirer 1.0.78 → 1.0.79
+- @sap-ux/preview-middleware 1.2.46 → 1.2.47
+- @sap-ux/abap-deploy-config-inquirer 2.0.62 → 2.0.63
+- @sap-ux/app-config-writer 1.1.35 → 1.1.36
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.31
+- @sap-ux/system-access 1.0.22 → 1.0.23
+- @sap-ux/ui5-test-writer 1.19.21 → 1.19.22
+- @sap-ux/cap-config-writer 1.0.53 → 1.0.54
+- @sap-ux/inquirer-common 1.0.57 → 1.0.58
+- @sap-ux/abap-deploy-config-writer 1.0.39 → 1.0.40
+
+## 1.5.30
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade dotenv 18.0.8→18.0.10, semver 7.8.5→7.8.6, sanitize-html 2.18.1→2.18.2, sanitize-filename 1.6.4→1.6.5, xml-formatter 3.7.0→3.7.1, fast-xml-validator 1.4.2→1.4.4, applicationinsights 3.17.0→3.17.1, @ui5/fs 4.0.6→4.0.7, @zowe/secrets-for-zowe-sdk 8.35.3→8.39.1, xpath 0.0.36→0.1.0 [[df4b038](https://github.com/SAP/open-ux-tools/commit/df4b038c7178d0e373aef0a7036b294c465eae8d)]
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-writer 1.0.38 → 1.0.39
+- @sap-ux/cap-config-writer 1.0.52 → 1.0.53
+- @sap-ux/app-config-writer 1.1.34 → 1.1.35
+- @sap-ux/fiori-migration-writer 1.2.3 → 1.2.4
+- @sap-ux/inquirer-common 1.0.56 → 1.0.57
+- @sap-ux/nodejs-utils 1.0.15 → 1.0.16
+- @sap-ux/odata-service-writer 1.0.30 → 1.0.31
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/ui5-config 1.0.12 → 1.0.13
+- @sap-ux/adp-tooling 1.2.3 → 1.2.4
+- @sap-ux/store 2.0.8 → 2.0.9
+- @sap-ux/axios-extension 2.1.7 → 2.1.8
+- @sap-ux/preview-middleware 1.2.45 → 1.2.46
+- @sap-ux/abap-deploy-config-inquirer 2.0.61 → 2.0.62
+- @sap-ux/flp-config-inquirer 1.0.77 → 1.0.78
+- @sap-ux/ui5-test-writer 1.19.20 → 1.19.21
+- @sap-ux/mockserver-config-writer 1.0.27 → 1.0.28
+- @sap-ux/project-input-validator 1.0.28 → 1.0.29
+- @sap-ux/system-access 1.0.21 → 1.0.22
+
+## 1.5.29
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.6 → 2.1.7
+- @sap-ux/abap-deploy-config-inquirer 2.0.60 → 2.0.61
+- @sap-ux/app-config-writer 1.1.33 → 1.1.34
+- @sap-ux/adp-tooling 1.2.2 → 1.2.3
+- @sap-ux/btp-utils 2.0.8 → 2.0.9
+- @sap-ux/inquirer-common 1.0.55 → 1.0.56
+- @sap-ux/ui5-config 1.0.11 → 1.0.12
+- @sap-ux/preview-middleware 1.2.44 → 1.2.45
+- @sap-ux/fiori-migration-writer 1.2.2 → 1.2.3
+- @sap-ux/flp-config-inquirer 1.0.76 → 1.0.77
+- @sap-ux/odata-service-writer 1.0.29 → 1.0.30
+- @sap-ux/system-access 1.0.20 → 1.0.21
+- @sap-ux/project-access 2.3.4 → 2.3.5
+- @sap-ux/ui5-test-writer 1.19.19 → 1.19.20
+- @sap-ux/nodejs-utils 1.0.14 → 1.0.15
+- @sap-ux/abap-deploy-config-writer 1.0.37 → 1.0.38
+- @sap-ux/mockserver-config-writer 1.0.26 → 1.0.27
+- @sap-ux/cap-config-writer 1.0.51 → 1.0.52
+- @sap-ux/project-input-validator 1.0.27 → 1.0.28
+
+## 1.5.28
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.43 → 1.2.44
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+- @sap-ux/ui5-test-writer 1.19.18 → 1.19.19
+
+## 1.5.27
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-18
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 1.2.1 → 1.2.2
+- @sap-ux/preview-middleware 1.2.43 → 1.2.43
+
+## 1.5.26
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 1.2.0 → 1.2.1
+
+## 1.5.25
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.42 → 1.2.43
+- @sap-ux/ui5-test-writer 1.19.17 → 1.19.18
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+
+## 1.5.24
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.19.16 → 1.19.17
+
+## 1.5.23
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.41 → 1.2.42
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+- @sap-ux/ui5-test-writer 1.19.15 → 1.19.16
+
+## 1.5.22
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 1.1.0 → 1.2.0
+- @sap-ux/abap-deploy-config-inquirer 2.0.59 → 2.0.60
+- @sap-ux/cap-config-writer 1.0.50 → 1.0.51
+- @sap-ux/flp-config-inquirer 1.0.75 → 1.0.76
+- @sap-ux/inquirer-common 1.0.54 → 1.0.55
+- @sap-ux/ui5-test-writer 1.19.14 → 1.19.15
+- @sap-ux/adp-tooling 1.2.1 → 1.2.2
+- @sap-ux/preview-middleware 1.2.40 → 1.2.41
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+
+## 1.5.21
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.39 → 1.2.40
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+- @sap-ux/ui5-test-writer 1.19.13 → 1.19.14
+
+## 1.5.20
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.19.12 → 1.19.13
+
+## 1.5.19
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.38 → 1.2.39
+- @sap-ux/fiori-migration-writer 1.0.0 → 1.1.0
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+- @sap-ux/ui5-test-writer 1.19.11 → 1.19.12
+- @sap-ux/abap-deploy-config-inquirer 2.0.58 → 2.0.59
+- @sap-ux/cap-config-writer 1.0.49 → 1.0.50
+- @sap-ux/flp-config-inquirer 1.0.74 → 1.0.75
+- @sap-ux/inquirer-common 1.0.53 → 1.0.54
+- @sap-ux/adp-tooling 1.2.0 → 1.2.1
+
+## 1.5.18
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 0.0.16 → 1.0.0
+
+## 1.5.17
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 0.0.15 → 0.0.16
+
+## 1.5.16
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.37 → 1.2.38
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+- @sap-ux/ui5-test-writer 1.19.10 → 1.19.11
+
+## 1.5.15
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.1.1 → 1.2.0
+- @sap-ux/fiori-migration-writer 0.0.14 → 0.0.15
+- @sap-ux/flp-config-inquirer 1.0.73 → 1.0.74
+- @sap-ux/preview-middleware 1.2.36 → 1.2.37
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+- @sap-ux/ui5-test-writer 1.19.9 → 1.19.10
+
+## 1.5.14
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.35 → 1.2.36
+- @sap-ux/app-config-writer 1.1.33 → 1.1.33
+- @sap-ux/ui5-test-writer 1.19.8 → 1.19.9
+
+## 1.5.13
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.5 → 2.1.6
+- @sap-ux/preview-middleware 1.2.34 → 1.2.35
+- @sap-ux/abap-deploy-config-inquirer 2.0.57 → 2.0.58
+- @sap-ux/adp-tooling 1.1.0 → 1.1.1
+- @sap-ux/app-config-writer 1.1.32 → 1.1.33
+- @sap-ux/fiori-migration-writer 0.0.13 → 0.0.14
+- @sap-ux/flp-config-inquirer 1.0.72 → 1.0.73
+- @sap-ux/odata-service-writer 1.0.29 → 1.0.29
+- @sap-ux/system-access 1.0.19 → 1.0.20
+- @sap-ux/ui5-test-writer 1.19.7 → 1.19.8
+- @sap-ux/cap-config-writer 1.0.48 → 1.0.49
+- @sap-ux/inquirer-common 1.0.52 → 1.0.53
+- @sap-ux/abap-deploy-config-writer 1.0.36 → 1.0.37
+
+## 1.5.12
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.33 → 1.2.34
+- @sap-ux/fiori-migration-writer 0.0.12 → 0.0.13
+- @sap-ux/adp-tooling 1.0.71 → 1.1.0
+- @sap-ux/app-config-writer 1.1.31 → 1.1.32
+- @sap-ux/ui5-test-writer 1.19.6 → 1.19.7
+- @sap-ux/flp-config-inquirer 1.0.71 → 1.0.72
+- @sap-ux/inquirer-common 1.0.51 → 1.0.52
+- @sap-ux/abap-deploy-config-inquirer 2.0.56 → 2.0.57
+- @sap-ux/cap-config-writer 1.0.47 → 1.0.48
+- @sap-ux/project-access 2.3.3 → 2.3.4
+- @sap-ux/abap-deploy-config-writer 1.0.35 → 1.0.36
+- @sap-ux/axios-extension 2.1.5 → 2.1.5
+- @sap-ux/mockserver-config-writer 1.0.25 → 1.0.26
+- @sap-ux/odata-service-writer 1.0.28 → 1.0.29
+- @sap-ux/project-input-validator 1.0.26 → 1.0.27
+- @sap-ux/system-access 1.0.19 → 1.0.19
+
+## 1.5.11
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.70 → 1.0.71
+- @sap-ux/preview-middleware 1.2.32 → 1.2.33
+- @sap-ux/fiori-migration-writer 0.0.11 → 0.0.12
+- @sap-ux/flp-config-inquirer 1.0.70 → 1.0.71
+- @sap-ux/app-config-writer 1.1.31 → 1.1.31
+- @sap-ux/ui5-test-writer 1.19.5 → 1.19.6
+
+## 1.5.10
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade i18next 26.3.6 → 26.5.11 [[d5e9708](https://github.com/SAP/open-ux-tools/commit/d5e9708d60338e575b72fa2dcd64af87120270ef)]
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.0.55 → 2.0.56
+- @sap-ux/adp-tooling 1.0.69 → 1.0.70
+- @sap-ux/app-config-writer 1.1.30 → 1.1.31
+- @sap-ux/cap-config-writer 1.0.46 → 1.0.47
+- @sap-ux/fiori-migration-writer 0.0.10 → 0.0.11
+- @sap-ux/flp-config-inquirer 1.0.69 → 1.0.70
+- @sap-ux/inquirer-common 1.0.50 → 1.0.51
+- @sap-ux/mockserver-config-writer 1.0.24 → 1.0.25
+- @sap-ux/nodejs-utils 1.0.13 → 1.0.14
+- @sap-ux/odata-service-writer 1.0.27 → 1.0.28
+- @sap-ux/project-input-validator 1.0.25 → 1.0.26
+- @sap-ux/store 2.0.7 → 2.0.8
+- @sap-ux/ui5-test-writer 1.19.4 → 1.19.5
+- @sap-ux/preview-middleware 1.2.31 → 1.2.32
+- @sap-ux/axios-extension 2.1.4 → 2.1.5
+- @sap-ux/system-access 1.0.18 → 1.0.19
+- @sap-ux/ui5-config 1.0.10 → 1.0.11
+- @sap-ux/abap-deploy-config-writer 1.0.34 → 1.0.35
+- @sap-ux/project-access 2.3.2 → 2.3.3
+
+## 1.5.9
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.68 → 1.0.69
+- @sap-ux/fiori-migration-writer 0.0.9 → 0.0.10
+- @sap-ux/flp-config-inquirer 1.0.68 → 1.0.69
+- @sap-ux/preview-middleware 1.2.30 → 1.2.31
+- @sap-ux/app-config-writer 1.1.30 → 1.1.30
+- @sap-ux/ui5-test-writer 1.19.3 → 1.19.4
+
+## 1.5.8
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 0.0.8 → 0.0.9
+
+## 1.5.7
+
+### Patch Changes
+
+#### Release Date
+
+2026-10-28
+
+#### Dependency Updates
+
+- Upgrade diff 8.0.4 → 9.0.0 [[bdccc10](https://github.com/SAP/open-ux-tools/commit/bdccc104a9d9e74975bae38254cd9108591c7cc0)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.3 → 2.1.4
+- @sap-ux/odata-service-writer 1.0.26 → 1.0.27
+- @sap-ux/project-access 2.3.1 → 2.3.2
+- @sap-ux/fiori-migration-writer 0.0.7 → 0.0.8
+- @sap-ux/nodejs-utils 1.0.12 → 1.0.13
+- @sap-ux/abap-deploy-config-inquirer 2.0.54 → 2.0.55
+- @sap-ux/adp-tooling 1.0.67 → 1.0.68
+- @sap-ux/app-config-writer 1.1.29 → 1.1.30
+- @sap-ux/flp-config-inquirer 1.0.67 → 1.0.68
+- @sap-ux/preview-middleware 1.2.29 → 1.2.30
+- @sap-ux/system-access 1.0.17 → 1.0.18
+- @sap-ux/inquirer-common 1.0.49 → 1.0.50
+- @sap-ux/abap-deploy-config-writer 1.0.33 → 1.0.34
+- @sap-ux/cap-config-writer 1.0.45 → 1.0.46
+- @sap-ux/mockserver-config-writer 1.0.23 → 1.0.24
+- @sap-ux/project-input-validator 1.0.24 → 1.0.25
+- @sap-ux/ui5-test-writer 1.19.2 → 1.19.3
+
+## 1.5.6
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.66 → 1.0.67
+- @sap-ux/preview-middleware 1.2.28 → 1.2.29
+- @sap-ux/fiori-migration-writer 0.0.6 → 0.0.7
+- @sap-ux/flp-config-inquirer 1.0.66 → 1.0.67
+- @sap-ux/app-config-writer 1.1.29 → 1.1.29
+- @sap-ux/ui5-test-writer 1.19.1 → 1.19.2
+
+## 1.5.5
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 0.0.5 → 0.0.6
+
+## 1.5.4
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade dotenv 17.4.2 → 18.0.8 [[c12e096](https://github.com/SAP/open-ux-tools/commit/c12e096b48bd3ebc18afc8bcae5f9825974bb55c)]
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.7 → 2.0.8
+- @sap-ux/preview-middleware 1.2.27 → 1.2.28
+- @sap-ux/ui5-test-writer 1.19.0 → 1.19.1
+- @sap-ux/abap-deploy-config-inquirer 2.0.53 → 2.0.54
+- @sap-ux/adp-tooling 1.0.65 → 1.0.66
+- @sap-ux/app-config-writer 1.1.28 → 1.1.29
+- @sap-ux/axios-extension 2.1.2 → 2.1.3
+- @sap-ux/fiori-migration-writer 0.0.4 → 0.0.5
+- @sap-ux/flp-config-inquirer 1.0.65 → 1.0.66
+- @sap-ux/inquirer-common 1.0.48 → 1.0.49
+- @sap-ux/nodejs-utils 1.0.11 → 1.0.12
+- @sap-ux/system-access 1.0.16 → 1.0.17
+- @sap-ux/odata-service-writer 1.0.26 → 1.0.26
+- @sap-ux/cap-config-writer 1.0.44 → 1.0.45
+- @sap-ux/abap-deploy-config-writer 1.0.32 → 1.0.33
+
+## 1.5.3
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.18.3 → 1.19.0
+- @sap-ux/fiori-migration-writer 0.0.4 → 0.0.4
+
+## 1.5.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.18.2 → 1.18.3
+
+## 1.5.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-migration-writer 0.0.3 → 0.0.4
+
+## 1.5.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-10-16
+
+#### Features
+
+- Add `migrate` CLI command for converting WebIDE projects to Fiori tools format
+
+    **New Command: `sap-ux migrate`**
+    Migrate legacy WebIDE Fiori projects (SAP Web IDE, Build Work Zone, etc.) to modern Fiori tools format with UI5 tooling support.
+    Features:
+    - Interactive migration prompts for missing configuration
+    - Path validation with security checks
+    - Support for destination, hostname, SAP client, UI5 version overrides
+    - Comprehensive error handling and user feedback
+    - Full test coverage (293 test cases)
+      Usage:
+
+    ```sh
+    npx @sap-ux/create@latest migrate /path/to/project --destination MY_SYSTEM
+    ```
+
+    Migration includes:
+    - neo-app.json → ui5.yaml conversion
+    - UI5 dependencies in package.json
+    - Backend proxy configuration
+    - Launch configuration for testing
+    - TypeScript setup (if applicable)
+      Depends on @sap-ux/fiori-migration-writer package. [[4576e3a](https://github.com/SAP/open-ux-tools/commit/4576e3a0ff7b421483ad004bd7556a75a1c9c3e3)]
+
+### Patch Changes
+
+#### Release Date
+
+2026-10-16
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.64 → 1.0.65
+- @sap-ux/axios-extension 2.1.1 → 2.1.2
+- @sap-ux/btp-utils 2.0.6 → 2.0.7
+- @sap-ux/inquirer-common 1.0.47 → 1.0.48
+- @sap-ux/ui5-config 1.0.9 → 1.0.10
+- @sap-ux/fiori-migration-writer 0.0.2 → 0.0.3
+- @sap-ux/flp-config-inquirer 1.0.64 → 1.0.65
+- @sap-ux/preview-middleware 1.2.26 → 1.2.27
+- @sap-ux/abap-deploy-config-inquirer 2.0.52 → 2.0.53
+- @sap-ux/app-config-writer 1.1.27 → 1.1.28
+- @sap-ux/odata-service-writer 1.0.25 → 1.0.26
+- @sap-ux/system-access 1.0.15 → 1.0.16
+- @sap-ux/nodejs-utils 1.0.10 → 1.0.11
+- @sap-ux/abap-deploy-config-writer 1.0.31 → 1.0.32
+- @sap-ux/mockserver-config-writer 1.0.22 → 1.0.23
+- @sap-ux/project-access 2.3.0 → 2.3.1
+- @sap-ux/cap-config-writer 1.0.43 → 1.0.44
+- @sap-ux/ui5-test-writer 1.18.1 → 1.18.2
+- @sap-ux/project-input-validator 1.0.23 → 1.0.24
+
+## 1.4.18
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.0 → 2.1.1
+- @sap-ux/adp-tooling 1.0.63 → 1.0.64
+- @sap-ux/abap-deploy-config-inquirer 2.0.51 → 2.0.52
+- @sap-ux/app-config-writer 1.1.26 → 1.1.27
+- @sap-ux/flp-config-inquirer 1.0.63 → 1.0.64
+- @sap-ux/odata-service-writer 1.0.25 → 1.0.25
+- @sap-ux/preview-middleware 1.2.25 → 1.2.26
+- @sap-ux/system-access 1.0.14 → 1.0.15
+- @sap-ux/cap-config-writer 1.0.42 → 1.0.43
+- @sap-ux/inquirer-common 1.0.46 → 1.0.47
+- @sap-ux/ui5-test-writer 1.18.0 → 1.18.1
+- @sap-ux/abap-deploy-config-writer 1.0.30 → 1.0.31
+
+## 1.4.17
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.17.0 → 1.18.0
+
+## 1.4.16
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.16.3 → 1.17.0
+
+## 1.4.15
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.16.2 → 1.16.3
+
+## 1.4.14
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.2.2 → 2.3.0
+- @sap-ux/abap-deploy-config-writer 1.0.29 → 1.0.30
+- @sap-ux/adp-tooling 1.0.62 → 1.0.63
+- @sap-ux/app-config-writer 1.1.25 → 1.1.26
+- @sap-ux/axios-extension 2.1.0 → 2.1.0
+- @sap-ux/cap-config-writer 1.0.41 → 1.0.42
+- @sap-ux/flp-config-inquirer 1.0.62 → 1.0.63
+- @sap-ux/inquirer-common 1.0.45 → 1.0.46
+- @sap-ux/mockserver-config-writer 1.0.21 → 1.0.22
+- @sap-ux/odata-service-writer 1.0.24 → 1.0.25
+- @sap-ux/preview-middleware 1.2.24 → 1.2.25
+- @sap-ux/project-input-validator 1.0.22 → 1.0.23
+- @sap-ux/system-access 1.0.14 → 1.0.14
+- @sap-ux/ui5-test-writer 1.16.1 → 1.16.2
+- @sap-ux/abap-deploy-config-inquirer 2.0.50 → 2.0.51
+
+## 1.4.13
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.61 → 1.0.62
+- @sap-ux/flp-config-inquirer 1.0.61 → 1.0.62
+- @sap-ux/preview-middleware 1.2.23 → 1.2.24
+- @sap-ux/app-config-writer 1.1.25 → 1.1.25
+- @sap-ux/ui5-test-writer 1.16.0 → 1.16.1
+
+## 1.4.12
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.15.7 → 1.16.0
+
+## 1.4.11
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.15.6 → 1.15.7
+
+## 1.4.10
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.60 → 1.0.61
+- @sap-ux/preview-middleware 1.2.22 → 1.2.23
+- @sap-ux/project-access 2.2.1 → 2.2.2
+- @sap-ux/flp-config-inquirer 1.0.60 → 1.0.61
+- @sap-ux/app-config-writer 1.1.24 → 1.1.25
+- @sap-ux/ui5-test-writer 1.15.5 → 1.15.6
+- @sap-ux/abap-deploy-config-writer 1.0.28 → 1.0.29
+- @sap-ux/axios-extension 2.1.0 → 2.1.0
+- @sap-ux/cap-config-writer 1.0.40 → 1.0.41
+- @sap-ux/inquirer-common 1.0.44 → 1.0.45
+- @sap-ux/mockserver-config-writer 1.0.20 → 1.0.21
+- @sap-ux/odata-service-writer 1.0.23 → 1.0.24
+- @sap-ux/project-input-validator 1.0.21 → 1.0.22
+- @sap-ux/system-access 1.0.14 → 1.0.14
+- @sap-ux/abap-deploy-config-inquirer 2.0.49 → 2.0.50
+
+## 1.4.9
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.21 → 1.2.22
+- @sap-ux/app-config-writer 1.1.24 → 1.1.24
+- @sap-ux/ui5-test-writer 1.15.4 → 1.15.5
+
+## 1.4.8
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.15.3 → 1.15.4
+
+## 1.4.7
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.59 → 1.0.60
+- @sap-ux/flp-config-inquirer 1.0.59 → 1.0.60
+- @sap-ux/preview-middleware 1.2.20 → 1.2.21
+- @sap-ux/app-config-writer 1.1.24 → 1.1.24
+- @sap-ux/ui5-test-writer 1.15.2 → 1.15.3
+
+## 1.4.6
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.19 → 1.2.20
+- @sap-ux/app-config-writer 1.1.24 → 1.1.24
+- @sap-ux/ui5-test-writer 1.15.1 → 1.15.2
+
+## 1.4.5
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-input-validator 1.0.20 → 1.0.21
+- @sap-ux/adp-tooling 1.0.58 → 1.0.59
+- @sap-ux/flp-config-inquirer 1.0.58 → 1.0.59
+- @sap-ux/preview-middleware 1.2.18 → 1.2.19
+- @sap-ux/app-config-writer 1.1.24 → 1.1.24
+- @sap-ux/ui5-test-writer 1.15.0 → 1.15.1
+
+## 1.4.4
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.14.0 → 1.15.0
+
+## 1.4.3
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.13.4 → 1.14.0
+
+## 1.4.2
+
+### Patch Changes
+
+#### Release Date
+
+2026-09-22
+
+#### Bug Fixes
+
+- apply i18n text review feedback for clarity and consistency [[c84c818](https://github.com/SAP/open-ux-tools/commit/c84c818790fe1fadb7ff020e67f06efc68873b6d)]
+
+## 1.4.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.57 → 1.0.58
+- @sap-ux/preview-middleware 1.2.17 → 1.2.18
+- @sap-ux/project-access 2.2.0 → 2.2.1
+- @sap-ux/flp-config-inquirer 1.0.57 → 1.0.58
+- @sap-ux/app-config-writer 1.1.23 → 1.1.24
+- @sap-ux/ui5-test-writer 1.13.3 → 1.13.4
+- @sap-ux/abap-deploy-config-writer 1.0.27 → 1.0.28
+- @sap-ux/axios-extension 2.1.0 → 2.1.0
+- @sap-ux/cap-config-writer 1.0.39 → 1.0.40
+- @sap-ux/inquirer-common 1.0.43 → 1.0.44
+- @sap-ux/mockserver-config-writer 1.0.19 → 1.0.20
+- @sap-ux/odata-service-writer 1.0.22 → 1.0.23
+- @sap-ux/project-input-validator 1.0.19 → 1.0.20
+- @sap-ux/system-access 1.0.14 → 1.0.14
+- @sap-ux/abap-deploy-config-inquirer 2.0.48 → 2.0.49
+
+## 1.4.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-09-22
+
+#### Bug Fixes
+
+- system management CLI improvements
+
+    - Add `--skip-credentials-prompt` flag for non-basic auth
+    - Add i18n localization
+    - Implement HTTP connection check with error handling
+    - Add smart URL lookup (prompt when multiple systems match)
+    - Add "Clear Credentials" option
+    - Fix re-entrance ticket authentication message display [[77ac0e2](https://github.com/SAP/open-ux-tools/commit/77ac0e2629ef9e95e72723c5a7a31c28aa2a1405)]
+
+## 1.3.28
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.42 → 1.0.43
+- @sap-ux/abap-deploy-config-inquirer 2.0.47 → 2.0.48
+- @sap-ux/cap-config-writer 1.0.38 → 1.0.39
+- @sap-ux/flp-config-inquirer 1.0.56 → 1.0.57
+- @sap-ux/ui5-test-writer 1.13.2 → 1.13.3
+- @sap-ux/adp-tooling 1.0.56 → 1.0.57
+- @sap-ux/preview-middleware 1.2.16 → 1.2.17
+- @sap-ux/app-config-writer 1.1.23 → 1.1.23
+
+## 1.3.27
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.15 → 1.2.16
+- @sap-ux/adp-tooling 1.0.55 → 1.0.56
+- @sap-ux/app-config-writer 1.1.23 → 1.1.23
+- @sap-ux/ui5-test-writer 1.13.1 → 1.13.2
+- @sap-ux/flp-config-inquirer 1.0.55 → 1.0.56
+
+## 1.3.26
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.0.46 → 2.0.47
+- @sap-ux/inquirer-common 1.0.41 → 1.0.42
+- @sap-ux/adp-tooling 1.0.54 → 1.0.55
+- @sap-ux/flp-config-inquirer 1.0.54 → 1.0.55
+- @sap-ux/preview-middleware 1.2.14 → 1.2.15
+- @sap-ux/app-config-writer 1.1.23 → 1.1.23
+- @sap-ux/ui5-test-writer 1.13.0 → 1.13.1
+
+## 1.3.25
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.12.1 → 1.13.0
+
+## 1.3.24
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/app-config-writer 1.1.22 → 1.1.23
+
+## 1.3.23
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.53 → 1.0.54
+- @sap-ux/axios-extension 2.0.10 → 2.1.0
+- @sap-ux/flp-config-inquirer 1.0.53 → 1.0.54
+- @sap-ux/preview-middleware 1.2.13 → 1.2.14
+- @sap-ux/abap-deploy-config-inquirer 2.0.45 → 2.0.46
+- @sap-ux/app-config-writer 1.1.21 → 1.1.22
+- @sap-ux/odata-service-writer 1.0.22 → 1.0.22
+- @sap-ux/system-access 1.0.13 → 1.0.14
+- @sap-ux/ui5-test-writer 1.12.0 → 1.12.1
+- @sap-ux/cap-config-writer 1.0.37 → 1.0.38
+- @sap-ux/inquirer-common 1.0.40 → 1.0.41
+- @sap-ux/abap-deploy-config-writer 1.0.26 → 1.0.27
+
+## 1.3.22
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.11.0 → 1.12.0
+
+## 1.3.21
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.10.7 → 1.11.0
+
+## 1.3.20
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.10.6 → 1.10.7
+
+## 1.3.19
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.10.5 → 1.10.6
+
+## 1.3.18
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.10.4 → 1.10.5
+
+## 1.3.17
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.12 → 1.2.13
+- @sap-ux/app-config-writer 1.1.21 → 1.1.21
+- @sap-ux/ui5-test-writer 1.10.3 → 1.10.4
+
+## 1.3.16
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.1.13 → 2.2.0
+- @sap-ux/abap-deploy-config-writer 1.0.25 → 1.0.26
+- @sap-ux/adp-tooling 1.0.52 → 1.0.53
+- @sap-ux/app-config-writer 1.1.20 → 1.1.21
+- @sap-ux/axios-extension 2.0.10 → 2.0.10
+- @sap-ux/cap-config-writer 1.0.36 → 1.0.37
+- @sap-ux/flp-config-inquirer 1.0.52 → 1.0.53
+- @sap-ux/inquirer-common 1.0.39 → 1.0.40
+- @sap-ux/mockserver-config-writer 1.0.18 → 1.0.19
+- @sap-ux/odata-service-writer 1.0.21 → 1.0.22
+- @sap-ux/preview-middleware 1.2.11 → 1.2.12
+- @sap-ux/project-input-validator 1.0.18 → 1.0.19
+- @sap-ux/system-access 1.0.13 → 1.0.13
+- @sap-ux/ui5-test-writer 1.10.2 → 1.10.3
+- @sap-ux/abap-deploy-config-inquirer 2.0.44 → 2.0.45
+
+## 1.3.15
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.0.9 → 2.0.10
+- @sap-ux/abap-deploy-config-inquirer 2.0.43 → 2.0.44
+- @sap-ux/adp-tooling 1.0.51 → 1.0.52
+- @sap-ux/app-config-writer 1.1.19 → 1.1.20
+- @sap-ux/flp-config-inquirer 1.0.51 → 1.0.52
+- @sap-ux/odata-service-writer 1.0.21 → 1.0.21
+- @sap-ux/preview-middleware 1.2.10 → 1.2.11
+- @sap-ux/system-access 1.0.12 → 1.0.13
+- @sap-ux/cap-config-writer 1.0.35 → 1.0.36
+- @sap-ux/inquirer-common 1.0.38 → 1.0.39
+- @sap-ux/ui5-test-writer 1.10.1 → 1.10.2
+- @sap-ux/abap-deploy-config-writer 1.0.24 → 1.0.25
+
+## 1.3.14
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.9 → 1.2.10
+- @sap-ux/app-config-writer 1.1.19 → 1.1.19
+- @sap-ux/ui5-test-writer 1.10.0 → 1.10.1
+
+## 1.3.13
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.9.6 → 1.10.0
+
+## 1.3.12
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/nodejs-utils 1.0.9 → 1.0.10
+- @sap-ux/abap-deploy-config-inquirer 2.0.42 → 2.0.43
+- @sap-ux/adp-tooling 1.0.50 → 1.0.51
+- @sap-ux/flp-config-inquirer 1.0.50 → 1.0.51
+- @sap-ux/preview-middleware 1.2.8 → 1.2.9
+- @sap-ux/inquirer-common 1.0.37 → 1.0.38
+- @sap-ux/app-config-writer 1.1.19 → 1.1.19
+- @sap-ux/ui5-test-writer 1.9.5 → 1.9.6
+- @sap-ux/cap-config-writer 1.0.34 → 1.0.35
+
+## 1.3.11
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.7 → 1.2.8
+- @sap-ux/app-config-writer 1.1.19 → 1.1.19
+- @sap-ux/ui5-test-writer 1.9.4 → 1.9.5
+
+## 1.3.10
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.36 → 1.0.37
+- @sap-ux/abap-deploy-config-inquirer 2.0.41 → 2.0.42
+- @sap-ux/cap-config-writer 1.0.33 → 1.0.34
+- @sap-ux/flp-config-inquirer 1.0.49 → 1.0.50
+- @sap-ux/ui5-test-writer 1.9.3 → 1.9.4
+- @sap-ux/adp-tooling 1.0.49 → 1.0.50
+- @sap-ux/preview-middleware 1.2.6 → 1.2.7
+- @sap-ux/app-config-writer 1.1.19 → 1.1.19
+
+## 1.3.9
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.6 → 2.0.7
+- @sap-ux/preview-middleware 1.2.5 → 1.2.6
+- @sap-ux/abap-deploy-config-inquirer 2.0.40 → 2.0.41
+- @sap-ux/adp-tooling 1.0.48 → 1.0.49
+- @sap-ux/app-config-writer 1.1.18 → 1.1.19
+- @sap-ux/system-access 1.0.11 → 1.0.12
+- @sap-ux/ui5-config 1.0.9 → 1.0.9
+- @sap-ux/ui5-test-writer 1.9.2 → 1.9.3
+- @sap-ux/flp-config-inquirer 1.0.48 → 1.0.49
+- @sap-ux/abap-deploy-config-writer 1.0.23 → 1.0.24
+- @sap-ux/inquirer-common 1.0.35 → 1.0.36
+- @sap-ux/cap-config-writer 1.0.32 → 1.0.33
+
+## 1.3.8
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.47 → 1.0.48
+- @sap-ux/ui5-config 1.0.8 → 1.0.9
+- @sap-ux/ui5-test-writer 1.9.1 → 1.9.2
+- @sap-ux/flp-config-inquirer 1.0.47 → 1.0.48
+- @sap-ux/preview-middleware 1.2.4 → 1.2.5
+- @sap-ux/abap-deploy-config-inquirer 2.0.39 → 2.0.40
+- @sap-ux/abap-deploy-config-writer 1.0.22 → 1.0.23
+- @sap-ux/app-config-writer 1.1.17 → 1.1.18
+- @sap-ux/mockserver-config-writer 1.0.17 → 1.0.18
+- @sap-ux/odata-service-writer 1.0.20 → 1.0.21
+- @sap-ux/project-access 2.1.12 → 2.1.13
+- @sap-ux/inquirer-common 1.0.34 → 1.0.35
+- @sap-ux/axios-extension 2.0.9 → 2.0.9
+- @sap-ux/cap-config-writer 1.0.31 → 1.0.32
+- @sap-ux/project-input-validator 1.0.17 → 1.0.18
+- @sap-ux/system-access 1.0.11 → 1.0.11
+
+## 1.3.7
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.7 → 1.0.8
+- @sap-ux/project-access 2.1.11 → 2.1.12
+- @sap-ux/abap-deploy-config-inquirer 2.0.38 → 2.0.39
+- @sap-ux/abap-deploy-config-writer 1.0.21 → 1.0.22
+- @sap-ux/adp-tooling 1.0.46 → 1.0.47
+- @sap-ux/app-config-writer 1.1.16 → 1.1.17
+- @sap-ux/mockserver-config-writer 1.0.16 → 1.0.17
+- @sap-ux/odata-service-writer 1.0.19 → 1.0.20
+- @sap-ux/axios-extension 2.0.9 → 2.0.9
+- @sap-ux/cap-config-writer 1.0.30 → 1.0.31
+- @sap-ux/flp-config-inquirer 1.0.46 → 1.0.47
+- @sap-ux/inquirer-common 1.0.33 → 1.0.34
+- @sap-ux/preview-middleware 1.2.3 → 1.2.4
+- @sap-ux/project-input-validator 1.0.16 → 1.0.17
+- @sap-ux/system-access 1.0.11 → 1.0.11
+- @sap-ux/ui5-test-writer 1.9.0 → 1.9.1
+
+## 1.3.6
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.8.2 → 1.9.0
+
+## 1.3.5
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.32 → 1.0.33
+- @sap-ux/abap-deploy-config-inquirer 2.0.37 → 2.0.38
+- @sap-ux/cap-config-writer 1.0.29 → 1.0.30
+- @sap-ux/flp-config-inquirer 1.0.45 → 1.0.46
+- @sap-ux/ui5-test-writer 1.8.1 → 1.8.2
+- @sap-ux/adp-tooling 1.0.45 → 1.0.46
+- @sap-ux/preview-middleware 1.2.2 → 1.2.3
+- @sap-ux/app-config-writer 1.1.16 → 1.1.16
+
+## 1.3.4
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.8.0 → 1.8.1
+
+## 1.3.3
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.7.4 → 1.8.0
+
+## 1.3.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-service-writer 1.0.18 → 1.0.19
+- @sap-ux/axios-extension 2.0.8 → 2.0.9
+- @sap-ux/inquirer-common 1.0.31 → 1.0.32
+- @sap-ux/ui5-test-writer 1.7.3 → 1.7.4
+- @sap-ux/project-access 2.1.10 → 2.1.11
+- @sap-ux/adp-tooling 1.0.44 → 1.0.45
+- @sap-ux/abap-deploy-config-inquirer 2.0.36 → 2.0.37
+- @sap-ux/app-config-writer 1.1.15 → 1.1.16
+- @sap-ux/flp-config-inquirer 1.0.44 → 1.0.45
+- @sap-ux/preview-middleware 1.2.1 → 1.2.2
+- @sap-ux/system-access 1.0.10 → 1.0.11
+- @sap-ux/abap-deploy-config-writer 1.0.20 → 1.0.21
+- @sap-ux/cap-config-writer 1.0.28 → 1.0.29
+- @sap-ux/mockserver-config-writer 1.0.15 → 1.0.16
+- @sap-ux/project-input-validator 1.0.15 → 1.0.16
+
+## 1.3.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.7.2 → 1.7.3
+
+## 1.3.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-08-19
+
+#### Features
+
+- Add `generate opa5-tests` command to generate OPA5 integration tests for an existing Fiori elements (OData V4) application [[750be80](https://github.com/SAP/open-ux-tools/commit/750be8036bb340d4d50acefad59209f9ae3a573c)]
+
+### Patch Changes
+
+#### Release Date
+
+2026-08-19
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.7.1 → 1.7.2
+
+## 1.2.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.0.43 → 1.0.44
+- @sap-ux/preview-middleware 1.2.0 → 1.2.1
+- @sap-ux/flp-config-inquirer 1.0.43 → 1.0.44
+- @sap-ux/app-config-writer 1.1.15 → 1.1.15
+
 ## 1.2.1
 
 ### Patch Changes

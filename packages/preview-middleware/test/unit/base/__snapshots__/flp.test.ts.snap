@@ -2196,6 +2196,15 @@ exports[`FlpSandbox router rta with adp instance - preview 2`] = `
                     }
                 }
             },
+            services: {
+                Personalization: {
+                    config: {
+                        appVariantStorage: {
+                            enabled: false
+                        }
+                    }
+                }
+            },
             applications:  {\\"app-preview\\":{\\"title\\":\\"my.id\\",\\"description\\":\\"\\",\\"additionalInformation\\":\\"SAPUI5.Component=myComponent\\",\\"applicationType\\":\\"URL\\",\\"url\\":\\"..\\",\\"applicationDependencies\\":{\\"manifest\\":{},\\"name\\":\\"descriptorName\\",\\"url\\":\\"http://sap.example\\",\\"asyncHints\\":{\\"requests\\":[]}}},\\"testfev2other-preview\\":{\\"title\\":\\"My Other App\\",\\"description\\":\\"This is a very simple application.\\",\\"additionalInformation\\":\\"SAPUI5.Component=test.fe.v2.other\\",\\"applicationType\\":\\"URL\\",\\"url\\":\\"/yet/another/app\\"}}
         };
     </script>
@@ -2321,6 +2330,15 @@ exports[`FlpSandbox router rta with adp instance 2`] = `
                     }
                 }
             },
+            services: {
+                Personalization: {
+                    config: {
+                        appVariantStorage: {
+                            enabled: false
+                        }
+                    }
+                }
+            },
             applications:  {\\"app-preview\\":{\\"title\\":\\"my.id\\",\\"description\\":\\"\\",\\"additionalInformation\\":\\"SAPUI5.Component=myComponent\\",\\"applicationType\\":\\"URL\\",\\"url\\":\\"..\\",\\"applicationDependencies\\":{\\"manifest\\":{},\\"name\\":\\"descriptorName\\",\\"url\\":\\"http://sap.example\\",\\"asyncHints\\":{\\"requests\\":[]}}},\\"testfev2other-preview\\":{\\"title\\":\\"My Other App\\",\\"description\\":\\"This is a very simple application.\\",\\"additionalInformation\\":\\"SAPUI5.Component=test.fe.v2.other\\",\\"applicationType\\":\\"URL\\",\\"url\\":\\"/yet/another/app\\"}}
         };
     </script>
@@ -2352,15 +2370,18 @@ exports[`FlpSandbox router rta with adp instance 2`] = `
 
         <!-- Hides Rta native toolbar  -->
     <style>
-        #shell-header, .sapUiRtaToolbar {
-            visibility: hidden;
-            height: 1px;
+        #shell-header {
+            display: none;
         }
         .sapUshellShellCanvas {
             top: 0 !important;
         }
         .sapUiRtaMode .sapUiShellBackgroundImage.sapUiGlobalBackgroundImageForce.sapUshellShellBG {
             background-color: transparent !important;
+        }
+        .sapUiRtaToolbar {
+            height: 1px !important;
+            visibility: hidden;
         }
     </style>
 </head>
@@ -2509,15 +2530,18 @@ exports[`FlpSandbox router rta with developerMode=true UI5 version 2.x 2`] = `
 
         <!-- Hides Rta native toolbar  -->
     <style>
-        #shell-header, .sapUiRtaToolbar {
-            visibility: hidden;
-            height: 1px;
+        #shell-header {
+            display: none;
         }
         .sapUshellShellCanvas {
             top: 0 !important;
         }
         .sapUiRtaMode .sapUiShellBackgroundImage.sapUiGlobalBackgroundImageForce.sapUshellShellBG {
             background-color: transparent !important;
+        }
+        .sapUiRtaToolbar {
+            height: 1px !important;
+            visibility: hidden;
         }
     </style>
 </head>
@@ -2600,15 +2624,18 @@ exports[`FlpSandbox router rta with developerMode=true and plugin 1`] = `
 
         <!-- Hides Rta native toolbar  -->
     <style>
-        #shell-header, .sapUiRtaToolbar {
-            visibility: hidden;
-            height: 1px;
+        #shell-header {
+            display: none;
         }
         .sapUshellShellCanvas {
             top: 0 !important;
         }
         .sapUiRtaMode .sapUiShellBackgroundImage.sapUiGlobalBackgroundImageForce.sapUshellShellBG {
             background-color: transparent !important;
+        }
+        .sapUiRtaToolbar {
+            height: 1px !important;
+            visibility: hidden;
         }
     </style>
 </head>
@@ -2790,6 +2817,15 @@ exports[`FlpSandbox router test/flp.html UI5 1.71 with asyncHints.requests 2`] =
                     }
                 }
             },
+            services: {
+                Personalization: {
+                    config: {
+                        appVariantStorage: {
+                            enabled: false
+                        }
+                    }
+                }
+            },
             applications:  {\\"app-preview\\":{\\"title\\":\\"my.id\\",\\"description\\":\\"\\",\\"additionalInformation\\":\\"SAPUI5.Component=myComponent\\",\\"applicationType\\":\\"URL\\",\\"url\\":\\"..\\",\\"applicationDependencies\\":{\\"manifest\\":{},\\"name\\":\\"descriptorName\\",\\"url\\":\\"http://sap.example\\",\\"asyncHints\\":{\\"requests\\":[]}}},\\"testfev2other-preview\\":{\\"title\\":\\"My Other App\\",\\"description\\":\\"This is a very simple application.\\",\\"additionalInformation\\":\\"SAPUI5.Component=test.fe.v2.other\\",\\"applicationType\\":\\"URL\\",\\"url\\":\\"/yet/another/app\\"}}
         };
     </script>
@@ -2821,15 +2857,18 @@ exports[`FlpSandbox router test/flp.html UI5 1.71 with asyncHints.requests 2`] =
 
         <!-- Hides Rta native toolbar  -->
     <style>
-        #shell-header, .sapUiRtaToolbar {
-            visibility: hidden;
-            height: 1px;
+        #shell-header {
+            display: none;
         }
         .sapUshellShellCanvas {
             top: 0 !important;
         }
         .sapUiRtaMode .sapUiShellBackgroundImage.sapUiGlobalBackgroundImageForce.sapUshellShellBG {
             background-color: transparent !important;
+        }
+        .sapUiRtaToolbar {
+            height: 1px !important;
+            visibility: hidden;
         }
     </style>
 </head>

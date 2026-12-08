@@ -5,6 +5,7 @@ import { Command, type Option } from 'commander';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 import { getLogger } from '../tracing/index.js';
+import { initI18n } from '../i18n.js';
 import { getAddCommands } from './add/index.js';
 import { getRemoveCommands } from './remove/index.js';
 import { getGenerateCommands } from './generate/index.js';
@@ -13,6 +14,7 @@ import { getConvertCommands } from './convert/index.js';
 import { getListCommands } from './list/index.js';
 import { getGetCommands } from './get/index.js';
 import { getUpdateCommands } from './update/index.js';
+import { getMigrateCommand } from './migrate/index.js';
 
 /*
  * We've chosen 'commander' over 'minimist' and 'yargs' for this CLI implementation. Reasons:
@@ -27,14 +29,16 @@ import { getUpdateCommands } from './update/index.js';
  *
  * @param argv - arguments, typically 'process.argv'
  */
-export function handleCreateFioriCommand(argv: string[]): void {
+export async function handleCreateFioriCommand(argv: string[]): Promise<void> {
     const logger = getLogger();
     if (!Array.isArray(argv) || argv.length < 2) {
         throw Error(`This function must be called from command line interface (cli). Or provide meaningful arguments.`);
     }
     try {
+        // Initialize i18n before executing commands
+        await initI18n();
         const program = getCommanderProgram();
-        program.parse(argv);
+        await program.parseAsync(argv);
     } catch (error) {
         // Commander report meaningful error messages, output only if log level is set to debug
         logger.debug(error as string | object);
@@ -141,6 +145,9 @@ function getCommanderProgram(): Command {
                     The available subcommands are: ${getFeatureSummary(getCommands.commands)}\n`
     );
     program.addCommand(getCommands);
+
+    // Handler for create-fiori migrate ..
+    program.addCommand(getMigrateCommand());
 
     return program;
 }

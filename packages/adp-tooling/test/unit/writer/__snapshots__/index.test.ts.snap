@@ -88,6 +88,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -212,6 +214,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -336,6 +340,8 @@ server:
           target:
             destination: DUMMY_DESTINATION
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -442,7 +448,10 @@ Object {
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -500,6 +509,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
         rta:
           editors:
             - path: /test/adaptation-editor.html
@@ -637,6 +648,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -679,7 +692,7 @@ Object {
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
         \\"@ui5/cli\\": \\"^4.0.33\\",
         \\"@sapui5/types\\": \\"~1.133.0\\",
-        \\"typescript\\": \\"^5.7.3\\",
+        \\"typescript\\": \\"^6\\",
         \\"ui5-tooling-transpile\\": \\"^3.6.1\\"
     },
     \\"scripts\\": {
@@ -699,20 +712,21 @@ Object {
   \\"compilerOptions\\": {
     \\"target\\": \\"es2022\\",
     \\"module\\": \\"es2022\\",
-    \\"moduleResolution\\": \\"node\\",
+    \\"moduleResolution\\": \\"bundler\\",
     \\"skipLibCheck\\": true,
     \\"allowJs\\": true,
     \\"strict\\": true,
     \\"strictPropertyInitialization\\": false,
-    \\"rootDir\\": \\"./\\",
-    \\"outDir\\": \\"./dist\\",
-    \\"baseUrl\\": \\"./\\",
-    \\"typeRoots\\": [\\"./node_modules/@types\\", \\"./node_modules/@sapui5/types\\"],
+    \\"noEmit\\": true,
+    \\"typeRoots\\": [\\"./node_modules/@types\\"],
     \\"paths\\": {
       \\"my/test/app/*\\": [\\"./webapp/*\\"]
     }
   },
-  \\"include\\": [\\"./webapp/**/*\\"]
+  \\"include\\": [
+    \\"./webapp/**/*\\",
+    \\"./node_modules/@sapui5/types/types/index.d.ts\\"
+  ]
 }",
     "state": "modified",
   },
@@ -773,6 +787,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -812,7 +828,10 @@ Object {
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -870,6 +889,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
         rta:
           editors:
             - path: /test/adaptation-editor.html
@@ -931,7 +952,10 @@ Object {
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -989,6 +1013,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
         rta:
           editors:
             - path: /test/adaptation-editor.html
@@ -1050,7 +1076,10 @@ Object {
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -1137,6 +1166,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
         rta:
           editors:
             - path: /test/adaptation-editor.html
@@ -1193,7 +1224,10 @@ my.test.app_sap.app.title=Adaptation of the.original.app
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -1277,6 +1311,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -1331,7 +1367,10 @@ my.test.app_sap.app.title=Adaptation of the.original.app
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -1389,6 +1428,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
         rta:
           editors:
             - path: /test/adaptation-editor.html
@@ -1445,7 +1486,10 @@ my.test.app_sap.app.title=Adaptation of the.original.app
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -1535,6 +1579,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -1602,7 +1648,10 @@ my.test.app_sap.app.title=Adaptation of the.original.app
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -1692,6 +1741,8 @@ server:
           target:
             destination: DUMMY_DESTINATION
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -1760,7 +1811,10 @@ my.test.app_sap.app.title=Adaptation of the.original.app
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -1850,6 +1904,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -1917,7 +1973,10 @@ my.test.app_sap.app.title=Adaptation of the.original.app
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -1938,7 +1997,7 @@ dist/
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
         \\"@ui5/cli\\": \\"^4.0.33\\",
         \\"@sapui5/types\\": \\"~1.133.0\\",
-        \\"typescript\\": \\"^5.7.3\\",
+        \\"typescript\\": \\"^6\\",
         \\"ui5-tooling-transpile\\": \\"^3.6.1\\"
     },
     \\"scripts\\": {
@@ -1958,20 +2017,21 @@ dist/
   \\"compilerOptions\\": {
     \\"target\\": \\"es2022\\",
     \\"module\\": \\"es2022\\",
-    \\"moduleResolution\\": \\"node\\",
+    \\"moduleResolution\\": \\"bundler\\",
     \\"skipLibCheck\\": true,
     \\"allowJs\\": true,
     \\"strict\\": true,
     \\"strictPropertyInitialization\\": false,
-    \\"rootDir\\": \\"./\\",
-    \\"outDir\\": \\"./dist\\",
-    \\"baseUrl\\": \\"./\\",
-    \\"typeRoots\\": [\\"./node_modules/@types\\", \\"./node_modules/@sapui5/types\\"],
+    \\"noEmit\\": true,
+    \\"typeRoots\\": [\\"./node_modules/@types\\"],
     \\"paths\\": {
       \\"my/test/app/*\\": [\\"./webapp/*\\"]
     }
   },
-  \\"include\\": [\\"./webapp/**/*\\"]
+  \\"include\\": [
+    \\"./webapp/**/*\\",
+    \\"./node_modules/@sapui5/types/types/index.d.ts\\"
+  ]
 }",
     "state": "modified",
   },
@@ -2032,6 +2092,8 @@ server:
           target:
             url: http://sap.example
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:
@@ -2100,7 +2162,10 @@ my.test.app_sap.app.title=Adaptation of the.original.app
     "contents": "node_modules/
 dist/
 .tmp
+.context
+.session
 .env
+.adp
 *.zip",
     "state": "modified",
   },
@@ -2167,6 +2232,8 @@ server:
             url: http://sap.example
             client: '000'
           ignoreCertErrors: false
+        flp:
+          useNewSandbox: true
     - name: fiori-tools-proxy
       afterMiddleware: fiori-tools-preview
       configuration:

@@ -3,6 +3,12 @@ import type { BackendSystem, ConnectionType, SystemType } from '@sap-ux/store';
 import type { ODataService } from '@sap-ux/axios-extension';
 import { ODataVersion } from '@sap-ux/axios-extension';
 
+jest.unstable_mockModule('@sap-ux/adp-tooling', () => ({
+    isCFEnvironment: jest.fn(),
+    isFeatureSupportedVersion: jest.fn(),
+    readUi5Config: jest.fn()
+}));
+
 // Mock dependencies
 const mockGetService = jest.fn<any>();
 const realStore = await import('@sap-ux/store');
@@ -332,7 +338,7 @@ describe('service-metadata', () => {
             } as BackendSystem;
 
             await expect(getServiceMetadata(sapSystem, '/sap/opu/odata4/service1')).rejects.toThrow(
-                'Failed to parse service metadata. The service may not be a valid OData V4 service.'
+                'Failed to parse the service metadata as valid OData.'
             );
 
             expect(mockParseEdmx).toHaveBeenCalledWith(mockMetadata);
@@ -348,7 +354,7 @@ describe('service-metadata', () => {
             } as BackendSystem;
 
             await expect(getServiceMetadata(sapSystem, '/sap/opu/odata4/service1')).rejects.toThrow(
-                'Failed to parse service metadata. The service may not be a valid OData V4 service.'
+                'Failed to parse the service metadata as valid OData.'
             );
 
             expect(mockParseEdmx).toHaveBeenCalledWith(mockMetadata);
@@ -364,7 +370,7 @@ describe('service-metadata', () => {
             } as BackendSystem;
 
             await expect(getServiceMetadata(sapSystem, '/sap/opu/odata4/service1')).rejects.toThrow(
-                'Failed to parse service metadata. The service may not be a valid OData V4 service.'
+                'Failed to parse the service metadata as valid OData.'
             );
 
             expect(mockParseEdmx).toHaveBeenCalledWith(mockMetadata);

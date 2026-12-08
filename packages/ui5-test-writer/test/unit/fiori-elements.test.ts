@@ -41,7 +41,14 @@ jest.unstable_mockModule('../../src/utils/opaQUnitUtils.js', () => ({
     addPathsToQUnitJs: addPathsToQUnitJsMock
 }));
 
-const { generateOPAFiles } = await import('../../src/fiori-elements-opa-writer.js');
+const actualModelUtils = await import('../../src/utils/modelUtils.js');
+const getAppFeaturesMock = jest.fn<typeof actualModelUtils.getAppFeatures>();
+jest.unstable_mockModule('../../src/utils/modelUtils.js', () => ({
+    ...actualModelUtils,
+    getAppFeatures: getAppFeaturesMock
+}));
+
+const { generateOPAFiles, removeUnsupportedActions } = await import('../../src/fiori-elements-opa-writer.js');
 
 describe('ui5-test-writer', () => {
     let fs: Editor | undefined;
@@ -54,6 +61,10 @@ describe('ui5-test-writer', () => {
 
         const realOpaQUnitUtils = await import('../../src/utils/opaQUnitUtils.js');
         addPathsToQUnitJsMock.mockImplementation(realOpaQUnitUtils.addPathsToQUnitJs);
+
+        // getAppFeatures passes through to the real implementation by default; individual
+        // tests override it (e.g. to inject an FPM feature) and restore in afterEach.
+        getAppFeaturesMock.mockImplementation(actualModelUtils.getAppFeatures);
     });
 
     function prepareTestFiles(testConfigurationName: string): string {
@@ -165,6 +176,261 @@ describe('ui5-test-writer', () => {
             expect(fs.dump(projectDir)).toMatchSnapshot();
         });
 
+        describe('critical actions (Common.IsActionCritical)', () => {
+            // The mock spec models used above do not populate the LR toolbar `actions` aggregation, so a
+            // full generateOPAFiles run cannot exercise toolbar-action rendering. Render the real journey
+            // template directly with a synthetic critical action to verify the generated test code.
+            const renderListReportJourney = (
+                toolBarActions: Record<string, unknown>[],
+                overrides: Record<string, unknown> = {}
+            ): string => {
+                const templatePath = join(__dirname, '../../templates/v4/latest/integration/ListReportJourney.js');
+                const outPath = join(__dirname, '../test-output/critical/ListReportJourney.gen.js');
+                const editor = create(createStorage());
+                editor.copyTpl(templatePath, outPath, {
+                    startPages: ['TravelList'],
+                    startLR: 'TravelList',
+                    navigatedOP: undefined,
+                    hideFilterBar: false,
+                    serviceUri: '/odata/v4/TestService/',
+                    name: 'TravelList',
+                    appPath: 'project1',
+                    createButton: { visible: false },
+                    deleteButton: { visible: false },
+                    isALP: false,
+                    filterBarItems: [],
+                    semanticKey: { semanticKeyProperties: [], missingFromFilterBar: [] },
+                    tableColumns: {},
+                    contactCardColumns: [],
+                    textAnnotationColumns: [],
+                    tableIdentifiers: [],
+                    tabs: [],
+                    toolBarActions,
+                    defaultSortOrder: [],
+                    defaultFilterValues: [],
+                    ...overrides
+                });
+                return editor.read(outPath);
+            };
+
+            it('integrates confirmation-dialog steps into the actions block only for critical actions', () => {
+                const journey = renderListReportJourney([
+                    {
+                        label: 'Set To Booked',
+                        action: 'setToBooked',
+                        service: 'NS',
+                        unbound: false,
+                        visible: true,
+                        enabled: false,
+                        isCritical: true
+                    },
+                    {
+                        label: 'Copy',
+                        action: 'Copy',
+                        service: 'NS',
+                        unbound: false,
+                        visible: true,
+                        enabled: true,
+                        isCritical: false
+                    }
+                ]);
+                // No separate opaTest block — critical steps live in "Check table columns and actions".
+                expect(journey).not.toContain('Check critical action confirmation dialog');
+                expect(journey).toContain('iCheckAction({ service: "NS", action: "setToBooked", unbound: false }');
+                expect(journey).toContain(
+                    'onTable(defaultTableId).iExecuteAction({ service: "NS", action: "setToBooked", unbound: false })'
+                );
+                expect(journey).toContain('onMessageDialog().iCheckState()');
+                expect(journey).toContain('onMessageDialog().iCancel()');
+                // Bound (enabled !== true) critical action selects a row first.
+                expect(journey).toContain('onTable(defaultTableId).iSelectRows(0)');
+                // The non-critical action's execute stays commented out.
+                expect(journey).toContain(
+                    '// When.onTheTravelListGenerated.onTable(defaultTableId).iExecuteAction({ service: "NS", action: "Copy", unbound: false })'
+                );
+            });
+
+            it('comments out the confirmation-dialog steps for a dynamically-enabled critical action', () => {
+                const journey = renderListReportJourney([
+                    {
+                        label: 'Set To New',
+                        action: 'setToNew',
+                        service: 'NS',
+                        unbound: false,
+                        visible: true,
+                        enabled: 'dynamic',
+                        isCritical: true
+                    }
+                ]);
+                const lines = journey.split('\n').map((line) => line.trim());
+                // Conditionally enabled (Core.OperationAvailable path) → steps are emitted commented out, never run.
+                expect(lines).toContain(
+                    '// When.onTheTravelListGenerated.onTable(defaultTableId).iExecuteAction({ service: "NS", action: "setToNew", unbound: false });'
+                );
+                const active = lines.filter((line) => !line.startsWith('//'));
+                expect(active.some((line) => line.includes('onMessageDialog'))).toBe(false);
+                expect(active.some((line) => line.includes('iExecuteAction({ service: "NS", action: "setToNew"'))).toBe(
+                    false
+                );
+            });
+
+            it('omits the confirmation-dialog steps when no action is critical', () => {
+                const journey = renderListReportJourney([
+                    { label: 'Copy', action: 'Copy', visible: true, enabled: true, isCritical: false }
+                ]);
+                expect(journey).not.toContain('onMessageDialog');
+            });
+
+            it('renders the confirmation-dialog steps for critical Object Page header actions', () => {
+                const templatePath = join(__dirname, '../../templates/v4/latest/integration/ObjectPageJourney.js');
+                const outPath = join(__dirname, '../test-output/critical/ObjectPageJourney.gen.js');
+                const editor = create(createStorage());
+                editor.copyTpl(templatePath, outPath, {
+                    name: 'TravelObjectPage',
+                    hideFilterBar: false,
+                    serviceUri: '/odata/v4/TestService/',
+                    navigationParents: { parentLRName: undefined, parentOPs: [], parentLRTableIdentifier: '' },
+                    headerTitle: undefined,
+                    headerSections: [],
+                    bodySections: [],
+                    editButton: undefined,
+                    headerActions: [
+                        {
+                            service: 'TestService',
+                            action: 'setToBooked',
+                            unbound: false,
+                            visible: true,
+                            enabled: false,
+                            isCritical: true
+                        }
+                    ]
+                });
+                const journey = editor.read(outPath);
+                expect(journey).toContain('onMessageDialog().iCheckState()');
+                expect(journey).toContain('onMessageDialog().iCancel()');
+                expect(journey).toContain('onHeader().iExecuteAction({ service: "TestService", action: "setToBooked"');
+            });
+
+            it('deselects the row after a bound critical action so the next action starts clean', () => {
+                const journey = renderListReportJourney([
+                    { label: 'Set To Booked', action: 'setToBooked', visible: true, enabled: false, isCritical: true }
+                ]);
+                // One select before the action, one deselect after cancelling the dialog.
+                const selectCount = (journey.match(/onTable\(defaultTableId\)\.iSelectRows\(0\)/g) ?? []).length;
+                expect(selectCount).toBe(2);
+                expect(journey).toContain('Deselect the row so the following actions start with an empty selection.');
+            });
+
+            it('includes a filter-bar search in each critical action block to populate a selectable row', () => {
+                const journey = renderListReportJourney([
+                    { label: 'Set To Booked', action: 'setToBooked', visible: true, enabled: false, isCritical: true },
+                    { label: 'Set To New', action: 'setToNew', visible: true, enabled: false, isCritical: true }
+                ]);
+                // Each critical action is now its own opaTest block that populates the table itself.
+                const bookedBlock = journey.slice(
+                    journey.indexOf('Check the Set To Booked action'),
+                    journey.indexOf('Check the Set To New action')
+                );
+                const newBlock = journey.slice(
+                    journey.indexOf('Check the Set To New action'),
+                    journey.indexOf('Navigate to ObjectPage')
+                );
+                expect(bookedBlock.match(/onFilterBar\(\)\.iExecuteSearch\(\)/g) ?? []).toHaveLength(1);
+                expect(newBlock.match(/onFilterBar\(\)\.iExecuteSearch\(\)/g) ?? []).toHaveLength(1);
+            });
+
+            it('asserts both selection states for a selection-driven (non-annotated bound) action', () => {
+                const journey = renderListReportJourney([
+                    {
+                        label: 'Approve',
+                        action: 'Approve',
+                        service: 'NS',
+                        unbound: false,
+                        visible: true,
+                        enabled: false,
+                        selectionEnables: true
+                    }
+                ]);
+                const block = journey.slice(
+                    journey.indexOf('Check the Approve action'),
+                    journey.indexOf('Navigate to ObjectPage')
+                );
+                // Disabled with no selection, enabled once a row is selected — no mock data needed.
+                expect(block).toContain(
+                    'iCheckAction({ service: "NS", action: "Approve", unbound: false }, { enabled: false })'
+                );
+                expect(block).toContain(
+                    'iCheckAction({ service: "NS", action: "Approve", unbound: false }, { enabled: true })'
+                );
+                expect(block).toContain('onFilterBar().iExecuteSearch()');
+                // One select to enable, one deselect to clean up.
+                expect(block.match(/onTable\(defaultTableId\)\.iSelectRows\(0\)/g) ?? []).toHaveLength(2);
+                expect(block).not.toContain('onMessageDialog');
+            });
+
+            it('splits columns and create/delete into their own opaTest blocks', () => {
+                const journey = renderListReportJourney(
+                    [{ label: 'Copy', action: 'Copy', visible: true, enabled: true, isCritical: false }],
+                    {
+                        createButton: { visible: true },
+                        deleteButton: { visible: true },
+                        tableColumns: { TravelID: { header: 'Travel ID' } }
+                    }
+                );
+                expect(journey).toContain('opaTest("Check the create button"');
+                expect(journey).toContain('opaTest("Check the delete button"');
+                expect(journey).toContain('opaTest("Check the Copy action"');
+                expect(journey).toContain('opaTest("Check table columns"');
+                // The single combined block title no longer exists.
+                expect(journey).not.toContain('Check table columns and actions');
+                expect(journey).not.toContain('Check table create and delete buttons');
+            });
+
+            it('validates the action parameter dialog for a parameterized action and cancels it', () => {
+                const journey = renderListReportJourney([
+                    {
+                        label: 'Deduct Discount',
+                        action: 'deductDiscount',
+                        service: 'NS',
+                        unbound: false,
+                        visible: true,
+                        enabled: false,
+                        isCritical: false,
+                        parameterDialogFields: ['discount_percent']
+                    }
+                ]);
+                expect(journey).toContain(
+                    'onTable(defaultTableId).iExecuteAction({ service: "NS", action: "deductDiscount", unbound: false })'
+                );
+                expect(journey).toContain(
+                    'onActionDialog().iCheckActionParameterDialogField({ property: "discount_percent" }, undefined, { visible: true })'
+                );
+                expect(journey).toContain('onActionDialog().iCancel()');
+                // A parameter dialog is shown, not the plain confirmation message dialog.
+                expect(journey).not.toContain('onMessageDialog');
+            });
+
+            it('prefers the parameter dialog over the confirmation dialog for a critical parameterized action', () => {
+                const journey = renderListReportJourney([
+                    {
+                        label: 'Deduct Discount',
+                        action: 'deductDiscount',
+                        service: 'NS',
+                        unbound: false,
+                        visible: true,
+                        enabled: false,
+                        isCritical: true,
+                        parameterDialogFields: ['discount_percent']
+                    }
+                ]);
+                const activeLines = journey.split('\n').filter((line) => !line.trim().startsWith('//'));
+                expect(
+                    activeLines.some((line) => line.includes('onActionDialog().iCheckActionParameterDialogField'))
+                ).toBe(true);
+                expect(activeLines.some((line) => line.includes('onMessageDialog'))).toBe(false);
+            });
+        });
+
         it('No manifest', async () => {
             const projectDir = prepareTestFiles('Not_Here');
             let error: string | undefined;
@@ -261,6 +527,98 @@ describe('ui5-test-writer', () => {
             const firstJourneyContent =
                 fs.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.js'].contents;
             expect(firstJourneyContent).toContain('iCheckColumns');
+        });
+
+        it('generates menu action tests for a regular List Report toolbar menu button', async () => {
+            const appModel = JSON.parse(appModels.V4_MODEL);
+            // Attach a table toolbar with a custom menu button (two child actions) to the List Report.
+            appModel.applicationModel.pages.TravelList.model.root.aggregations.table.aggregations.toolBar = {
+                aggregations: {
+                    actions: {
+                        aggregations: {
+                            MenuActions: {
+                                description: 'My Menu Button',
+                                menuType: 'CustomMenu',
+                                schema: { actionType: 'CustomMenu' },
+                                aggregations: {
+                                    actions: {
+                                        aggregations: {
+                                            myAction1: {
+                                                description: 'Custom Action 1',
+                                                schema: { actionType: 'Custom' },
+                                                aggregations: {}
+                                            },
+                                            myAction2: {
+                                                description: 'Custom Action 2',
+                                                schema: { actionType: 'Custom' },
+                                                aggregations: {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            readAppMock.mockResolvedValueOnce(appModel);
+            const projectDir = prepareTestFiles('LROPv4');
+            fs = await generateOPAFiles(projectDir, {}, metadata, fs);
+
+            const content =
+                fs.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.js'].contents;
+            expect(content).toContain('onTable(defaultTableId).iCheckAction("My Menu Button")');
+            expect(content).toContain('onTable(defaultTableId).iExecuteAction("My Menu Button")');
+            expect(content).toContain('onTable(defaultTableId).iCheckMenuAction("Custom Action 1")');
+            expect(content).toContain('onTable(defaultTableId).iCheckMenuAction("Custom Action 2")');
+        });
+
+        it('omits the drill-down for a split (default-action) List Report toolbar menu button', async () => {
+            const appModel = JSON.parse(appModels.V4_MODEL);
+            // A menu with a defaultAction renders as a split button whose drop-down cannot be opened via OPA.
+            appModel.applicationModel.pages.TravelList.model.root.aggregations.table.aggregations.toolBar = {
+                aggregations: {
+                    actions: {
+                        aggregations: {
+                            MenuActions: {
+                                description: 'My Menu Button',
+                                menuType: 'CustomMenu',
+                                schema: { actionType: 'CustomMenu' },
+                                properties: { defaultAction: { value: 'myAction2' } },
+                                aggregations: {
+                                    actions: {
+                                        aggregations: {
+                                            myAction1: {
+                                                description: 'Custom Action 1',
+                                                schema: { actionType: 'Custom' },
+                                                aggregations: {}
+                                            },
+                                            myAction2: {
+                                                description: 'Custom Action 2',
+                                                schema: { actionType: 'Custom' },
+                                                aggregations: {}
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            readAppMock.mockResolvedValueOnce(appModel);
+            const projectDir = prepareTestFiles('LROPv4');
+            fs = await generateOPAFiles(projectDir, {}, metadata, fs);
+
+            const content =
+                fs.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.js'].contents;
+            // The button is still asserted, and the (unopenable) drill-down is only present commented out.
+            expect(content).toContain('onTable(defaultTableId).iCheckAction("My Menu Button")');
+            expect(content).toContain('split menu button');
+            expect(content).toContain(
+                '// When.onTheTravelListGenerated.onTable(defaultTableId).iExecuteAction("My Menu Button")'
+            );
+            expect(content).not.toContain('iCheckMenuAction');
         });
 
         it('skips testsuite and opaTests harness files when useVirtualPreviewEndpoints is enabled', async () => {
@@ -388,6 +746,11 @@ describe('ui5-test-writer', () => {
                     expect(paths.some((p) => p.includes('pages') && p.endsWith('TravelList.gen.js'))).toBe(true);
                     // JourneyRunner.js written without .gen suffix (user-extendable)
                     expect(paths.some((p) => p.includes('pages') && p.endsWith('JourneyRunner.js'))).toBe(true);
+                    // launchUrl points at the FLP sandbox entry (from flpSandbox.html), not index.html
+                    const journeyRunnerPath = paths.find((p) => p.includes('pages') && p.endsWith('JourneyRunner.js'));
+                    const journeyRunner = dumped[journeyRunnerPath!].contents as string;
+                    expect(journeyRunner).toContain("'/test/flpSandbox.html#C_Arbankstatement-display'");
+                    expect(journeyRunner).not.toContain("'/index.html'");
                     // qunit harness + testsuite are produced
                     expect(paths.some((p) => p.endsWith('opaTests.qunit.js'))).toBe(true);
                     expect(paths.some((p) => p.endsWith('opaTests.qunit.html'))).toBe(true);
@@ -749,11 +1112,13 @@ export type Then = Opa5 & BaseArrangements & {
                     // New TravelObjectPage entries spliced into both unions and as imports
                     expect(updatedTypes).toContain('import type { actions as TravelObjectPageGeneratedCustomActions');
                     expect(updatedTypes).toContain(
-                        'onTheTravelObjectPageGenerated: Opa5 & ObjectPageActions & TemplatePageActions'
+                        'onTheTravelObjectPageGenerated: WithAnd<Opa5 & ObjectPageActions & TemplatePageActions'
                     );
                     expect(updatedTypes).toContain(
-                        'onTheTravelObjectPageGenerated: Opa5 & ObjectPageAssertions & TemplatePageAssertions'
+                        'onTheTravelObjectPageGenerated: WithAnd<Opa5 & ObjectPageAssertions & TemplatePageAssertions'
                     );
+                    // WithAnd<T> definition is present so the spliced references resolve
+                    expect(updatedTypes).toContain('type WithAnd<T> = {');
                 });
             });
 
@@ -849,7 +1214,7 @@ export type Then = Opa5 & BaseArrangements & {
             expect(bookingObjPageJourneyContent).toContain('iGoToSection({ section: "PriceData" })');
             expect(bookingObjPageJourneyContent).toContain('iCheckSection({ section: "PriceData" })');
             expect(bookingObjPageJourneyContent).toContain(
-                'onTable({ property: "_BookSupplement" }).iCheckAction({ service: "com.sap.gateway.srvd.dmo.sd_travel_mdsk.v0001", action: "createActiveTemplate", unbound: true }, { enabled: true })'
+                'onTable({ property: "_BookSupplement" }).iCheckAction({ service: "com.sap.gateway.srvd.dmo.sd_travel_mdsk.v0001", action: "createActiveTemplate", unbound: false }, { enabled: true })'
             );
             expect(bookingObjPageJourneyContent).toContain(
                 'onForm({ section: "BookingData" }).iCheckField({ property: "BookingId" })'
@@ -877,10 +1242,10 @@ export type Then = Opa5 & BaseArrangements & {
             const travelListJourneyContent =
                 fs.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.js'].contents;
             expect(travelListJourneyContent).toContain(
-                'onTable().iClickLink(0, "DataFieldForAnnotation::_Agency::Contact")'
+                'onTable(defaultTableId).iClickLink(0, "DataFieldForAnnotation::_Agency::Contact")'
             );
             expect(travelListJourneyContent).toContain(
-                'onDialog().iCheckContactDialog({ controlType: "sap.ui.mdc.link.Panel" })'
+                'onDialog(defaultTableId).iCheckContactDialog({ controlType: "sap.ui.mdc.link.Panel" })'
             );
         });
 
@@ -1025,14 +1390,15 @@ export type Then = Opa5 & BaseArrangements & {
             expect(typesContent).toContain('export type Given');
             expect(typesContent).toContain('export type When');
             expect(typesContent).toContain('export type Then');
+            expect(typesContent).toContain('type WithAnd<T> = {');
             expect(typesContent).toContain(
-                'onTheEmployeesListGenerated: Opa5 & ListReportActions & TemplatePageActions & typeof EmployeesListGeneratedCustomActions'
+                'onTheEmployeesListGenerated: WithAnd<Opa5 & ListReportActions & TemplatePageActions & typeof EmployeesListGeneratedCustomActions>'
             );
             expect(typesContent).toContain(
-                'onTheEmployeesObjectPageGenerated: Opa5 & ObjectPageActions & TemplatePageActions & typeof EmployeesObjectPageGeneratedCustomActions'
+                'onTheEmployeesObjectPageGenerated: WithAnd<Opa5 & ObjectPageActions & TemplatePageActions & typeof EmployeesObjectPageGeneratedCustomActions>'
             );
             expect(typesContent).toContain(
-                'onTheEmployeesObjectPageGenerated: Opa5 & ObjectPageAssertions & TemplatePageAssertions & typeof EmployeesObjectPageGeneratedCustomAssertions'
+                'onTheEmployeesObjectPageGenerated: WithAnd<Opa5 & ObjectPageAssertions & TemplatePageAssertions & typeof EmployeesObjectPageGeneratedCustomAssertions>'
             );
             expect(typesContent).toContain('onTheShell: Shell');
             expect(typesContent).toContain('import type Opa5 from "sap/ui/test/Opa5"');
@@ -1136,10 +1502,9 @@ export type Then = Opa5 & BaseArrangements & {
             expect(runnerPath).toBeDefined();
 
             const content = dumped[runnerPath!].contents as string;
-            // The page-definition object passed to `new ListReport(...)` should set contextPath;
-            // entitySet is emitted as an empty string because the runtime type marks both as required.
+            // The page-definition object passed to `new ListReport(...)` should set contextPath only.
             expect(content).toContain('contextPath: "/');
-            expect(content).toContain('entitySet: ""');
+            expect(content).not.toContain('entitySet: ""');
         });
 
         it('generates TypeScript filter tests for LROPv4 app', async () => {
@@ -1325,27 +1690,28 @@ export type Then = Opa5 & BaseArrangements & {
             expect(opJourneyPath).toBeDefined();
             const content = dumped[opJourneyPath!].contents as string;
 
-            // ─── Type-only imports for the @sapui5/types casts ───
+            // ─── Type-only imports ───
             expect(content).toContain('import type { Given, When, Then }');
-            expect(content).toContain('import type { FieldIdentifier } from "sap/fe/test/api/BaseAPI"');
-            expect(content).toContain('import type { FormIdentifier } from "sap/fe/test/api/FormAPI"');
+            expect(content).not.toContain('import type { FieldIdentifier }');
+            expect(content).not.toContain('import type { FormIdentifier }');
 
             // ─── Header facets (same shape as JS) ───
             expect(content).toContain('iCheckHeaderFacet({ facetId: "DataPoint::FlightDate" }');
             expect(content).toContain('iCheckHeaderFacet({ facetId: "DataPoint::BookingDate" }');
             expect(content).toContain('iCheckHeaderFacet({ facetId: "FieldGroup::Names" }');
 
-            // ─── iCheckFieldInFieldGroup with FieldIdentifier cast (TS adaptation) ───
+            // ─── iCheckFieldInFieldGroup (no cast needed without @sapui5/types workaround) ───
             expect(content).toContain('iCheckFieldInFieldGroup');
             expect(content).toContain('fieldGroup: "Names"');
             expect(content).toContain('field: "AirlineName"');
             expect(content).toContain('field: "CustomerName"');
             expect(content).toContain('field: "carrier"');
             expect(content).toContain('targetAnnotation: "Contact"');
-            expect(content).toContain('} as unknown as FieldIdentifier);');
+            expect(content).not.toContain('} as unknown as FieldIdentifier);');
 
-            // ─── iCheckMicroChart with empty 2nd arg (TS adaptation) ───
-            expect(content).toContain('iCheckMicroChart("Supplement Price", "")');
+            // ─── iCheckMicroChart with single arg ───
+            expect(content).toContain('iCheckMicroChart("Supplement Price")');
+            expect(content).not.toContain('iCheckMicroChart("Supplement Price", "")');
 
             // ─── Header actions (from PR #4632) ───
             expect(content).toContain(
@@ -1358,41 +1724,37 @@ export type Then = Opa5 & BaseArrangements & {
             expect(content).not.toContain('Check body sections of the Object Page');
             expect(content).toContain('opaTest("Check the BookingDetails section of the Object Page"');
             expect(content).toContain('iGoToSection({ section: "BookingDetails" })');
-            expect(content).toContain('iCheckSection({ section: "BookingDetails" }, {})');
+            expect(content).toContain('iCheckSection({ section: "BookingDetails" })');
             expect(content).toContain('iGoToSection({ section: "BookingDetails", subSection: "BookingData" })');
-            expect(content).toContain('iCheckSubSection({ section: "BookingData" }, {})');
-            expect(content).toContain('iCheckSubSection({ section: "AdministrativeData" }, {})');
+            expect(content).toContain('iCheckSubSection({ section: "BookingData" })');
+            expect(content).toContain('iCheckSubSection({ section: "AdministrativeData" })');
             expect(content).toContain('opaTest("Check the FlightData section of the Object Page"');
             expect(content).toContain('iGoToSection({ section: "FlightData" })');
-            expect(content).toContain('iCheckSection({ section: "FlightData" }, {})');
+            expect(content).toContain('iCheckSection({ section: "FlightData" })');
             expect(content).toContain('opaTest("Check the PriceData section of the Object Page"');
             expect(content).toContain('iGoToSection({ section: "PriceData" })');
-            expect(content).toContain('iCheckSection({ section: "PriceData" }, {})');
+            expect(content).toContain('iCheckSection({ section: "PriceData" })');
 
             // ─── Header Contact Card (OP-8) ───
+            expect(content).toContain('onHeader().iClickLink({ property: "carrier/Contact" })');
             expect(content).toContain(
-                'onHeader().iClickLink({ property: "carrier/Contact" } as unknown as FieldIdentifier)'
+                'onDialog({} as unknown as DialogIdentifier).iCheckContactDialog({ controlType: "sap.ui.mdc.link.Panel" })'
             );
-            expect(content).toContain('onDialog().iCheckContactDialog({ controlType: "sap.ui.mdc.link.Panel" })');
 
             // ─── Section actions (table action with dynamic enabled) ───
             expect(content).toContain(
                 '.iCheckAction({ service: "com.sap.gateway.srvd.dmo.sd_travel_mdsk.v0001", action: "deductDiscount", unbound: false } /* , { enabled: true } */)'
             );
             expect(content).toContain(
-                'onTable({ property: "_BookSupplement" }).iCheckAction({ service: "com.sap.gateway.srvd.dmo.sd_travel_mdsk.v0001", action: "createActiveTemplate", unbound: true }, { enabled: true })'
+                'onTable({ property: "_BookSupplement" }).iCheckAction({ service: "com.sap.gateway.srvd.dmo.sd_travel_mdsk.v0001", action: "createActiveTemplate", unbound: false }, { enabled: true })'
             );
 
-            // ─── onForm with FormIdentifier cast (TS adaptation) ───
-            expect(content).toContain(
-                'onForm({ section: "BookingData" } as unknown as FormIdentifier).iCheckField({ property: "BookingId" })'
-            );
-            expect(content).toContain(
-                'onForm({ section: "BookingData" } as unknown as FormIdentifier).iCheckField({ property: "FlightDate" })'
-            );
+            // ─── onForm without FormIdentifier cast ───
+            expect(content).toContain('onForm({ section: "BookingData" }).iCheckField({ property: "BookingId" })');
+            expect(content).toContain('onForm({ section: "BookingData" }).iCheckField({ property: "FlightDate" })');
             // OP-7: body-section form Contact Card
             expect(content).toContain(
-                'onForm({ section: "BookingData" } as unknown as FormIdentifier).iClickLink({ property: "_Customer/Contact" })'
+                'onForm({ section: "BookingData" }).iClickLink({ property: "_Customer/Contact" })'
             );
 
             // ─── Sub-section table columns ───
@@ -1410,8 +1772,12 @@ export type Then = Opa5 & BaseArrangements & {
             const lrJourneyPath = Object.keys(dumped).find((p) => p.includes('TravelListJourney.gen.ts'));
             expect(lrJourneyPath).toBeDefined();
             const lrContent = dumped[lrJourneyPath!].contents as string;
-            expect(lrContent).toContain('onTable("").iClickLink(0, "DataFieldForAnnotation::_Agency::Contact")');
-            expect(lrContent).toContain('onDialog().iCheckContactDialog({ controlType: "sap.ui.mdc.link.Panel" })');
+            expect(lrContent).toContain(
+                'onTable(defaultTableId).iClickLink(0, "DataFieldForAnnotation::_Agency::Contact")'
+            );
+            expect(lrContent).toContain(
+                'onDialog(defaultTableId).iCheckContactDialog({ controlType: "sap.ui.mdc.link.Panel" })'
+            );
 
             // ─── No JS leakage ───
             expect(content).not.toContain('sap.ui.define');
@@ -1460,7 +1826,7 @@ export type Then = Opa5 & BaseArrangements & {
             );
             expect(journeyPath).toBeDefined();
             const content = dumped[journeyPath!].contents as string;
-            expect(content).toContain('iCheckMicroChart("Supplement Price", "")');
+            expect(content).toContain('iCheckMicroChart("Supplement Price")');
             expect(content).toContain(
                 'opaTest("Check header facets of the Object Page", function (_Given: Given, _When: When, Then: Then)'
             );
@@ -1478,12 +1844,31 @@ export type Then = Opa5 & BaseArrangements & {
         });
     });
 
-    describe('generateOPAFiles FPM forces JavaScript', () => {
+    describe('generateOPAFiles FPM TypeScript support', () => {
         const metadata = readFileSync(join(__dirname, '../fixtures/metadata.xml')).toString();
 
-        it('generates .js files when app has an FPM page and enableTypeScript is true', async () => {
+        it('generates .ts files when app has an FPM page and enableTypeScript is true', async () => {
             const projectDir = prepareTestFiles('CustomOP');
             fs = await generateOPAFiles(projectDir, { enableTypeScript: true }, metadata, fs);
+
+            const paths = Object.keys(fs.dump(projectDir));
+            const integrationFiles = paths.filter(
+                (p) => p.includes('integration/') && !p.includes('opaTests.qunit') && !p.includes('OpaJourneyTypes')
+            );
+            for (const file of integrationFiles) {
+                expect(file).toMatch(/\.ts$/);
+            }
+            // No JS integration files remain (FPM no longer forces the whole app to JS)
+            expect(integrationFiles.some((p) => p.endsWith('.js'))).toBe(false);
+            // TypeScript type-defs file is emitted
+            expect(paths.some((p) => p.includes('OpaJourneyTypes.gen.d.ts'))).toBe(true);
+            // The FPM page object is emitted as .ts
+            expect(paths.some((p) => p.includes('integration/pages/') && p.endsWith('.gen.ts'))).toBe(true);
+        });
+
+        it('generates .js files when app has an FPM page and enableTypeScript is false', async () => {
+            const projectDir = prepareTestFiles('CustomOP');
+            fs = await generateOPAFiles(projectDir, { enableTypeScript: false }, metadata, fs);
 
             const paths = Object.keys(fs.dump(projectDir));
             const integrationFiles = paths.filter(
@@ -1496,7 +1881,7 @@ export type Then = Opa5 & BaseArrangements & {
             expect(paths.some((p) => p.includes('OpaJourneyTypes.gen.d.ts'))).toBe(false);
         });
 
-        it('generates .js files when app has an FPM page and tsconfig.json exists in standalone mode', async () => {
+        it('generates .ts files when app has an FPM page and tsconfig.json exists in standalone mode', async () => {
             const realExistsSync = actualFs.existsSync;
             const projectDir = prepareTestFiles('CustomOP');
             hasVirtualOPA5Mock.mockResolvedValue(false);
@@ -1524,17 +1909,70 @@ export type Then = Opa5 & BaseArrangements & {
                     !p.includes('integration_old')
             );
             for (const file of integrationFiles) {
-                expect(file).toMatch(/\.js$/);
+                expect(file).toMatch(/\.ts$/);
             }
-            expect(paths.some((p) => p.includes('OpaJourneyTypes.gen.d.ts'))).toBe(false);
+            expect(paths.some((p) => p.includes('OpaJourneyTypes.gen.d.ts'))).toBe(true);
 
             hasVirtualOPA5Mock.mockReset();
             existsSyncMock.mockImplementation(actualFs.existsSync);
         });
 
+        it('writes an FPM journey (.ts) with only iSeeThisPage, never onFilterBar/onTable (TemplatePage has neither)', async () => {
+            const projectDir = prepareTestFiles('CustomOP');
+            // Inject an FPM feature with populated filterBarItems / tableColumns to prove that even
+            // then the FPM journey does NOT emit onFilterBar()/onTable(): an FPM page is a bare
+            // TemplatePage, whose runtime API has no public onFilterBar/onTable (those are added by
+            // ListReport/ObjectPage). Emitting them fails at runtime and fails tsc.
+            getAppFeaturesMock.mockResolvedValueOnce({
+                fpm: {
+                    name: 'MyCustomPage',
+                    filterBarItems: ['CompanyCode', 'Customer'],
+                    tableColumns: { col0: { Value: 'Name' } }
+                }
+            });
+
+            fs = await generateOPAFiles(projectDir, { enableTypeScript: true }, metadata, fs);
+
+            const dumped = fs.dump(projectDir);
+            const fpmJourneyPath = Object.keys(dumped).find((p) => p.includes('MyCustomPageJourney.gen.ts'));
+            expect(fpmJourneyPath).toBeDefined();
+
+            const content = dumped[fpmJourneyPath!].contents as string;
+            // ES module imports (TS journey), not sap.ui.define
+            expect(content).toContain('import opaTest from "sap/ui/test/opaQunit"');
+            expect(content).toContain('import runner from "./pages/JourneyRunner"');
+            // Module name is derived from the page name, not the hardcoded "FPM journey"
+            expect(content).toContain('QUnit.module("MyCustomPage Journey")');
+            // The only page assertion is iSeeThisPage()
+            expect(content).toContain('.iSeeThisPage()');
+            // onFilterBar/onTable are NOT emitted for an FPM page — TemplatePage has neither.
+            expect(content).not.toContain('onFilterBar');
+            expect(content).not.toContain('onTable');
+            expect(content).not.toContain('iCheckFilterField');
+            expect(content).not.toContain('iCheckColumns');
+            // no JS FPM journey emitted alongside
+            expect(Object.keys(dumped).some((p) => p.includes('MyCustomPageJourney.gen.js'))).toBe(false);
+        });
+
+        it('writes an FPM journey as .js when enableTypeScript is false', async () => {
+            const projectDir = prepareTestFiles('CustomOP');
+            // getFPMFeatures always populates filterBarItems/tableColumns (possibly empty),
+            // so mirror that shape rather than a bare { name }.
+            getAppFeaturesMock.mockResolvedValueOnce({
+                fpm: { name: 'MyCustomPage', filterBarItems: [], tableColumns: {} }
+            });
+
+            fs = await generateOPAFiles(projectDir, { enableTypeScript: false }, metadata, fs);
+
+            const dumped = fs.dump(projectDir);
+            expect(Object.keys(dumped).some((p) => p.includes('MyCustomPageJourney.gen.js'))).toBe(true);
+            expect(Object.keys(dumped).some((p) => p.includes('MyCustomPageJourney.gen.ts'))).toBe(false);
+        });
+
         afterEach(() => {
             hasVirtualOPA5Mock.mockReset();
             existsSyncMock.mockImplementation(actualFs.existsSync);
+            getAppFeaturesMock.mockImplementation(actualModelUtils.getAppFeatures);
         });
     });
 
@@ -1543,13 +1981,21 @@ export type Then = Opa5 & BaseArrangements & {
 
         describe('version selector', () => {
             it.each([
-                { ui5Version: undefined, expectedBucket: '1.150' },
-                { ui5Version: '', expectedBucket: '1.150' },
+                { ui5Version: undefined, expectedBucket: 'latest' },
+                { ui5Version: '', expectedBucket: 'latest' },
                 { ui5Version: '1.100.0', expectedBucket: '1.84' },
-                { ui5Version: '1.120.0', expectedBucket: '1.84' },
-                { ui5Version: '1.149.9', expectedBucket: '1.84' },
-                { ui5Version: '1.150.0', expectedBucket: '1.150' },
-                { ui5Version: '1.160.0', expectedBucket: '1.150' }
+                { ui5Version: '1.108.0', expectedBucket: '1.84' },
+                { ui5Version: '1.119.9', expectedBucket: '1.84' },
+                { ui5Version: '1.120.0', expectedBucket: '1.120' },
+                { ui5Version: '1.147.9', expectedBucket: '1.120' },
+                { ui5Version: '1.148.0', expectedBucket: '1.148' },
+                { ui5Version: '1.148.9', expectedBucket: '1.148' },
+                { ui5Version: '1.149.0', expectedBucket: '1.148' },
+                { ui5Version: '1.151.9', expectedBucket: '1.148' },
+                { ui5Version: '1.152.0', expectedBucket: '1.152' },
+                { ui5Version: '1.152.9', expectedBucket: '1.152' },
+                { ui5Version: '1.153.0', expectedBucket: 'latest' },
+                { ui5Version: '1.160.0', expectedBucket: 'latest' }
             ])('ui5Version $ui5Version → bucket $expectedBucket', async ({ ui5Version, expectedBucket }) => {
                 const projectDir = prepareTestFiles('FullScreenLROP');
                 const copyTplSpy = jest.spyOn(fs!, 'copyTpl');
@@ -1563,41 +2009,700 @@ export type Then = Opa5 & BaseArrangements & {
         });
 
         describe('snapshot per bucket — JS', () => {
-            it('bucket 1.84 generates correct output (JS)', async () => {
+            it.each([
+                ['1.84', '1.108.0'],
+                ['1.120', '1.120.0'],
+                ['1.148', '1.148.0'],
+                ['latest', undefined]
+            ])('bucket %s generates correct output (JS)', async (_bucket, ui5Version) => {
                 const projectDir = prepareTestFiles('FullScreenLROP');
-                fs = await generateOPAFiles(projectDir, { ui5Version: '1.120.0' }, metadata, fs);
-                expect(fs.dump(projectDir)).toMatchSnapshot();
-            });
-
-            it('bucket 1.150 generates correct output (JS)', async () => {
-                const projectDir = prepareTestFiles('FullScreenLROP');
-                fs = await generateOPAFiles(projectDir, { ui5Version: '1.150.0' }, metadata, fs);
+                fs = await generateOPAFiles(projectDir, ui5Version ? { ui5Version } : {}, metadata, fs);
                 expect(fs.dump(projectDir)).toMatchSnapshot();
             });
         });
 
-        describe('snapshot per bucket — TS', () => {
-            it('bucket 1.84 generates correct output (TS)', async () => {
-                const projectDir = prepareTestFiles('FullScreenLROPContextPath');
-                fs = await generateOPAFiles(
-                    projectDir,
-                    { ui5Version: '1.120.0', enableTypeScript: true },
-                    metadata,
-                    fs
-                );
-                expect(fs.dump(projectDir)).toMatchSnapshot();
+        describe('assertions unsupported below 1.120 are stripped from the 1.84 bucket', () => {
+            const dumpContents = (): string =>
+                Object.values(fs!.dump())
+                    .map((file) => String((file as { contents: unknown }).contents))
+                    .join('\n');
+
+            // The LROPv4 model renders a ListReport with a table and an Object Page, exercising the
+            // assertions the sap/fe/test framework does not provide before 1.120.
+            it('omits iCheckSection / iCheckNumberOfSections / iCheckColumns for a <1.120 app', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                fs = await generateOPAFiles(projectDir, { ui5Version: '1.108.0' }, metadata, fs);
+                const contents = dumpContents();
+                expect(contents).not.toContain('iCheckSection');
+                expect(contents).not.toContain('iCheckNumberOfSections');
+                expect(contents).not.toContain('iCheckColumns');
             });
 
-            it('bucket 1.150 generates correct output (TS)', async () => {
+            // The 1.120 bucket is the former 1.84 bucket and must still carry these assertions in its
+            // journey templates; only the new <1.120 (1.84) bucket drops them.
+            it.each(['ObjectPageJourney.ts', 'ObjectPageJourney.js', 'ListReportJourney.ts', 'ListReportJourney.js'])(
+                '1.120 template %s keeps the pre-1.120 assertions that 1.84 drops',
+                (file) => {
+                    const templateDir = join(__dirname, '../../templates/v4');
+                    const v1_120 = readFileSync(join(templateDir, '1.120/integration', file)).toString();
+                    const v1_84 = readFileSync(join(templateDir, '1.84/integration', file)).toString();
+                    const assertions = file.startsWith('ObjectPage')
+                        ? ['iCheckSection', 'iCheckNumberOfSections', 'iCheckColumns']
+                        : ['iCheckColumns'];
+                    for (const assertion of assertions) {
+                        expect(v1_120).toContain(assertion);
+                        expect(v1_84).not.toContain(assertion);
+                    }
+                }
+            );
+        });
+
+        describe('text annotation sort-order test — JS', () => {
+            // Inject a textAnnotationColumns entry on top of the real LR features so the generated
+            // journey exercises the new "Check the Sort options for columns with a Text annotation" opaTest and the
+            // conditional coreLibrary import, across all three JS buckets.
+            const withTextAnnotationColumn = () => {
+                getAppFeaturesMock.mockImplementationOnce(async (...args) => {
+                    const features = await actualModelUtils.getAppFeatures(...args);
+                    if (features.listReport) {
+                        features.listReport.textAnnotationColumns = [
+                            { columnProperty: 'CustomerID', textProperty: 'CustomerName' }
+                        ];
+                    }
+                    return features;
+                });
+            };
+
+            const lrJourneyContents = (): string =>
+                fs!.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.js']
+                    .contents as string;
+
+            // The sort test (code column + text target + SortOrder.None reset) ships only in the `latest`
+            // bucket. An unspecified version resolves to the latest bucket. The latest UI5 keeps the code
+            // column separately sortable even when a Common.Text is present, so both the code column and the
+            // text target are asserted independently.
+            it.each([
+                ['unspecified version', undefined],
+                ['a newer version', '1.153.0']
+            ])('emits the sort-order test and coreLibrary import for %s (JS)', async (_desc, ui5Version) => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(projectDir, ui5Version ? { ui5Version } : {}, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).toContain('"sap/ui/core/library"');
+                expect(content).toContain('function (opaTest, runner, coreLibrary)');
+                expect(content).toContain('opaTest("Check the Sort options for columns with a Text annotation"');
+                expect(content).toContain(
+                    'iChangeSortOrder({ name: "CustomerName" }, coreLibrary.SortOrder.Ascending)'
+                );
+                expect(content).toContain(
+                    'iCheckSortOrder({ name: "CustomerName" }, coreLibrary.SortOrder.Ascending, true)'
+                );
+                // Each iChangeSortOrder/iCheckSortOrder pair is followed by an iChangeSortOrder reset to SortOrder.None.
+                expect(content).toContain('iChangeSortOrder({ name: "CustomerName" }, coreLibrary.SortOrder.None)');
+                // The code column is asserted independently of its Common.Text target.
+                expect(content).toContain('iChangeSortOrder({ name: "CustomerID" }, coreLibrary.SortOrder.Ascending)');
+                expect(content).toContain(
+                    'iCheckSortOrder({ name: "CustomerID" }, coreLibrary.SortOrder.Ascending, true)'
+                );
+                expect(content).toContain('iChangeSortOrder({ name: "CustomerID" }, coreLibrary.SortOrder.None)');
+            });
+
+            // Older buckets (1.84, 1.120, 1.148) and any UI5 < 1.152.0 must NOT emit the text-annotation
+            // sort test (it ships only in the latest bucket); they still emit coreLibrary/SortOrder when a
+            // PresentationVariant has a SortOrder. The 1.151.x range resolves to the 1.148 bucket.
+            it.each([
+                ['1.84 bucket', '1.108.0'],
+                ['1.120 bucket', '1.120.0'],
+                ['1.148 bucket', '1.148.0'],
+                ['1.148 bucket at 1.151.1', '1.151.1'],
+                ['1.148 bucket below 1.151.1', '1.151.0']
+            ])('omits the sort-order test and coreLibrary import for %s (JS)', async (_desc, ui5Version) => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(projectDir, { ui5Version }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain('Check the Sort options for columns with a Text annotation');
+            });
+
+            // The 1.152 bucket (UI5 1.152.x) must NOT emit the sort-order test —
+            // those ship only in `latest` — but it must still emit the column-adaptation test, whose API
+            // exists from 1.152.0.
+            it('omits the sort-order test but keeps the adaptation test for the 1.152 bucket (JS)', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(projectDir, { ui5Version: '1.152.0' }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain('Check the Sort options for columns with a Text annotation');
+                expect(content).toContain(
+                    'opaTest("Check the presence of the text columns for columns with a Text annotation"'
+                );
+                expect(content).toContain('iOpenColumnAdaptation()');
+            });
+
+            it('omits the sort-order test and coreLibrary import when there is no text-annotated column', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+
+                fs = await generateOPAFiles(projectDir, {}, metadata, fs);
+
+                const content = lrJourneyContents();
+                // PresentationVariant with SortOrder is present in LROPv4 metadata, so coreLibrary is emitted
+                expect(content).toContain('"sap/ui/core/library"');
+                expect(content).toContain('iCheckSortOrder');
+                expect(content).not.toContain('Check the Sort options for columns with a Text annotation');
+            });
+
+            afterEach(() => {
+                getAppFeaturesMock.mockImplementation(actualModelUtils.getAppFeatures);
+            });
+        });
+
+        describe('text annotation sort-order test — TS', () => {
+            // Same as the JS block above, but with enableTypeScript so the generated .gen.ts journey
+            // exercises the conditional `import { SortOrder } from "sap/ui/core/library"` and the
+            // "Check the Sort options for columns with a Text annotation" opaTest. New-style sort tests emitted only for the
+            // `latest` bucket (unspecified version or >= latest threshold).
+            const withTextAnnotationColumn = () => {
+                getAppFeaturesMock.mockImplementationOnce(async (...args) => {
+                    const features = await actualModelUtils.getAppFeatures(...args);
+                    if (features.listReport) {
+                        features.listReport.textAnnotationColumns = [
+                            { columnProperty: 'CustomerID', textProperty: 'CustomerName' }
+                        ];
+                    }
+                    return features;
+                });
+            };
+
+            const lrJourneyContents = (): string =>
+                fs!.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.ts']
+                    .contents as string;
+
+            // The sort test (code column + text target + SortOrder.None reset) ships only in the `latest`
+            // bucket. An unspecified version resolves to the latest bucket. The latest UI5 keeps the code
+            // column separately sortable even when a Common.Text is present, so both the code column and the
+            // text target are asserted independently.
+            it.each([
+                ['unspecified version', undefined],
+                ['a newer version', '1.153.0']
+            ])('emits the sort-order test and SortOrder import for %s (TS)', async (_desc, ui5Version) => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(
+                    projectDir,
+                    { ...(ui5Version ? { ui5Version } : {}), enableTypeScript: true },
+                    metadata,
+                    fs
+                );
+
+                const content = lrJourneyContents();
+                expect(content).toContain('import { SortOrder } from "sap/ui/core/library";');
+                expect(content).toContain('opaTest("Check the Sort options for columns with a Text annotation"');
+                expect(content).toContain('iChangeSortOrder({ name: "CustomerName" }, SortOrder.Ascending)');
+                expect(content).toContain('iCheckSortOrder({ name: "CustomerName" }, SortOrder.Ascending, true)');
+                // Each iChangeSortOrder/iCheckSortOrder pair is followed by an iChangeSortOrder reset to SortOrder.None.
+                expect(content).toContain('iChangeSortOrder({ name: "CustomerName" }, SortOrder.None)');
+                // The code column is asserted independently of its Common.Text target.
+                expect(content).toContain('iChangeSortOrder({ name: "CustomerID" }, SortOrder.Ascending)');
+                expect(content).toContain('iCheckSortOrder({ name: "CustomerID" }, SortOrder.Ascending, true)');
+                expect(content).toContain('iChangeSortOrder({ name: "CustomerID" }, SortOrder.None)');
+            });
+
+            // Older buckets (1.84, 1.120, 1.148) and any UI5 < 1.152.0 must NOT emit the text-annotation
+            // sort test (it ships only in the latest bucket); they still emit SortOrder when a
+            // PresentationVariant has a SortOrder. The 1.151.x range resolves to the 1.148 bucket.
+            it.each([
+                ['1.84 bucket', '1.108.0'],
+                ['1.120 bucket', '1.120.0'],
+                ['1.148 bucket', '1.148.0'],
+                ['1.148 bucket at 1.151.1', '1.151.1'],
+                ['1.148 bucket below 1.151.1', '1.151.0']
+            ])('omits the sort-order test and SortOrder import for %s (TS)', async (_desc, ui5Version) => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(projectDir, { ui5Version, enableTypeScript: true }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain('Check the Sort options for columns with a Text annotation');
+            });
+
+            // The 1.152 bucket (UI5 1.152.x) must NOT emit the sort-order test —
+            // those ship only in `latest` — but it must still emit the column-adaptation test, whose API
+            // exists from 1.152.0.
+            it('omits the sort-order test but keeps the adaptation test for the 1.152 bucket (TS)', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(
+                    projectDir,
+                    { ui5Version: '1.152.0', enableTypeScript: true },
+                    metadata,
+                    fs
+                );
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain('Check the Sort options for columns with a Text annotation');
+                expect(content).toContain(
+                    'opaTest("Check the presence of the text columns for columns with a Text annotation"'
+                );
+                expect(content).toContain('iOpenColumnAdaptation()');
+            });
+
+            it('omits the sort-order test and SortOrder import when there is no text-annotated column', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+
+                fs = await generateOPAFiles(projectDir, { enableTypeScript: true }, metadata, fs);
+
+                const content = lrJourneyContents();
+                // PresentationVariant with SortOrder is present in LROPv4 metadata, so SortOrder is emitted
+                expect(content).toContain('sap/ui/core/library');
+                expect(content).toContain('iCheckSortOrder');
+                expect(content).not.toContain('Check the Sort options for columns with a Text annotation');
+            });
+
+            afterEach(() => {
+                getAppFeaturesMock.mockImplementation(actualModelUtils.getAppFeatures);
+            });
+        });
+
+        describe('column adaptation dialog test — JS', () => {
+            // Inject a textAnnotationColumns entry on top of the real LR features so the generated
+            // journey exercises the "Check the presence of the text columns for columns with a Text annotation" opaTest. The test uses the
+            // column-adaptation OPA API that only exists from UI5 1.152.0, so it is rendered only by
+            // the `1.152` and `latest` template buckets (ui5Version undefined/newest or >= 1.152.0).
+            const withTextAnnotationColumn = (columnPersonalizationSupported?: boolean) => {
+                getAppFeaturesMock.mockImplementationOnce(async (...args) => {
+                    const features = await actualModelUtils.getAppFeatures(...args);
+                    if (features.listReport) {
+                        features.listReport.textAnnotationColumns = [
+                            { columnProperty: 'CustomerID', textProperty: 'CustomerName' }
+                        ];
+                        if (columnPersonalizationSupported !== undefined) {
+                            features.listReport.columnPersonalizationSupported = columnPersonalizationSupported;
+                        }
+                    }
+                    return features;
+                });
+            };
+
+            const lrJourneyContents = (): string =>
+                fs!.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.js']
+                    .contents as string;
+
+            it.each([['1.152.0'], [undefined]])(
+                'emits the adaptation-dialog test for the 1.152/latest buckets (ui5Version %s, JS)',
+                async (ui5Version) => {
+                    readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                    const projectDir = prepareTestFiles('LROPv4');
+                    withTextAnnotationColumn();
+
+                    fs = await generateOPAFiles(projectDir, ui5Version ? { ui5Version } : {}, metadata, fs);
+
+                    const content = lrJourneyContents();
+                    expect(content).toContain(
+                        'opaTest("Check the presence of the text columns for columns with a Text annotation"'
+                    );
+                    expect(content).toContain('iOpenColumnAdaptation()');
+                    expect(content).toContain('iAddAdaptationColumn({ name: "CustomerName" })');
+                    expect(content).toContain('iCheckAdaptationColumn({ name: "CustomerName" })');
+                    expect(content).toContain('iConfirmColumnAdaptation()');
+                }
+            );
+
+            it('adds a navigation-path text target to the adaptation dialog (JS)', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                getAppFeaturesMock.mockImplementationOnce(async (...args) => {
+                    const features = await actualModelUtils.getAppFeatures(...args);
+                    if (features.listReport) {
+                        features.listReport.textAnnotationColumns = [
+                            {
+                                columnProperty: 'Customer',
+                                textProperty: '_CustomerDetail/CustomerName'
+                            }
+                        ];
+                    }
+                    return features;
+                });
+
+                fs = await generateOPAFiles(projectDir, {}, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).toContain(
+                    'opaTest("Check the presence of the text columns for columns with a Text annotation"'
+                );
+                expect(content).toContain('iOpenColumnAdaptation()');
+                // The navigation-path target is emitted even though it fails at runtime today — the service
+                // is expected to be adjusted to expose it as an adaptation column (per LoB guidance).
+                expect(content).toContain('iAddAdaptationColumn({ name: "_CustomerDetail/CustomerName" })');
+                expect(content).toContain('iConfirmColumnAdaptation()');
+            });
+
+            it('omits the adaptation-dialog test when column personalization is disabled (JS)', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn(false);
+
+                fs = await generateOPAFiles(projectDir, {}, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain(
+                    'Check the presence of the text columns for columns with a Text annotation'
+                );
+                expect(content).not.toContain('iOpenColumnAdaptation');
+            });
+
+            it.each([
+                ['1.84', '1.108.0'],
+                ['1.120', '1.120.0'],
+                ['1.148', '1.148.0'],
+                ['1.148 (1.151.0 resolves below the 1.152 bucket)', '1.151.0']
+            ])('%s omits the adaptation-dialog test (JS)', async (_bucket, ui5Version) => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(projectDir, { ui5Version }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain(
+                    'Check the presence of the text columns for columns with a Text annotation'
+                );
+                expect(content).not.toContain('iOpenColumnAdaptation');
+            });
+
+            it('omits the adaptation-dialog test when there is no text-annotated column', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+
+                fs = await generateOPAFiles(projectDir, {}, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain(
+                    'Check the presence of the text columns for columns with a Text annotation'
+                );
+                expect(content).not.toContain('iOpenColumnAdaptation');
+            });
+
+            afterEach(() => {
+                getAppFeaturesMock.mockImplementation(actualModelUtils.getAppFeatures);
+            });
+        });
+
+        describe('column adaptation dialog test — TS', () => {
+            // Same as the JS block above, but with enableTypeScript so the generated .gen.ts journey
+            // exercises the "Check the presence of the text columns for columns with a Text annotation" opaTest.
+            const withTextAnnotationColumn = (columnPersonalizationSupported?: boolean) => {
+                getAppFeaturesMock.mockImplementationOnce(async (...args) => {
+                    const features = await actualModelUtils.getAppFeatures(...args);
+                    if (features.listReport) {
+                        features.listReport.textAnnotationColumns = [
+                            { columnProperty: 'CustomerID', textProperty: 'CustomerName' }
+                        ];
+                        if (columnPersonalizationSupported !== undefined) {
+                            features.listReport.columnPersonalizationSupported = columnPersonalizationSupported;
+                        }
+                    }
+                    return features;
+                });
+            };
+
+            const lrJourneyContents = (): string =>
+                fs!.dump()['test/test-output/LROPv4/webapp/test/integration/TravelListJourney.gen.ts']
+                    .contents as string;
+
+            it.each([['1.152.0'], [undefined]])(
+                'emits the adaptation-dialog test for the 1.152/latest buckets (ui5Version %s, TS)',
+                async (ui5Version) => {
+                    readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                    const projectDir = prepareTestFiles('LROPv4');
+                    withTextAnnotationColumn();
+
+                    fs = await generateOPAFiles(
+                        projectDir,
+                        { ...(ui5Version ? { ui5Version } : {}), enableTypeScript: true },
+                        metadata,
+                        fs
+                    );
+
+                    const content = lrJourneyContents();
+                    expect(content).toContain(
+                        'opaTest("Check the presence of the text columns for columns with a Text annotation"'
+                    );
+                    expect(content).toContain('iOpenColumnAdaptation()');
+                    expect(content).toContain('iAddAdaptationColumn({ name: "CustomerName" })');
+                    expect(content).toContain('iCheckAdaptationColumn({ name: "CustomerName" })');
+                    expect(content).toContain('iConfirmColumnAdaptation()');
+                }
+            );
+
+            it('adds a navigation-path text target to the adaptation dialog (TS)', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                getAppFeaturesMock.mockImplementationOnce(async (...args) => {
+                    const features = await actualModelUtils.getAppFeatures(...args);
+                    if (features.listReport) {
+                        features.listReport.textAnnotationColumns = [
+                            {
+                                columnProperty: 'Customer',
+                                textProperty: '_CustomerDetail/CustomerName'
+                            }
+                        ];
+                    }
+                    return features;
+                });
+
+                fs = await generateOPAFiles(projectDir, { enableTypeScript: true }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).toContain(
+                    'opaTest("Check the presence of the text columns for columns with a Text annotation"'
+                );
+                expect(content).toContain('iOpenColumnAdaptation()');
+                // The navigation-path target is emitted even though it fails at runtime today — the service
+                // is expected to be adjusted to expose it as an adaptation column (per LoB guidance).
+                expect(content).toContain('iAddAdaptationColumn({ name: "_CustomerDetail/CustomerName" })');
+                expect(content).toContain('iConfirmColumnAdaptation()');
+            });
+
+            it('omits the adaptation-dialog test when column personalization is disabled (TS)', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn(false);
+
+                fs = await generateOPAFiles(projectDir, { enableTypeScript: true }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain(
+                    'Check the presence of the text columns for columns with a Text annotation'
+                );
+                expect(content).not.toContain('iOpenColumnAdaptation');
+            });
+
+            it.each([
+                ['1.84', '1.108.0'],
+                ['1.120', '1.120.0'],
+                ['1.148', '1.148.0'],
+                ['1.148 (1.151.0 resolves below the 1.152 bucket)', '1.151.0']
+            ])('%s omits the adaptation-dialog test (TS)', async (_bucket, ui5Version) => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+                withTextAnnotationColumn();
+
+                fs = await generateOPAFiles(projectDir, { ui5Version, enableTypeScript: true }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain(
+                    'Check the presence of the text columns for columns with a Text annotation'
+                );
+                expect(content).not.toContain('iOpenColumnAdaptation');
+            });
+
+            it('omits the adaptation-dialog test when there is no text-annotated column', async () => {
+                readAppMock.mockResolvedValueOnce(JSON.parse(appModels.V4_MODEL));
+                const projectDir = prepareTestFiles('LROPv4');
+
+                fs = await generateOPAFiles(projectDir, { enableTypeScript: true }, metadata, fs);
+
+                const content = lrJourneyContents();
+                expect(content).not.toContain(
+                    'Check the presence of the text columns for columns with a Text annotation'
+                );
+                expect(content).not.toContain('iOpenColumnAdaptation');
+            });
+
+            afterEach(() => {
+                getAppFeaturesMock.mockImplementation(actualModelUtils.getAppFeatures);
+            });
+        });
+
+        describe('snapshot per bucket — TS', () => {
+            it.each([
+                ['1.84', '1.108.0'],
+                ['1.120', '1.120.0'],
+                ['1.148', '1.148.0'],
+                ['latest', undefined]
+            ])('bucket %s generates correct output (TS)', async (_bucket, ui5Version) => {
                 const projectDir = prepareTestFiles('FullScreenLROPContextPath');
                 fs = await generateOPAFiles(
                     projectDir,
-                    { ui5Version: '1.150.0', enableTypeScript: true },
+                    ui5Version ? { ui5Version, enableTypeScript: true } : { enableTypeScript: true },
                     metadata,
                     fs
                 );
                 expect(fs.dump(projectDir)).toMatchSnapshot();
             });
+        });
+
+        describe('snapshot per bucket — FPM TS', () => {
+            it.each([
+                ['1.84', '1.108.0'],
+                ['1.120', '1.120.0'],
+                ['1.148', '1.148.0'],
+                ['1.152', '1.152.0'],
+                ['latest', '1.153.0']
+            ])('bucket %s generates correct FPM output (TS)', async (_bucket, ui5Version) => {
+                const projectDir = prepareTestFiles('CustomOP');
+                fs = await generateOPAFiles(projectDir, { ui5Version, enableTypeScript: true }, metadata, fs);
+                expect(fs.dump(projectDir)).toMatchSnapshot();
+            });
+        });
+    });
+});
+
+describe('checkbox-group fields (FXUBRQ34-12809)', () => {
+    const buckets = ['1.84', '1.148', '1.152', 'latest'] as const;
+
+    const renderObjectPageJourney = (
+        bucket: string,
+        extension: 'js' | 'ts',
+        fields: Record<string, unknown>[]
+    ): string => {
+        const templatePath = join(__dirname, `../../templates/v4/${bucket}/integration/ObjectPageJourney.${extension}`);
+        const outPath = join(__dirname, `../test-output/checkbox/${bucket}/ObjectPageJourney.gen.${extension}`);
+        const editor = create(createStorage());
+        editor.copyTpl(templatePath, outPath, {
+            name: 'CustomerObjectPage',
+            hideFilterBar: false,
+            serviceUri: '/odata/v4/TestService/',
+            navigationParents: { parentLRName: undefined, parentOPs: [], parentLRTableIdentifier: '' },
+            headerTitle: undefined,
+            headerSections: [],
+            headerActions: [],
+            editButton: undefined,
+            bodySections: [
+                {
+                    id: 'GeneralInformation2',
+                    isTable: false,
+                    subSections: [],
+                    fields,
+                    contactCardFields: [],
+                    contactCardColumns: [],
+                    actions: [],
+                    tableColumns: {}
+                }
+            ]
+        });
+        return editor.read(outPath);
+    };
+
+    const liveField = { property: 'AddressTimeZone' };
+    const checkBoxFields = [
+        { property: 'PostingIsBlocked', fieldGroup: 'CheckBoxGroup', checkBoxGroup: true },
+        { property: 'BusinessPartnerIsBlocked', fieldGroup: 'CheckBoxGroup', checkBoxGroup: true }
+    ];
+
+    it.each(buckets)('comments out checkbox-group members in every bucket (%s, JS)', (bucket) => {
+        const journey = renderObjectPageJourney(bucket, 'js', [liveField, ...checkBoxFields]);
+        const lines = journey.split('\n').map((line) => line.trim());
+        // The note is emitted exactly once for the consecutive checkbox-group block.
+        expect(
+            lines.filter((line) => line === '// Checkbox-group members cannot be addressed by sap.fe.test.api')
+        ).toHaveLength(1);
+        // Both checkbox members are present but commented out — never emitted as live steps.
+        expect(journey).toContain(
+            '// Then.onTheCustomerObjectPageGenerated.onForm({ section: "GeneralInformation2" }).iCheckField({ property: "PostingIsBlocked", fieldGroup: "CheckBoxGroup" });'
+        );
+        expect(journey).toContain(
+            '// Then.onTheCustomerObjectPageGenerated.onForm({ section: "GeneralInformation2" }).iCheckField({ property: "BusinessPartnerIsBlocked", fieldGroup: "CheckBoxGroup" });'
+        );
+        const active = lines.filter((line) => !line.startsWith('//'));
+        expect(active.some((line) => line.includes('PostingIsBlocked'))).toBe(false);
+        // The non-checkbox field stays a live assertion.
+        expect(active.some((line) => line.includes('iCheckField({ property: "AddressTimeZone" })'))).toBe(true);
+    });
+
+    it('omits the unused FormIdentifier import when a section has only checkbox-group fields (TS)', () => {
+        const journey = renderObjectPageJourney('latest', 'ts', [...checkBoxFields]);
+        // All field assertions are commented out, so FormIdentifier is never used.
+        expect(journey).not.toContain('import type { FormIdentifier }');
+        expect(journey).toContain(
+            '// Then.onTheCustomerObjectPageGenerated.onForm({ section: "GeneralInformation2" }).iCheckField({ property: "PostingIsBlocked", fieldGroup: "CheckBoxGroup" });'
+        );
+    });
+
+    it('keeps no FormIdentifier import (no cast needed) when a checkbox-group section also has a live field (TS)', () => {
+        const journey = renderObjectPageJourney('latest', 'ts', [liveField, ...checkBoxFields]);
+        expect(journey).not.toContain('import type { FormIdentifier }');
+        expect(journey).toContain(
+            'onForm({ section: "GeneralInformation2" }).iCheckField({ property: "AddressTimeZone" })'
+        );
+    });
+});
+
+describe('removeUnsupportedActions()', () => {
+    type Action = { label: string; custom?: boolean; menuType?: string };
+    const odata = (label: string): Action => ({ label });
+    const custom = (label: string): Action => ({ label, custom: true });
+    const menu = (label: string): Action => ({ label, menuType: 'CustomMenu' });
+
+    const makeFeatures = () =>
+        ({
+            listReport: { toolBarActions: [odata('KeepTB'), custom('CustomTB'), menu('MenuTB')] },
+            objectPages: [
+                {
+                    headerActions: [custom('CustomH'), menu('MenuH'), odata('KeepH')],
+                    bodySections: [{ actions: [odata('KeepS'), custom('CustomS'), menu('MenuS')] }]
+                }
+            ]
+        }) as unknown as Parameters<typeof removeUnsupportedActions>[0];
+
+    const labels = (features: Parameters<typeof removeUnsupportedActions>[0]) => ({
+        tb: features.listReport?.toolBarActions?.map((a) => a.label),
+        header: features.objectPages?.[0].headerActions?.map((a) => a.label),
+        section: features.objectPages?.[0].bodySections?.[0].actions?.map((a) => a.label)
+    });
+
+    it('1.84: strips both custom and menu actions (only OData renders)', () => {
+        const features = makeFeatures();
+        removeUnsupportedActions(features, '1.84');
+        expect(labels(features)).toEqual({ tb: ['KeepTB'], header: ['KeepH'], section: ['KeepS'] });
+    });
+
+    it('1.148: strips custom actions but keeps menu actions (menu template was downported)', () => {
+        const features = makeFeatures();
+        removeUnsupportedActions(features, '1.148');
+        expect(labels(features)).toEqual({
+            tb: ['KeepTB', 'MenuTB'],
+            header: ['MenuH', 'KeepH'],
+            section: ['KeepS', 'MenuS']
+        });
+    });
+
+    it('latest: keeps all action types', () => {
+        const features = makeFeatures();
+        removeUnsupportedActions(features, 'latest');
+        expect(labels(features)).toEqual({
+            tb: ['KeepTB', 'CustomTB', 'MenuTB'],
+            header: ['CustomH', 'MenuH', 'KeepH'],
+            section: ['KeepS', 'CustomS', 'MenuS']
+        });
+    });
+
+    it('1.152: keeps all action types (same as latest)', () => {
+        const features = makeFeatures();
+        removeUnsupportedActions(features, '1.152');
+        expect(labels(features)).toEqual({
+            tb: ['KeepTB', 'CustomTB', 'MenuTB'],
+            header: ['CustomH', 'MenuH', 'KeepH'],
+            section: ['KeepS', 'CustomS', 'MenuS']
         });
     });
 });

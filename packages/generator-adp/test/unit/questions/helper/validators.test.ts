@@ -6,19 +6,6 @@ const mockIsAppStudio = jest.fn<typeof realBtpUtils.isAppStudio>();
 const mockValidateProjectName = jest.fn<typeof realProjectInputValidator.validateProjectName>();
 const mockValidateNamespaceAdp = jest.fn<typeof realProjectInputValidator.validateNamespaceAdp>();
 const mockIsExternalLoginEnabled = jest.fn<typeof realAdpTooling.isExternalLoginEnabled>();
-const mockIsMtaProject = jest.fn<typeof realAdpTooling.isMtaProject>();
-const mockGetMtaServices = jest.fn<typeof realAdpTooling.getMtaServices>();
-const mockExistsSync = jest.fn<typeof realFs.existsSync>();
-
-const realFs = await import('node:fs');
-jest.unstable_mockModule('node:fs', () => ({
-    ...realFs,
-    default: {
-        ...realFs.default,
-        existsSync: mockExistsSync
-    },
-    existsSync: mockExistsSync
-}));
 
 const realProjectInputValidator = await import('@sap-ux/project-input-validator');
 jest.unstable_mockModule('@sap-ux/project-input-validator', () => ({
@@ -36,18 +23,11 @@ jest.unstable_mockModule('@sap-ux/btp-utils', () => ({
 const realAdpTooling = await import('@sap-ux/adp-tooling');
 jest.unstable_mockModule('@sap-ux/adp-tooling', () => ({
     ...realAdpTooling,
-    isExternalLoginEnabled: mockIsExternalLoginEnabled,
-    isMtaProject: mockIsMtaProject,
-    getMtaServices: mockGetMtaServices
+    isExternalLoginEnabled: mockIsExternalLoginEnabled
 }));
 
-const {
-    validateJsonInput,
-    validateExtensibilityExtension,
-    validateEnvironment,
-    validateProjectPath,
-    validateBusinessSolutionName
-} = await import('../../../../src/app/questions/helper/validators.js');
+const { validateJsonInput, validateExtensibilityExtension, validateEnvironment, assertValidationPassed } =
+    await import('../../../../src/app/questions/helper/validators.js');
 const { initI18n, t } = await import('../../../../src/utils/i18n.js');
 
 const availableSystem = 'systemA';
@@ -251,136 +231,12 @@ describe('validateEnvironment', () => {
     });
 });
 
-describe('validateProjectPath', () => {
-    const mockLogger = {
-        error: jest.fn()
-    } as unknown as ToolsLogger;
-
-    beforeAll(async () => {
-        await initI18n();
+describe('assertValidationPassed', () => {
+    it('should not throw when the result is true', () => {
+        expect(() => assertValidationPassed(true)).not.toThrow();
     });
 
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
-
-    test('should return true for valid project path', async () => {
-        mockExistsSync.mockReturnValue(true);
-        mockIsMtaProject.mockReturnValue(true);
-        mockGetMtaServices.mockResolvedValue(['service1', 'service2']);
-
-        const result = await validateProjectPath('/test/project', mockLogger);
-        expect(result).toBe(true);
-    });
-
-    test('should return error for empty string', async () => {
-        const result = await validateProjectPath('', mockLogger);
-        expect(result).toBe('The input cannot be empty.');
-    });
-
-    test('should return error when project does not exist', async () => {
-        mockExistsSync.mockReturnValue(false);
-
-        const result = await validateProjectPath('/nonexistent/project', mockLogger);
-        expect(result).toBe(t('error.projectDoesNotExist'));
-    });
-
-    test('should return error when not an MTA project', async () => {
-        mockExistsSync.mockReturnValue(true);
-        mockIsMtaProject.mockReturnValue(false);
-
-        const result = await validateProjectPath('/test/project', mockLogger);
-        expect(result).toBe(t('error.projectDoesNotExistMta'));
-    });
-
-    test('should return error when no services found', async () => {
-        mockExistsSync.mockReturnValue(true);
-        mockIsMtaProject.mockReturnValue(true);
-        mockGetMtaServices.mockResolvedValue([]);
-
-        const result = await validateProjectPath('/test/project', mockLogger);
-        expect(result).toBe(t('error.noAdaptableBusinessServiceFoundInMta'));
-    });
-
-    test('should return error when getMtaServices throws exception', async () => {
-        mockExistsSync.mockReturnValue(true);
-        mockIsMtaProject.mockReturnValue(true);
-        mockGetMtaServices.mockRejectedValue(new Error('Service error'));
-
-        const result = await validateProjectPath('/test/project', mockLogger);
-        expect(result).toBe(t('error.noAdaptableBusinessServiceFoundInMta'));
-        expect(mockLogger.error).toHaveBeenCalledWith('Failed to get MTA services: Service error');
-    });
-});
-
-describe('validateBusinessSolutionName', () => {
-    beforeAll(async () => {
-        await initI18n();
-    });
-
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
-
-    test('should return true for valid name with dot separator', () => {
-        const result = validateBusinessSolutionName('test.solution');
-        expect(result).toBe(true);
-    });
-
-    test('should return true for multi-segment name', () => {
-        const result = validateBusinessSolutionName('com.sap.test');
-        expect(result).toBe(true);
-    });
-
-    test('should return true for single segment name', () => {
-        const result = validateBusinessSolutionName('test');
-        expect(result).toBe(true);
-    });
-
-    test('should return true for name with underscores', () => {
-        const result = validateBusinessSolutionName('my_solution');
-        expect(result).toBe(true);
-    });
-
-    test('should return true for name with hyphens', () => {
-        const result = validateBusinessSolutionName('my-solution');
-        expect(result).toBe(true);
-    });
-
-    test('should return true for name with mixed valid characters', () => {
-        const result = validateBusinessSolutionName('my-app_v2.config');
-        expect(result).toBe(true);
-    });
-
-    test('should return error for empty string', () => {
-        const result = validateBusinessSolutionName('');
-        expect(result).toBe('The input cannot be empty.');
-    });
-
-    test('should return error for name with spaces', () => {
-        const result = validateBusinessSolutionName('test solution');
-        expect(result).toBe(t('error.businessSolutionNameInvalid'));
-    });
-
-    test('should return error for name with special characters', () => {
-        const result = validateBusinessSolutionName('test.sol@tion');
-        expect(result).toBe(t('error.businessSolutionNameInvalid'));
-    });
-
-    test('should return error for name with uppercase letters', () => {
-        const result = validateBusinessSolutionName('Test.Solution');
-        expect(result).toBe(t('error.businessSolutionNameInvalid'));
-    });
-
-    test('should return error for name with only dots and special chars', () => {
-        const result = validateBusinessSolutionName('..._');
-        expect(result).toBe(t('error.businessSolutionNameInvalid'));
-    });
-
-    test('should return error for name wich starts with special character', () => {
-        let result = validateBusinessSolutionName('_abc');
-        expect(result).toBe(t('error.businessSolutionNameInvalid'));
-        result = validateBusinessSolutionName('.abc');
-        expect(result).toBe(t('error.businessSolutionNameInvalid'));
+    it('should throw the error message when the result is a string', () => {
+        expect(() => assertValidationPassed('something is wrong')).toThrow('something is wrong');
     });
 });

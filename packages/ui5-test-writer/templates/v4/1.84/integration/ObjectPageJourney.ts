@@ -23,9 +23,9 @@ const usesFieldIdentifier = (headerSections || []).some(function(section) {
 });
 const usesFormIdentifier = (bodySections || []).some(function(section) {
     const subSectionsHaveForm = (section.subSections || []).some(function(sub) {
-        return sub.fields && sub.fields.length > 0;
+        return sub.fields && sub.fields.some(function(field) { return !field.checkBoxGroup; });
     });
-    const sectionHasFormFields = !(section.subSections && section.subSections.length > 0) && section.fields && section.fields.length > 0;
+    const sectionHasFormFields = !(section.subSections && section.subSections.length > 0) && section.fields && section.fields.some(function(field) { return !field.checkBoxGroup; });
     const hasFormAction = (section.actions || []).some(function(action) {
         return action.visible && !(section.isTable && section.navigationProperty);
     });
@@ -44,13 +44,19 @@ function journey() {
     QUnit.module("<%- name%>ObjectPage journey");
 
     opaTest("Navigate to <%- name%>ObjectPage", function (Given: Given, When: When, Then: Then) {
+        Given.iResetMockData({ ServiceUri: <%- JSON.stringify(serviceUri) %> });
+        Given.iResetTestData();
         Given.iStartMyApp();
 <% if(navigationParents.parentLRName) { -%>
+<% const parentTableId = navigationParents.parentLRViewKey ? '"' + navigationParents.parentLRViewKey + '"' : '""'; -%>
 <% if (!hideFilterBar) { -%>
         When.onThe<%- navigationParents.parentLRName%>Generated.onFilterBar().iExecuteSearch();
 <% } -%>
-        Then.onThe<%- navigationParents.parentLRName%>Generated.onTable(<%- navigationParents.parentLRTableIdentifier ? '"' + navigationParents.parentLRTableIdentifier + '"' : '""' %>).iCheckRows();
-        When.onThe<%- navigationParents.parentLRName%>Generated.onTable(<%- navigationParents.parentLRTableIdentifier ? '"' + navigationParents.parentLRTableIdentifier + '"' : '""' %>).iPressRow(0);
+<% if (navigationParents.parentLRViewKey && !navigationParents.parentLRViewIsDefault) { -%>
+        When.onThe<%- navigationParents.parentLRName%>Generated.iGoToView({ key: "<%- navigationParents.parentLRViewKey %>" });
+<% } -%>
+        Then.onThe<%- navigationParents.parentLRName%>Generated.onTable(<%- parentTableId %>).iCheckRows();
+        When.onThe<%- navigationParents.parentLRName%>Generated.onTable(<%- parentTableId %>).iPressRow(0);
 <% } -%>
 <% navigationParents.parentOPs.forEach(function(parent) { %>
         Then.onThe<%- parent.name %>Generated.iSeeThisPage();
@@ -80,12 +86,6 @@ function journey() {
     });
 <% } -%>
 
-<% if (headerTitle) { -%>
-    opaTest("Check header title of the Object Page", function (_Given: Given, _When: When, Then: Then) {
-        Then.onThe<%- name%>Generated.onHeader().iCheckTitlePath(<%- JSON.stringify(headerTitle) %>);
-    });
-
-<% } -%>
 <% if (headerSections?.length > 0) { -%>
     opaTest("Check header facets of the Object Page", function (_Given: Given, _When: When, Then: Then) {
 <% headerSections.forEach(function(section) { -%>
@@ -107,19 +107,24 @@ function journey() {
     });
 <% } -%>
 
-<% if (bodySections?.length > 1) { -%>
-    opaTest("Check the number of sections of the Object Page", function (_Given: Given, _When: When, Then: Then) {
-        Then.onThe<%- name%>Generated.iCheckNumberOfSections(<%- bodySections.length %>);
-    });
-
-<% } -%>
 <% if (bodySections?.length > 0) { -%>
 <% bodySections.forEach(function(section) { -%>
-    opaTest("Check the <%- section.id %> section of the Object Page", function (_Given: Given, <% if (bodySections?.length > 1) { %>When: When<% } else { %>_When: When<% } %>, Then: Then) {
+<%
+    // Below 1.120 the section/column level assertions are unavailable, so a table section with
+    // no actions, create/delete buttons, sub-sections or form fields would leave an opaTest body
+    // with only a When call. OPA5 rejects a test that runs zero assertions, so skip emitting the
+    // block entirely in that case.
+    const _hasVisibleAction = (section.actions || []).some(function(a) { return a.visible; });
+    const _hasTableButton = section.isTable && section.navigationProperty && (section.createButton?.visible || section.deleteButton?.visible);
+    const _hasSubSectionAssertion = (section.subSections?.length > 1) || (section.subSections || []).some(function(s) { return s.fields && s.fields.length > 0; });
+    const _hasFormFields = !(section.subSections?.length > 0) && section.fields && section.fields.length > 0;
+    const _hasSectionAssertion = _hasVisibleAction || _hasTableButton || _hasSubSectionAssertion || _hasFormFields;
+-%>
+<% if (_hasSectionAssertion) { -%>
+    opaTest("Check the <%- section.id %> section of the Object Page", function (_Given: Given, <% if (bodySections.length > 1) { %>When: When<% } else { %>_When: When<% } %>, Then: Then) {
 <% if (bodySections.length > 1) { -%>
         When.onThe<%- name%>Generated.iPressSectionIconTabFilterButton("<%- section.id %>");
 <% } -%>
-        Then.onThe<%- name%>Generated.iCheckSection({ section: "<%- section.id %>" }, {});
 <%  if (section.actions && section.actions.length > 0) { -%>
 <%      section.actions.forEach(function(action) { -%>
 <%      if (action.visible) { -%>
@@ -153,29 +158,40 @@ function journey() {
 <% } -%>
 <% if (section?.subSections?.length > 0) { -%>
 <% section.subSections.forEach(function(subSection) { -%>
+<% if (section.subSections.length > 1) { -%>
         //When.onThe<%- name%>Generated.iGoToSection({ section: "<%- section.id %>", subSection: "<%- subSection.id %>" });
         Then.onThe<%- name%>Generated.iCheckSubSection({ section: "<%- subSection.id %>" }, {});
-<% if (subSection.fields && subSection.fields.length > 0) { -%>
-<% subSection.fields.forEach(function(field) { -%>
-        Then.onThe<%- name%>Generated.onForm({ section: "<%- subSection.id %>" } as unknown as FormIdentifier).iCheckField({ property: "<%- field.property %>"<% if (field.connectedFields) { %>, connectedFields: "<%- field.connectedFields %>"<% } %><% if (field.fieldGroup) { %>, fieldGroup: "<%- field.fieldGroup %>"<% } %> });
-<% }) -%>
 <% } -%>
-<% if (subSection.tableColumns && Object.keys(subSection.tableColumns).length > 0 && subSection.navigationProperty) { -%>
-        Then.onThe<%- name%>Generated.onTable({ property: "<%- subSection.navigationProperty %>" }).iCheckColumns(undefined, <%- JSON.stringify(subSection.tableColumns) %>);
+<% if (subSection.fields && subSection.fields.length > 0) { -%>
+<% subSection.fields.forEach(function(field, fieldIndex) { -%>
+<% if (field.checkBoxGroup) { -%>
+<% if (fieldIndex === 0 || !subSection.fields[fieldIndex - 1].checkBoxGroup) { -%>
+        // Checkbox-group members cannot be addressed by sap.fe.test.api
+<% } -%>
+        // Then.onThe<%- name%>Generated.onForm({ section: "<%- subSection.id %>" } as unknown as FormIdentifier).iCheckField({ property: "<%- field.property %>", fieldGroup: "<%- field.fieldGroup %>" });
+<% } else { -%>
+        Then.onThe<%- name%>Generated.onForm({ section: "<%- subSection.id %>" } as unknown as FormIdentifier).iCheckField({ property: "<%- field.property %>"<% if (field.connectedFields) { %>, connectedFields: "<%- field.connectedFields %>"<% } %><% if (field.fieldGroup) { %>, fieldGroup: "<%- field.fieldGroup %>"<% } %> });
+<% } -%>
+<% }) -%>
 <% } -%>
 <% }) -%>
 <% } else { -%>
 <% if (section.fields && section.fields.length > 0) { -%>
-<% section.fields.forEach(function(field) { -%>
-        Then.onThe<%- name%>Generated.onForm({ section: "<%- section.id %>" } as unknown as FormIdentifier).iCheckField({ property: "<%- field.property %>"<% if (field.connectedFields) { %>, connectedFields: "<%- field.connectedFields %>"<% } %><% if (field.fieldGroup) { %>, fieldGroup: "<%- field.fieldGroup %>"<% } %> });
-<% }) -%>
+<% section.fields.forEach(function(field, fieldIndex) { -%>
+<% if (field.checkBoxGroup) { -%>
+<% if (fieldIndex === 0 || !section.fields[fieldIndex - 1].checkBoxGroup) { -%>
+        // Checkbox-group members cannot be addressed by sap.fe.test.api
 <% } -%>
-<% if (section.tableColumns && Object.keys(section.tableColumns).length > 0 && section.navigationProperty) { -%>
-        Then.onThe<%- name%>Generated.onTable({ property: "<%- section.navigationProperty %>" }).iCheckColumns(undefined, <%- JSON.stringify(section.tableColumns) %>);
+        // Then.onThe<%- name%>Generated.onForm({ section: "<%- section.id %>" } as unknown as FormIdentifier).iCheckField({ property: "<%- field.property %>", fieldGroup: "<%- field.fieldGroup %>" });
+<% } else { -%>
+        Then.onThe<%- name%>Generated.onForm({ section: "<%- section.id %>" } as unknown as FormIdentifier).iCheckField({ property: "<%- field.property %>"<% if (field.connectedFields) { %>, connectedFields: "<%- field.connectedFields %>"<% } %><% if (field.fieldGroup) { %>, fieldGroup: "<%- field.fieldGroup %>"<% } %> });
+<% } -%>
+<% }) -%>
 <% } -%>
 <% } -%>
     });
 
+<% } -%>
 <% }) -%>
 <% } -%>
     opaTest("Teardown", function (Given: Given) {

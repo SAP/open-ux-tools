@@ -1,5 +1,359 @@
 # @sap-ux/ui5-library-sub-generator
 
+## 1.0.67
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/ui5-library-inquirer 1.0.64 → 1.0.65
+
+## 1.0.66
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.1.1 → 1.1.2
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/ui5-library-inquirer 1.0.63 → 1.0.64
+
+## 1.0.65
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.1.0 → 1.1.1
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/ui5-library-inquirer 1.0.62 → 1.0.63
+
+## 1.0.64
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/ui5-library-inquirer 1.0.61 → 1.0.62
+
+## 1.0.63
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.30 → 1.1.0
+
+## 1.0.62
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+- @sap-ux/ui5-library-inquirer 1.0.60 → 1.0.61
+
+## 1.0.61
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/ui5-library-writer 1.0.29 → 1.0.30
+- @sap-ux/ui5-library-inquirer 1.0.59 → 1.0.60
+
+## 1.0.60
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+- @sap-ux/ui5-library-inquirer 1.0.58 → 1.0.59
+
+## 1.0.59
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/nodejs-utils 1.0.15 → 1.0.16
+- @sap-ux/ui5-info 1.0.8 → 1.0.9
+- @sap-ux/ui5-library-writer 1.0.28 → 1.0.29
+- @sap-ux/ui5-library-inquirer 1.0.57 → 1.0.58
+
+## 1.0.58
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-info 1.0.7 → 1.0.8
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/ui5-library-writer 1.0.27 → 1.0.28
+- @sap-ux/nodejs-utils 1.0.14 → 1.0.15
+- @sap-ux/ui5-library-inquirer 1.0.56 → 1.0.57
+
+## 1.0.57
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+- @sap-ux/ui5-library-writer 1.0.27 → 1.0.27
+- @sap-ux/ui5-library-inquirer 1.0.55 → 1.0.56
+
+## 1.0.56
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.27 → 1.3.0
+- @sap-ux/ui5-library-inquirer 1.0.54 → 1.0.55
+
+## 1.0.55
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.26 → 1.2.27
+- @sap-ux/ui5-library-inquirer 1.0.53 → 1.0.54
+
+## 1.0.54
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.26 → 1.0.27
+- @sap-ux/fiori-generator-shared 1.2.25 → 1.2.26
+- @sap-ux/ui5-library-inquirer 1.0.52 → 1.0.53
+
+## 1.0.53
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade i18next 26.3.6 → 26.5.11 [[d5e9708](https://github.com/SAP/open-ux-tools/commit/d5e9708d60338e575b72fa2dcd64af87120270ef)]
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.24 → 1.2.25
+- @sap-ux/nodejs-utils 1.0.13 → 1.0.14
+- @sap-ux/ui5-library-inquirer 1.0.51 → 1.0.52
+- @sap-ux/ui5-library-writer 1.0.25 → 1.0.26
+
+## 1.0.52
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/nodejs-utils 1.0.12 → 1.0.13
+- @sap-ux/fiori-generator-shared 1.2.23 → 1.2.24
+- @sap-ux/ui5-library-writer 1.0.24 → 1.0.25
+- @sap-ux/ui5-library-inquirer 1.0.50 → 1.0.51
+
+## 1.0.51
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.22 → 1.2.23
+- @sap-ux/nodejs-utils 1.0.11 → 1.0.12
+- @sap-ux/ui5-library-inquirer 1.0.49 → 1.0.50
+
+## 1.0.50
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-info 1.0.6 → 1.0.7
+- @sap-ux/fiori-generator-shared 1.2.21 → 1.2.22
+- @sap-ux/nodejs-utils 1.0.10 → 1.0.11
+- @sap-ux/ui5-library-inquirer 1.0.48 → 1.0.49
+- @sap-ux/ui5-library-writer 1.0.23 → 1.0.24
+
+## 1.0.49
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-tools-settings 1.1.0 → 1.1.1
+- @sap-ux/fiori-generator-shared 1.2.20 → 1.2.21
+- @sap-ux/ui5-library-inquirer 1.0.47 → 1.0.48
+
+## 1.0.48
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.22 → 1.0.23
+- @sap-ux/fiori-generator-shared 1.2.19 → 1.2.20
+- @sap-ux/ui5-library-inquirer 1.0.46 → 1.0.47
+
+## 1.0.47
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.21 → 1.0.22
+- @sap-ux/fiori-generator-shared 1.2.18 → 1.2.19
+- @sap-ux/ui5-library-inquirer 1.0.45 → 1.0.46
+
+## 1.0.46
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-inquirer 1.0.44 → 1.0.45
+
+## 1.0.45
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.20 → 1.0.21
+- @sap-ux/fiori-generator-shared 1.2.17 → 1.2.18
+- @sap-ux/ui5-library-inquirer 1.0.43 → 1.0.44
+
+## 1.0.44
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.16 → 1.2.17
+- @sap-ux/ui5-library-inquirer 1.0.42 → 1.0.43
+
+## 1.0.43
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-inquirer 1.0.41 → 1.0.42
+
+## 1.0.42
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.15 → 1.2.16
+- @sap-ux/ui5-library-inquirer 1.0.40 → 1.0.41
+
+## 1.0.41
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.19 → 1.0.20
+- @sap-ux/fiori-generator-shared 1.2.14 → 1.2.15
+- @sap-ux/ui5-library-inquirer 1.0.39 → 1.0.40
+
+## 1.0.40
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.13 → 1.2.14
+- @sap-ux/ui5-library-inquirer 1.0.38 → 1.0.39
+
+## 1.0.39
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/nodejs-utils 1.0.9 → 1.0.10
+- @sap-ux/fiori-generator-shared 1.2.12 → 1.2.13
+- @sap-ux/ui5-library-inquirer 1.0.37 → 1.0.38
+
+## 1.0.38
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-tools-settings 1.0.1 → 1.1.0
+
+## 1.0.37
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.11 → 1.2.12
+- @sap-ux/ui5-library-inquirer 1.0.36 → 1.0.37
+
+## 1.0.36
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.10 → 1.2.11
+- @sap-ux/ui5-library-writer 1.0.19 → 1.0.19
+- @sap-ux/ui5-library-inquirer 1.0.35 → 1.0.36
+
+## 1.0.35
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.18 → 1.0.19
+- @sap-ux/fiori-generator-shared 1.2.9 → 1.2.10
+- @sap-ux/ui5-library-inquirer 1.0.34 → 1.0.35
+
+## 1.0.34
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.17 → 1.0.18
+- @sap-ux/fiori-generator-shared 1.2.8 → 1.2.9
+- @sap-ux/ui5-library-inquirer 1.0.33 → 1.0.34
+
+## 1.0.33
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.7 → 1.2.8
+- @sap-ux/ui5-library-inquirer 1.0.32 → 1.0.33
+
+## 1.0.32
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-writer 1.0.16 → 1.0.17
+- @sap-ux/fiori-generator-shared 1.2.6 → 1.2.7
+- @sap-ux/ui5-library-inquirer 1.0.31 → 1.0.32
+
 ## 1.0.31
 
 ### Patch Changes

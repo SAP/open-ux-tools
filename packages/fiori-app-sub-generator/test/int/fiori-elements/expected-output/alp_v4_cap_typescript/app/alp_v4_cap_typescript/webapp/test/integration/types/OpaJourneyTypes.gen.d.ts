@@ -20,20 +20,44 @@ import type BaseArrangements from "sap/fe/test/BaseArrangements";
 import type { actions as BooksListGeneratedCustomActions, assertions as BooksListGeneratedCustomAssertions } from "../pages/BooksList.gen";
 import type { actions as BooksObjectPageGeneratedCustomActions, assertions as BooksObjectPageGeneratedCustomAssertions } from "../pages/BooksObjectPage.gen";
 
+/**
+ * Enables OPA5 fluent `.and` chaining on page objects and their sub-objects.
+ *
+ * @example
+ * Then.onTheObjectPageGenerated.iCheckSection({ section: "A" }).and.iCheckSection({ section: "B" });
+ * When.onTheListReportGenerated.onFilterBar().iExecuteSearch().and.iClearFilterBar();
+ */
+type WrapReturn<R, T> = R extends Opa5 | object ? (keyof R extends never ? WithAnd<T> : [R] extends [Opa5] ? WithAnd<T> : WithAnd<R>) : WithAnd<T>;
+// `infer A` on an overloaded function keeps only the last overload; the 2-overload branch preserves both.
+// A 3rd overload would be dropped SILENTLY (no error) — add a 3-overload branch if @sapui5/types grows one.
+type WithAnd<T> = {
+    [K in keyof T | 'and']: K extends 'and'
+        ? WithAnd<T>
+        : K extends keyof T
+        ? T[K] extends { (...args: infer A1): infer R1; (...args: infer A2): infer R2 }
+            ? { (...args: A1): WrapReturn<R1, T>; (...args: A2): WrapReturn<R2, T> }
+            : T[K] extends (...args: infer A) => infer R
+            ? (...args: A) => WrapReturn<R, T>
+            : T[K]
+        : never;
+};
+
 export type Given = Opa5 & BaseArrangements & {
     iTearDownMyApp: () => Given;
     iStartMyApp: (sAppHash?: string, mInUrlParameters?: object) => Given;
+    iResetMockData: (oAppInfo?: { AppId?: string; ServiceUri?: string }) => Given;
+    iResetTestData: () => Given;
     and: Given;
 };
 
 export type When = Opa5 & BaseArrangements & {
-    onTheBooksListGenerated: Opa5 & ListReportActions & TemplatePageActions & typeof BooksListGeneratedCustomActions;
-    onTheBooksObjectPageGenerated: Opa5 & ObjectPageActions & TemplatePageActions & typeof BooksObjectPageGeneratedCustomActions;
+    onTheBooksListGenerated: WithAnd<Opa5 & ListReportActions & TemplatePageActions & typeof BooksListGeneratedCustomActions>;
+    onTheBooksObjectPageGenerated: WithAnd<Opa5 & ObjectPageActions & TemplatePageActions & typeof BooksObjectPageGeneratedCustomActions>;
     onTheShell: Shell;
 };
 
 export type Then = Opa5 & BaseArrangements & {
-    onTheBooksListGenerated: Opa5 & ListReportAssertions & TemplatePageAssertions & typeof BooksListGeneratedCustomAssertions;
-    onTheBooksObjectPageGenerated: Opa5 & ObjectPageAssertions & TemplatePageAssertions & typeof BooksObjectPageGeneratedCustomAssertions;
+    onTheBooksListGenerated: WithAnd<Opa5 & ListReportAssertions & TemplatePageAssertions & typeof BooksListGeneratedCustomAssertions>;
+    onTheBooksObjectPageGenerated: WithAnd<Opa5 & ObjectPageAssertions & TemplatePageAssertions & typeof BooksObjectPageGeneratedCustomAssertions>;
     onTheShell: Shell;
 };

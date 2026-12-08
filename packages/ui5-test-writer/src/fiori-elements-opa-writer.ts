@@ -11,12 +11,13 @@ import type {
     FEV4ManifestTarget,
     JourneyParams,
     AppFeatures,
+    ActionButtonState,
     WriteContext,
     OPAGenerationOptions
 } from './types.js';
 import { SupportedPageTypes, ValidationError, DotFileExtension } from './types.js';
 import { t } from './i18n.js';
-import { FileName, DirName, getWebappPath, updatePackageScript } from '@sap-ux/project-access';
+import { FileName, DirName, getWebappPath, updatePackageScript, getMainService } from '@sap-ux/project-access';
 import type { Logger } from '@sap-ux/logger';
 import { getAppFeatures } from './utils/modelUtils.js';
 import { addPathsToQUnitJs, readHtmlTargetFromQUnitJs } from './utils/opaQUnitUtils.js';
@@ -24,20 +25,65 @@ import { type OpaPageWriteInfo, addPagesToJourneyRunner } from './utils/journeyR
 import { hasVirtualOPA5, addVirtualTestConfig } from './utils/virtualOpaUtils.js';
 import { addJourneysToOpaJourneyTypes } from './utils/opaJourneyTypesUtils.js';
 import { getPackageScripts } from '@sap-ux/fiori-generator-shared';
-import { readHashFromFlpSandbox } from './utils/flpSandboxUtils.js';
+import { resolveFlpSandboxHtmlTarget } from './utils/flpSandboxUtils.js';
+import { getListReportViews, isALPManifestTarget } from './utils/listReportUtils.js';
+import { resolveOriginatingView } from './utils/objectPageUtils.js';
 import { compareUI5VersionGte } from '@sap-ux/ui5-application-writer';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const UI5_VERSION_1_150 = '1.150.0';
+const V4_TEMPLATE_LATEST = 'latest';
 const V4_TEMPLATE_1_84 = '1.84';
-const V4_TEMPLATE_1_150 = '1.150';
+const V4_TEMPLATE_1_120 = '1.120';
+const V4_TEMPLATE_BUCKETS = [
+    { minVersion: '1.153.0', template: V4_TEMPLATE_LATEST },
+    { minVersion: '1.152.0', template: '1.152' },
+    { minVersion: '1.148.0', template: '1.148' },
+    { minVersion: '1.120.0', template: V4_TEMPLATE_1_120 }
+];
 
 function getTemplateUi5Version(ui5Version?: string): string {
-    if (!ui5Version || compareUI5VersionGte(ui5Version, UI5_VERSION_1_150)) {
-        return V4_TEMPLATE_1_150;
+    if (!ui5Version) {
+        return V4_TEMPLATE_LATEST;
+    }
+    for (const bucket of V4_TEMPLATE_BUCKETS) {
+        if (compareUI5VersionGte(ui5Version, bucket.minVersion)) {
+            return bucket.template;
+        }
     }
     return V4_TEMPLATE_1_84;
+}
+
+/**
+ * Removes action tests the target template bucket cannot render, so journeys omit them instead of
+ * emitting assertions that fail on older runtimes:
+ * - custom (manifest-declared) actions: rendered only by `1.152` and `latest` buckets.
+ * - menu (drop-down) actions: rendered by `1.148`, `1.152`, and `latest`; the `1.84` and `1.120` buckets have no menu template.
+ *
+ * @param appFeatures - the extracted app feature data (mutated in place)
+ * @param templateUi5Version - the selected template bucket ('1.84' / '1.120' / '1.148' / '1.152' / 'latest')
+ */
+export function removeUnsupportedActions(appFeatures: AppFeatures, templateUi5Version: string): void {
+    const stripCustom = templateUi5Version !== V4_TEMPLATE_LATEST && templateUi5Version !== '1.152';
+    const stripMenu = templateUi5Version === V4_TEMPLATE_1_84 || templateUi5Version === V4_TEMPLATE_1_120;
+    if (!stripCustom && !stripMenu) {
+        return;
+    }
+    const keep = (action: ActionButtonState): boolean =>
+        !(stripCustom && action.custom) && !(stripMenu && action.menuType);
+    if (appFeatures.listReport?.toolBarActions) {
+        appFeatures.listReport.toolBarActions = appFeatures.listReport.toolBarActions.filter(keep);
+    }
+    appFeatures.objectPages?.forEach((objectPage) => {
+        if (objectPage.headerActions) {
+            objectPage.headerActions = objectPage.headerActions.filter(keep);
+        }
+        objectPage.bodySections?.forEach((section) => {
+            if (section.actions) {
+                section.actions = section.actions.filter(keep);
+            }
+        });
+    });
 }
 
 /**
@@ -67,21 +113,26 @@ export async function generateOPAFiles(
 
     const config = createConfig(manifest, options, hideFilterBar);
 
-    // When any page in the app uses the FPM template, all generated files must be JS.
-    // FPM has no TypeScript templates, so a mixed FPM + LR/OP app cannot use TS test files.
-    const hasFPMPage = config.pages.some((page) => page.template === 'FPM');
     // In standalone mode, auto-detect TS vs JS from the project (presence of `tsconfig.json`)
     // when the caller has not made an explicit choice. This enforces "TS app → TS tests, JS app → JS tests".
-    const enableTypeScript =
-        !hasFPMPage && (options.enableTypeScript ?? (standalone && existsSync(join(basePath, FileName.Tsconfig))));
+    const enableTypeScript = options.enableTypeScript ?? (standalone && existsSync(join(basePath, FileName.Tsconfig)));
     const dotFileExtension: DotFileExtension = enableTypeScript ? DotFileExtension.TS : DotFileExtension.JS;
     const rootCommonTemplateDirPath = join(__dirname, '../templates/common');
     const templateUi5Version = getTemplateUi5Version(options.ui5Version);
     const rootV4TemplateDirPath = join(__dirname, `../templates/${applicationType}`, templateUi5Version);
-    const testOutDirPath = join(await getWebappPath(basePath), 'test');
+    const webappPath = await getWebappPath(basePath);
+    const testOutDirPath = join(webappPath, 'test');
+
+    // use flpSandbox target if none is given by caller; if not resolvable, config.htmlTarget already contains "index.html"
+    if (!options.htmlTarget) {
+        config.htmlTarget = resolveFlpSandboxHtmlTarget(testOutDirPath, webappPath, editor) ?? config.htmlTarget;
+    }
 
     // Access ux-specification to get feature data for OPA test generation
     const appFeatures = await getAppFeatures(basePath, editor, log, metadata, manifest);
+    // Drop action tests the target template bucket cannot render (custom actions: latest only;
+    // menu actions: 1.148 and latest).
+    removeUnsupportedActions(appFeatures, templateUi5Version);
     // OPA Journey file
     const startPages = config.pages.filter((page) => page.isStartup).map((page) => page.targetKey);
     const LROP = findLROP(config.pages, manifest);
@@ -98,11 +149,22 @@ export async function generateOPAFiles(
             page.template = 'ListReport';
         }
     }
+    // Resolve which LR tab the navigated Object Page is reached from, so the multi-tab journey navigates
+    // from that tab rather than always the default one (the OP may live on a non-default tab's entity set).
+    const navigatedOPTabKey = LROP.pageOP
+        ? resolveOriginatingView(
+              getListReportViews(manifest, LROP.pageLR?.targetKey),
+              LROP.pageOP.entitySet,
+              LROP.pageLR?.entitySet
+          )?.key
+        : undefined;
     const journeyParams: JourneyParams = {
         startPages,
         startLR: LROP.pageLR?.targetKey,
         navigatedOP: LROP.pageOP?.targetKey,
-        hideFilterBar: config.hideFilterBar
+        navigatedOPTabKey,
+        hideFilterBar: config.hideFilterBar,
+        serviceUri: getServiceUri(manifest)
     };
 
     const writeContext: WriteContext = {
@@ -253,7 +315,7 @@ function logModifiedFiles(log: Logger, modifiedFiles: string[]): void {
 
 /**
  * Resolve the standalone-mode write context: detect preexisting integration tests and an
- * incompatible legacy setup, and resolve the htmlTarget from flpSandbox.html if present.
+ * incompatible legacy setup, and preserve the htmlTarget from an existing opaTests.qunit.js if present.
  *
  * @param writeContext - shared write context to base the resolved context on
  * @returns a new WriteContext with the resolved values for the standalone generation
@@ -280,8 +342,8 @@ async function resolveStandaloneWriteContext(writeContext: WriteContext): Promis
 
 /**
  * Resolve the standalone-mode write context for the case where the integration folder is
- * missing entirely: there are no OPA tests yet, the int-test package script may need to be
- * added, and the htmlTarget is resolved from flpSandbox.html if present.
+ * missing entirely: there are no OPA tests yet and the int-test package script may need to be
+ * added.
  *
  * @param writeContext - shared write context to base the resolved context on
  * @returns a new WriteContext with the resolved values for the standalone generation
@@ -295,21 +357,9 @@ async function resolveWriteContextForMissingIntegrationFolder(writeContext: Writ
             writeContext.modifiedFiles.push('package.json');
         }
     }
-    let htmlTarget = writeContext.config.htmlTarget;
-    if (existsSync(join(writeContext.testOutDirPath, 'flpSandbox.html'))) {
-        const hashFromFlpSandbox = readHashFromFlpSandbox(
-            join('test', 'flpSandbox.html'),
-            await getWebappPath(writeContext.basePath),
-            writeContext.editor
-        );
-        if (hashFromFlpSandbox) {
-            htmlTarget = `test/flpSandbox.html#${hashFromFlpSandbox}`;
-        }
-    }
     return {
         ...writeContext,
-        hasPreexistingTests: false,
-        config: { ...writeContext.config, htmlTarget }
+        hasPreexistingTests: false
     };
 }
 
@@ -419,6 +469,17 @@ function getAppFromManifest(manifest: Manifest, forcedAppID?: string): { appID: 
 }
 
 /**
+ * Resolves the OData service URI used by `iResetMockData({ ServiceUri })` at the start of each journey.
+ *
+ * @param manifest - the app descriptor of the app
+ * @returns the main service's URI, or an empty string if it cannot be resolved
+ */
+function getServiceUri(manifest: Manifest): string {
+    const mainService = getMainService(manifest);
+    return (mainService && manifest['sap.app']?.dataSources?.[mainService]?.uri) || '';
+}
+
+/**
  * Create the page configuration object from the app descriptor and the target key.
  *
  * @param manifest - the app descriptor of the app
@@ -448,7 +509,7 @@ function createPageConfig(manifest: Manifest, targetKey: string, forcedAppID?: s
             fileName: targetKey + '.gen'
         };
 
-        if (target.options?.settings?.views) {
+        if (isALPManifestTarget(target)) {
             pageConfig.template = 'AnalyticalListPage';
         }
 
@@ -662,6 +723,8 @@ function writeJourneyFiles(appFeatures: AppFeatures, writeContext: WriteContext)
             {
                 ...journeyParams,
                 ...appFeatures.listReport,
+                defaultSortOrder: appFeatures.listReport.defaultSortOrder ?? [],
+                defaultFilterValues: appFeatures.listReport.defaultFilterValues ?? [],
                 appPath: config.appPath
             },
             undefined,
@@ -694,16 +757,9 @@ function writeJourneyFiles(appFeatures: AppFeatures, writeContext: WriteContext)
     }
 
     if (writeContext.generateUxSpecJourneys && appFeatures.fpm?.name) {
-        // FPM TypeScript support is out of scope for the initial TS OPA5 work
-        // (LROP only). The FPM journey path below is hardcoded `.js` and there is
-        // no `FPM.ts` template, so we force `DotFileExtension.JS` for the FPM
-        // page-object regardless of the configured `dotFileExtension`. Otherwise
-        // an LR-OP-FPM mix with `enableTypeScript` would crash in `writePageObject`
-        // when trying to load the missing `FPM.ts` template.
-        // Future work: add FPM.ts/FPMJourney.ts templates and switch to `dotFileExtension`.
         editor.copyTpl(
-            join(rootV4TemplateDirPath, 'integration', 'FPMJourney.js'),
-            join(testOutDirPath, 'integration', `${appFeatures.fpm.name}Journey.gen.js`),
+            join(rootV4TemplateDirPath, 'integration', `FPMJourney${dotFileExtension}`),
+            join(testOutDirPath, 'integration', `${appFeatures.fpm.name}Journey.gen${dotFileExtension}`),
             {
                 ...journeyParams,
                 ...appFeatures.fpm
@@ -902,11 +958,9 @@ function writePageObject(
     fs: Editor,
     dotFileExtension: DotFileExtension
 ): OpaPageWriteInfo {
-    // FPM has no .ts template; force .js regardless of the configured extension
-    const ext = pageConfig.template === 'FPM' ? DotFileExtension.JS : dotFileExtension;
     fs.copyTpl(
-        join(rootTemplateDirPath, 'integration', 'pages', `${pageConfig.template}${ext}`),
-        join(testOutDirPath, 'integration', 'pages', `${pageConfig.targetKey}.gen${ext}`),
+        join(rootTemplateDirPath, 'integration', 'pages', `${pageConfig.template}${dotFileExtension}`),
+        join(testOutDirPath, 'integration', 'pages', `${pageConfig.targetKey}.gen${dotFileExtension}`),
         pageConfig,
         undefined,
         {
@@ -917,7 +971,7 @@ function writePageObject(
         targetKey: pageConfig.targetKey,
         appPath: pageConfig.appPath,
         fileName: `${pageConfig.targetKey}.gen`,
-        dotFileExtension: ext,
+        dotFileExtension,
         template: pageConfig.template,
         appID: pageConfig.appID,
         componentID: pageConfig.componentID,

@@ -73,6 +73,11 @@ jest.unstable_mockModule('../../../src/tools/schemas/index', () => ({
     PREDEFINED_GENERATOR_VALUES: { version: '0.2', telemetryData: {}, project: { sapux: true } }
 }));
 
+const mockGetLatestUI5Version = jest.fn<any>();
+jest.unstable_mockModule('@sap-ux/ui5-info', () => ({
+    getLatestUI5Version: mockGetLatestUI5Version
+}));
+
 const { generateFioriAppOData } = await import('../../../src/tools/generate-fiori-app-odata.js');
 
 describe('generate-fiori-ui-application execute-functionality', () => {
@@ -88,7 +93,10 @@ describe('generate-fiori-ui-application execute-functionality', () => {
         mockMkdir.mockResolvedValue(undefined);
         mockWriteFile.mockResolvedValue(undefined);
         mockUnlink.mockResolvedValue(undefined);
-        mockExistsSync.mockReturnValue(true);
+        mockGetLatestUI5Version.mockResolvedValue('1.153.0');
+        // First call is the pre-flight app-folder check (must be false = folder does not exist yet).
+        // Subsequent calls are the finally-block cleanup checks (must be true = temp files exist).
+        mockExistsSync.mockReturnValueOnce(false).mockReturnValue(true);
     });
 
     test('should successfully generate application with valid parameters', async () => {
@@ -214,6 +222,30 @@ describe('generate-fiori-ui-application execute-functionality', () => {
         expect(mockUnlink).toHaveBeenCalledTimes(2);
         expect(mockUnlink).toHaveBeenCalledWith(expect.stringContaining('-generator-config.json'));
         expect(mockUnlink).toHaveBeenCalledWith(expect.stringContaining('metadata.xml'));
+    });
+
+    test('should return error when app subfolder already exists', async () => {
+        mockExistsSync.mockReset();
+        mockExistsSync.mockReturnValue(true); // app folder exists on the first (pre-flight) check
+
+        const args = {
+            floorplan: 'FE_LROP',
+            project: {
+                name: 'testapp',
+                targetFolder: mockAppPath
+            },
+            service: {
+                servicePath: '/sap/opu/odata4/service',
+                url: 'https://test.example.com'
+            }
+        };
+
+        const result = await generateFioriAppOData(args);
+
+        expect(result.status).toBe('Error');
+        expect(result.message).toContain('already exists');
+        expect(mockCheckIfGeneratorInstalled).not.toHaveBeenCalled();
+        expect(mockRunCmd).not.toHaveBeenCalled();
     });
 
     test('should throw error when projectPath is invalid', async () => {
@@ -351,7 +383,9 @@ describe('generate-fiori-ui-application execute-functionality', () => {
     });
 
     test('should only clean up files that exist', async () => {
-        mockExistsSync.mockReturnValueOnce(false).mockReturnValueOnce(true);
+        // calls: [0] app-folder check (false=ok), [1] config file in finally (false=skip), [2] metadata file in finally (true=unlink)
+        mockExistsSync.mockReset();
+        mockExistsSync.mockReturnValueOnce(false).mockReturnValueOnce(false).mockReturnValueOnce(true);
 
         const args = {
             floorplan: 'FE_LROP',
@@ -411,6 +445,33 @@ describe('generate-fiori-ui-application execute-functionality', () => {
         expect(configContent.entityConfig.mainEntity.entityName).toBe('SalesOrder');
     });
 
+    test('should pass navigationEntity through to the generator config', async () => {
+        const args = {
+            floorplan: 'FE_LROP',
+            project: {
+                name: 'testapp',
+                targetFolder: mockAppPath
+            },
+            service: {
+                servicePath: '/sap/opu/odata4/service',
+                url: 'https://test.example.com'
+            },
+            entityConfig: {
+                mainEntity: { entityName: 'SalesOrder' },
+                navigationEntity: { EntitySet: 'SalesOrderItems', Name: '_Items' }
+            }
+        };
+
+        await generateFioriAppOData(args);
+
+        const writeCallArgs = mockWriteFile.mock.calls[0] as string[];
+        const configContent = JSON.parse(writeCallArgs[1] as string);
+        expect(configContent.entityConfig.navigationEntity).toEqual({
+            EntitySet: 'SalesOrderItems',
+            Name: '_Items'
+        });
+    });
+
     test('should use default app name when not provided', async () => {
         const args = {
             floorplan: 'FE_LROP',
@@ -426,5 +487,98 @@ describe('generate-fiori-ui-application execute-functionality', () => {
         const result = await generateFioriAppOData(args);
 
         expect(result.appPath).toContain('default');
+    });
+
+    test('should resolve ui5Version from CDN when omitted', async () => {
+        const args = {
+            floorplan: 'FE_LROP',
+            project: { name: 'testapp', targetFolder: mockAppPath },
+            service: { servicePath: '/sap/opu/odata4/service', url: 'https://test.example.com' }
+        };
+
+        await generateFioriAppOData(args);
+
+        const configContent = JSON.parse((mockWriteFile.mock.calls[0] as string[])[1] as string);
+        expect(configContent.project.ui5Version).toBe('1.153.0');
+    });
+
+    test('should not set ui5Version when CDN returns undefined', async () => {
+        mockGetLatestUI5Version.mockResolvedValueOnce(undefined);
+        const args = {
+            floorplan: 'FE_LROP',
+            project: { name: 'testapp', targetFolder: mockAppPath },
+            service: { servicePath: '/sap/opu/odata4/service', url: 'https://test.example.com' }
+        };
+
+        await generateFioriAppOData(args);
+
+        const configContent = JSON.parse((mockWriteFile.mock.calls[0] as string[])[1] as string);
+        expect(configContent.project).not.toHaveProperty('ui5Version');
+    });
+
+    test('should write ui5Version to generator config when provided', async () => {
+        const args = {
+            floorplan: 'FE_LROP',
+            project: { name: 'testapp', targetFolder: mockAppPath, ui5Version: '1.120.0' },
+            service: { servicePath: '/sap/opu/odata4/service', url: 'https://test.example.com' }
+        };
+
+        await generateFioriAppOData(args);
+
+        const configContent = JSON.parse((mockWriteFile.mock.calls[0] as string[])[1] as string);
+        expect(configContent.project.ui5Version).toBe('1.120.0');
+    });
+
+    test('should write enableTypeScript to generator config when provided', async () => {
+        const args = {
+            floorplan: 'FE_LROP',
+            project: { name: 'testapp', targetFolder: mockAppPath, enableTypeScript: true },
+            service: { servicePath: '/sap/opu/odata4/service', url: 'https://test.example.com' }
+        };
+
+        await generateFioriAppOData(args);
+
+        const configContent = JSON.parse((mockWriteFile.mock.calls[0] as string[])[1] as string);
+        expect(configContent.project.enableTypeScript).toBe(true);
+    });
+
+    test('should not include enableTypeScript in config when omitted', async () => {
+        const args = {
+            floorplan: 'FE_LROP',
+            project: { name: 'testapp', targetFolder: mockAppPath },
+            service: { servicePath: '/sap/opu/odata4/service', url: 'https://test.example.com' }
+        };
+
+        await generateFioriAppOData(args);
+
+        const configContent = JSON.parse((mockWriteFile.mock.calls[0] as string[])[1] as string);
+        // Schema is mocked as passthrough here; the Zod default (false) is applied by the real
+        // schema at the MCP boundary. Within this test the field is absent when not supplied.
+        expect(configContent.project.enableTypeScript).toBeUndefined();
+    });
+
+    test('should write namespace to generator config when provided', async () => {
+        const args = {
+            floorplan: 'FE_LROP',
+            project: { name: 'testapp', targetFolder: mockAppPath, namespace: 'com.mycompany' },
+            service: { servicePath: '/sap/opu/odata4/service', url: 'https://test.example.com' }
+        };
+
+        await generateFioriAppOData(args);
+
+        const configContent = JSON.parse((mockWriteFile.mock.calls[0] as string[])[1] as string);
+        expect(configContent.project.namespace).toBe('com.mycompany');
+    });
+
+    test('should write viewName to generator config when provided', async () => {
+        const args = {
+            floorplan: 'FF_SIMPLE',
+            project: { name: 'testapp', targetFolder: mockAppPath, viewName: 'Main' }
+        };
+
+        await generateFioriAppOData(args);
+
+        const configContent = JSON.parse((mockWriteFile.mock.calls[0] as string[])[1] as string);
+        expect(configContent.project.viewName).toBe('Main');
     });
 });

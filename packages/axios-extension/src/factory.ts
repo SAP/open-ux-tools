@@ -3,21 +3,19 @@ import {
     BAS_DEST_INSTANCE_CRED_HEADER,
     getCredentialsForDestinationService,
     getDestinationUrlForAppStudio,
-    isAbapSystem,
-    isAppStudio
+    isAbapSystem
 } from '@sap-ux/btp-utils';
 import type { AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
-import { HttpProxyAgent } from 'http-proxy-agent';
 import { type AgentOptions, Agent as HttpsAgent } from 'node:https';
-import { type HttpsProxyAgentOptions, HttpsProxyAgent } from 'https-proxy-agent';
 import cloneDeep from 'lodash/cloneDeep.js';
-import { getProxyForUrl } from 'proxy-from-env';
 import { inspect } from 'node:util';
+import { getProxyAgentConfig } from './proxy.js';
 import { AbapServiceProvider } from './abap/index.js';
 import type { RefreshTokenChanged, ServiceInfo } from './auth/index.js';
 import {
     attachBasicAuthInterceptor,
     attachConnectionHandler,
+    attachOnPremReentranceTicketAuthInterceptor,
     attachReentranceTicketAuthInterceptor,
     attachUaaAuthInterceptor
 } from './auth/index.js';
@@ -27,35 +25,6 @@ import type { ProviderConfiguration } from './base/service-provider.js';
 import { ServiceProvider } from './base/service-provider.js';
 
 type Class<T> = new (...args: any[]) => T;
-
-/**
- * PatchedHttpsProxyAgent is a custom implementation of HttpsProxyAgent that allows to pass additional options, currently not supported by the original implementation when calling tls.connect
- */
-export class PatchedHttpsProxyAgent<Uri extends string> extends HttpsProxyAgent<Uri> {
-    private readonly extraOptions: any;
-
-    /**
-     * Extension of the base constructor.
-     *
-     * @param proxy
-     * @param opts
-     */
-    constructor(proxy: Uri | URL, opts?: HttpsProxyAgentOptions<Uri>) {
-        super(proxy, opts);
-        this.extraOptions = opts;
-    }
-
-    /**
-     * Performs transparent encryption of written data and all required TLS negotiation.
-     *
-     * @param req
-     * @param opts
-     * @returns {Promise<net.Socket>}
-     */
-    async connect(req: any, opts: any) {
-        return super.connect(req, { ...this.extraOptions, ...opts });
-    }
-}
 
 /**
  * Create a new instance of given type and set default configuration merged with the given config.
@@ -92,13 +61,7 @@ function createInstance<T extends ServiceProvider>(
     // NO_PROXY hostname matching works correctly against the actual target URL.
     instance.interceptors.request.use((request: InternalAxiosRequestConfig) => {
         const fullUrl = instance.getUri(request);
-        const localProxy = getProxyForUrl(fullUrl);
-        if (localProxy && !isAppStudio()) {
-            // axios doesn't handle proxies correctly, instead use a custom agent with axios proxy disabled
-            request.httpsAgent = new PatchedHttpsProxyAgent(localProxy, agentOptions as HttpsProxyAgentOptions<string>);
-            request.httpAgent = new HttpProxyAgent(localProxy);
-            request.proxy = false;
-        }
+        Object.assign(request, getProxyAgentConfig(fullUrl, agentOptions as AgentOptions));
         return request;
     });
 
@@ -315,4 +278,30 @@ export function createServiceForUrl(
     const provider = createInstance(ServiceProvider, config);
 
     return provider.service(urlObject.pathname);
+}
+
+/** Options for an on-premise ABAP system using browser-based reentrance ticket SSO */
+export interface AbapOnPremReentranceTicketOptions {
+    /** Base URL of the on-premise ABAP system */
+    url: string;
+    /** Optional SAP client — forwarded in the browser SSO URL and all subsequent service requests */
+    client?: string;
+}
+
+/**
+ * Create an instance of an ABAP service provider for an on-premise system using browser-based reentrance ticket SSO.
+ *
+ * @param options {@link AbapOnPremReentranceTicketOptions}
+ * @returns instance of an {@link AbapServiceProvider}
+ */
+export function createForAbapOnPremWithReentranceTicket(
+    options: AbapOnPremReentranceTicketOptions & Partial<ProviderConfiguration>
+): AbapServiceProvider {
+    const { url, client, ...config } = options;
+    const provider = createInstance<AbapServiceProvider>(AbapServiceProvider, { baseURL: url, ...config });
+    if (client) {
+        provider.defaults.params = { ...provider.defaults.params, 'sap-client': client };
+    }
+    attachOnPremReentranceTicketAuthInterceptor({ provider, client });
+    return provider;
 }

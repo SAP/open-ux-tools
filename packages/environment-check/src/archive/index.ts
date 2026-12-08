@@ -1,11 +1,8 @@
 import { createWriteStream, existsSync, promises } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import * as archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { glob } from 'glob-gitignore';
-import type { Ignore } from 'ignore';
-import ignoreModule from 'ignore';
-const ignore: (options?: { ignorecase?: boolean; ignoreCase?: boolean; allowRelativePaths?: boolean }) => Ignore =
-    typeof ignoreModule === 'function' ? ignoreModule : (ignoreModule as any).default;
+
 import { t } from '../i18n.js';
 import { byteNumberToSizeString } from '../formatter.js';
 
@@ -35,7 +32,7 @@ export async function archiveProject({
     const fileList = await getFileList(projectRoot);
     return new Promise((resolve, reject) => {
         try {
-            const zip = archiver.default('zip', { zlib: { level: 9 } });
+            const zip = new ZipArchive({ zlib: { level: 9 } });
             let targetName = '';
             if (typeof targetFileName === 'string') {
                 targetName = targetFileName.toLocaleLowerCase().endsWith('.zip')
@@ -83,7 +80,7 @@ async function getFileList(cwd: string): Promise<string[]> {
     const files = await glob(globPattern, {
         cwd,
         dot,
-        ignore: ignore().add(ignores),
+        ignore: ignores,
         mark: true,
         skip
     });

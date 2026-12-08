@@ -1,5 +1,189 @@
 # @sap-ux-private/preview-middleware-client
 
+## 1.2.56
+
+## 1.2.55
+
+## 1.2.54
+
+## 1.2.53
+
+## 1.2.52
+
+## 1.2.51
+
+## 1.2.50
+
+## 1.2.49
+
+## 1.2.48
+
+## 1.2.47
+
+## 1.2.46
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade @ui5/task-adaptation 1.6.8→1.7.0, @ui5/manifest 1.89.0→1.92.0, ui5-tooling-modules 3.35.0→3.43.2, ui5-tooling-transpile 3.11.3→3.14.1 [[adfa16e](https://github.com/SAP/open-ux-tools/commit/adfa16e598c7a609fd5eeaca458fc02ad73a10c1)]
+
+## 1.2.45
+
+## 1.2.44
+
+## 1.2.43
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-13
+
+#### Dependency Updates
+
+- Upgrade eslint-plugin-jsdoc 62.8.1 → 65.4.2 [[facd5f5](https://github.com/SAP/open-ux-tools/commit/facd5f58212dc23d6426179f9495217d35c6bc9d)]
+
+## 1.2.42
+
+## 1.2.41
+
+## 1.2.40
+
+## 1.2.39
+
+## 1.2.38
+
+## 1.2.37
+
+## 1.2.36
+
+## 1.2.35
+
+### Patch Changes
+
+#### Bug Fixes
+
+- Some Actions don't work in the Outline of the Adaptation Project [[8a15549](https://github.com/SAP/open-ux-tools/commit/8a15549a21b324a74b27e69ebb57da2f81ead0aa)]
+
+#### Workspace Updates
+
+- @sap-ux-private/control-property-editor-common 1.0.4 → 1.0.5
+
+## 1.2.34
+
+## 1.2.33
+
+## 1.2.32
+
+## 1.2.31
+
+## 1.2.30
+
+## 1.2.29
+
+### Patch Changes
+
+#### Features
+
+- Enable UShell Sandbox 2.0 for ADP preview on UI5 >= 1.151 [[1977942](https://github.com/SAP/open-ux-tools/commit/1977942e4732c9c90285eaee9f987fa96d545c9b)]
+
+## 1.2.28
+
+## 1.2.27
+
+## 1.2.26
+
+## 1.2.25
+
+## 1.2.24
+
+## 1.2.23
+
+## 1.2.22
+
+### Patch Changes
+
+#### Release Date
+
+2026-10-01
+
+#### Bug Fixes
+
+- Resolved an issue where the "Add Subpage" quick action generated a page ID in an incorrect format for ODATA v4 applications. [[f9088c0](https://github.com/SAP/open-ux-tools/commit/f9088c07570be4fb6c2b5d72c97213cabeffde16)]
+
+## 1.2.21
+
+## 1.2.20
+
+## 1.2.19
+
+## 1.2.18
+
+## 1.2.17
+
+## 1.2.16
+
+## 1.2.15
+
+## 1.2.14
+
+## 1.2.13
+
+### Patch Changes
+
+#### Release Date
+
+2026-09-15
+
+#### Bug Fixes
+
+- Add Subpage greyed out when multiple navigation properties target the same entity set [[fb8fd7a](https://github.com/SAP/open-ux-tools/commit/fb8fd7abaf0149663650b31c3010303e619e99f7)]
+
+## 1.2.12
+
+## 1.2.11
+
+## 1.2.10
+
+## 1.2.9
+
+## 1.2.8
+
+### Patch Changes
+
+#### Release Date
+
+2026-09-02
+
+#### Bug Fixes
+
+- Correct UI label texts in the controller extension dialog [[b19615c](https://github.com/SAP/open-ux-tools/commit/b19615cc5d3c846c9c38ade51a24c078a1c06060)]
+
+## 1.2.7
+
+## 1.2.6
+
+## 1.2.5
+
+## 1.2.4
+
+## 1.2.3
+
+## 1.2.2
+
+## 1.2.1
+
+### Patch Changes
+
+#### Release Date
+
+2026-08-19
+
+#### Features
+
+- Ability to create entity specific controller extensions [[57cb8f9](https://github.com/SAP/open-ux-tools/commit/57cb8f93bb625ca20a4a0096a4f7369bb1e3ec75)]
+
 ## 1.2.0
 
 ### Patch Changes

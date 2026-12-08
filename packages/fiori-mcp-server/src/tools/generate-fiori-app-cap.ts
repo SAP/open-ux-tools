@@ -5,6 +5,7 @@ import { promises as FSpromises, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { generatorConfigCAP, PREDEFINED_GENERATOR_VALUES } from './schemas/index.js';
 import { checkIfGeneratorInstalled, logger, runCmd, validateWithSchema } from '../utils/index.js';
+import { getLatestUI5Version } from '@sap-ux/ui5-info';
 
 type CapResult = GenerateAppOutput;
 
@@ -38,9 +39,30 @@ async function executeCap(validated: GeneratorConfigCAP, appPath: string): Promi
     const configPath = `${appName}-generator-config.json`;
     const outputPath = join(targetDir, configPath);
 
+    if (existsSync(resolvedAppPath)) {
+        return {
+            status: 'Error',
+            message:
+                `The target app folder already exists: "${resolvedAppPath}". ` +
+                `The generator cannot run because it would delete and recreate this folder. ` +
+                `Either remove the folder manually, use a different project name, or choose a different targetFolder.`,
+            parameters: validated,
+            appPath: resolvedAppPath,
+            changes: [],
+            timestamp: new Date().toISOString()
+        };
+    }
+
     await checkIfGeneratorInstalled();
 
     try {
+        if (!generatorConfig.project.ui5Version) {
+            const latestVersion = await getLatestUI5Version();
+            if (latestVersion) {
+                generatorConfig.project.ui5Version = latestVersion;
+            }
+        }
+
         const content = JSON.stringify(generatorConfig, null, 4);
 
         await FSpromises.mkdir(dirname(outputPath), { recursive: true });

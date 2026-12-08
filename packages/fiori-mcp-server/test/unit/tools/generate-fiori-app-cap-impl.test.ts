@@ -2,7 +2,12 @@ import { jest } from '@jest/globals';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { GeneratorConfigCAPWithAPI } from '../../../src/tools/schemas/index.js';
-import { existsSync, promises as fsPromises } from 'node:fs';
+
+jest.unstable_mockModule('@sap-ux/adp-tooling', () => ({
+    isCFEnvironment: jest.fn(),
+    isFeatureSupportedVersion: jest.fn(),
+    readUi5Config: jest.fn()
+}));
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -20,6 +25,16 @@ jest.unstable_mockModule('@sap-ux/nodejs-utils', () => ({
     findInstalledPackages: mockFindInstalledPackages
 }));
 
+const mockExistsSync = jest.fn<any>();
+const actualFs = await import('node:fs');
+// Default: delegate to the real existsSync so existing filesystem assertions still work
+mockExistsSync.mockImplementation((...args: any[]) => (actualFs.existsSync as any)(...args));
+jest.unstable_mockModule('node:fs', () => ({
+    ...actualFs,
+    default: { ...actualFs, existsSync: mockExistsSync },
+    existsSync: mockExistsSync
+}));
+
 // Mock child_process.exec
 const mockExec = jest.fn<any>();
 const actualChildProcess = await import('node:child_process');
@@ -32,6 +47,11 @@ jest.unstable_mockModule('node:child_process', () => ({
     exec: (...args: any) => mockExec(...args)
 }));
 
+const mockGetLatestUI5Version = jest.fn<any>().mockResolvedValue('1.153.0');
+jest.unstable_mockModule('@sap-ux/ui5-info', () => ({
+    getLatestUI5Version: mockGetLatestUI5Version
+}));
+
 const { generateFioriAppCap } = await import('../../../src/tools/generate-fiori-app-cap.js');
 
 // Read package.json for version
@@ -39,6 +59,7 @@ const packageJsonModule = await import('../../../package.json', { with: { type: 
 const packageJson = packageJsonModule.default;
 
 const testOutputDir = join(__dirname, '../../test-output/');
+const { existsSync, promises: fsPromises } = actualFs;
 
 const paramTest: GeneratorConfigCAPWithAPI = {
     floorplan: 'FE_LROP',
@@ -48,7 +69,7 @@ const paramTest: GeneratorConfigCAPWithAPI = {
         targetFolder: join(testOutputDir, 'app1'),
         title: 'App 1',
         description: 'Description for App 1',
-        ui5Version: '1.136.7',
+        ui5Version: '1.148.12',
         sapux: true
     },
     service: {
@@ -84,6 +105,19 @@ const mockFileWrite = (cb: (content: string) => void) => {
 };
 
 describe('executeFunctionality', () => {
+    beforeEach(() => {
+        mockExistsSync.mockImplementation((...args: any[]) => (actualFs.existsSync as any)(...args));
+    });
+
+    test('should return error when app subfolder already exists', async () => {
+        mockExistsSync.mockReset();
+        mockExistsSync.mockReturnValue(true);
+        const result = await generateFioriAppCap(paramTest);
+        expect(result.status).toBe('Error');
+        expect(result.message).toContain('already exists');
+        expect(result.changes).toEqual([]);
+    });
+
     test('executeFunctionality - success', async () => {
         let generatedConfigContent: string;
         mockExec.mockImplementation((_cmd, _opts, callback) => {
@@ -116,11 +150,12 @@ describe('executeFunctionality', () => {
             'floorplan': 'FE_LROP',
             'project': {
                 'description': 'Description for App 1',
+                'enableTypeScript': false,
                 'name': 'app1',
                 'sapux': true,
                 'targetFolder': join(testOutputDir, 'app1'),
                 'title': 'App 1',
-                'ui5Version': '1.136.7'
+                'ui5Version': '1.148.12'
             },
             'service': {
                 'servicePath': 'odata/v4/cat-service/',
@@ -137,6 +172,35 @@ describe('executeFunctionality', () => {
             },
             'version': '0.2'
         });
+    });
+
+    test('executeFunctionality - omitting ui5Version resolves latest from CDN', async () => {
+        let generatedConfigContent: string;
+        mockExec.mockImplementation((_cmd, _opts, callback) => {
+            callback(null, 'mock stdout', 'mock stderr');
+        });
+        mockFileWrite((content) => {
+            generatedConfigContent = content;
+        });
+        const { ui5Version: _, ...projectWithoutUi5Version } = paramTest.project;
+        await generateFioriAppCap({ ...paramTest, project: projectWithoutUi5Version });
+        const config = JSON.parse(generatedConfigContent!);
+        expect(config.project.ui5Version).toBe('1.153.0');
+    });
+
+    test('executeFunctionality - ui5Version absent from config when CDN returns undefined', async () => {
+        mockGetLatestUI5Version.mockResolvedValueOnce(undefined);
+        let generatedConfigContent: string;
+        mockExec.mockImplementation((_cmd, _opts, callback) => {
+            callback(null, 'mock stdout', 'mock stderr');
+        });
+        mockFileWrite((content) => {
+            generatedConfigContent = content;
+        });
+        const { ui5Version: _, ...projectWithoutUi5Version } = paramTest.project;
+        await generateFioriAppCap({ ...paramTest, project: projectWithoutUi5Version });
+        const config = JSON.parse(generatedConfigContent!);
+        expect(config.project).not.toHaveProperty('ui5Version');
     });
 
     test('executeFunctionality - success with floorplan="FF_SIMPLE"', async () => {
@@ -171,7 +235,7 @@ describe('executeFunctionality', () => {
                 targetFolder: join(testOutputDir, 'app1'),
                 title: 'App 1',
                 description: 'Description for App 1',
-                ui5Version: '1.136.7',
+                ui5Version: '1.148.12',
                 sapux: true
             }
         });
