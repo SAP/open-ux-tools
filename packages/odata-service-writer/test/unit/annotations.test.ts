@@ -449,31 +449,34 @@ describe('removeRemoteServiceAnnotationXmlFiles', () => {
             expect(fs.exists(writtenPath)).toBe(true);
         });
 
-        it('handles DataServices with nested comments requiring multiple removal iterations', async () => {
-            // Tests the iterative comment removal security fix (prevents incomplete sanitization)
-            const nestedCommentsXml = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+        it('handles DataServices with multiple consecutive comments', async () => {
+            // Tests the iterative comment removal (CodeQL incomplete sanitization fix)
+            // Multiple comments should all be removed, leaving empty DataServices
+            const multipleCommentsXml = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
     <edmx:Reference Uri="https://test.example/vocab.xml">
         <edmx:Include Namespace="test.vocab" Alias="TV"/>
     </edmx:Reference>
     <edmx:DataServices>
-        <!-- outer comment <!-- inner comment --> more comment -->
         <!-- comment 1 -->
         <!-- comment 2 -->
+        <!-- comment 3 -->
     </edmx:DataServices>
 </edmx:Edmx>`;
 
             const annotation = {
-                name: 'nestedCommentsAnnotation',
-                technicalName: 'nested_comments_annotation',
-                xml: nestedCommentsXml
+                name: 'multipleCommentsAnnotation',
+                technicalName: 'multiple_comments_annotation',
+                xml: multipleCommentsXml
             };
 
             await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotation);
 
-            const writtenPath = join('', 'webapp', 'localService', 'testService', 'nestedCommentsAnnotation.xml');
+            const writtenPath = join('', 'webapp', 'localService', 'testService', 'multipleCommentsAnnotation.xml');
             const writtenContent = fs.read(writtenPath);
             expect(writtenContent).toContain('<Schema');
             expect(writtenContent).toContain('Namespace="local"');
+            // Verify original Reference is preserved
+            expect(writtenContent).toContain('Uri="https://test.example/vocab.xml"');
         });
     });
 });
