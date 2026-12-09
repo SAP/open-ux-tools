@@ -83,6 +83,8 @@ export async function connectWithBackendSystem(
                 isSystem: true,
                 odataVersion: convertODataVersionType(requiredOdataVersion),
                 systemAuthType: 'reentranceTicket',
+                systemType: backendSystem.systemType,
+                sapClient: backendSystem.client,
                 connectType: connectPath ? 'odata_path' : 'abap_catalog' // Assumption that if a connection path is provided its an odata service endpoint
             });
         } else if (backendSystem.serviceKeys) {

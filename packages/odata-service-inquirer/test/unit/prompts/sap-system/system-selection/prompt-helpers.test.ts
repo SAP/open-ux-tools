@@ -366,4 +366,39 @@ describe('connectWithBackendSystem', () => {
             expect.objectContaining({ connectType: 'odata_path' })
         );
     });
+
+    test('should pass systemType and sapClient to validateUrl for on-prem reentrance ticket systems', async () => {
+        // Given an on-prem reentrance ticket backend system with a client
+        const backendSystem: BackendSystem = {
+            name: 'OnPrem System',
+            url: 'https://onprem.system.com',
+            client: '100',
+            authenticationType: 'reentranceTicket',
+            systemType: 'OnPrem',
+            connectionType: 'abap_catalog'
+        };
+        mockGetService.mockImplementation(() => ({
+            read: jest.fn().mockResolvedValue(backendSystem)
+        }));
+
+        const validateUrlMock = jest.fn().mockResolvedValue(true);
+        const mockConnectionValidator = {
+            validateUrl: validateUrlMock,
+            serviceProvider: { name: 'mockProvider' },
+            setConnectedSystem: jest.fn()
+        } as unknown as ConnectionValidator;
+
+        // When connectWithBackendSystem is called
+        await connectWithBackendSystem(BackendSystemKey.from(backendSystem), mockConnectionValidator);
+
+        // Then systemType and sapClient must be forwarded so the validator can route to createForAbapOnPremWithReentranceTicket
+        expect(validateUrlMock).toHaveBeenCalledWith(
+            'https://onprem.system.com',
+            expect.objectContaining({
+                systemAuthType: 'reentranceTicket',
+                systemType: 'OnPrem',
+                sapClient: '100'
+            })
+        );
+    });
 });

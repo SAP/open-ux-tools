@@ -192,6 +192,8 @@ export function getUserSystemNameQuestion(
                         password: shouldStoreCreds ? connectValidator.axiosConfig?.auth?.password : undefined,
                         serviceKeys: connectValidator.serviceInfo, // This will not be persisted and is only used to determine cached connection equality for CF provided uaa keys
                         userDisplayName: connectValidator.connectedUserName,
+                        // systemType intentionally omitted: on-prem reentrance ticket systems cannot be
+                        // created through this UI path, so connectValidator.systemType is always undefined here
                         systemType: getBackendSystemType({
                             serviceKeys: connectValidator.serviceInfo,
                             authenticationType: connectValidator.systemAuthType
