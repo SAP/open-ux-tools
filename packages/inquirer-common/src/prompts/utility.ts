@@ -2,7 +2,7 @@ import { getUi5Themes, type UI5Theme, type UI5Version } from '@sap-ux/ui5-info';
 import fuzzy from 'fuzzy';
 import { coerce, eq, lte, type SemVer } from 'semver';
 import { t } from '../i18n.js';
-import type { ChoiceOptions, UI5VersionChoice } from '../types.js';
+import type { ChoiceOptions, NormalizedChoice, SourceItem, UI5VersionChoice } from '../types.js';
 import { Separator } from './separator.js';
 
 /**
@@ -172,4 +172,27 @@ export function getDefaultUI5VersionChoice(
         };
     }
     return undefined;
+}
+
+/**
+ * Normalizes one `source` element to the choice shape `@inquirer/core` expects. Bare values and choice
+ * objects both gain a `name` label (falling back to the stringified value); a separator's consumer-facing
+ * `line` is mapped to the `separator` property the backing prompt renders from (native `search` prints
+ * `` ` ${item.separator}` `` and `@inquirer/core`'s `Separator` stores its text on `this.separator`). Both
+ * recognise the divider structurally via `Separator.isSeparator`, which tests only `choice.type === 'separator'`.
+ *
+ * @param item - a bare value, a {@link ChoiceOptions} object, or a separator
+ * @returns the element as a normalized choice or separator
+ */
+export function normalizeChoice<V>(item: SourceItem<V>): NormalizedChoice<V> {
+    if (typeof item === 'object' && item !== null && 'type' in item && item.type === 'separator') {
+        return { type: 'separator', separator: item.line };
+    }
+    if (typeof item === 'object' && item !== null && 'value' in item) {
+        const choice = item as ChoiceOptions<V>;
+        return { value: choice.value as V, name: choice.name ?? String(choice.value) };
+    }
+    // A bare value is expected to be a primitive here; only primitives get a meaningful `String()` label.
+    const name = typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item);
+    return { value: item as V, name };
 }

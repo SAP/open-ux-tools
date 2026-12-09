@@ -39,6 +39,37 @@ export type AutocompleteSource<A> = Partial<{
 }>;
 
 /**
+ * The choice/separator shape the backing `@inquirer/core` prompt (native or injected `search`) expects. The
+ * separator label is read off `separator`, not `line` (native `search` renders `` ` ${item.separator}` `` and
+ * `@inquirer/core`'s `Separator` stores its text on `this.separator`); `normalizeChoice` maps a consumer
+ * `line` to this `separator`.
+ */
+export type NormalizedChoice<V> = { value: V; name?: string } | { type: 'separator'; separator?: string };
+
+/**
+ * An element a consumer `source` may return: a bare value, a choice object, or a separator. A separator is
+ * identified structurally by `type: 'separator'` and carries its label on `line` (the inquirer-8 shape);
+ * `normalizeChoice` renames that to the `separator` the backing `@inquirer/core` prompt renders from.
+ */
+export type SourceItem<V> = V | ChoiceOptions<V> | { type: 'separator'; line?: string };
+
+/**
+ * inquirer 13's built-in `search` prompt. A `@inquirer/core` function prompt (not a constructor), so
+ * the host `PromptsRunner` invokes it directly on its own readline. Its `source` takes `(term, { signal })`
+ * and returns bare values / choice objects / separators; `message`, `default` and `validate` match the
+ * question shape.
+ */
+export type SearchPrompt<V> = (config: {
+    message: string;
+    default?: V;
+    source: (
+        term: string | undefined,
+        opt: { signal: AbortSignal }
+    ) => Promise<NormalizedChoice<V>[]> | NormalizedChoice<V>[];
+    validate?: (value: V) => boolean | string | Promise<boolean | string>;
+}) => Promise<V>;
+
+/**
  * A checkbox prompt choice. Extends {@link ChoiceOptions} with the checkbox-only
  * `checked` flag. Mirrors the field of the former inquirer@8 checkbox choice shape,
  * which inquirer 13 moved into the per-prompt `@inquirer/checkbox` package.
