@@ -66,4 +66,11 @@ describe('getBackendSystemType', () => {
         } as BackendSystem;
         expect(getBackendSystemType(system)).toBe(SystemType.AbapCloud);
     });
+
+    it('should return undefined when authenticationType does not match any known type', () => {
+        const system = {
+            authenticationType: 'oauth2ClientCredential'
+        } as BackendSystem;
+        expect(getBackendSystemType(system)).toBeUndefined();
+    });
 });
