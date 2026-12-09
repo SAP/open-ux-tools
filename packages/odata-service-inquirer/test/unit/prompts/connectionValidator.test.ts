@@ -1096,7 +1096,6 @@ describe('ConnectionValidator', () => {
                 url: 'https://system1:12345/',
                 authenticationType: 'reentranceTicket',
                 userDisplayName: 'user1',
-                client: '001',
                 systemType: 'AbapCloud',
                 connectionType: 'abap_catalog'
             }
@@ -1125,6 +1124,34 @@ describe('ConnectionValidator', () => {
 
         expect(connectValResult).toEqual(true);
         expect(checkUrlSpy).not.toHaveBeenCalled();
+
+        // On-prem reentrance ticket with client, prevent re-authentication when url + client match
+        const onPremValidator = new ConnectionValidator();
+        const onPremCheckUrlSpy = jest.spyOn(onPremValidator as any, 'checkUrl');
+        const onPremCachedSystem: ConnectedSystem = {
+            serviceProvider: {
+                catalog: catalogServiceMock
+            } as unknown as AbapServiceProvider,
+            backendSystem: {
+                name: 'system1',
+                url: 'https://system1:12345/',
+                authenticationType: 'reentranceTicket',
+                userDisplayName: 'user1',
+                client: '001',
+                systemType: 'OnPrem',
+                connectionType: 'abap_catalog'
+            }
+        };
+        onPremValidator.setConnectedSystem(onPremCachedSystem);
+        expect(onPremValidator.validatedClient).toEqual('001');
+
+        const onPremResult = await onPremValidator.validateUrl(onPremCachedSystem.backendSystem!.url, {
+            isSystem: true,
+            systemAuthType: 'reentranceTicket',
+            sapClient: '001'
+        });
+        expect(onPremResult).toEqual(true);
+        expect(onPremCheckUrlSpy).not.toHaveBeenCalled();
 
         // Service Keys, prevent re-authentication
         cachedConnectedSystem = {
