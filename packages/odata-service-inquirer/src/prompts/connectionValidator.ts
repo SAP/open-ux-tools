@@ -677,6 +677,7 @@ export class ConnectionValidator {
      * @param url the system url
      * @param serviceInfo the service info
      * @param refreshToken
+     * @param client
      * @returns the service provider
      */
     private getAbapOnCloudServiceProvider(
