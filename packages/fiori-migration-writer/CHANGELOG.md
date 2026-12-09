@@ -1,5 +1,17 @@
 # @sap-ux/fiori-migration-writer
 
+## 1.3.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Features
+
+- Add error codes to Message interface for telemetry-safe error reporting. Exports MigrationErrorCode enum, getNodeErrorCode helper, and adds optional `code` field to Message interface. Error codes contain no PII or sensitive data. [[b2e3fa9](https://github.com/SAP/open-ux-tools/commit/b2e3fa914a6f81f4faba20ea778cd9f878cedc0c)]
+
 ## 1.2.14
 
 ### Patch Changes

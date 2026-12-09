@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.12
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Features
+
+- Add Tree Table building block (`sap.fe.macros.TreeTable`) support — schema entry, `UI.LineItem` annotation shell, and rebuild of the bundle with the updated `@sap-ux/fe-fpm-writer`. [[bd9235c](https://github.com/SAP/open-ux-tools/commit/bd9235cb20858408cd616a856267df313fab5498)]
+
 ## 1.18.11
 
 ### Patch Changes
