@@ -1,5 +1,16 @@
 # @sap-ux/create
 
+## 1.5.42
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.56 → 1.2.57
+- @sap-ux/fiori-migration-writer 1.2.14 → 1.3.0
+- @sap-ux/app-config-writer 1.1.43 → 1.1.43
+- @sap-ux/ui5-test-writer 1.19.31 → 1.19.32
+
 ## 1.5.41
 
 ### Patch Changes

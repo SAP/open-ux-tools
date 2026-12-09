@@ -1,5 +1,15 @@
 # @sap-ux/repo-app-download-sub-generator
 
+## 1.2.125
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.117 → 3.1.118
+- @sap-ux/fiori-freestyle-writer 3.0.157 → 3.0.158
+- @sap-ux/odata-service-inquirer 3.2.42 → 3.2.42
+
 ## 1.2.124
 
 ### Patch Changes
