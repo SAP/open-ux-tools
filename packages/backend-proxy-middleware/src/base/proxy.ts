@@ -1,4 +1,8 @@
-import { AbapCloudEnvironment, createForAbapOnCloud } from '@sap-ux/axios-extension';
+import {
+    AbapCloudEnvironment,
+    createForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket
+} from '@sap-ux/axios-extension';
 import type { ServiceInfo } from '@sap-ux/btp-utils';
 import {
     BAS_DEST_INSTANCE_CRED_HEADER,
@@ -18,7 +22,7 @@ import i18n from 'i18next';
 import translations from './i18n.json' with { type: 'json' };
 import type { BackendConfig, DestinationBackendConfig, LocalBackendConfig } from './types.js';
 import type { ApiHubSettings, ApiHubSettingsKey, ApiHubSettingsService, BackendSystem } from '@sap-ux/store';
-import { AuthenticationType, BackendSystemKey, getService } from '@sap-ux/store';
+import { AuthenticationType, BackendSystemKey, SystemType, getService } from '@sap-ux/store';
 import type connect from 'connect';
 import type { Request } from 'express';
 import type { Socket } from 'node:net';
@@ -316,11 +320,18 @@ export async function enhanceConfigForSystem(
             throw new Error('Cannot connect to ABAP Environment on BTP using OAuth without service keys.');
         }
     } else if (system && authType === AuthenticationType.ReentranceTicket) {
-        const provider = createForAbapOnCloud({
-            ignoreCertErrors: proxyOptions.secure === false,
-            environment: AbapCloudEnvironment.EmbeddedSteampunk,
-            url: system.url
-        });
+        const provider =
+            system.systemType === SystemType.AbapOnPrem
+                ? createForAbapOnPremWithReentranceTicket({
+                      ignoreCertErrors: proxyOptions.secure === false,
+                      url: system.url,
+                      client: system.client
+                  })
+                : createForAbapOnCloud({
+                      ignoreCertErrors: proxyOptions.secure === false,
+                      environment: AbapCloudEnvironment.EmbeddedSteampunk,
+                      url: system.url
+                  });
         // sending a request to the backend to get cookies
         const ato = await provider.getAtoInfo();
         if (ato) {

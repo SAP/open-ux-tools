@@ -14,6 +14,7 @@ import {
     create,
     createForAbap,
     createForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket,
     createForDestination
 } from '@sap-ux/axios-extension';
 import {
@@ -32,6 +33,7 @@ import { SAP_CLIENT_KEY } from '../types.js';
 import LoggerHelper from './logger-helper.js';
 import { errorHandler } from './prompt-helpers.js';
 import type { ValidationResult } from './types.js';
+import { SystemType } from '@sap-ux/store';
 
 /**
  * Structure to store validity information about url to be validated.
@@ -92,6 +94,7 @@ export class ConnectionValidator {
     private _catalogV2: CatalogService | undefined;
     private _catalogV4: CatalogService | undefined;
     private _systemAuthType: SystemAuthType | undefined;
+    private _systemType: SystemType | undefined;
     private _serviceInfo: ServiceInfo | undefined;
     private _connectedUserName: string | undefined;
     private _connectedSystemName: string | undefined;
@@ -163,6 +166,10 @@ export class ConnectionValidator {
      */
     public set systemAuthType(value: SystemAuthType) {
         this._systemAuthType = value;
+    }
+
+    public get systemType(): SystemType | undefined {
+        return this._systemType;
     }
 
     /**
@@ -322,6 +329,7 @@ export class ConnectionValidator {
      * @param options.isSystem if true, the url will be treated as a system url rather than a service url
      * @param options.odataVersion if specified will restrict catalog requests to only the specified odata version
      * @param options.connectType if specified will determine how a system is authenticated, catalog or metadata request
+     * @param options.sapClient optional SAP client to use for the connection
      * @returns the status code or error returned by the connection attempt
      * @throws an error if the connection attempt fails and the error is a 500 on App Studio or a non-axios error is caught
      */
@@ -333,12 +341,14 @@ export class ConnectionValidator {
             ignoreCertError = false,
             isSystem = false,
             odataVersion,
-            connectType
+            connectType,
+            sapClient
         }: {
             ignoreCertError?: boolean;
             isSystem?: boolean;
             odataVersion?: ODataVersion;
             connectType?: ConnectionType;
+            sapClient?: string;
         } = {}
     ): Promise<number | string> {
         const isBAS = isAppStudio();
@@ -363,7 +373,7 @@ export class ConnectionValidator {
             );
 
             if (isSystem) {
-                await this.createSystemConnection({ axiosConfig, url, odataVersion, connectType });
+                await this.createSystemConnection({ axiosConfig, url, odataVersion, connectType, sapClient });
                 // For systems (dest or backend systems) using a service endpoint for auth skip this call
                 if (connectType !== 'odata_path') {
                     const systemInfo = await (this.serviceProvider as AbapServiceProvider).getSystemInfo();
@@ -374,7 +384,7 @@ export class ConnectionValidator {
                 // Full service URL
                 await this.createOdataServiceConnection(axiosConfig, url.pathname);
             }
-            this._validatedClient = url.searchParams.get(SAP_CLIENT_KEY) ?? undefined;
+            this._validatedClient = url.searchParams.get(SAP_CLIENT_KEY) ?? sapClient;
             return 200;
         } catch (e) {
             LoggerHelper.logger.debug(`ConnectionValidator.checkUrl() - error: ${e.message}`);
@@ -519,6 +529,7 @@ export class ConnectionValidator {
      * @param connectConfig.odataVersion the odata version to restrict the catalog requests if only a specific version is required
      * @param connectConfig.destination the destination to connect with
      * @param connectConfig.connectType Override the default connection approach if specified
+     * @param connectConfig.sapClient optional SAP client to use for the connection
      * @throws an error if the connection attempt fails, callers should handle the error
      */
     private async createSystemConnection({
@@ -527,7 +538,8 @@ export class ConnectionValidator {
         serviceInfo,
         destination,
         odataVersion,
-        connectType = this._connectType // Default to the currently set approach to ensure consistent connect type across multiple calls (e.g. validateAuth)
+        connectType = this._connectType,
+        sapClient
     }: {
         axiosConfig?: AxiosExtensionRequestConfig & ProviderConfiguration;
         url?: URL;
@@ -535,11 +547,12 @@ export class ConnectionValidator {
         destination?: Destination;
         odataVersion?: ODataVersion;
         connectType?: ConnectionType;
+        sapClient?: string;
     }): Promise<void> {
         this.resetConnectionState(true);
 
         if (this.systemAuthType === 'reentranceTicket' || this.systemAuthType === 'serviceKey') {
-            this._serviceProvider = this.getAbapOnCloudServiceProvider(url, serviceInfo);
+            this._serviceProvider = this.getAbapOnCloudServiceProvider(url, serviceInfo, undefined, sapClient);
         } else if (destination) {
             // Assumption: the destination configured URL is a valid URL, will be needed later for basic auth error handling
             const connectPath = url ? url.pathname : undefined;
@@ -664,13 +677,24 @@ export class ConnectionValidator {
      * @param url the system url
      * @param serviceInfo the service info
      * @param refreshToken
+     * @param client
      * @returns the service provider
      */
     private getAbapOnCloudServiceProvider(
         url?: URL,
         serviceInfo?: ServiceInfo,
-        refreshToken?: string
+        refreshToken?: string,
+        client?: string
     ): AbapServiceProvider {
+        if (this.systemAuthType === 'reentranceTicket' && this._systemType === SystemType.AbapOnPrem && url) {
+            return createForAbapOnPremWithReentranceTicket({
+                ignoreCertErrors: this._ignoreCertError,
+                url: url.origin,
+                client,
+                logger: LoggerHelper.logger
+            });
+        }
+
         if (this.systemAuthType === 'reentranceTicket' && url) {
             return createForAbapOnCloud({
                 environment: AbapCloudEnvironment.EmbeddedSteampunk,
@@ -853,6 +877,8 @@ export class ConnectionValidator {
      * @param options.isSystem if true, the url will be treated as a system url rather than a service url, this value is retained for subsequent calls
      * @param options.odataVersion if specified will restrict catalog requests to only the specified odata version
      * @param options.systemAuthType the system auth type used to create system connections, if not specified or `isSystem` is false or undefined, `basic` is assumed
+     * @param options.systemType the system type, used to distinguish on-prem from cloud for reentrance ticket connections
+     * @param options.sapClient optional SAP client to use for the connection
      * @param options.connectType if specified will be used to determine the endpoint used for authentication
      * @returns true if the url is reachable, false if not, or an error message string
      */
@@ -864,6 +890,8 @@ export class ConnectionValidator {
             isSystem = false,
             odataVersion,
             systemAuthType,
+            systemType,
+            sapClient,
             connectType
         }: {
             ignoreCertError?: boolean;
@@ -871,6 +899,8 @@ export class ConnectionValidator {
             isSystem?: boolean;
             odataVersion?: ODataVersion;
             systemAuthType?: SystemAuthType;
+            systemType?: SystemType;
+            sapClient?: string;
             connectType?: ConnectionType;
         } = {}
     ): Promise<ValidationResult> {
@@ -882,6 +912,7 @@ export class ConnectionValidator {
         if (systemAuthType) {
             this.systemAuthType = systemAuthType;
         }
+        this._systemType = systemType;
         let url: URL;
         try {
             // Check if the url is valid
@@ -904,10 +935,10 @@ export class ConnectionValidator {
         }
 
         try {
-            if (!forceReValidation && this.isUrlValidated(serviceUrl)) {
+            if (!forceReValidation && this.isUrlValidated(serviceUrl) && this._validatedClient === sapClient) {
                 return this.validity.reachable ?? false;
             } else {
-                // New URL so reset the validity
+                // New URL or different client, reset validity
                 this.resetValidity();
             }
 
@@ -915,7 +946,8 @@ export class ConnectionValidator {
                 ignoreCertError,
                 isSystem,
                 odataVersion,
-                connectType
+                connectType,
+                sapClient
             });
             LoggerHelper.logger.debug(`ConnectionValidator.validateUrl() - status: ${status}; url: ${serviceUrl}`);
             this.validity.urlFormat = true;
@@ -1125,6 +1157,7 @@ export class ConnectionValidator {
         delete this.validity.authenticated;
         delete this.validity.canSkipCertError;
         this._validatedUrl = undefined;
+        this._validatedClient = undefined;
         this._destinationUrl = undefined;
         this._destination = undefined;
     }
