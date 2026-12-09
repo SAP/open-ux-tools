@@ -3,6 +3,7 @@ import { PromptsType } from './types.js';
 import {
     getChartBuildingBlockPrompts,
     getTableBuildingBlockPrompts,
+    getTreeTableBuildingBlockPrompts,
     getPageBuildingBlockPrompts,
     getFilterBarBuildingBlockPrompts,
     getFormBuildingBlockPrompts,
@@ -13,6 +14,7 @@ import {
 import type {
     ChartPromptsAnswer,
     TablePromptsAnswer,
+    TreeTablePromptsAnswer,
     PagePromptsAnswer,
     FilterBarPromptsAnswer,
     FormPromptsAnswer,
@@ -25,6 +27,7 @@ import { generateBuildingBlock, getSerializedFileContent } from '../building-blo
 type AnswerMapping = {
     [PromptsType.Chart]: ChartPromptsAnswer;
     [PromptsType.Table]: TablePromptsAnswer;
+    [PromptsType.TreeTable]: TreeTablePromptsAnswer;
     [PromptsType.Page]: PagePromptsAnswer;
     [PromptsType.FilterBar]: FilterBarPromptsAnswer;
     [PromptsType.Form]: FormPromptsAnswer;
@@ -42,6 +45,7 @@ type BasePrompt<T extends keyof AnswerMapping> = {
 export type SupportedPrompts =
     | BasePrompt<PromptsType.Chart>
     | BasePrompt<PromptsType.Table>
+    | BasePrompt<PromptsType.TreeTable>
     | BasePrompt<PromptsType.FilterBar>
     | BasePrompt<PromptsType.Form>
     | BasePrompt<PromptsType.Page>
@@ -52,6 +56,7 @@ export type SupportedPrompts =
 export type SupportedGeneratorPrompts =
     | BasePrompt<PromptsType.Chart>
     | BasePrompt<PromptsType.Table>
+    | BasePrompt<PromptsType.TreeTable>
     | BasePrompt<PromptsType.Page>
     | BasePrompt<PromptsType.FilterBar>
     | BasePrompt<PromptsType.Form>
@@ -68,6 +73,7 @@ export type SupportedPromptsMap = {
 export const PromptsQuestionsMap: SupportedPromptsMap = {
     [PromptsType.Chart]: getChartBuildingBlockPrompts,
     [PromptsType.Table]: getTableBuildingBlockPrompts,
+    [PromptsType.TreeTable]: getTreeTableBuildingBlockPrompts,
     [PromptsType.FilterBar]: getFilterBarBuildingBlockPrompts,
     [PromptsType.Form]: getFormBuildingBlockPrompts,
     [PromptsType.BuildingBlocks]: getBuildingBlockTypePrompts,
@@ -79,6 +85,7 @@ export const PromptsQuestionsMap: SupportedPromptsMap = {
 export const PromptsGeneratorsMap = {
     [PromptsType.Chart]: generateBuildingBlock,
     [PromptsType.Table]: generateBuildingBlock,
+    [PromptsType.TreeTable]: generateBuildingBlock,
     [PromptsType.FilterBar]: generateBuildingBlock,
     [PromptsType.Form]: generateBuildingBlock,
     [PromptsType.RichTextEditor]: generateBuildingBlock,
@@ -89,6 +96,7 @@ export const PromptsGeneratorsMap = {
 export const PromptsCodePreviewMap = {
     [PromptsType.Chart]: getSerializedFileContent,
     [PromptsType.Table]: getSerializedFileContent,
+    [PromptsType.TreeTable]: getSerializedFileContent,
     [PromptsType.FilterBar]: getSerializedFileContent,
     [PromptsType.Form]: getSerializedFileContent,
     [PromptsType.RichTextEditor]: getSerializedFileContent,
@@ -98,6 +106,7 @@ export const PromptsCodePreviewMap = {
 
 export type SupportedGeneratorAnswers =
     | TablePromptsAnswer
+    | TreeTablePromptsAnswer
     | ChartPromptsAnswer
     | FilterBarPromptsAnswer
     | FormPromptsAnswer

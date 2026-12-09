@@ -42,8 +42,9 @@ function fakeService(options: {
 }
 
 describe('ANNOTATION_SHELL_TERMS', () => {
-    test('maps Table, FilterBar, Form and Chart to their UI terms', () => {
+    test('maps Table, TreeTable, FilterBar, Form and Chart to their UI terms', () => {
         expect(ANNOTATION_SHELL_TERMS['table']).toBe('com.sap.vocabularies.UI.v1.LineItem');
+        expect(ANNOTATION_SHELL_TERMS['tree-table']).toBe('com.sap.vocabularies.UI.v1.LineItem');
         expect(ANNOTATION_SHELL_TERMS['filter-bar']).toBe('com.sap.vocabularies.UI.v1.SelectionFields');
         expect(ANNOTATION_SHELL_TERMS['form']).toBe('com.sap.vocabularies.UI.v1.FieldGroup');
         expect(ANNOTATION_SHELL_TERMS['chart']).toBe('com.sap.vocabularies.UI.v1.Chart');
