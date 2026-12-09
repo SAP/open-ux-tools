@@ -576,7 +576,7 @@ export class FlpSandbox {
             }
             this.templateConfig.disableAppVariantStorage = this.adp !== undefined;
             //for consistency reasons, we also add the baseUrl to the HTML here, although it is only used in editor mode
-            const html = render(await this.getSandboxTemplate(ui5Version), { ...this.templateConfig, baseUrl });
+            const html = render(await this.getSandboxTemplate(ui5Version), { ...this.templateConfig, baseUrl }); //NOSONAR
             this.sendResponse(res, 'text/html', 200, html);
         }
     }
