@@ -49,7 +49,8 @@ export {
     PAGE_AGGREGATIONS,
     MIN_UI5_VERSION_PAGE_BUILDING_BLOCK,
     MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT,
-    MIN_UI5_VERSION_RICH_TEXT_EDITOR
+    MIN_UI5_VERSION_RICH_TEXT_EDITOR,
+    MIN_UI5_VERSION_TREE_TABLE
 } from './building-block/types.js';
 export type {
     BuildingBlock,
@@ -59,6 +60,7 @@ export type {
     Field,
     FieldFormatOptions,
     Table,
+    TreeTable,
     BuildingBlockConfig,
     Page,
     CustomColumn,
@@ -79,6 +81,7 @@ export type {
     FilterBarPromptsAnswer,
     FormPromptsAnswer,
     TablePromptsAnswer,
+    TreeTablePromptsAnswer,
     PagePromptsAnswer,
     RichTextEditorPromptsAnswer,
     RichTextEditorButtonGroupsPromptsAnswer,
