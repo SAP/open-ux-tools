@@ -79,13 +79,13 @@ const ACTION_HANDLER_GUIDE =
     'The function already exists — no file editing needed.';
 
 /**
- * Explains how to wire a FilterBar to a Table and the metaPath format rules for both.
+ * Explains how to wire a FilterBar to a Table or TreeTable and the metaPath format rules for both.
  * metaPath is the only binding mechanism — contextPath must always be left unset.
  */
 const FILTERBAR_WIRING_GUIDE =
-    'FilterBar wiring: add the FilterBar first (note its id), then when adding the Table pass buildingBlockData.filterBar set to that id. ' +
-    'If the Table already exists and needs linking, edit the view XML directly to add filterBar="<filterBarId>" to the macros:Table element. ' +
-    'metaPath format for metaPath building blocks (Table, FilterBar, Chart, Form) — never set contextPath, always leave it unset: ' +
+    'FilterBar wiring: add the FilterBar first (note its id), then when adding the Table or TreeTable pass buildingBlockData.filterBar set to that id. ' +
+    'If the Table or TreeTable already exists and needs linking, edit the view XML directly to add filterBar="<filterBarId>" to the macros:Table or macros:TreeTable element. ' +
+    'metaPath format for metaPath building blocks (Table, TreeTable, FilterBar, Chart, Form) — never set contextPath, always leave it unset: ' +
     '(1) Relative binding (navigation property as value source, e.g. "to_Booking"): metaPath="<navProp>/@<annotation>#<qualifier>" — no leading slash. Example: metaPath="to_Booking/@com.sap.vocabularies.UI.v1.LineItem#tableMacro". ' +
     '(2) Absolute binding (entity set as value source, e.g. "Booking"): metaPath="/<entitySet>/@<annotation>#<qualifier>" — leading slash. Example: metaPath="/Booking/@com.sap.vocabularies.UI.v1.SelectionFields#filterBarMacro1". ' +
     'The same relative/absolute rule applies to a Chart: absolute binding is metaPath="/<entitySet>/@com.sap.vocabularies.UI.v1.Chart#<qualifier>" (leading slash, e.g. "/Booking/@com.sap.vocabularies.UI.v1.Chart#bookingChart") — never a bare "@...Chart" with no entity segment. ' +

@@ -1,5 +1,17 @@
 # @sap-ux/generator-simple-fe
 
+## 2.0.178
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.116 → 3.1.117
+
 ## 2.0.177
 
 ### Patch Changes
