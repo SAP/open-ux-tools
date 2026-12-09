@@ -314,6 +314,8 @@ describe('Prompts', () => {
                 ...baseAnswers.buildingBlockData,
                 buildingBlockType: BuildingBlockType.TreeTable,
                 generateId: generateId,
+                filterBar: 'filterBar',
+                header: 'header',
                 hierarchyQualifier: 'ProductsHierarchy'
             }
         },

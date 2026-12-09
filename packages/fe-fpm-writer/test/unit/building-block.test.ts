@@ -440,7 +440,7 @@ describe('Building Blocks', () => {
     });
 
     describe('Generate tree table building block', () => {
-        test('generates <macros:TreeTable> with metaPath and hierarchyQualifier', async () => {
+        test('generates <macros:TreeTable> with metaPath, hierarchyQualifier, filterBar and header', async () => {
             const basePath = join(testAppPath, 'generate-tree-table');
             const aggregationPath = `/mvc:View/*[local-name()='Page']/*[local-name()='content']`;
             fs.write(join(basePath, manifestFilePath), JSON.stringify(testManifestV145));
@@ -455,6 +455,8 @@ describe('Building Blocks', () => {
                         id: 'treeTable',
                         buildingBlockType: BuildingBlockType.TreeTable,
                         hierarchyQualifier: 'ProductsHierarchy',
+                        filterBar: 'FilterBar',
+                        header: 'Products',
                         metaPath: {
                             entitySet: 'Products',
                             qualifier: '@com.sap.vocabularies.UI.v1.LineItem',
@@ -470,6 +472,8 @@ describe('Building Blocks', () => {
             expect(content).toContain('id="treeTable"');
             expect(content).toContain('metaPath="/Products/@com.sap.vocabularies.UI.v1.LineItem"');
             expect(content).toContain('hierarchyQualifier="ProductsHierarchy"');
+            expect(content).toContain('filterBar="FilterBar"');
+            expect(content).toContain('header="Products"');
             // tree table has no own contextPath when an absolute metaPath is used
             expect(content).not.toContain('contextPath=');
         });

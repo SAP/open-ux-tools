@@ -247,6 +247,7 @@ const ns1 = {
                 'Select the `View or Fragment File` where you would like to insert the Tree Table building block and provide a `Building Block ID` to identify the Tree Table.',
                 'Select an `Entity Set`, and a `Line Item Annotation` you would like to use for the Tree Table building block.',
                 'Select an `Aggregation Path` to determine where you would like the Tree Table to appear on the page.',
+                'Provide the Associated Filter Bar ID if you want to link the Tree Table to an existing filter bar.',
                 'Provide the `Hierarchy Qualifier` of the `RecursiveHierarchy` annotation that defines the hierarchy.'
             ],
             'viewOrFragmentPath': {
@@ -263,6 +264,15 @@ const ns1 = {
             'qualifier': 'Line Item Annotation Path',
             'qualifierPlaceholder': 'Select a line item annotation path',
             'aggregation': 'Aggregation Path',
+            'filterBar': {
+                'message': 'Associated Filter Bar ID',
+                'placeholder': 'Select or enter a filter bar ID',
+                'inputPlaceholder': 'Enter a new filter bar ID'
+            },
+            'header': {
+                'message': 'Tree Table Header Text',
+                'translationAnnotation': 'Header of the tree table'
+            },
             'hierarchyQualifier': {
                 'message': 'Hierarchy Qualifier',
                 'placeholder': 'Enter the RecursiveHierarchy annotation qualifier',

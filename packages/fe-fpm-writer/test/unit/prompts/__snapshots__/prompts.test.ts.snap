@@ -910,6 +910,7 @@ Object {
         "Select the \`View or Fragment File\` where you would like to insert the Tree Table building block and provide a \`Building Block ID\` to identify the Tree Table.",
         "Select an \`Entity Set\`, and a \`Line Item Annotation\` you would like to use for the Tree Table building block.",
         "Select an \`Aggregation Path\` to determine where you would like the Tree Table to appear on the page.",
+        "Provide the Associated Filter Bar ID if you want to link the Tree Table to an existing filter bar.",
         "Provide the \`Hierarchy Qualifier\` of the \`RecursiveHierarchy\` annotation that defines the hierarchy.",
       ],
       "id": "treeTableBuildingBlockProperties",
@@ -934,6 +935,7 @@ Object {
       "guiOptions": Object {
         "dependantPromptNames": Array [
           "aggregationPath",
+          "buildingBlockData.filterBar",
         ],
         "groupId": "treeTableBuildingBlockProperties",
         "mandatory": true,
@@ -1020,6 +1022,32 @@ Object {
       "message": "Aggregation Path",
       "name": "aggregationPath",
       "type": "list",
+    },
+    Object {
+      "choices": Array [],
+      "guiOptions": Object {
+        "creation": Object {
+          "placeholder": "Enter a new filter bar ID",
+        },
+        "groupId": "treeTableBuildingBlockProperties",
+        "placeholder": "Select or enter a filter bar ID",
+        "selectType": "dynamic",
+      },
+      "message": "Associated Filter Bar ID",
+      "name": "buildingBlockData.filterBar",
+      "type": "list",
+    },
+    Object {
+      "guiOptions": Object {
+        "groupId": "treeTableBuildingBlockProperties",
+        "translationProperties": Object {
+          "annotation": "Header of the tree table",
+          "type": "XTIT",
+        },
+      },
+      "message": "Tree Table Header Text",
+      "name": "buildingBlockData.header",
+      "type": "input",
     },
     Object {
       "guiOptions": Object {
@@ -1674,6 +1702,8 @@ exports[`Prompts getCodeSnippet Type "tree-table", get code snippet 1`] = `
 "<macros:TreeTable
     id=\\"id\\"
     metaPath=\\"/entity/qualifier\\"
+    filterBar=\\"filterBar\\"
+    header=\\"header\\"
     hierarchyQualifier=\\"ProductsHierarchy\\"
 />"
 `;
@@ -1683,6 +1713,8 @@ exports[`Prompts getCodeSnippet Type "tree-table", get code snippet, min ui5Vers
     id=\\"id\\"
     metaPath=\\"qualifier\\"
     contextPath=\\"/entity\\"
+    filterBar=\\"filterBar\\"
+    header=\\"header\\"
     hierarchyQualifier=\\"ProductsHierarchy\\"
 />"
 `;
@@ -1691,6 +1723,8 @@ exports[`Prompts getCodeSnippet Type "tree-table", get code snippet, min ui5Vers
 "<macros:TreeTable
     id=\\"id\\"
     metaPath=\\"/entity/qualifier\\"
+    filterBar=\\"filterBar\\"
+    header=\\"header\\"
     hierarchyQualifier=\\"ProductsHierarchy\\"
 />"
 `;
@@ -1699,6 +1733,8 @@ exports[`Prompts getCodeSnippet Type "tree-table", get code snippet, min ui5Vers
 "<macros:TreeTable
     id=\\"id\\"
     metaPath=\\"/entity/qualifier\\"
+    filterBar=\\"filterBar\\"
+    header=\\"header\\"
     hierarchyQualifier=\\"ProductsHierarchy\\"
 />"
 `;
@@ -1707,6 +1743,8 @@ exports[`Prompts getCodeSnippet Type "tree-table", get code snippet, min ui5Vers
 "<macros:TreeTable
     id=\\"id\\"
     metaPath=\\"/entity/qualifier\\"
+    filterBar=\\"filterBar\\"
+    header=\\"header\\"
     hierarchyQualifier=\\"ProductsHierarchy\\"
 />"
 `;
@@ -2611,6 +2649,7 @@ Object {
         "Select the \`View or Fragment File\` where you would like to insert the Tree Table building block and provide a \`Building Block ID\` to identify the Tree Table.",
         "Select an \`Entity Set\`, and a \`Line Item Annotation\` you would like to use for the Tree Table building block.",
         "Select an \`Aggregation Path\` to determine where you would like the Tree Table to appear on the page.",
+        "Provide the Associated Filter Bar ID if you want to link the Tree Table to an existing filter bar.",
         "Provide the \`Hierarchy Qualifier\` of the \`RecursiveHierarchy\` annotation that defines the hierarchy.",
       ],
       "id": "treeTableBuildingBlockProperties",
@@ -2635,6 +2674,7 @@ Object {
       "guiOptions": Object {
         "dependantPromptNames": Array [
           "aggregationPath",
+          "buildingBlockData.filterBar",
         ],
         "groupId": "treeTableBuildingBlockProperties",
         "mandatory": true,
@@ -2723,6 +2763,32 @@ Object {
       "type": "list",
     },
     Object {
+      "choices": [Function],
+      "guiOptions": Object {
+        "creation": Object {
+          "placeholder": "Enter a new filter bar ID",
+        },
+        "groupId": "treeTableBuildingBlockProperties",
+        "placeholder": "Select or enter a filter bar ID",
+        "selectType": "dynamic",
+      },
+      "message": "Associated Filter Bar ID",
+      "name": "buildingBlockData.filterBar",
+      "type": "list",
+    },
+    Object {
+      "guiOptions": Object {
+        "groupId": "treeTableBuildingBlockProperties",
+        "translationProperties": Object {
+          "annotation": "Header of the tree table",
+          "type": "XTIT",
+        },
+      },
+      "message": "Tree Table Header Text",
+      "name": "buildingBlockData.header",
+      "type": "input",
+    },
+    Object {
       "guiOptions": Object {
         "groupId": "treeTableBuildingBlockProperties",
         "mandatory": true,
@@ -2801,7 +2867,7 @@ exports[`Prompts submitAnswers Type "tree-table" 1`] = `
 "<mvc:View xmlns:core=\\"sap.ui.core\\" xmlns:mvc=\\"sap.ui.core.mvc\\" xmlns=\\"sap.m\\" xmlns:html=\\"http://www.w3.org/1999/xhtml\\" controllerName=\\"com.test.myApp.ext.main.Main\\" xmlns:macros=\\"sap.fe.macros\\">
     <Page title=\\"Main\\">
         <content>
-            <macros:TreeTable id=\\"id\\" metaPath=\\"/entity/qualifier\\" hierarchyQualifier=\\"ProductsHierarchy\\"/>
+            <macros:TreeTable id=\\"id\\" metaPath=\\"/entity/qualifier\\" filterBar=\\"filterBar\\" header=\\"header\\" hierarchyQualifier=\\"ProductsHierarchy\\"/>
         </content>
     </Page>
 </mvc:View>"

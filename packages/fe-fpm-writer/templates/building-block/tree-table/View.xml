@@ -1,6 +1,8 @@
 <<%- macrosNamespace %>:TreeTable
     id="<%- data.id %>"<% if (data.metaPath) { %>
     metaPath="<%- data.metaPath %>"<% } %><% if (data.contextPath) { %>
-    contextPath="<%- data.contextPath %>"<% } %><% if (data.hierarchyQualifier) { %>
+    contextPath="<%- data.contextPath %>"<% } %><% if (data.filterBar) { %>
+    filterBar="<%- data.filterBar %>"<% } %><% if (data.header) { %>
+    header="<%- data.header %>"<% } %><% if (data.hierarchyQualifier) { %>
     hierarchyQualifier="<%- data.hierarchyQualifier %>"<% } %>
 />

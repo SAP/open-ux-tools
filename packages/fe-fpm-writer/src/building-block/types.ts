@@ -402,7 +402,7 @@ export interface Table extends BuildingBlock {
  * A tree table renders hierarchical data and typically needs a hierarchy qualifier pointing to the
  * `RecursiveHierarchy` annotation of the entity.
  *
- * MVP scope: only the `id`, `metaPath`, `contextPath` and `hierarchyQualifier` attributes are currently generated.
+ * MVP scope: only the `id`, `metaPath`, `contextPath`, `filterBar`, `header` and `hierarchyQualifier` attributes are currently generated.
  * The other attributes that `sap.fe.macros.TreeTable` inherits from `sap.fe.macros.Table` are not generated yet.
  *
  * @example
@@ -410,6 +410,14 @@ export interface Table extends BuildingBlock {
  * @extends {BuildingBlock}
  */
 export interface TreeTable extends BuildingBlock {
+    /**
+     * ID of the FilterBar building block associated with the tree table.
+     */
+    filterBar?: string;
+    /**
+     * Specifies the header text that is shown in the tree table.
+     */
+    header?: string;
     /**
      * The hierarchy qualifier used in the `RecursiveHierarchy` annotation.
      * Needed for a functional `sap.fe.macros.TreeTable`; the attribute is omitted from the generated XML when not provided.

@@ -8,6 +8,7 @@ import {
     getBuildingBlockIdPrompt,
     getCAPServicePrompt,
     getEntityPrompt,
+    getFilterBarIdPrompt,
     getViewOrFragmentPathPrompt,
     isCapProject
 } from '../utils/index.js';
@@ -15,6 +16,7 @@ import type { PromptContext, Prompts, PromptsGroup } from '../../../prompts/type
 import { BuildingBlockType } from '../../types.js';
 import type { BuildingBlockConfig, TreeTable } from '../../types.js';
 import { getManifestPromptsGroup } from './building-blocks.js';
+import { SapShortTextType } from '@sap-ux/i18n';
 
 const MANIFEST_LIBRARIES_GROUP = getManifestPromptsGroup();
 
@@ -57,7 +59,7 @@ export async function getTreeTableBuildingBlockPrompts(
                 guiOptions: {
                     groupId: groupIds.commonTreeTableBuildingBlockProperties,
                     mandatory: true,
-                    dependantPromptNames: ['aggregationPath']
+                    dependantPromptNames: ['aggregationPath', 'buildingBlockData.filterBar']
                 }
             }),
             getBuildingBlockIdPrompt(context, t('id.validation') as string, {
@@ -121,6 +123,27 @@ export async function getTreeTableBuildingBlockPrompts(
                 },
                 { defaultTarget: 'items' }
             ),
+            getFilterBarIdPrompt(context, {
+                message: t('filterBar.message') as string,
+                type: 'list',
+                guiOptions: {
+                    groupId: groupIds.commonTreeTableBuildingBlockProperties,
+                    placeholder: t('filterBar.placeholder') as string,
+                    creation: { placeholder: t('filterBar.inputPlaceholder') as string }
+                }
+            }),
+            {
+                type: 'input',
+                name: 'buildingBlockData.header',
+                message: t('header.message') as string,
+                guiOptions: {
+                    groupId: groupIds.commonTreeTableBuildingBlockProperties,
+                    translationProperties: {
+                        type: SapShortTextType.TableTitle,
+                        annotation: t('header.translationAnnotation') as string
+                    }
+                }
+            },
             {
                 type: 'input',
                 name: 'buildingBlockData.hierarchyQualifier',
