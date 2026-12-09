@@ -345,6 +345,10 @@ const ns1 = {
     'richTextEditorBuildingBlock': {
         'minUi5VersionRequirement':
             'The Rich Text Editor building block feature requires SAPUI5 1.117.0 or higher. The current version is {{ minUI5Version }}, so the Rich Text Editor building block will not be added.'
+    },
+    'treeTableBuildingBlock': {
+        'minUi5VersionRequirement':
+            'The Tree Table building block feature requires SAPUI5 {{ minUi5VersionForTreeTable }} or higher. The current version is {{ minUI5Version }}, so the Tree Table building block will not be added.'
     }
 };
 export default ns1;

@@ -1067,7 +1067,7 @@ Object {
   },
   \\"sap.ui5\\": {
     \\"dependencies\\": {
-      \\"minUI5Version\\": \\"1.127.0\\",
+      \\"minUI5Version\\": \\"1.145.0\\",
       \\"libs\\": {
         \\"sap.fe.core\\": {},
         \\"sap.fe.macros\\": {}

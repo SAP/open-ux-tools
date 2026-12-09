@@ -406,20 +406,15 @@ describe('Prompts', () => {
     });
 
     describe('submitAnswers', () => {
-        test.each(types)('Type "%s"', async (type: PromptsType) => {
-            const result = await promptsAPI.submitAnswers(type, answers[type] as SupportedGeneratorAnswers);
-            expect(result.read(join(projectPath, baseAnswers.viewOrFragmentPath))).toMatchSnapshot();
-        });
-
-        test.each(types)('Type "%s", min ui5Version = 1.96.0', async (type: PromptsType) => {
-            const filePath = join(projectPath, 'webapp/manifest.json');
-            const json = `{
+        // Tree Table requires SAPUI5 1.145.0 or higher, covered separately below
+        const typesWithoutTreeTable = types.filter((type) => type !== PromptsType.TreeTable);
+        const getManifestJson = (minUI5Version: string): string => `{
     "sap.app": {
         "id": "my.test.App"
     },
     "sap.ui5": {
         "dependencies": {
-            "minUI5Version": "1.96.0",
+            "minUI5Version": "${minUI5Version}",
             "libs": {
                 "sap.fe.core": {},
                 "sap.fe.templates": {}
@@ -428,9 +423,35 @@ describe('Prompts', () => {
     }
 }
 `;
-            fs.write(filePath, json);
+
+        test.each(typesWithoutTreeTable)('Type "%s"', async (type: PromptsType) => {
             const result = await promptsAPI.submitAnswers(type, answers[type] as SupportedGeneratorAnswers);
             expect(result.read(join(projectPath, baseAnswers.viewOrFragmentPath))).toMatchSnapshot();
+        });
+
+        test.each(typesWithoutTreeTable)('Type "%s", min ui5Version = 1.96.0', async (type: PromptsType) => {
+            fs.write(join(projectPath, 'webapp/manifest.json'), getManifestJson('1.96.0'));
+            const result = await promptsAPI.submitAnswers(type, answers[type] as SupportedGeneratorAnswers);
+            expect(result.read(join(projectPath, baseAnswers.viewOrFragmentPath))).toMatchSnapshot();
+        });
+
+        test('Type "tree-table"', async () => {
+            fs.write(join(projectPath, 'webapp/manifest.json'), getManifestJson('1.145.0'));
+            const result = await promptsAPI.submitAnswers(
+                PromptsType.TreeTable,
+                answers[PromptsType.TreeTable] as SupportedGeneratorAnswers
+            );
+            expect(result.read(join(projectPath, baseAnswers.viewOrFragmentPath))).toMatchSnapshot();
+        });
+
+        test('Type "tree-table", min ui5Version = 1.96.0', async () => {
+            fs.write(join(projectPath, 'webapp/manifest.json'), getManifestJson('1.96.0'));
+            await expect(
+                promptsAPI.submitAnswers(
+                    PromptsType.TreeTable,
+                    answers[PromptsType.TreeTable] as SupportedGeneratorAnswers
+                )
+            ).rejects.toThrow('The Tree Table building block feature requires SAPUI5 1.145.0 or higher');
         });
 
         test('Type generation prompts type without generator', async () => {

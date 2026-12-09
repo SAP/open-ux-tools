@@ -2807,16 +2807,6 @@ exports[`Prompts submitAnswers Type "tree-table" 1`] = `
 </mvc:View>"
 `;
 
-exports[`Prompts submitAnswers Type "tree-table", min ui5Version = 1.96.0 1`] = `
-"<mvc:View xmlns:core=\\"sap.ui.core\\" xmlns:mvc=\\"sap.ui.core.mvc\\" xmlns=\\"sap.m\\" xmlns:html=\\"http://www.w3.org/1999/xhtml\\" controllerName=\\"com.test.myApp.ext.main.Main\\" xmlns:macros=\\"sap.fe.macros\\">
-    <Page title=\\"Main\\">
-        <content>
-            <macros:TreeTable id=\\"id\\" metaPath=\\"qualifier\\" contextPath=\\"/entity\\" hierarchyQualifier=\\"ProductsHierarchy\\"/>
-        </content>
-    </Page>
-</mvc:View>"
-`;
-
 exports[`Prompts submitAnswers Type generation prompts type without generator 1`] = `
 "<mvc:View xmlns:core=\\"sap.ui.core\\" xmlns:mvc=\\"sap.ui.core.mvc\\" xmlns=\\"sap.m\\"
     xmlns:html=\\"http://www.w3.org/1999/xhtml\\" controllerName=\\"com.test.myApp.ext.main.Main\\"
