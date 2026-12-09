@@ -561,6 +561,30 @@ describe('proxy', () => {
                 client: '001'
             });
         });
+
+        test('use cloud reentrance ticket when systemType is undefined (legacy stored systems)', async () => {
+            mockCreateForAbapOnCloud.mockImplementationOnce(() => {
+                return {
+                    cookies: '~cookies',
+                    getAtoInfo: jest.fn().mockReturnValue({})
+                };
+            });
+            const proxyOptions: OptionsWithHeaders = { headers: {} };
+            const legacySystem = {
+                ...system,
+                systemType: undefined as unknown as SystemType,
+                authenticationType: AuthenticationType.ReentranceTicket
+            };
+            await enhanceConfigForSystem(proxyOptions, legacySystem, 'reentranceTicket', jest.fn());
+
+            expect(proxyOptions.headers.cookie).toBe('~cookies');
+            expect(mockCreateForAbapOnCloud).toHaveBeenCalledWith({
+                ignoreCertErrors: false,
+                environment: AbapCloudEnvironment.EmbeddedSteampunk,
+                url: system.url
+            });
+            expect(mockCreateForAbapOnPremWithReentranceTicket).not.toHaveBeenCalled();
+        });
     });
 
     describe('generateProxyMiddlewareOptions', () => {

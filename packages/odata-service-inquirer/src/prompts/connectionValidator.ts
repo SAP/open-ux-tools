@@ -687,6 +687,7 @@ export class ConnectionValidator {
     ): AbapServiceProvider {
         if (this.systemAuthType === 'reentranceTicket' && this._systemType === SystemType.AbapOnPrem && url) {
             return createForAbapOnPremWithReentranceTicket({
+                ignoreCertErrors: this._ignoreCertError,
                 url: url.origin,
                 client,
                 logger: LoggerHelper.logger
@@ -694,7 +695,6 @@ export class ConnectionValidator {
         }
 
         if (this.systemAuthType === 'reentranceTicket' && url) {
-            // cloud reentrance ticket: client is embedded in the system URL, sapClient not needed
             return createForAbapOnCloud({
                 environment: AbapCloudEnvironment.EmbeddedSteampunk,
                 url: url.origin,
