@@ -17,7 +17,8 @@ import {
     mockedUi5RepoService,
     mockCreateForAbap,
     mockedAdtService,
-    mockedLrepService
+    mockedLrepService,
+    mockPrettyPrintMessage
 } from '../../__mocks__/index.js';
 
 // Mock validate module to allow spying on ESM exports
@@ -260,40 +261,30 @@ describe('base/deploy', () => {
             }
         });
 
-        test('Logs sap-message header details before safe-mode prompt on 412', async () => {
+        test('Delegates sap-message header logging to prettyPrintMessage before safe-mode prompt on 412', async () => {
             const sapMessage = JSON.stringify({
                 message: 'Safe mode violation detected',
-                details: [
-                    { severity: 'error', message: 'Object ZTEST is locked' },
-                    { severity: 'warning', message: 'Object ZOTHER has local changes' },
-                    { severity: 'info', message: 'Review complete' }
-                ]
+                details: [{ severity: 'error', message: 'Object ZTEST is locked' }]
             });
             mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, { 'sap-message': sapMessage }));
             mockedUi5RepoService.deploy.mockResolvedValue(undefined);
             const warnSpy = jest.spyOn(nullLogger, 'warn');
-            const errorSpy = jest.spyOn(nullLogger, 'error');
-            const infoSpy = jest.spyOn(nullLogger, 'info');
 
             await deploy(archive, { app, target, yes: true }, nullLogger);
 
-            expect(warnSpy).toHaveBeenCalledWith('Safe mode violation detected');
-            expect(warnSpy).toHaveBeenCalledWith('Object ZOTHER has local changes');
-            expect(errorSpy).toHaveBeenCalledWith('Object ZTEST is locked');
-            expect(infoSpy).toHaveBeenCalledWith('Review complete');
+            expect(mockPrettyPrintMessage).toHaveBeenCalledWith({ msg: sapMessage, log: nullLogger });
             expect(warnSpy).toHaveBeenCalledWith(
                 'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
             );
         });
 
-        test('Logs raw sap-message when header is not valid JSON on 412', async () => {
-            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, { 'sap-message': 'not-json' }));
+        test('Does not call prettyPrintMessage when 412 response has no sap-message header', async () => {
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412));
             mockedUi5RepoService.deploy.mockResolvedValue(undefined);
-            const warnSpy = jest.spyOn(nullLogger, 'warn');
 
             await deploy(archive, { app, target, yes: true }, nullLogger);
 
-            expect(warnSpy).toHaveBeenCalledWith('not-json');
+            expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
         });
 
         test('Throw unknown error', async () => {

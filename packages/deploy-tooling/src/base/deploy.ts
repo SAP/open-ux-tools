@@ -4,7 +4,7 @@ import type {
     AxiosError,
     LayeredRepositoryService
 } from '@sap-ux/axios-extension';
-import { isAxiosError, TransportRequestService } from '@sap-ux/axios-extension';
+import { isAxiosError, prettyPrintMessage, TransportRequestService } from '@sap-ux/axios-extension';
 import { LogLevel } from '@sap-ux/logger';
 import type { Logger } from '@sap-ux/logger';
 import { writeFileSync } from 'node:fs';
@@ -98,27 +98,7 @@ async function handle412Error(
     logger.debug('The backend rejected the request with HTTP 412 (Precondition Failed).');
     const sapMessage = response?.headers?.['sap-message'];
     if (sapMessage) {
-        try {
-            const parsed = JSON.parse(sapMessage) as {
-                message: string;
-                details?: { severity: string; message: string }[];
-            };
-            logger.warn(parsed.message);
-            if (parsed.details) {
-                for (const detail of parsed.details) {
-                    const severity = detail.severity?.toLowerCase();
-                    if (severity === 'error') {
-                        logger.error(detail.message);
-                    } else if (severity === 'info' || severity === 'success') {
-                        logger.info(detail.message);
-                    } else {
-                        logger.warn(detail.message);
-                    }
-                }
-            }
-        } catch {
-            logger.warn(sapMessage);
-        }
+        prettyPrintMessage({ msg: sapMessage, log: logger });
     }
     logger.warn(
         'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
