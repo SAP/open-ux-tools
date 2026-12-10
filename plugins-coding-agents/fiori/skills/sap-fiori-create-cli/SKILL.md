@@ -4,7 +4,7 @@ description: Invokes the @sap-ux/create CLI — generate, add, convert, remove, 
 argument-hint: command and subcommand (e.g., add mockserver-config, generate adaptation-project)
 metadata:
   author: sap-fiori-tools
-  version: "1.4.18"
+  version: "1.5.41"
 ---
 
 ## How to use this CLI
@@ -150,3 +150,17 @@ Migrate legacy WebIDE Fiori project to modern Fiori tools format. In BAS, a dest
 | `-n, --skip-install` | Skip the `npm install` step after migration |
 
 > Full options and flags: `references/migrate.md`
+
+--------------------------------
+
+## `telemetry`
+
+Manage the collection of anonymous usage data. The setting is shared with other SAP Fiori tools extensions.
+
+| Subcommand | Description |
+|---|---|
+| `enable` | Enable the Collection of Anonymous Usage Data |
+| `disable` | Disable the Collection of Anonymous Usage Data |
+| `status` | Show Whether the Collection of Anonymous Usage Data Is Enabled |
+
+> Full options and flags: `references/telemetry.md`
