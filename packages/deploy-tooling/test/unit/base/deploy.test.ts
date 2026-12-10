@@ -250,6 +250,19 @@ describe('base/deploy', () => {
             }
         });
 
+        test('Fail fast on 412 with no retry: no safe-mode messages and no second request', async () => {
+            const sapMessage = JSON.stringify({ message: 'Safe mode violation detected' });
+            const safeModeError = axiosError(412, { 'sap-message': sapMessage });
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(safeModeError);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await expect(deploy(archive, { app, target, retry: false }, nullLogger)).rejects.toBe(safeModeError);
+
+            expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(1);
+            expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
+            expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
+        });
+
         test('Throw error after retries', async () => {
             const sameIdError = axiosError(412);
             mockedUi5RepoService.deploy.mockRejectedValue(sameIdError);
