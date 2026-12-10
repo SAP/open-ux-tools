@@ -140,7 +140,8 @@ const EXAMPLE_LENGTH = 60;
  * @returns the example text
  */
 export function exampleOf(value: JsonValue | undefined): string {
-    const text = typeof value === 'string' ? value : JSON.stringify(value);
+    // JSON has no text for an absent value.
+    const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? String(value));
     return text.length > EXAMPLE_LENGTH ? `${text.slice(0, EXAMPLE_LENGTH - 1)}…` : text;
 }
 

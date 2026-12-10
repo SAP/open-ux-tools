@@ -69,7 +69,12 @@ function rowsByTuple(rows: ReadonlyArray<MockDataRow>, properties: ReadonlyArray
     const index = new Map<string, MockDataRow[]>();
     for (const row of rows) {
         const key = JSON.stringify(properties.map((property) => row[property] ?? null));
-        index.set(key, [...(index.get(key) ?? []), row]);
+        const bucket = index.get(key);
+        if (bucket) {
+            bucket.push(row);
+        } else {
+            index.set(key, [row]);
+        }
     }
     return index;
 }

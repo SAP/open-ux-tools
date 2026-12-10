@@ -82,6 +82,16 @@ if (!HARD_CHECKS) {
 }
 const { buildGeographyReferences } = await distModule('quality/geography-references.js');
 const { parseEdmx } = await distModule('schema/edmx.js');
+// The generator's own metadata reading (derived value-help links, inherited facets); older packages lack it.
+const parseServiceMetadata = await distModule('schema/parse-metadata.js').then(
+    (module) => module.parseServiceMetadata,
+    () => undefined
+);
+// Contained rows are published inside their container's rows; they are assessed as entity sets of their own.
+const flattenContainedRows = await distModule('generation/containment.js').then(
+    (module) => module.flattenContainedRows ?? ((_graph, resources) => resources),
+    () => (_graph, resources) => resources
+);
 // Packages before the standard mock server fallback have no fallback values to count.
 const standardFallbackTest = await distModule('spec/standard-mockserver.js').then(
     (module) => module.standardFallbackTest ?? (() => () => false),
@@ -115,13 +125,32 @@ const out = resolve(args.out);
 mkdirSync(out, { recursive: true });
 
 /**
- * Parse a corpus service into the schema graph the checks read.
+ * The service identity a corpus service is generated under: its OData version is the one its EDMX declares.
  *
- * @param {{format: string, alias?: string}} service corpus entry
+ * @param {{id: string, format: string, alias?: string}} service corpus entry
+ * @param {string} content metadata document
+ * @returns {{urlPath: string, odataVersion: string, alias?: string}} the service identity
+ */
+function serviceIdentityOf(service, content) {
+    const declared = /<(?:\w+:)?Edmx\b[^>]*\bVersion="(\d)/u.exec(content)?.[1];
+    return {
+        urlPath: `/${service.id}`,
+        odataVersion: service.format === 'csn' || declared === '4' ? '4.0' : '2.0',
+        ...(service.alias ? { alias: service.alias } : {})
+    };
+}
+
+/**
+ * Parse a corpus service into the schema graph the checks read: the graph the generator reads.
+ *
+ * @param {{id: string, format: string, alias?: string}} service corpus entry
  * @param {string} content metadata document
  * @returns {object} schema graph
  */
 function graphOf(service, content) {
+    if (parseServiceMetadata) {
+        return parseServiceMetadata({ format: service.format, content }, serviceIdentityOf(service, content));
+    }
     return service.format === 'csn'
         ? parseCsn(content, service.alias ? { alias: service.alias } : {})
         : parseEdmx(content);
@@ -142,18 +171,14 @@ async function generate(service, content, graph) {
         const api = await distModule('public.js');
         generator = await api.createMockDataGenerator({ executionMode: profile.executionMode });
     }
-    const targets = [...new Set(graph.entities.map((entity) => entity.entitySetName))].map((name) => ({
-        name,
-        kind: 'entity-set'
-    }));
+    // Contained entities are generated with the entity set that contains them.
+    const targets = [
+        ...new Set(graph.entities.filter(({ containedBy }) => !containedBy).map(({ entitySetName }) => entitySetName))
+    ].map((name) => ({ name, kind: 'entity-set' }));
     const result = await generator.generateService(
         {
             metadata: { format: service.format, content },
-            service: {
-                urlPath: `/${service.id}`,
-                odataVersion: service.format === 'csn' ? '4.0' : '2.0',
-                ...(service.alias ? { alias: service.alias } : {})
-            },
+            service: serviceIdentityOf(service, content),
             targets,
             existingData: {}
         },
@@ -219,11 +244,12 @@ for (const service of corpus) {
             continue;
         }
         const generated = rowsFile ? undefined : await generate(service, content, graph);
-        const resources = generated ? generated.resources : JSON.parse(readFileSync(rowsFile, 'utf8'));
+        const published = generated ? generated.resources : JSON.parse(readFileSync(rowsFile, 'utf8'));
         withheldFields.push(...(generated?.withheld ?? []).map((entry) => ({ service: service.id, ...entry })));
         if (!rowsFile) {
-            writeFileSync(join(out, 'rows', `${service.id}.rows.json`), JSON.stringify(resources));
+            writeFileSync(join(out, 'rows', `${service.id}.rows.json`), JSON.stringify(published));
         }
+        const resources = flattenContainedRows(graph, published, {});
         const assessment = assessRealism({ graph, resources, geography, units });
         const counted = emptyStrings(graph, resources);
         empties.cells += counted.cells;

@@ -127,7 +127,10 @@ function rowMismatches(
     const failing: JsonValue[] = [];
     for (const row of rows) {
         const value = row[column.property.name];
-        const anchors = new Set(keys.map((key) => row[key.property.name]).filter((code) => typeof code === 'string'));
+        // An empty country says nothing about the row's place.
+        const anchors = new Set(
+            keys.map((key) => row[key.property.name]).filter((code) => typeof code === 'string' && code !== '')
+        );
         const regions = typeof value === 'string' ? regionsOf(value) : undefined;
         if (!regions || anchors.size === 0) {
             continue;

@@ -2,6 +2,7 @@ import { assessRealism, REALISM_CHECK } from '../../src/quality/realism.js';
 import type { GeographyReferences, RealismCheck } from '../../src/quality/realism.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../../src/schema/graph.js';
 import type { MockDataRow } from '../../src/types.js';
+import { exampleOf } from '../../src/quality/realism-types.js';
 
 const property = (name: string, extra: Partial<SchemaProperty> = {}): SchemaProperty => ({
     name,
@@ -287,6 +288,19 @@ describe('realism checks', () => {
                 'Bank.Phone:3',
                 'Bank.Swift:3'
             ]);
+        });
+
+        it('does not judge a row whose country is empty', () => {
+            // Given Irish rows, three of which leave the country empty
+            const resources = {
+                Bank: rowsOf(6, (index) => ({
+                    BankCountry: index < 3 ? 'IE' : '',
+                    City: 'Dublin',
+                    Phone: '+353 1 234567'
+                }))
+            };
+            // When the rows are checked, Then no field fails for want of a country
+            expect(failing(graph, resources, REALISM_CHECK.geography, references)).toEqual([]);
         });
 
         it('accepts geography that agrees with the row and skips the check without references', () => {
@@ -614,6 +628,14 @@ describe('realism checks', () => {
             const resources = { Bank: rowsOf(6, () => ({ Branch: '' })) };
             // When the rows are checked, Then empty is no value, and nothing fails
             expect(failing(graph, resources, REALISM_CHECK.constantColumn)).toEqual([]);
+        });
+    });
+
+    describe('finding examples', () => {
+        it('shows an absent value instead of failing on it', () => {
+            expect(exampleOf(undefined)).toBe('undefined');
+            expect(exampleOf(null)).toBe('null');
+            expect(exampleOf('x'.repeat(80))).toHaveLength(60);
         });
     });
 });
