@@ -325,8 +325,10 @@ function ensureValidAnnotationStructure(xml: string): string {
     } catch (error) {
         // Parse failure - return original XML unchanged
         // The write operation's xmlFormatter will handle any errors
-        // Note: Intentionally not logging to avoid noise for valid XML that just doesn't need enrichment
-        // If debugging is needed, error contains: error
+        // Using console.debug for troubleshooting without blocking operation
+        if (process.env.DEBUG) {
+            console.debug('ensureValidAnnotationStructure: Failed to parse XML for validation', error);
+        }
     }
 
     return xml;
