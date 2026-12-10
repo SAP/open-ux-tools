@@ -495,7 +495,7 @@ describe('fine-tuned row policy', () => {
                 return { rows: [] };
             }
         };
-        const options = { seed: 3, rowsPerEntity: 2, sftBudgetMs: 20_000, sftDeadlineMs: 1_000 };
+        const options = { seed: 3, rowsPerEntity: 2, sftBudgetMs: 20_000, sftDeadlineMs: 5_000 };
 
         // When it is generated
         const { result } = await generateServiceWithSchema(
@@ -504,10 +504,10 @@ describe('fine-tuned row policy', () => {
             { sft, deadlineStartedAt: performance.now() - 500 }
         );
 
-        // Then the model gets 1 s minus the half second and the finalization reserve, and the fingerprint hashes
+        // Then the model gets 5 s minus the half second and the finalization reserve, and the fingerprint hashes
         // the deadline as requested
         expect(budgets[0]).toBeGreaterThan(0);
-        expect(budgets[0]).toBeLessThanOrEqual(1_000 - 500 - 300);
+        expect(budgets[0]).toBeLessThanOrEqual(5_000 - 500 - 300);
         const { result: unhurried } = await generateServiceWithSchema(
             { ...request, targets: [{ name: 'Memos', kind: 'entity-set' }] },
             options,

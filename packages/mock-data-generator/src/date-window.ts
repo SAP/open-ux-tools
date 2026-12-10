@@ -43,11 +43,12 @@ function calendarDate(value: unknown): Readonly<{ year: number; month: number; d
  * @param windowYears the `windowYears` option, if set
  */
 export function validateDateWindowOptions(referenceDate: unknown, windowYears: unknown): void {
-    const start = calendarDate(referenceDate ?? DEFAULT_REFERENCE_DATE);
+    const start = calendarDate(referenceDate === undefined ? DEFAULT_REFERENCE_DATE : referenceDate);
     if (!start) {
         throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, t('options.referenceDate'));
     }
-    const years = windowYears ?? DEFAULT_WINDOW_YEARS;
+    // Only an absent option takes the default: null is an invalid value.
+    const years = windowYears === undefined ? DEFAULT_WINDOW_YEARS : windowYears;
     if (typeof years !== 'number' || !Number.isSafeInteger(years) || years < 1 || years > MAX_WINDOW_YEARS) {
         throw new MockGenError(
             MOCKGEN_ERROR_CODE.REQUEST_INVALID,

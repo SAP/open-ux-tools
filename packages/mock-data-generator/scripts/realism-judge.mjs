@@ -90,6 +90,16 @@ const packageRoot = resolve(args.package);
 const distModule = (path) => import(pathToFileURL(join(packageRoot, 'dist', path)).href);
 const { parseEdmx } = await distModule('schema/edmx.js');
 const { parseCsn } = await distModule('schema/csn.js');
+// The generator's own metadata reading, as the realism sweep uses it; older packages lack it.
+const parseServiceMetadata = await distModule('schema/parse-metadata.js').then(
+    (module) => module.parseServiceMetadata,
+    () => undefined
+);
+// Contained rows are published inside their container's rows; they are judged as entity sets of their own.
+const flattenContainedRows = await distModule('generation/containment.js').then(
+    (module) => module.flattenContainedRows ?? ((_graph, rows) => rows),
+    () => (_graph, rows) => rows
+);
 // Packages before the standard mock server fallback write no fallback values.
 const standardFallbackTest = await distModule('spec/standard-mockserver.js').then(
     (module) => module.standardFallbackTest ?? (() => () => false),
@@ -142,10 +152,14 @@ function referencesOf(graph, entity, shownColumns, resources, isFallback) {
             const columns = target.properties.filter(({ name }) => names.has(name)).map(({ name }) => name);
             return [
                 {
-                    via: relationship.mappings.map(({ sourceProperty, targetProperty }) => `${sourceProperty} -> ${targetProperty}`),
+                    via: relationship.mappings.map(
+                        ({ sourceProperty, targetProperty }) => `${sourceProperty} -> ${targetProperty}`
+                    ),
                     entity: relationship.toEntitySet,
                     rows: rows.map((row) =>
-                        Object.fromEntries(columns.map((name) => [name, isFallback(row[name]) ? null : shown(row[name])]))
+                        Object.fromEntries(
+                            columns.map((name) => [name, isFallback(row[name]) ? null : shown(row[name])])
+                        )
                     )
                 }
             ];
@@ -157,15 +171,24 @@ function referencesOf(graph, entity, shownColumns, resources, isFallback) {
  * with the rows its reference columns point to.
  *
  * @param {{id: string, format: string, path: string, alias?: string}} service corpus entry
- * @param {Record<string, object[]>} resources the generated rows
+ * @param {Record<string, object[]>} published the generated rows as published
  * @returns {object[]} the items
  */
-function itemsOf(service, resources) {
+function itemsOf(service, published) {
     const content = readFileSync(service.path, 'utf8');
-    const graph =
-        service.format === 'csn'
-            ? parseCsn(content, service.alias ? { alias: service.alias } : {})
-            : parseEdmx(content);
+    let graph;
+    if (parseServiceMetadata) {
+        graph = parseServiceMetadata(
+            { format: service.format, content },
+            { urlPath: `/${service.id}`, ...(service.alias ? { alias: service.alias } : {}) }
+        );
+    } else {
+        graph =
+            service.format === 'csn'
+                ? parseCsn(content, service.alias ? { alias: service.alias } : {})
+                : parseEdmx(content);
+    }
+    const resources = flattenContainedRows(graph, published, {});
     const items = [];
     const isFallback = standardFallbackTest(graph);
     for (const entity of graph.entities) {
@@ -419,7 +442,12 @@ const lines = [
     `${results.length}/${items.length} items judged${fallbackItems > 0 ? ` (${fallbackItems} by ${args['fallback-judge']} after ${args.judge} failed)` : ''}, ${failures.length} failed. Fields passing: ${all.length - failing.length} / ${all.length} (${(share * 100).toFixed(1)}%, floor ${(floor * 100).toFixed(0)}%). Row contradictions: ${contradictions.length}.`,
     '',
     ...(missingServices.length > 0
-        ? [`## Services without saved rows: ${missingServices.length}`, '', ...missingServices.map((id) => `- ${id}`), '']
+        ? [
+              `## Services without saved rows: ${missingServices.length}`,
+              '',
+              ...missingServices.map((id) => `- ${id}`),
+              ''
+          ]
         : []),
     ...(baselinePassed
         ? [
