@@ -100,6 +100,10 @@ async function handle412Error(
     if (sapMessage) {
         prettyPrintMessage({ msg: sapMessage, log: logger });
     }
+    // Safe mode only applies to deploying a BSP and can only be disabled if it was not already disabled, retrying would send the same request.
+    if (command !== tryDeploy || !isBspConfig(config.app) || config.safe === false) {
+        return false;
+    }
     logger.warn(
         `Safe-mode protection has found potential problems and prevented the deployment.${sapMessage ? '\nPlease check the messages above.' : ''}`
     );

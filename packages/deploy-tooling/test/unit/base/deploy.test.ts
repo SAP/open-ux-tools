@@ -304,6 +304,17 @@ describe('base/deploy', () => {
             );
         });
 
+        test('Does not offer safe-mode retry on 412 when safe mode is already disabled', async () => {
+            const error = axiosError(412);
+            mockedUi5RepoService.deploy.mockRejectedValue(error);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await expect(deploy(archive, { app, target, yes: true, safe: false }, nullLogger)).rejects.toBe(error);
+
+            expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(1);
+            expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
+        });
+
         test('Throw unknown error', async () => {
             const unknownError = new Error();
             mockedUi5RepoService.deploy.mockRejectedValue(unknownError);
@@ -485,6 +496,19 @@ describe('base/deploy', () => {
                 });
             });
 
+            test('Does not offer safe-mode retry on 412 when deploying to LREP', async () => {
+                const error = axiosError(412);
+                mockedLrepService.deploy.mockRejectedValue(error);
+                const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+                await expect(deploy(adpArchive.toBuffer(), { app: {}, target, yes: true }, nullLogger)).rejects.toBe(
+                    error
+                );
+
+                expect(mockedLrepService.deploy).toHaveBeenCalledTimes(1);
+                expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
+            });
+
             test('Test mode not supporterd in LREP', async () => {
                 try {
                     await deploy(adpArchive.toBuffer(), { app: {}, target, test: true }, nullLogger);
@@ -525,6 +549,17 @@ describe('base/deploy', () => {
             mockedUi5RepoService.undeploy.mockReset();
             mockedAdtService.createTransportRequest.mockReset();
         });
+        test('Does not offer safe-mode retry on 412 during undeploy', async () => {
+            const error = { isAxiosError: true, response: { status: 412 } };
+            mockedUi5RepoService.undeploy.mockRejectedValue(error);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await expect(undeploy({ app, target, yes: true }, nullLogger)).rejects.toBe(error);
+
+            expect(mockedUi5RepoService.undeploy).toHaveBeenCalledTimes(1);
+            expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
+        });
+
         test('No errors', async () => {
             mockedUi5RepoService.undeploy.mockResolvedValue({});
             await undeploy({ app, target }, nullLogger);
