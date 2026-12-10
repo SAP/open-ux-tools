@@ -7327,7 +7327,7 @@ export default [
     \\"@sap/ux-ui5-tooling\\": \\"1\\",
     \\"@sapui5/ts-types-esm\\": \\"~1.94.0\\",
     \\"ui5-tooling-transpile\\": \\"^3.10.0\\",
-    \\"typescript\\": \\"^5.9.3\\",
+    \\"typescript\\": \\"^6\\",
     \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^10.0.0\\",
     \\"eslint\\": \\"^10\\",
     \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"2\\"
@@ -7360,22 +7360,19 @@ export default [
         \\"allowJs\\": true,
         \\"strict\\": true,
         \\"strictPropertyInitialization\\": false,
-        \\"moduleResolution\\": \\"node\\",
-        \\"rootDir\\": \\"./webapp\\",
-        \\"outDir\\": \\"./dist\\",
-        \\"baseUrl\\": \\"./\\",
+        \\"moduleResolution\\": \\"bundler\\",
         \\"paths\\": {
             \\"lrop_v2_ts/*\\": [
                 \\"./webapp/*\\"
             ]
         },
         \\"typeRoots\\": [
-            \\"./node_modules/@types\\",
-            \\"./node_modules/@sapui5/ts-types-esm\\"
+            \\"./node_modules/@types\\"
         ]
     },
     \\"include\\": [
-        \\"./webapp/**/*\\"
+        \\"./webapp/**/*\\",
+        \\"./node_modules/@sapui5/ts-types-esm/types/index.d.ts\\"
     ]
 }",
     "state": "modified",
@@ -18779,7 +18776,7 @@ sap.ui.define([
 
 
 
-        opaTest(\\"Teardown\\", function (Given, When, Then) { 
+        opaTest(\\"Teardown\\", function (Given, When, Then) {
             // Cleanup
             Given.iTearDownMyApp();
         });
@@ -18894,7 +18891,7 @@ sap.ui.define([
 
 
 
-        opaTest(\\"Teardown\\", function (Given, When, Then) { 
+        opaTest(\\"Teardown\\", function (Given, When, Then) {
             // Cleanup
             Given.iTearDownMyApp();
         });
@@ -18964,6 +18961,7 @@ sap.ui.define(['sap/fe/test/ObjectPage', 'sap/ui/test/actions/Press'], function(
 			onTheTravelObjectPageGenerated: TravelObjectPageGenerated,
 			onTheBookingObjectPageGenerated: BookingObjectPageGenerated
         },
+        opaConfig: { autoWait: true },
         async: true
     });
 
@@ -22664,13 +22662,8 @@ sap.ui.define([
 
 
 
-        opaTest(\\"Check the number of sections of the Object Page\\", function (_Given, _When, Then) {
-            Then.onTheBookingObjectPageGenerated.iCheckNumberOfSections(2);
-        });
-
         opaTest(\\"Check the Booking section of the Object Page\\", function (_Given, When, Then) {
             When.onTheBookingObjectPageGenerated.iPressSectionIconTabFilterButton(\\"Booking\\");
-            Then.onTheBookingObjectPageGenerated.iCheckSection({ section: \\"Booking\\" });
             Then.onTheBookingObjectPageGenerated.onForm({ section: \\"Booking\\" }).iCheckField({ property: \\"BookingID\\" });
             Then.onTheBookingObjectPageGenerated.onForm({ section: \\"Booking\\" }).iCheckField({ property: \\"BookingDate\\" });
             Then.onTheBookingObjectPageGenerated.onForm({ section: \\"Booking\\" }).iCheckField({ property: \\"CustomerID\\" });
@@ -22681,13 +22674,7 @@ sap.ui.define([
             Then.onTheBookingObjectPageGenerated.onForm({ section: \\"Booking\\" }).iCheckField({ property: \\"DestinationRisk\\" });
         });
 
-        opaTest(\\"Check the BookingSupplement section of the Object Page\\", function (_Given, When, Then) {
-            When.onTheBookingObjectPageGenerated.iPressSectionIconTabFilterButton(\\"BookingSupplement\\");
-            Then.onTheBookingObjectPageGenerated.iCheckSection({ section: \\"BookingSupplement\\" });
-            Then.onTheBookingObjectPageGenerated.onTable({ property: \\"_BookSupplement\\" }).iCheckColumns(undefined, {\\"BookingSupplementID\\":{\\"header\\":\\"Book. Supp. Number\\"},\\"SupplementID\\":{\\"header\\":\\"Product ID\\"},\\"Price\\":{\\"header\\":\\"Product Price\\"}});
-        });
-
-        opaTest(\\"Teardown\\", function (Given, When, Then) { 
+        opaTest(\\"Teardown\\", function (Given, When, Then) {
             // Cleanup
             Given.iTearDownMyApp();
         });
@@ -22717,9 +22704,8 @@ sap.ui.define([
 
 sap.ui.define([
     \\"sap/ui/test/opaQunit\\",
-    \\"./pages/JourneyRunner\\",
-    \\"sap/ui/core/library\\"
-], function (opaTest, runner, coreLibrary) {
+    \\"./pages/JourneyRunner\\"
+], function (opaTest, runner) {
     \\"use strict\\";
 
     function journey() {
@@ -22795,14 +22781,6 @@ sap.ui.define([
             Then.onTheTravelListGenerated.onTable(defaultTableId).iCheckAction(\\"Set Cancel Date to Tomorrow\\", { enabled: false });
         });
 
-        opaTest(\\"Check table columns\\", function (Given, When, Then) {
-            Then.onTheTravelListGenerated.onTable(defaultTableId).iCheckColumns(undefined, {\\"TravelID\\":{\\"header\\":\\"Travel ID\\"},\\"AgencyID\\":{\\"header\\":\\"Agency ID\\"},\\"CustomerID\\":{\\"header\\":\\"Customer ID\\"},\\"BeginDate\\":{\\"header\\":\\"Starting Date\\"},\\"EndDate\\":{\\"header\\":\\"End Date\\"},\\"BookingFee\\":{\\"header\\":\\"Booking Fee\\"},\\"TotalPrice\\":{\\"header\\":\\"Total Price\\"},\\"LatestCancellationDate\\":{\\"header\\":\\"Latest Cancellation Date\\"},\\"Memo\\":{\\"header\\":\\"Description\\"},\\"Status\\":{\\"header\\":\\"Travel Status\\"}});
-        });
-
-        opaTest(\\"Check default sort order from PresentationVariant\\", function (Given, When, Then) {
-            Then.onTheTravelListGenerated.onTable(defaultTableId).iCheckSortOrder({ name: \\"TravelID\\" }, coreLibrary.SortOrder.Descending, true);
-        });
-
         opaTest(\\"Navigate to ObjectPage\\", function (Given, When, Then) {
             // Note: this test will fail if the ListReport page doesn't show any data
             When.onTheTravelListGenerated.onFilterBar().iExecuteSearch();
@@ -22876,13 +22854,8 @@ sap.ui.define([
         });
 
 
-        opaTest(\\"Check the number of sections of the Object Page\\", function (_Given, _When, Then) {
-            Then.onTheTravelObjectPageGenerated.iCheckNumberOfSections(2);
-        });
-
         opaTest(\\"Check the Travel section of the Object Page\\", function (_Given, When, Then) {
             When.onTheTravelObjectPageGenerated.iPressSectionIconTabFilterButton(\\"Travel\\");
-            Then.onTheTravelObjectPageGenerated.iCheckSection({ section: \\"Travel\\" });
             Then.onTheTravelObjectPageGenerated.onForm({ section: \\"Travel\\" }).iCheckField({ property: \\"TravelID\\" });
             Then.onTheTravelObjectPageGenerated.onForm({ section: \\"Travel\\" }).iCheckField({ property: \\"AgencyID\\" });
             Then.onTheTravelObjectPageGenerated.onForm({ section: \\"Travel\\" }).iCheckField({ property: \\"CustomerID\\" });
@@ -22895,13 +22868,7 @@ sap.ui.define([
             Then.onTheTravelObjectPageGenerated.onForm({ section: \\"Travel\\" }).iCheckField({ property: \\"Status\\" });
         });
 
-        opaTest(\\"Check the Booking section of the Object Page\\", function (_Given, When, Then) {
-            When.onTheTravelObjectPageGenerated.iPressSectionIconTabFilterButton(\\"Booking\\");
-            Then.onTheTravelObjectPageGenerated.iCheckSection({ section: \\"Booking\\" });
-            Then.onTheTravelObjectPageGenerated.onTable({ property: \\"_Booking\\" }).iCheckColumns(undefined, {\\"BookingID\\":{\\"header\\":\\"Booking Number\\"},\\"BookingDate\\":{\\"header\\":\\"Booking Date\\"},\\"CustomerID\\":{\\"header\\":\\"Customer ID\\"},\\"AirlineID\\":{\\"header\\":\\"Airline ID\\"},\\"ConnectionID\\":{\\"header\\":\\"Flight Number\\"},\\"FlightDate\\":{\\"header\\":\\"Flight Date\\"},\\"FlightPrice\\":{\\"header\\":\\"Flight Price\\"},\\"DestinationRisk\\":{\\"header\\":\\"Destination Risk\\"}});
-        });
-
-        opaTest(\\"Teardown\\", function (Given, When, Then) { 
+        opaTest(\\"Teardown\\", function (Given, When, Then) {
             // Cleanup
             Given.iTearDownMyApp();
         });
@@ -23038,6 +23005,7 @@ sap.ui.define(['sap/fe/test/ObjectPage', 'sap/ui/test/actions/Press'], function(
 			onTheTravelObjectPageGenerated: TravelObjectPageGenerated,
 			onTheBookingObjectPageGenerated: BookingObjectPageGenerated
         },
+        opaConfig: { autoWait: true },
         async: true
     });
 
@@ -23954,6 +23922,7 @@ sap.ui.define(['sap/fe/test/ObjectPage', 'sap/ui/test/actions/Press'], function(
 			onTheTravelObjectPageGenerated: TravelObjectPageGenerated,
 			onTheBookingObjectPageGenerated: BookingObjectPageGenerated
         },
+        opaConfig: { autoWait: true },
         async: true
     });
 
@@ -24344,7 +24313,7 @@ export default [
     \\"@sap/ux-ui5-tooling\\": \\"1\\",
     \\"@sapui5/ts-types-esm\\": \\"~1.94.0\\",
     \\"ui5-tooling-transpile\\": \\"^3.10.0\\",
-    \\"typescript\\": \\"^5.9.3\\",
+    \\"typescript\\": \\"^6\\",
     \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^10.0.0\\",
     \\"eslint\\": \\"^10\\"
   },
@@ -24364,22 +24333,19 @@ export default [
         \\"allowJs\\": true,
         \\"strict\\": true,
         \\"strictPropertyInitialization\\": false,
-        \\"moduleResolution\\": \\"node\\",
-        \\"rootDir\\": \\"./webapp\\",
-        \\"outDir\\": \\"./dist\\",
-        \\"baseUrl\\": \\"./\\",
+        \\"moduleResolution\\": \\"bundler\\",
         \\"paths\\": {
             \\"lrop_v4_addtests_cds/*\\": [
                 \\"./webapp/*\\"
             ]
         },
         \\"typeRoots\\": [
-            \\"./node_modules/@types\\",
-            \\"./node_modules/@sapui5/ts-types-esm\\"
+            \\"./node_modules/@types\\"
         ]
     },
     \\"include\\": [
-        \\"./webapp/**/*\\"
+        \\"./webapp/**/*\\",
+        \\"./node_modules/@sapui5/ts-types-esm/types/index.d.ts\\"
     ]
 }",
     "state": "modified",
@@ -24952,6 +24918,7 @@ const runner = new JourneyRunner({
             CustomBookingObjectPageGenerated
         )
     },
+    opaConfig: { autoWait: true },
     async: true
 });
 
@@ -25058,12 +25025,17 @@ import type { actions as BookingObjectPageGeneratedCustomActions, assertions as 
  * Then.onTheObjectPageGenerated.iCheckSection({ section: \\"A\\" }).and.iCheckSection({ section: \\"B\\" });
  * When.onTheListReportGenerated.onFilterBar().iExecuteSearch().and.iClearFilterBar();
  */
+type WrapReturn<R, T> = R extends Opa5 | object ? (keyof R extends never ? WithAnd<T> : [R] extends [Opa5] ? WithAnd<T> : WithAnd<R>) : WithAnd<T>;
+// \`infer A\` on an overloaded function keeps only the last overload; the 2-overload branch preserves both.
+// A 3rd overload would be dropped SILENTLY (no error) — add a 3-overload branch if @sapui5/types grows one.
 type WithAnd<T> = {
     [K in keyof T | 'and']: K extends 'and'
         ? WithAnd<T>
         : K extends keyof T
-        ? T[K] extends (...args: infer A) => infer R
-            ? (...args: A) => (R extends Opa5 | object ? (keyof R extends never ? WithAnd<T> : [R] extends [Opa5] ? WithAnd<T> : WithAnd<R>) : WithAnd<T>)
+        ? T[K] extends { (...args: infer A1): infer R1; (...args: infer A2): infer R2 }
+            ? { (...args: A1): WrapReturn<R1, T>; (...args: A2): WrapReturn<R2, T> }
+            : T[K] extends (...args: infer A) => infer R
+            ? (...args: A) => WrapReturn<R, T>
             : T[K]
         : never;
 };
@@ -26348,7 +26320,7 @@ sap.ui.define([
 
 
 
-        opaTest(\\"Teardown\\", function (Given, When, Then) { 
+        opaTest(\\"Teardown\\", function (Given, When, Then) {
             // Cleanup
             Given.iTearDownMyApp();
         });
@@ -26463,7 +26435,7 @@ sap.ui.define([
 
 
 
-        opaTest(\\"Teardown\\", function (Given, When, Then) { 
+        opaTest(\\"Teardown\\", function (Given, When, Then) {
             // Cleanup
             Given.iTearDownMyApp();
         });
@@ -26600,6 +26572,7 @@ sap.ui.define(['sap/fe/test/ObjectPage', 'sap/ui/test/actions/Press'], function(
 			onTheTravelObjectPageGenerated: TravelObjectPageGenerated,
 			onTheBookingObjectPageGenerated: BookingObjectPageGenerated
         },
+        opaConfig: { autoWait: true },
         async: true
     });
 
@@ -48130,7 +48103,7 @@ export default [
     \\"@sap/ux-ui5-tooling\\": \\"1\\",
     \\"@sapui5/ts-types-esm\\": \\"~1.108.0\\",
     \\"ui5-tooling-transpile\\": \\"^3.10.0\\",
-    \\"typescript\\": \\"^5.9.3\\",
+    \\"typescript\\": \\"^6\\",
     \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^10.0.0\\",
     \\"eslint\\": \\"^10\\",
     \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"2\\"
@@ -48163,22 +48136,19 @@ export default [
         \\"allowJs\\": true,
         \\"strict\\": true,
         \\"strictPropertyInitialization\\": false,
-        \\"moduleResolution\\": \\"node\\",
-        \\"rootDir\\": \\"./webapp\\",
-        \\"outDir\\": \\"./dist\\",
-        \\"baseUrl\\": \\"./\\",
+        \\"moduleResolution\\": \\"bundler\\",
         \\"paths\\": {
             \\"lropV2_ts_ui5_1_108/*\\": [
                 \\"./webapp/*\\"
             ]
         },
         \\"typeRoots\\": [
-            \\"./node_modules/@types\\",
-            \\"./node_modules/@sapui5/ts-types-esm\\"
+            \\"./node_modules/@types\\"
         ]
     },
     \\"include\\": [
-        \\"./webapp/**/*\\"
+        \\"./webapp/**/*\\",
+        \\"./node_modules/@sapui5/ts-types-esm/types/index.d.ts\\"
     ]
 }",
     "state": "modified",
@@ -51634,7 +51604,7 @@ export default [
     \\"@sap/ux-ui5-tooling\\": \\"1\\",
     \\"@sapui5/ts-types-esm\\": \\"~1.111.0\\",
     \\"ui5-tooling-transpile\\": \\"^3.10.0\\",
-    \\"typescript\\": \\"^5.9.3\\",
+    \\"typescript\\": \\"^6\\",
     \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^10.0.0\\",
     \\"eslint\\": \\"^10\\",
     \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"2\\"
@@ -51667,22 +51637,19 @@ export default [
         \\"allowJs\\": true,
         \\"strict\\": true,
         \\"strictPropertyInitialization\\": false,
-        \\"moduleResolution\\": \\"node\\",
-        \\"rootDir\\": \\"./webapp\\",
-        \\"outDir\\": \\"./dist\\",
-        \\"baseUrl\\": \\"./\\",
+        \\"moduleResolution\\": \\"bundler\\",
         \\"paths\\": {
             \\"lropV2_ts_ui5_1_111/*\\": [
                 \\"./webapp/*\\"
             ]
         },
         \\"typeRoots\\": [
-            \\"./node_modules/@types\\",
-            \\"./node_modules/@sapui5/ts-types-esm\\"
+            \\"./node_modules/@types\\"
         ]
     },
     \\"include\\": [
-        \\"./webapp/**/*\\"
+        \\"./webapp/**/*\\",
+        \\"./node_modules/@sapui5/ts-types-esm/types/index.d.ts\\"
     ]
 }",
     "state": "modified",
@@ -55138,7 +55105,7 @@ export default [
     \\"@sap/ux-ui5-tooling\\": \\"1\\",
     \\"@sapui5/types\\": \\"~1.113.0\\",
     \\"ui5-tooling-transpile\\": \\"^3.10.0\\",
-    \\"typescript\\": \\"^5.9.3\\",
+    \\"typescript\\": \\"^6\\",
     \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^10.0.0\\",
     \\"eslint\\": \\"^10\\",
     \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"2\\"
@@ -55171,22 +55138,19 @@ export default [
         \\"allowJs\\": true,
         \\"strict\\": true,
         \\"strictPropertyInitialization\\": false,
-        \\"moduleResolution\\": \\"node\\",
-        \\"rootDir\\": \\"./webapp\\",
-        \\"outDir\\": \\"./dist\\",
-        \\"baseUrl\\": \\"./\\",
+        \\"moduleResolution\\": \\"bundler\\",
         \\"paths\\": {
             \\"lropV2_ts_ui5_1_113/*\\": [
                 \\"./webapp/*\\"
             ]
         },
         \\"typeRoots\\": [
-            \\"./node_modules/@types\\",
-            \\"./node_modules/@sapui5/types\\"
+            \\"./node_modules/@types\\"
         ]
     },
     \\"include\\": [
-        \\"./webapp/**/*\\"
+        \\"./webapp/**/*\\",
+        \\"./node_modules/@sapui5/types/types/index.d.ts\\"
     ]
 }",
     "state": "modified",

@@ -13,7 +13,7 @@ const __testdirname = dirname(fileURLToPath(import.meta.url));
 
 const mockHasbinSync = jest.fn() as jest.Mock;
 
-jest.unstable_mockModule('hasbin', () => ({
+jest.unstable_mockModule('which', () => ({
     default: { sync: mockHasbinSync },
     sync: mockHasbinSync
 }));
@@ -991,7 +991,7 @@ describe('Cloud foundry generator tests', () => {
                 .withPrompts({})
                 .run()
         ).resolves.not.toThrow();
-        expect(mockHasbinSync).toHaveBeenCalledWith('mta');
+        expect(mockHasbinSync).toHaveBeenCalledWith('mta', { nothrow: true });
         expect(mockFindCapProjectRoot).toHaveBeenCalled();
     });
 

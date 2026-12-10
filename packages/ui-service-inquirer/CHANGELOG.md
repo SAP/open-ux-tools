@@ -1,5 +1,152 @@
 # @sap-ux/ui-service-inquirer
 
+## 1.0.76
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/odata-service-inquirer 3.2.42 → 3.2.43
+- @sap-ux/telemetry 2.0.21 → 2.0.22
+- @sap-ux/abap-deploy-config-inquirer 2.0.70 → 2.0.71
+
+## 1.0.75
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/abap-deploy-config-inquirer 2.0.69 → 2.0.70
+- @sap-ux/odata-service-inquirer 3.2.41 → 3.2.42
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+
+## 1.0.74
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.0.68 → 2.0.69
+- @sap-ux/telemetry 2.0.20 → 2.0.21
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/odata-service-inquirer 3.2.40 → 3.2.41
+
+## 1.0.73
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-service-inquirer 3.2.39 → 3.2.40
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+- @sap-ux/telemetry 2.0.19 → 2.0.20
+- @sap-ux/abap-deploy-config-inquirer 2.0.67 → 2.0.68
+
+## 1.0.72
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/odata-service-inquirer 3.2.38 → 3.2.39
+- @sap-ux/abap-deploy-config-inquirer 2.0.66 → 2.0.67
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
+## 1.0.71
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/abap-deploy-config-inquirer 2.0.65 → 2.0.66
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/odata-service-inquirer 3.2.37 → 3.2.38
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+
+## 1.0.70
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.0.64 → 2.0.65
+
+## 1.0.69
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/odata-service-inquirer 3.2.36 → 3.2.37
+- @sap-ux/abap-deploy-config-inquirer 2.0.63 → 2.0.64
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/telemetry 2.0.17 → 2.0.18
+
+## 1.0.68
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.8 → 2.1.9
+- @sap-ux/abap-deploy-config-inquirer 2.0.62 → 2.0.63
+- @sap-ux/odata-service-inquirer 3.2.35 → 3.2.36
+- @sap-ux/inquirer-common 1.0.57 → 1.0.58
+
+## 1.0.67
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.56 → 1.0.57
+- @sap-ux/telemetry 2.0.16 → 2.0.17
+- @sap-ux/axios-extension 2.1.7 → 2.1.8
+- @sap-ux/odata-service-inquirer 3.2.34 → 3.2.35
+- @sap-ux/abap-deploy-config-inquirer 2.0.61 → 2.0.62
+
+## 1.0.66
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.6 → 2.1.7
+- @sap-ux/abap-deploy-config-inquirer 2.0.60 → 2.0.61
+- @sap-ux/btp-utils 2.0.8 → 2.0.9
+- @sap-ux/inquirer-common 1.0.55 → 1.0.56
+- @sap-ux/odata-service-inquirer 3.2.33 → 3.2.34
+- @sap-ux/telemetry 2.0.15 → 2.0.16
+
+## 1.0.65
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.0.59 → 2.0.60
+- @sap-ux/inquirer-common 1.0.54 → 1.0.55
+- @sap-ux/odata-service-inquirer 3.2.32 → 3.2.33
+
+## 1.0.64
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.0.58 → 2.0.59
+- @sap-ux/inquirer-common 1.0.53 → 1.0.54
+- @sap-ux/odata-service-inquirer 3.2.31 → 3.2.32
+
 ## 1.0.63
 
 ### Patch Changes

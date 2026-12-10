@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import { create } from 'mem-fs-editor';
 import { create as createStorage } from 'mem-fs';
-import yaml from 'js-yaml';
+import { load as yamlLoad, dump as yamlDump } from 'js-yaml';
 
 import type { ToolsLogger } from '@sap-ux/logger';
 
@@ -103,13 +103,13 @@ describe('YAML Project Functions', () => {
         const createMemFs = (content?: MtaYaml): Editor => {
             const memFs = create(createStorage());
             if (content) {
-                memFs.write(mtaYamlPath, yaml.dump(content));
+                memFs.write(mtaYamlPath, yamlDump(content));
             }
             return memFs;
         };
 
         const readResources = (memFs: Editor): MtaYaml['resources'] =>
-            (yaml.load(memFs.read(mtaYamlPath)) as MtaYaml).resources;
+            (yamlLoad(memFs.read(mtaYamlPath)) as MtaYaml).resources;
 
         test('appends an existing-service resource for the selected instance', () => {
             const memFs = createMemFs({ '_schema-version': '3.2', ID: 'proj', version: '0.0.1', resources: [] });

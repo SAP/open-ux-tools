@@ -1,25 +1,16 @@
 import type {
     ActionsCatalog,
+    DescribeUiResult,
     ElementContext,
+    ExecuteUfaActionResult,
     GetODataMetadataResult,
-    InteractiveElement,
-    Overlay,
-    PageActionRunResult,
-    RegisteredPageAction
+    Overlay
 } from './rta/types.js';
 
 /**
  * The steps run_rta_workflow_step accepts. Single source of truth — the
  * Zod schema in `types/input.ts` derives its enum from this tuple, so
  * adding a step here is the only place that needs to change.
- *
- * The original six steps drive the RTA workflow itself; the last three
- * (`get_page_actions`, `call_page_action`, `press_interactive`) drive
- * pre-RTA navigation via the FrontendActionRegistry on the page.
- *
- * Action lists per control are no longer exposed as a standalone step —
- * the editor page returns them inline via `get_overlays` (`actionsCatalog`
- * + each overlay's `actionIds`).
  */
 export const STEPS = [
     'start',
@@ -27,11 +18,11 @@ export const STEPS = [
     'get_context',
     'call_action',
     'save',
+    'cleanup',
     'stop',
     'restart',
-    'get_page_actions',
-    'call_page_action',
-    'press_interactive',
+    'describe_ui',
+    'execute_page_action',
     'get_odata_metadata'
 ] as const;
 
@@ -92,8 +83,22 @@ export interface SaveStepResult {
     saved: boolean;
 }
 
+export interface CleanupStepResult {
+    cleaned: boolean;
+}
+
 export interface StopStepResult {
-    stopped: true;
+    /** Whether transport cleanup completed; the HTTP relay requires confirmed editor server shutdown. */
+    stopped: boolean;
+    /**
+     * Whether termination of the owned editor server was confirmed (HTTP relay transport only).
+     * Omitted for transports that own the browser/process lifecycle directly.
+     */
+    editorServerStopped?: boolean;
+    /** Acknowledgement of the close request; actual tab closure is controlled by the browser. */
+    browserCloseRequested?: boolean;
+    /** Guidance for incomplete server cleanup or manual browser tab closure. */
+    message?: string;
 }
 
 export interface RestartStepResult {
@@ -106,19 +111,13 @@ export interface RestartStepResult {
     message?: string;
 }
 
-export interface GetPageActionsStepResult {
-    registered: RegisteredPageAction[];
-    interactive: InteractiveElement[];
-    /** Set to `true` when the interactive scan hit its internal cap. */
-    interactiveTruncated?: true;
+export interface DescribeUiStepResult {
+    uiTree: DescribeUiResult;
 }
 
-export interface CallPageActionStepResult {
-    result: PageActionRunResult;
-}
-
-export interface PressInteractiveStepResult {
-    result: PageActionRunResult;
+export interface ExecutePageActionStepResult {
+    isSuccess: boolean;
+    result?: ExecuteUfaActionResult['result'];
 }
 
 /**
@@ -133,9 +132,9 @@ export type RunRtaWorkflowStepResult =
     | GetContextStepResult
     | CallActionStepResult
     | SaveStepResult
+    | CleanupStepResult
     | StopStepResult
     | RestartStepResult
-    | GetPageActionsStepResult
-    | CallPageActionStepResult
-    | PressInteractiveStepResult
+    | DescribeUiStepResult
+    | ExecutePageActionStepResult
     | GetODataMetadataStepResult;

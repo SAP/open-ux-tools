@@ -4,6 +4,7 @@ import type {
     ChartPromptsAnswer,
     FilterBarPromptsAnswer,
     TablePromptsAnswer,
+    TreeTablePromptsAnswer,
     PagePromptsAnswer,
     RichTextEditorPromptsAnswer,
     RichTextEditorButtonGroupsPromptsAnswer,
@@ -19,6 +20,7 @@ import type { Data } from 'ws';
 import {
     GET_QUESTIONS,
     SET_TABLE_QUESTIONS,
+    SET_TREE_TABLE_QUESTIONS,
     SET_PAGE_QUESTIONS,
     SET_CHART_QUESTIONS,
     SET_RICH_TEXT_EDITOR_QUESTIONS,
@@ -155,6 +157,14 @@ async function handleAction(action: Actions): Promise<void> {
                         questions,
                         groups,
                         initialAnswers: initialAnswers as Partial<TablePromptsAnswer>
+                    };
+                } else if (action.value === PromptsType.TreeTable) {
+                    // Post processing
+                    responseAction = {
+                        type: SET_TREE_TABLE_QUESTIONS,
+                        questions,
+                        groups,
+                        initialAnswers: initialAnswers as Partial<TreeTablePromptsAnswer>
                     };
                 } else if (action.value === PromptsType.Page) {
                     // Post processing

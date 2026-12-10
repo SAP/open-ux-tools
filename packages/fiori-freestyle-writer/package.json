@@ -1,7 +1,7 @@
 {
     "name": "@sap-ux/fiori-freestyle-writer",
     "description": "SAP Fiori freestyle application writer",
-    "version": "3.0.137",
+    "version": "3.0.159",
     "repository": {
         "type": "git",
         "url": "https://github.com/SAP/open-ux-tools.git",
@@ -46,14 +46,14 @@
         "mem-fs": "4.1.5",
         "mem-fs-editor": "12.1.0",
         "read-package-up": "12.0.0",
-        "semver": "7.8.5"
+        "semver": "7.8.6"
     },
     "devDependencies": {
         "@jest/globals": "30.5.2",
         "@sap-ux/eslint-plugin-fiori-tools": "workspace:*",
         "@types/ejs": "3.1.5",
         "@types/fs-extra": "11.0.4",
-        "@types/lodash": "4.17.26",
+        "@types/lodash": "4.17.27",
         "@types/semver": "7.8.0",
         "fs-extra": "11.4.1"
     },

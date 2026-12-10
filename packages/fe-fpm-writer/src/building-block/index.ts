@@ -23,6 +23,7 @@ import {
     type BuildingBlockMetaPath,
     type Page,
     bindingContextAbsolute,
+    MIN_UI5_VERSION_TREE_TABLE,
     type TemplateConfig
 } from './types.js';
 import type { Manifest } from '../common/types.js';
@@ -159,6 +160,19 @@ export async function generateBuildingBlock<T extends BuildingBlock>(
             throw new Error(`${t('minUi5VersionRequirement', { minUI5Version: minUI5Version })}`);
         }
         getOrAddNamespace(xmlDocument, 'sap.fe.macros.richtexteditor', 'richtexteditor');
+    }
+
+    if (buildingBlockData.buildingBlockType === BuildingBlockType.TreeTable) {
+        const minUI5Version = manifest ? coerce(getMinimumUI5Version(manifest)) : undefined;
+        if (minUI5Version && lt(minUI5Version, MIN_UI5_VERSION_TREE_TABLE)) {
+            const t = translate(i18nNamespaces.buildingBlock, 'treeTableBuildingBlock.');
+            throw new Error(
+                `${t('minUi5VersionRequirement', {
+                    minUI5Version: minUI5Version,
+                    minUi5VersionForTreeTable: MIN_UI5_VERSION_TREE_TABLE
+                })}`
+            );
+        }
     }
 
     fs = updateViewFile(

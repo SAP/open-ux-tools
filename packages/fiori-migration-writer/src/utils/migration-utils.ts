@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { Data } from 'ejs';
 import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import type { Manifest, SapAppSourceTemplate } from '../project-spec-types.js';
+import { MigrationErrorCode, type MigrationErrorCode as MigrationErrorCodeType } from './error-codes.js';
 import { readPackageUpAsync } from './read-package-up-compat.js';
 import { v4 as uuidV4 } from 'uuid';
 import type { UI5FlexLayer } from '@sap-ux/project-access';
@@ -35,15 +36,32 @@ export function generateSapLibsStr(manifestLibs: any, libsStrInput: string): str
 }
 
 /**
- * Custom error class for migration errors
+ * Custom error class for migration errors with error codes attached at source.
+ * Error code must be explicitly provided - no automatic extraction.
  */
 export class MigrationError extends Error {
+    public readonly code: MigrationErrorCodeType;
     private readonly useMessage: boolean;
-    constructor(error: unknown, filename?: string, useMessage?: boolean) {
+
+    /**
+     * @param error - The underlying error
+     * @param filename - Optional filename context for error messages
+     * @param useMessage - Whether to use the raw error message
+     * @param code - Required error code (must be provided explicitly at the error source)
+     */
+    constructor(
+        error: unknown,
+        filename?: string,
+        useMessage?: boolean,
+        code: MigrationErrorCodeType = MigrationErrorCode.UNKNOWN_ERROR
+    ) {
         const msg = error instanceof Error ? error.message : String(error);
         super(msg);
         this.useMessage = useMessage ?? false;
         this.name = 'MigrationError';
+
+        // Error code must be explicitly provided at the catch site
+        this.code = code;
 
         const errorObj = error instanceof Error ? error : new Error(msg);
         this.setMessage(errorObj, filename);

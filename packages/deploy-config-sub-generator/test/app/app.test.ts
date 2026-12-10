@@ -6,12 +6,12 @@ import os from 'node:os';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const hasbinSyncMock = jest.fn();
+const whichSyncMock = jest.fn();
 const mockIsAppStudio = jest.fn<typeof actualBtpUtils.isAppStudio>();
 
-jest.unstable_mockModule('hasbin', () => ({
-    default: { sync: hasbinSyncMock },
-    sync: hasbinSyncMock
+jest.unstable_mockModule('which', () => ({
+    default: { sync: whichSyncMock },
+    sync: whichSyncMock
 }));
 
 // Phase 1: Pre-load and mock foundational modules first.
@@ -87,7 +87,7 @@ describe('Deployment Generator', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        hasbinSyncMock.mockReturnValue(true);
+        whichSyncMock.mockReturnValue(true);
         // Restore default implementations after clearAllMocks
         mockGetPrompts.mockImplementation(actualCfInquirer.getPrompts);
         mockGetAbapQuestions.mockImplementation(actualAbapDeploySubGen.getAbapQuestions);

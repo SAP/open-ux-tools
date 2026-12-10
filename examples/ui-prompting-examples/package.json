@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux-private/ui-prompting-examples",
-    "version": "1.1.20",
+    "version": "1.1.26",
     "description": "This project contains UI storybook stories with exampleS with prompt ui and FPM based building blocks.",
     "license": "Apache-2.0",
     "private": true,
@@ -24,11 +24,11 @@
         "@sap-ux/ui-components": "workspace:*",
         "@sap-ux/ui-prompting": "workspace:*",
         "react-markdown": "5.0.3",
-        "sanitize-html": "2.18.1"
+        "sanitize-html": "2.18.2"
     },
     "peerDependencies": {
-        "react": ">=16.14.0",
-        "react-dom": ">=16.14.0"
+        "react": ">=18",
+        "react-dom": ">=18"
     },
     "devDependencies": {
         "@babel/core": "7.29.0",
@@ -42,10 +42,9 @@
         "@storybook/react": "10.5.1",
         "@storybook/react-webpack5": "10.5.1",
         "@types/inquirer": "8.2.6",
-        "@types/react": "16.14.69",
-        "@types/react-dom": "16.9.25",
+        "@types/react": "18.3.23",
+        "@types/react-dom": "18.3.7",
         "@types/sanitize-html": "2.16.2",
-        "@types/uuid": "11.0.0",
         "@types/ws": "8.18.2",
         "babel-loader": "10.1.1",
         "copyfiles": "2.4.1",
@@ -55,11 +54,11 @@
         "eslint-plugin-storybook": "0.6.15",
         "mem-fs": "4.1.5",
         "mem-fs-editor": "12.1.0",
-        "npm-run-all2": "9.0.3",
-        "react": "16.14.0",
-        "react-dom": "16.14.0",
+        "npm-run-all2": "9.1.0",
+        "react": "18.3.1",
+        "react-dom": "18.3.1",
         "sass": "1.102.0",
-        "sass-loader": "16.0.7",
+        "sass-loader": "17.1.1",
         "storybook": "10.5.1",
         "storybook-addon-turbo-build": "2.0.1",
         "style-loader": "4.0.0",

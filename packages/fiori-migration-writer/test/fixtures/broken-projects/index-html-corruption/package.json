@@ -1,0 +1,5 @@
+{
+    "name": "index-html-corruption",
+    "version": "1.0.0",
+    "description": "Project with corrupted index.html to trigger line 346 catch block"
+}

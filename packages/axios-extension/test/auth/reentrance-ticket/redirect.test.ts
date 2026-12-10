@@ -5,12 +5,24 @@ import { ABAPVirtualHostProvider } from '../../../src/auth/reentrance-ticket/aba
 import { NullTransport, ToolsLogger } from '@sap-ux/logger';
 import { ConnectionError, TimeoutError } from '../../../src/auth/index.js';
 import request from 'supertest';
-import nock = require('nock');
+import nock from 'nock';
 
 describe('setupRedirectHandling()', () => {
     beforeEach(() => {
         jest.useFakeTimers();
         jest.resetAllMocks();
+        // nock 15 uses @mswjs/interceptors which intercepts socket-level connections,
+        // including connections to locally-started test servers. Deactivate to allow
+        // supertest to connect to the redirect handler server without interference.
+        if (nock.isActive()) {
+            nock.restore();
+        }
+    });
+
+    afterEach(() => {
+        if (!nock.isActive()) {
+            nock.activate();
+        }
     });
 
     afterAll(() => {
@@ -23,7 +35,7 @@ describe('setupRedirectHandling()', () => {
             resolve: jest.fn(),
             reject: jest.fn(),
             timeout: 1,
-            backend: options.backend ? options.backend : new ABAPVirtualHostProvider('http://backend'),
+            backend: options.backend !== undefined ? options.backend : new ABAPVirtualHostProvider('http://backend'),
             logger: new ToolsLogger({
                 transports: [new NullTransport()]
             }),
@@ -134,5 +146,25 @@ describe('setupRedirectHandling()', () => {
 
         const { redirectUrl } = setup();
         expect(isValidUrl(redirectUrl(42))).toBeTruthy();
+    });
+
+    it('resolves with undefined backend and uses logoffUrl when no backend provided', async () => {
+        const resolveCallback = jest.fn();
+        const REENTRANCE_TICKET = 'ticket_no_backend';
+        const LOGOFF_URL = 'http://on-prem.example/sap/public/bc/icf/logoff';
+
+        const { server, redirectUrl } = setupRedirectHandling({
+            resolve: resolveCallback,
+            reject: jest.fn(),
+            timeout: 1000,
+            logoffUrl: LOGOFF_URL,
+            logger: new ToolsLogger({ transports: [new NullTransport()] })
+        });
+        await request(server).get(`${new URL(redirectUrl(42)).pathname}?reentrance-ticket=${REENTRANCE_TICKET}`);
+
+        expect(resolveCallback).toHaveBeenCalledTimes(1);
+        expect(resolveCallback).toHaveBeenCalledWith(
+            expect.objectContaining({ reentranceTicket: REENTRANCE_TICKET, backend: undefined })
+        );
     });
 });

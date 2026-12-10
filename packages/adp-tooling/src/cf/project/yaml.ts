@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import * as path from 'node:path';
-import yaml from 'js-yaml';
+import { load, dump } from 'js-yaml';
 import type { MemFsEditor as Editor } from 'mem-fs-editor';
 
 import type { ToolsLogger } from '@sap-ux/logger';
@@ -72,7 +72,7 @@ export function addExistingServiceToMta(
         return;
     }
 
-    const yamlContent = yaml.load(memFs.read(mtaYamlPath)) as MtaYaml;
+    const yamlContent = load(memFs.read(mtaYamlPath)) as MtaYaml;
     if (!yamlContent) {
         return;
     }
@@ -108,7 +108,7 @@ export function addExistingServiceToMta(
         }
     });
 
-    memFs.write(mtaYamlPath, yaml.dump(yamlContent, { lineWidth: -1 }));
+    memFs.write(mtaYamlPath, dump(yamlContent, { lineWidth: -1 }));
     logger?.debug(`Added existing-service resource '${resourceName}' for instance '${instance.name}'`);
 }
 
@@ -158,7 +158,7 @@ export async function addConnectivityServiceToMta(
         }
     });
 
-    memFs.write(mtaYamlPath, yaml.dump(yamlContent, { lineWidth: -1 }));
+    memFs.write(mtaYamlPath, dump(yamlContent, { lineWidth: -1 }));
 }
 
 /**
@@ -609,7 +609,7 @@ export async function adjustMtaYaml(
     adjustMtaYamlFlpModule(yamlContent, mtaProjectName, businessService);
     await createServices(yamlContent, initialServices, timestamp, spaceGuid, templatePathOverwrite, logger);
 
-    const updatedYamlContent = yaml.dump(yamlContent, {
+    const updatedYamlContent = dump(yamlContent, {
         lineWidth: -1 // Disable line wrapping to keep URLs on single lines
     });
 

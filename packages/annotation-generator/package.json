@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux/annotation-generator",
-    "version": "1.0.36",
+    "version": "1.0.42",
     "description": "Library that provides API for generation of annotations by SAP Fiori App Generator",
     "type": "module",
     "publisher": "SAPSE",
@@ -34,7 +34,7 @@
     },
     "devDependencies": {
         "mem-fs": "4.1.5",
-        "npm-run-all2": "9.0.3"
+        "npm-run-all2": "9.1.0"
     },
     "engines": {
         "node": ">=22.x"
