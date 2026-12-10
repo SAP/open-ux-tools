@@ -50,7 +50,6 @@ jest.unstable_mockModule('../../src/prompts/index.js', () => ({
 }));
 
 const { getPrompts, prompt, promptNames } = await import('../../src/index.js');
-const AutocompletePrompt = (await import('inquirer-autocomplete-prompt')).default;
 
 /**
  * Tests the exported ui5-application-inquirer APIs
@@ -150,7 +149,7 @@ describe('ui5-application-inquirer API', () => {
         );
     });
 
-    test('prompt, prompt module registers plugin', async () => {
+    test('prompt, autocomplete arm registers the shared plugin', async () => {
         const adapterRegisterPromptSpy = jest.fn();
         const mockPromptsModule = {
             registerPrompt: adapterRegisterPromptSpy
@@ -168,8 +167,21 @@ describe('ui5-application-inquirer API', () => {
         expect(await prompt(mockInquirerAdapter, promptOpts)).toMatchObject({
             aPrompt: 'a prompt answer'
         });
-        // Ensure autocomplete plugin is registered
-        expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('autocomplete', AutocompletePrompt);
+        // The CLI renders `autocomplete` via the shared registerAutocompletePlugin helper
+        expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('autocomplete', expect.any(Function));
+    });
+
+    test('prompt, registers the list alias on `adapter.prompt` when the adapter has no promptModule', async () => {
+        const adapterRegisterPromptSpy = jest.fn();
+        const selectPrompt = jest.fn();
+        const adapterPrompt = Object.assign(jest.fn<any>().mockResolvedValue({ aPrompt: 'a prompt answer' }), {
+            registerPrompt: adapterRegisterPromptSpy,
+            prompts: { select: selectPrompt }
+        });
+
+        await prompt({ prompt: adapterPrompt } as InquirerAdapter);
+
+        expect(adapterRegisterPromptSpy).toHaveBeenCalledWith('list', selectPrompt);
     });
 
     test('prompt, defaults are applied from prompt options and prompt defaults if advanced option', async () => {

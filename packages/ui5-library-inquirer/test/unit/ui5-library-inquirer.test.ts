@@ -1,8 +1,8 @@
 import { jest } from '@jest/globals';
 import type { UI5Version } from '@sap-ux/ui5-info';
-import type { InquirerAdapter } from '@sap-ux/inquirer-common';
+import type { InquirerAdapter, ListQuestion } from '@sap-ux/inquirer-common';
 import type { UI5LibraryAnswers } from '../../src/types.js';
-import type { Answers, ListQuestion } from 'inquirer';
+import type { Answers } from 'inquirer';
 
 const mockGetUI5Versions = jest.fn<() => Promise<UI5Version[]>>();
 const mockExecuteNpmUI5VersionsCmd = jest.fn<() => Promise<string[]>>();
@@ -13,10 +13,15 @@ jest.unstable_mockModule('@sap-ux/ui5-info', () => ({
     getUi5Themes: jest.fn().mockResolvedValue([])
 }));
 
+const mockRegisterPrompts = jest.fn() as jest.Mock;
+const { getPromptModule } = await import('@sap-ux/inquirer-common');
+
 jest.unstable_mockModule('@sap-ux/inquirer-common', () => ({
     addi18nResourceBundle: jest.fn(),
     ui5VersionsGrouped: jest.fn(),
-    searchChoices: jest.fn()
+    searchChoices: jest.fn(),
+    registerPrompts: mockRegisterPrompts,
+    getPromptModule
 }));
 
 const mockGetQuestions = jest.fn() as jest.Mock;
@@ -28,9 +33,12 @@ jest.unstable_mockModule('../../src/prompts/prompts', () => ({
 const mockRegisterPrompt = jest.fn() as jest.Mock;
 const mockPrompt = jest.fn() as jest.Mock;
 const mockAdapterRegisterPrompt = jest.fn() as jest.Mock;
-const mockCreatePromptModule = jest.fn().mockReturnValue({
-    registerPrompt: mockAdapterRegisterPrompt
-});
+// inquirer's createPromptModule returns a callable prompt function that also exposes `registerPrompt`
+const mockPromptModule = Object.assign(
+    jest.fn((...args: unknown[]) => mockPrompt(...args)),
+    { registerPrompt: mockRegisterPrompt }
+);
+const mockCreatePromptModule = jest.fn().mockReturnValue(mockPromptModule);
 
 jest.unstable_mockModule('inquirer', () => ({
     default: {
@@ -39,10 +47,6 @@ jest.unstable_mockModule('inquirer', () => ({
         createPromptModule: mockCreatePromptModule
     },
     createPromptModule: mockCreatePromptModule
-}));
-
-jest.unstable_mockModule('inquirer-autocomplete-prompt', () => ({
-    default: jest.fn()
 }));
 
 const { getPrompts, prompt } = await import('../../src/index.js');
@@ -215,7 +219,7 @@ describe('API test', () => {
         `);
         expect(mockGetUI5Versions).toHaveBeenCalled();
         expect(mockGetQuestions).toHaveBeenCalled();
-        expect(mockRegisterPrompt).toHaveBeenCalledWith('autocomplete', expect.any(Function));
+        expect(mockRegisterPrompt).not.toHaveBeenCalled();
         expect(mockPrompt).toHaveBeenCalledWith(questions);
     });
 
@@ -267,6 +271,30 @@ describe('API test', () => {
         expect(mockRegisterPrompt).not.toHaveBeenCalled();
         expect(mockPrompt).not.toHaveBeenCalled();
         expect(mockAdapterPrompt).toHaveBeenCalledWith([{ message: 'Test Prompt', name: 'testPrompt' }]);
-        expect(mockAdapterRegisterPrompt).toHaveBeenCalledWith('autocomplete', expect.any(Function));
+        expect(mockAdapterRegisterPrompt).not.toHaveBeenCalled();
+    });
+
+    it('prompt, with adapter lacking promptModule falls back to adapter.prompt for registration', async () => {
+        const questions = [{ name: 'testPrompt', message: 'Test Prompt' }];
+        const answers: Answers = { ui5Version: '1.76.0' };
+
+        mockGetUI5Versions.mockResolvedValue(ui5Vers);
+        mockGetQuestions.mockReturnValue(questions);
+
+        // Adapter exposes a `prompt` that is itself a registrable module (has `registerPrompt`) but no `promptModule`.
+        const mockAdapterPrompt = Object.assign(jest.fn().mockResolvedValue(Object.assign({}, answers)), {
+            registerPrompt: mockAdapterRegisterPrompt
+        });
+        const mockAdapter: InquirerAdapter = {
+            prompt: mockAdapterPrompt as any
+        };
+
+        await prompt({ useAutocomplete: true }, mockAdapter);
+
+        // getPrompts -> registerPrompts must receive the adapter.prompt module, not undefined, so the
+        // list->select alias is registered on the module prompting actually runs through.
+        expect(mockRegisterPrompts).toHaveBeenCalledWith(questions, mockAdapterPrompt, { autocomplete: true });
+        expect(mockPrompt).not.toHaveBeenCalled();
+        expect(mockAdapterPrompt).toHaveBeenCalledWith(questions);
     });
 });

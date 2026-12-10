@@ -1,13 +1,14 @@
-import type { IValidationLink } from '@sap-devx/yeoman-ui-types';
-import type { InputQuestion, ListQuestion, Question } from 'inquirer';
 import { t } from '../../../i18n.js';
 import { transportName } from '../../../service-provider-utils/transport-list.js';
 import {
     promptNames,
     type AbapDeployConfigAnswersInternal,
     type AbapDeployConfigPromptOptions,
-    type TransportChoices
+    type TransportChoices,
+    type AbapDeployConfigQuestion
 } from '../../../types.js';
+import type { InputQuestion, ListQuestion } from '@sap-ux/inquirer-common';
+import type { IValidationLink } from '@sap-devx/yeoman-ui-types';
 import { isAdaptationProjectType, useCreateTrDuringDeploy } from '../../../utils.js';
 import {
     defaultOrShowManualTransportQuestion,
@@ -32,7 +33,7 @@ export function getTransportRequestPrompts(
     options: AbapDeployConfigPromptOptions,
     useStandalone = true,
     isYUI = false
-): Question<AbapDeployConfigAnswersInternal>[] {
+): AbapDeployConfigQuestion[] {
     let transportInputChoice: TransportChoices;
     let prevAnswers = {};
     let validateTransportChoiceResult: string | boolean | IValidationLink = false;
@@ -40,7 +41,7 @@ export function getTransportRequestPrompts(
 
     PromptState.isYUI = isYUI;
 
-    const questions: Question<AbapDeployConfigAnswersInternal>[] = [
+    const questions: AbapDeployConfigQuestion[] = [
         {
             when: (): boolean => showTransportInputChoice(isAdpWorkflow, options.transportInputChoice),
             type: 'list',
