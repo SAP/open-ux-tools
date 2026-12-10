@@ -17,7 +17,8 @@ import {
     mockedUi5RepoService,
     mockCreateForAbap,
     mockedAdtService,
-    mockedLrepService
+    mockedLrepService,
+    mockPrettyPrintMessage
 } from '../../__mocks__/index.js';
 
 // Mock validate module to allow spying on ESM exports
@@ -58,10 +59,10 @@ describe('base/deploy', () => {
 
     describe('deploy', () => {
         const archive = Buffer.from('TestData');
-        const axiosError = (status: 401 | 412) => {
+        const axiosError = (status: 401 | 412, headers?: Record<string, string>) => {
             return {
                 isAxiosError: true,
-                response: { status }
+                response: { status, headers }
             };
         };
 
@@ -249,6 +250,19 @@ describe('base/deploy', () => {
             }
         });
 
+        test('Fail fast on 412 with no retry: no safe-mode messages and no second request', async () => {
+            const sapMessage = JSON.stringify({ message: 'Safe mode violation detected' });
+            const safeModeError = axiosError(412, { 'sap-message': sapMessage });
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(safeModeError);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await expect(deploy(archive, { app, target, retry: false }, nullLogger)).rejects.toBe(safeModeError);
+
+            expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(1);
+            expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
+            expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
+        });
+
         test('Throw error after retries', async () => {
             const sameIdError = axiosError(412);
             mockedUi5RepoService.deploy.mockRejectedValue(sameIdError);
@@ -258,6 +272,47 @@ describe('base/deploy', () => {
             } catch (error) {
                 expect(error).toBe(sameIdError);
             }
+        });
+
+        test('Delegates sap-message header logging to prettyPrintMessage before safe-mode prompt on 412', async () => {
+            const sapMessage = JSON.stringify({
+                message: 'Safe mode violation detected',
+                details: [{ severity: 'error', message: 'Object ZTEST is locked' }]
+            });
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, { 'sap-message': sapMessage }));
+            mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await deploy(archive, { app, target, yes: true }, nullLogger);
+
+            expect(mockPrettyPrintMessage).toHaveBeenCalledWith({ msg: sapMessage, log: nullLogger });
+            expect(warnSpy).toHaveBeenCalledWith(
+                'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
+            );
+        });
+
+        test('Does not call prettyPrintMessage nor refer to messages above when 412 response has no sap-message header', async () => {
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412));
+            mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await deploy(archive, { app, target, yes: true }, nullLogger);
+
+            expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
+            expect(warnSpy).toHaveBeenCalledWith(
+                'Safe-mode protection has found potential problems and prevented the deployment.'
+            );
+        });
+
+        test('Does not offer safe-mode retry on 412 when safe mode is already disabled', async () => {
+            const error = axiosError(412);
+            mockedUi5RepoService.deploy.mockRejectedValue(error);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await expect(deploy(archive, { app, target, yes: true, safe: false }, nullLogger)).rejects.toBe(error);
+
+            expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(1);
+            expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
         });
 
         test('Throw unknown error', async () => {
@@ -441,6 +496,19 @@ describe('base/deploy', () => {
                 });
             });
 
+            test('Does not offer safe-mode retry on 412 when deploying to LREP', async () => {
+                const error = axiosError(412);
+                mockedLrepService.deploy.mockRejectedValue(error);
+                const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+                await expect(deploy(adpArchive.toBuffer(), { app: {}, target, yes: true }, nullLogger)).rejects.toBe(
+                    error
+                );
+
+                expect(mockedLrepService.deploy).toHaveBeenCalledTimes(1);
+                expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
+            });
+
             test('Test mode not supporterd in LREP', async () => {
                 try {
                     await deploy(adpArchive.toBuffer(), { app: {}, target, test: true }, nullLogger);
@@ -481,6 +549,17 @@ describe('base/deploy', () => {
             mockedUi5RepoService.undeploy.mockReset();
             mockedAdtService.createTransportRequest.mockReset();
         });
+        test('Does not offer safe-mode retry on 412 during undeploy', async () => {
+            const error = { isAxiosError: true, response: { status: 412 } };
+            mockedUi5RepoService.undeploy.mockRejectedValue(error);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await expect(undeploy({ app, target, yes: true }, nullLogger)).rejects.toBe(error);
+
+            expect(mockedUi5RepoService.undeploy).toHaveBeenCalledTimes(1);
+            expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
+        });
+
         test('No errors', async () => {
             mockedUi5RepoService.undeploy.mockResolvedValue({});
             await undeploy({ app, target }, nullLogger);

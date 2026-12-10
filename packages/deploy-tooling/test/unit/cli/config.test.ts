@@ -64,6 +64,21 @@ describe('cli/config', () => {
             expect(merged.target).toEqual(targetOverrides);
         });
 
+        describe('safe flag', () => {
+            test.each([
+                { file: undefined, cli: undefined, expected: undefined },
+                { file: true, cli: undefined, expected: true },
+                { file: false, cli: undefined, expected: false },
+                { file: undefined, cli: true, expected: true },
+                { file: undefined, cli: false, expected: false },
+                { file: false, cli: true, expected: true },
+                { file: true, cli: false, expected: false }
+            ])('safe from config: $file, from CLI --safe: $cli, result: $expected', async ({ file, cli, expected }) => {
+                const merged = await mergeConfig({ ...config, safe: file }, { safe: cli });
+                expect(merged.safe).toBe(expected);
+            });
+        });
+
         test('query params are parsed and added', async () => {
             expect(
                 await (
