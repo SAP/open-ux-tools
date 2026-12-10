@@ -14,7 +14,7 @@ import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaRelationship } fr
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRoleKeyCardinality } from '../semantics/role-registry.js';
 import { authoredRows, completeValueListDomains, publishedRows, suppliedRowSlots } from './authored.js';
-import { semanticRowContext, semanticValue, type SemanticRowContext } from '../semantics/value-banks.js';
+import { entityRowDraw, semanticRowContext, semanticValue, type SemanticRowContext } from '../semantics/value-banks.js';
 import { applySemanticCoherence } from './coherence.js';
 import { conceptValue } from './concept-values.js';
 import { propertyValueIsValid } from './constraints.js';
@@ -781,7 +781,8 @@ function sourcedValueFor(
                 semanticKeyOrdinal,
                 rowContext.dataset,
                 rowContext.ibanCountry,
-                rowContext.dateWindow
+                rowContext.dateWindow,
+                { scope: sha256Uint32(`${seed}:${profile.scope}`), position: keyOrdinal }
             );
             const semanticKeyHash = sha256Uint32(`${seed}:${profile.scope}:${role ?? property.name}`) + keyOrdinal;
             const semanticKey = semanticValue(role, property, semanticKeyContext, semanticKeyHash, keyOrdinal);
@@ -1552,7 +1553,8 @@ function initialRow(
         sha256Uint32(`${seed}:${entity.entitySetName}:${rowIndex}`),
         options.sampleDataset,
         options.syntheticScenario?.ibanCountry,
-        context.dateWindow
+        context.dateWindow,
+        entityRowDraw(seed, entity.entitySetName, rowIndex)
     );
     const textsOfCodes = textOfCodeProperties(context.graph, entity);
     return Object.fromEntries(

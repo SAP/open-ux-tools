@@ -4,7 +4,7 @@ import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.
 import { packagedBanks, type PackagedBanks } from '../semantics/bank-store.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRules } from '../semantics/rule-store.js';
-import { semanticRowContext, semanticValue } from '../semantics/value-banks.js';
+import { entityRowDraw, semanticRowContext, semanticValue } from '../semantics/value-banks.js';
 import type {
     ExistingMockData,
     JsonValue,
@@ -188,7 +188,13 @@ function anchorGroup(anchoring: RowAnchoring, group: PlaceGroup): void {
     }
     const location = locationIndex().byCountry.get(country.trim().toUpperCase());
     const context = location && {
-        ...semanticRowContext(sha256Uint32(`${input.seed}:${entity.entitySetName}:${rowIndex}`), input.sampleDataset),
+        ...semanticRowContext(
+            sha256Uint32(`${input.seed}:${entity.entitySetName}:${rowIndex}`),
+            input.sampleDataset,
+            undefined,
+            undefined,
+            entityRowDraw(input.seed, entity.entitySetName, rowIndex)
+        ),
         location
     };
     for (const { property, role } of group.places.filter((place) => writable(place.property))) {

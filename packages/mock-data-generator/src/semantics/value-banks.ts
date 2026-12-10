@@ -6,7 +6,7 @@ import { semanticRoleDefinition, stringDateFormat, stringTimeFormat } from './ro
 import { packagedBanks, roleSamples, type PackagedBanks } from './bank-store.js';
 import { semanticRules, type IntegerRange } from './rule-store.js';
 import { lazy } from '../lazy.js';
-import { sha256 } from '../hash.js';
+import { sha256, sha256Uint32 } from '../hash.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 import { timeOfDayJson } from '../spec/odata.js';
 
@@ -175,6 +175,8 @@ export interface SemanticRowContext {
     currency: PackagedBanks['currencies'][number];
     unit: PackagedBanks['units'][number];
     organization: string;
+    /** The street of the row's address; a street address puts its own house number before it. */
+    streetName: string | undefined;
     startDate: Date;
     /** The calendar window the row's dates are drawn from. */
     dateWindow: DateWindow;
@@ -311,19 +313,116 @@ function boundedNumericValue(
     return Number(((minimum + (hash % (maximum - minimum + 1))) / factor).toFixed(facets.scale));
 }
 
+/** Where a row stands among the rows of its entity set, for drawing samples that do not repeat. */
+export interface RowDraw {
+    /** The same for every row of one entity set and seed; sets and seeds differ in the order of their samples. */
+    readonly scope: number;
+    /** The row's position in its entity set, from 0. */
+    readonly position: number;
+}
+
 /**
- * Build stable shared values used by semantic coherence groups in one row.
+ * The draw of a generated row: every row of an entity set shares its scope.
  *
- * @param hash
- * @param dataset
- * @param ibanCountry
+ * @param seed the generation seed
+ * @param entitySetName the row's entity set
+ * @param rowIndex the row's position in its entity set
+ * @returns the row's draw
+ */
+export function entityRowDraw(seed: number, entitySetName: string, rowIndex: number): RowDraw {
+    return { scope: sha256Uint32(`${seed}:${entitySetName}`), position: rowIndex };
+}
+
+/** Shuffled bank positions by scope, column and bank size; cleared when full, since rows of one set come together. */
+const shuffledPositions = new Map<string, ReadonlyArray<number>>();
+const SHUFFLED_POSITIONS_LIMIT = 256;
+
+/**
+ * The positions 0..size-1 in an order fixed by a seed: a Fisher-Yates shuffle driven by mulberry32.
+ *
+ * @param size how many positions
+ * @param seed the 32-bit seed of the order
+ * @returns the shuffled positions
+ */
+function shuffled(size: number, seed: number): ReadonlyArray<number> {
+    const positions = Array.from({ length: size }, (_unused, index) => index);
+    let state = seed >>> 0;
+    const next = (): number => {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+        return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+    };
+    for (let index = size - 1; index > 0; index--) {
+        const other = Math.floor(next() * (index + 1));
+        [positions[index], positions[other]] = [positions[other], positions[index]];
+    }
+    return positions;
+}
+
+/**
+ * The sample a row takes from a bank: a shuffle of the bank, fixed per scope and column, read at the row's
+ * position. Rows of one scope take distinct samples until the bank is used up, and only then repeat; the bank's own
+ * order does not show.
+ *
+ * @param samples the bank
+ * @param draw the row's scope and position
+ * @param column names the bank's use, so columns of one scope follow different orders
+ * @returns the sample, or undefined for an empty bank
+ */
+function distinctSample<T>(samples: ReadonlyArray<T>, draw: RowDraw, column: string): T | undefined {
+    const size = samples.length;
+    if (size <= 1) {
+        return samples[0];
+    }
+    const key = `${draw.scope}:${column}:${size}`;
+    let order = shuffledPositions.get(key);
+    if (order === undefined) {
+        if (shuffledPositions.size >= SHUFFLED_POSITIONS_LIMIT) {
+            shuffledPositions.clear();
+        }
+        order = shuffled(size, sha256Uint32(key));
+        shuffledPositions.set(key, order);
+    }
+    return samples[order[((draw.position % size) + size) % size]];
+}
+
+/**
+ * The sample {@link distinctSample} draws from a bank that must hold samples: the sample dataset's names and
+ * organizations, which {@link validateSampleDataset} and the bank loader keep non-empty, and the packaged locations.
+ *
+ * @param samples the bank
+ * @param draw the row's scope and position
+ * @param column names the bank's use
+ * @returns the sample
+ * @throws {MockGenError} when the bank is empty
+ */
+function requiredDistinctSample<T>(samples: ReadonlyArray<T>, draw: RowDraw, column: string): T {
+    const sample = distinctSample(samples, draw, column);
+    if (sample === undefined) {
+        throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, `The ${column} samples are empty.`);
+    }
+    return sample;
+}
+
+/**
+ * Build stable shared values used by semantic coherence groups in one row. Names, organizations, locations and
+ * streets follow the row's draw, so rows of one entity set do not repeat them while their banks last; dates,
+ * currencies and units follow the hash.
+ *
+ * @param hash the row's stable hash
+ * @param dataset the sample dataset names and organizations come from
+ * @param ibanCountry the country of generated IBANs, when the scenario fixes one
  * @param dateWindow the calendar window; the row's start date falls in one of the years after its first
+ * @param draw the row's scope and position; a lone row draws by its hash
+ * @returns the row's shared values
  */
 export function semanticRowContext(
     hash: number,
     dataset: SyntheticSampleDataset = packagedBanks().defaultSampleDataset,
     ibanCountry?: SyntheticScenario['ibanCountry'],
-    dateWindow: DateWindow = DEFAULT_DATE_WINDOW
+    dateWindow: DateWindow = DEFAULT_DATE_WINDOW,
+    draw: RowDraw = { scope: hash, position: 0 }
 ): SemanticRowContext {
     // Year, month, day and second of day are mixed-radix digits of the hash: independent, and every value can occur.
     const years = Math.max(dateWindow.years - 1, 1);
@@ -337,15 +436,22 @@ export function semanticRowContext(
     return Object.freeze({
         dataset,
         ibanCountry,
-        givenName: dataset.firstNames[hash % dataset.firstNames.length],
-        familyName: dataset.lastNames[Math.floor(hash / dataset.firstNames.length) % dataset.lastNames.length],
-        location: packagedBanks().locations[hash % packagedBanks().locations.length],
+        givenName: requiredDistinctSample(dataset.firstNames, draw, 'first-name'),
+        // Each pass through the first names shifts the last names by one, so full names also do not repeat when
+        // both banks are the same size.
+        familyName: requiredDistinctSample(
+            dataset.lastNames,
+            { ...draw, position: draw.position + Math.floor(draw.position / dataset.firstNames.length) },
+            'last-name'
+        ),
+        location: requiredDistinctSample(packagedBanks().locations, draw, 'location'),
         currency:
             packagedBanks().currencies[
                 Math.floor(hash / packagedBanks().locations.length) % packagedBanks().currencies.length
             ],
         unit: packagedBanks().units[hash % packagedBanks().units.length],
-        organization: dataset.organizations[hash % dataset.organizations.length],
+        organization: requiredDistinctSample(dataset.organizations, draw, 'organization'),
+        streetName: distinctSample(roleSamples('street_name') ?? [], draw, 'street-name'),
         startDate,
         dateWindow
     });
@@ -476,7 +582,8 @@ function contactOrLocationValue(
         case 'postal_code':
             return context.location.postalCode;
         case 'street_address':
-            return `${drawn(semanticRules().generationRanges.streetNumber, hash)} ${catalogSample('street_name', hash) ?? ''}`.trim();
+            // The house number follows the cell's hash and the street the row's draw: independent of each other.
+            return `${drawn(semanticRules().generationRanges.streetNumber, hash)} ${context.streetName ?? ''}`.trim();
         default:
             return undefined;
     }

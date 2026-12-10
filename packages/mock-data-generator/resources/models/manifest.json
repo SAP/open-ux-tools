@@ -1,17 +1,16 @@
 {
     "formatVersion": 1,
     "bundleId": "mockgen-v1",
-    "revision": "590bc99dc3429931e878959f0c279fb299a3d1d82ba3fa2faab03eb9fa0445cc",
+    "revision": "d290455b41f07c6ac5db0ecbed26a84531ed894f0f981167212c37b5c8f1308d",
     "runtime": {
         "package": "onnxruntime-node",
         "version": "1.24.3"
     },
     "provenance": {
         "source": "fine-tuned from the public base models named in classifierBase and sftBase",
-        "reviewStatus": "approved",
+        "reviewStatus": "development",
         "classifierBase": "sentence-transformers/all-MiniLM-L6-v2",
-        "sftBase": "HuggingFaceTB/SmolLM2-135M-Instruct",
-        "reviewRecordSha256": "0a0d4698b8a35068edb571de7e44f9dcb556a09855a36cdb8a76e8f357fee55a"
+        "sftBase": "HuggingFaceTB/SmolLM2-135M-Instruct"
     },
     "datasets": [
         {
@@ -20,8 +19,8 @@
             "path": "resources/banks/value-banks.v2.json",
             "license": "Apache-2.0",
             "provenance": "package-authored synthetic examples and concept banks of the packaged classifier",
-            "bytes": 910862,
-            "sha256": "731b31a7fb06e0c83567f0f92a3fe3b4235b60b9c521b01d2923f4fb6221ad72"
+            "bytes": 917198,
+            "sha256": "054391f31726aa233687b236c04dd94efb2ad8f46ad8edda7bea3c95a7f08337"
         },
         {
             "id": "mockgen-semantic-rules",
