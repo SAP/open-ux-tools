@@ -291,13 +291,17 @@ describe('base/deploy', () => {
             );
         });
 
-        test('Does not call prettyPrintMessage when 412 response has no sap-message header', async () => {
+        test('Does not call prettyPrintMessage nor refer to messages above when 412 response has no sap-message header', async () => {
             mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412));
             mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
 
             await deploy(archive, { app, target, yes: true }, nullLogger);
 
             expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
+            expect(warnSpy).toHaveBeenCalledWith(
+                'Safe-mode protection has found potential problems and prevented the deployment.'
+            );
         });
 
         test('Throw unknown error', async () => {

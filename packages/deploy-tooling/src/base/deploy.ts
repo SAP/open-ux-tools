@@ -95,13 +95,13 @@ async function handle412Error(
     logger: Logger,
     archive: Buffer
 ) {
-    logger.debug('The backend rejected the request with HTTP 412 (Precondition Failed).');
+    logger.warn('The backend rejected the request with HTTP 412 (Precondition Failed).');
     const sapMessage = response?.headers?.['sap-message'];
     if (sapMessage) {
         prettyPrintMessage({ msg: sapMessage, log: logger });
     }
     logger.warn(
-        'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
+        `Safe-mode protection has found potential problems and prevented the deployment.${sapMessage ? '\nPlease check the messages above.' : ''}`
     );
     if (
         config.yes ||
