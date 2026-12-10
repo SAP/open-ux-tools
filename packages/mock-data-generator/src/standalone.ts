@@ -107,10 +107,25 @@ export interface StandaloneGenerationResult extends MockDataGeneratorResult {
 export type StandaloneGenerationOptions = MockDataGeneratorOptions;
 
 export interface MockDataGenerator {
+    /**
+     * Generate mock data for one service.
+     *
+     * @param request the service to generate
+     * @param options generation options
+     * @returns the result with its execution mode, validation and semantic coverage
+     */
     generateService(
         request: MockDataServiceRequest,
         options?: StandaloneGenerationOptions
     ): Promise<StandaloneGenerationResult>;
+    /**
+     * Report how each field of a service is classified and filled, without the generated values unless requested.
+     *
+     * @param request the service to inspect
+     * @param options generation options
+     * @param inspectionOptions what the report includes
+     * @returns the versioned inspection report
+     */
     inspectService(
         request: MockDataServiceRequest,
         options?: StandaloneGenerationOptions,
@@ -383,6 +398,14 @@ function fieldCoverage(
     };
 }
 
+/**
+ * Count the requested fields by how their values were produced and checked.
+ *
+ * @param request the generation request
+ * @param result the generated result
+ * @param parsedGraph the parsed metadata when already available
+ * @returns the counts of eligible, routed, format-validated, structural-only, unsupported, evidence-verified and synthetic-unverified fields
+ */
 function semanticCoverage(
     request: MockDataServiceRequest,
     result: MockDataGeneratorResult,
@@ -424,6 +447,12 @@ function semanticCoverage(
     });
 }
 
+/**
+ * The domain meaning of a result as a whole, from its semantic coverage.
+ *
+ * @param coverage the semantic coverage
+ * @returns `synthetic-unverified` when any field is, else `unsupported` when any is, else `evidence-verified` when any is; `not-applicable` otherwise
+ */
 function domainMeaning(
     coverage: StandaloneGenerationResult['semanticCoverage']
 ): StandaloneGenerationResult['validation']['domainMeaning'] {

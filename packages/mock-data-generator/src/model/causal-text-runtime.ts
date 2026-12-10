@@ -16,7 +16,9 @@ import { isErrorNamed, isRecord } from '../guards.js';
 export interface CausalTokenizer {
     vocabSize: number;
     specialTokenIds: ReadonlyArray<number>;
+    /** Encode text into token ids. */
     encode(text: string): ReadonlyArray<number>;
+    /** Decode token ids back into text. */
     decode(ids: ReadonlyArray<number>): string;
 }
 
@@ -43,7 +45,9 @@ export interface CausalLmOutputs {
 }
 
 export interface CausalLmSession {
+    /** Run one prefill or decode step and return the last-position logits and the present key/values. */
     run(input: CausalLmInputs): Promise<CausalLmOutputs>;
+    /** Release the native session. */
     dispose?(): Promise<void> | void;
 }
 
@@ -55,6 +59,12 @@ interface CreateCausalTextGeneratorOptions {
 const VALUE_PHASES: ReadonlySet<string> = new Set(['before-value', 'in-string-value', 'in-nonstring-value']);
 const CONTENT_PHASES: ReadonlySet<string> = new Set(['in-string-value', 'in-nonstring-value']);
 
+/**
+ * Create a deterministic pseudo-random generator from a seed.
+ *
+ * @param seed integer seed, taken modulo 2^32
+ * @returns a function returning the next number in [0, 1)
+ */
 function seededRandom(seed: number): () => number {
     let state = seed >>> 0;
     return () => {
@@ -88,6 +98,12 @@ function requiredElement<T>(values: ArrayLike<T>, index: number, label: string):
     return value;
 }
 
+/**
+ * Count the characters of a token that can sit in a JSON string without escaping.
+ *
+ * @param text decoded token text
+ * @returns the character count, or undefined when the text is empty or needs a JSON escape
+ */
 function plainStringLength(text: string): number | undefined {
     if (text.length === 0) {
         return undefined;
@@ -102,6 +118,13 @@ function plainStringLength(text: string): number | undefined {
     return length;
 }
 
+/**
+ * Merge two ascending token id lists into one ascending list, keeping duplicates.
+ *
+ * @param left first ascending list
+ * @param right second ascending list
+ * @returns the merged ascending list
+ */
 function mergeTokenIds(left: ReadonlyArray<number>, right: ReadonlyArray<number>): number[] {
     const merged: number[] = [];
     let leftIndex = 0;
@@ -324,6 +347,12 @@ function sample(
     return requiredElement(candidates, requiredElement(heap, heapSize, 'sampling heap'), 'candidate');
 }
 
+/**
+ * Decode every token id once into its standalone text.
+ *
+ * @param tokenizer tokenizer whose vocabulary is decoded
+ * @returns the text of each id, with undefined for a token that is not text on its own
+ */
 function tokenTextTable(tokenizer: CausalTokenizer): ReadonlyArray<string | undefined> {
     return Object.freeze(
         Array.from({ length: tokenizer.vocabSize }, (_unused, id) => {

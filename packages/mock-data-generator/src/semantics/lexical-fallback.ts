@@ -13,6 +13,13 @@ import { routedRoleCompatibility, semanticRoleDefinition } from './role-registry
 import { semanticRules, type WordLexicalRule } from './rule-store.js';
 import { identifierTokens } from '../naming.js';
 
+/**
+ * Whether any of the candidate words occurs in a set of words.
+ *
+ * @param words the words of a name
+ * @param candidates the words to look for
+ * @returns true when at least one candidate is in the set
+ */
 function has(words: ReadonlySet<string>, ...candidates: ReadonlyArray<string>): boolean {
     return candidates.some((candidate) => words.has(candidate));
 }
@@ -23,7 +30,8 @@ const TECHNICAL_FIELD_PATTERN = /^(?:Is|Has)(?:Active|Draft)Entity$|^Draft(?:Adm
 /**
  * Whether a property is framework bookkeeping rather than business data.
  *
- * @param propertyName
+ * @param propertyName the property name
+ * @returns true for a draft-administration or action-control field
  */
 function isTechnicalField(propertyName: string): boolean {
     return TECHNICAL_FIELD_PATTERN.test(propertyName);
@@ -138,6 +146,12 @@ function lexicalRole(property: SchemaProperty): string | undefined {
     return roles.size === 1 ? roles.values().next().value : undefined;
 }
 
+/**
+ * The lexical role of a field from its label, then its description, then its name; the first that names one wins.
+ *
+ * @param property the field
+ * @returns the role, or undefined
+ */
 function preferredLexicalRole(property: SchemaProperty): string | undefined {
     for (const evidence of [property.label, property.description, property.name]) {
         if (evidence) {
@@ -150,6 +164,12 @@ function preferredLexicalRole(property: SchemaProperty): string | undefined {
     return undefined;
 }
 
+/**
+ * The dimension-specific unit role a field's name, label and description name, when they agree on one.
+ *
+ * @param property the unit field
+ * @returns the specific unit role, or undefined when none or several are named
+ */
 function specializedUnitRole(
     property: SchemaProperty
 ): 'duration_unit' | 'length_unit' | 'temperature_unit' | 'pressure_unit' | undefined {
@@ -286,6 +306,13 @@ function measuredBy(entity: SchemaGraph['entities'][number], property: SchemaPro
         : [];
 }
 
+/**
+ * Narrow a role declared by metadata to a more specific one the rule store allows, such as a generic unit to a length unit.
+ *
+ * @param property the field
+ * @param explicitRole the role the metadata declares
+ * @returns the refined role, or the declared role when no allowed refinement applies
+ */
 function refinedMetadataRole(property: SchemaProperty, explicitRole: string): string {
     if (explicitRole === 'unit_of_measure') {
         return specializedUnitRole(property) ?? explicitRole;
@@ -297,6 +324,14 @@ function refinedMetadataRole(property: SchemaProperty, explicitRole: string): st
         : explicitRole;
 }
 
+/**
+ * Build the classification of an accepted role.
+ *
+ * @param role the accepted role
+ * @param source what decided the role
+ * @param candidate the classifier's decision, when it supplied the role
+ * @returns the frozen classification; confidence is that of the candidate, 1 for metadata or the lexical confidence otherwise
+ */
 function acceptedClassification(
     role: string,
     source: SemanticClassification['source'],
@@ -311,6 +346,13 @@ function acceptedClassification(
     });
 }
 
+/**
+ * Build the classification of a field no role is accepted for, keeping the candidate's scores for inspection.
+ *
+ * @param candidate the classifier's decision, if any
+ * @param reason why no role is accepted
+ * @returns the frozen `unknown` classification
+ */
 function abstention(
     candidate: SemanticClassification | undefined,
     reason: NonNullable<SemanticClassification['abstentionReason']>
@@ -354,6 +396,14 @@ function hasOrganizationDisplayEvidence(entity: SchemaGraph['entities'][number],
     return head === undefined ? hasSubject(entityWords) : subjectWords.has(head);
 }
 
+/**
+ * Whether a role found only from names may be accepted without classifier support.
+ *
+ * @param entity the field's entity
+ * @param property the field
+ * @param role the lexical role
+ * @returns true when the role is not blocked and is precise enough, or backed by type, convention or display evidence
+ */
 function lexicalFallbackIsSafe(
     entity: SchemaGraph['entities'][number],
     property: SchemaProperty,
@@ -377,6 +427,13 @@ function lexicalFallbackIsSafe(
     return role === 'org_name' && hasOrganizationDisplayEvidence(entity, property);
 }
 
+/**
+ * The role a field's names and structure suggest, in order of specificity: bank identifiers, country names, text-owner roles, identifiers, organisation names, then the lexical rules.
+ *
+ * @param entity the field's entity
+ * @param property the field
+ * @returns the role, or undefined
+ */
 export function semanticRoleCandidate(
     entity: SchemaGraph['entities'][number],
     property: SchemaProperty
@@ -611,8 +668,9 @@ function arbitrateField(
 /**
  * Arbitrate classifier, metadata, and lexical candidates conservatively.
  *
- * @param graph
- * @param learned
+ * @param graph the schema graph
+ * @param learned the classifier's decisions by field key
+ * @returns the final decision of every field by field key
  */
 export function arbitrateSemanticClassifications(
     graph: SchemaGraph,

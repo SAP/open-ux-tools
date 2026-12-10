@@ -13,6 +13,13 @@ import { sharingComponent, solveTupleChoice } from './tuple-solver.js';
 import { protectedPropertyNames, pushUniqueDiagnostic, sameValue } from './rows.js';
 import { generatedRowFlags } from './authored.js';
 
+/**
+ * Whether a value-help row carries every constant a value-list parameter fixes.
+ *
+ * @param parameters value-list parameters
+ * @param candidate value-help row
+ * @returns true when each constant parameter equals the row's value of its value-list property
+ */
 function satisfiesConstants(parameters: ReadonlyArray<SchemaValueListParameter>, candidate: MockDataRow): boolean {
     return parameters.every(
         ({ constant, valueListProperty }) =>
@@ -31,6 +38,15 @@ interface CheckedValueList {
     domain: ReadonlyArray<MockDataRow>;
 }
 
+/**
+ * Whether the owner row is a member of a value-list tuple: the value-help row satisfies the list's constants and
+ * carries the owner's valid value for every member field.
+ *
+ * @param list value list
+ * @param row owner row
+ * @param candidate value-help row
+ * @returns true when the candidate matches the owner row
+ */
 function isMember(list: CheckedValueList, row: MockDataRow, candidate: MockDataRow): boolean {
     return (
         satisfiesConstants(list.parameters, candidate) &&

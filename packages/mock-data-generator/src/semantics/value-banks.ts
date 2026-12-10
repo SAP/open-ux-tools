@@ -161,6 +161,13 @@ export function validateSampleDataset(dataset: SyntheticSampleDataset): void {
     }
 }
 
+/**
+ * A digit string of an exact length with no leading zero, chosen by a hash.
+ *
+ * @param hash a non-negative hash
+ * @param length the number of digits
+ * @returns the digits
+ */
 function subscriberDigits(hash: number, length: number): string {
     const minimum = 10 ** (length - 1);
     return String((hash % (9 * minimum)) + minimum);
@@ -193,11 +200,26 @@ function fits(value: string, maximumLength: number | undefined): boolean {
     return maximumLength === undefined || Array.from(value).length <= maximumLength;
 }
 
+/**
+ * The digits of a hash, repeated and cut to a length.
+ *
+ * @param hash a non-negative hash
+ * @param maximumLength the length of the result
+ * @returns the digit string
+ */
 function repeatedDigits(hash: number, maximumLength = 10): string {
     const source = String(hash).padStart(10, '0');
     return source.repeat(Math.ceil(maximumLength / source.length)).slice(0, maximumLength);
 }
 
+/**
+ * Uppercase hexadecimal text of a length, derived from a hash and a row index with a fixed generator.
+ *
+ * @param hash the hash
+ * @param rowIndex the row's position
+ * @param maximumLength the length of the result
+ * @returns the hexadecimal text
+ */
 function stableHex(hash: number, rowIndex: number, maximumLength: number): string {
     let state = (hash ^ Math.imul(rowIndex + 1, 0x9e3779b9)) >>> 0;
     let value = '';
@@ -256,6 +278,13 @@ function utcOffsetName(timeZone: string): string {
     return `UTC${sign}${Number(hours)}${minuteSuffix}`;
 }
 
+/**
+ * The sample of a role at a position, wrapping around the role's samples.
+ *
+ * @param role the role
+ * @param index the position
+ * @returns the sample, or undefined when the role has none
+ */
 function catalogSample(role: string, index: number): string | undefined {
     const samples = roleSamples(role);
     return samples?.length ? samples[index % samples.length] : undefined;
@@ -272,11 +301,24 @@ function drawn(range: IntegerRange, hash: number): number {
     return range.minimum + (hash % (range.maximum - range.minimum + 1));
 }
 
+/**
+ * A digit string of an exact length, padded with leading zeros, chosen by a hash.
+ *
+ * @param hash a non-negative hash
+ * @param length the number of digits
+ * @returns the digits
+ */
 function fixedDigits(hash: number, length: number): string {
     const modulus = 10n ** BigInt(length);
     return (BigInt(hash) % modulus).toString().padStart(length, '0');
 }
 
+/**
+ * The range and decimal places a numeric property's facets allow.
+ *
+ * @param property the integer or decimal property
+ * @returns the minimum, maximum and scale; scale is capped at 6 and precision at 15
+ */
 function numericFacetBounds(property: SchemaProperty): Readonly<{ minimum: number; maximum: number; scale: number }> {
     if (property.primitiveType === 'int') {
         return {
@@ -294,6 +336,15 @@ function numericFacetBounds(property: SchemaProperty): Readonly<{ minimum: numbe
     return { minimum: -maximum, maximum, scale };
 }
 
+/**
+ * A number chosen by a hash within a desired range narrowed to what the property's facets allow.
+ *
+ * @param property the numeric property
+ * @param hash a non-negative hash
+ * @param desiredMinimum the lowest value wanted
+ * @param desiredMaximum the highest value wanted
+ * @returns the number, or undefined for a non-numeric property or an empty range
+ */
 function boundedNumericValue(
     property: SchemaProperty,
     hash: number,
@@ -754,11 +805,12 @@ function stringRoleValue(
 /**
  * Produce a governed semantic candidate; undefined means the deterministic type fallback should run.
  *
- * @param role
- * @param property
- * @param context
- * @param hash
- * @param rowIndex
+ * @param role the accepted role, if any
+ * @param property the field
+ * @param context the row's shared values
+ * @param hash a non-negative hash of the cell
+ * @param rowIndex the row's position
+ * @returns the value, or undefined when the type fallback should run
  */
 export function semanticValue(
     role: string | undefined,

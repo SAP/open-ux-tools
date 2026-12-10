@@ -38,6 +38,7 @@ import { errorMessage, isRecord } from '../guards.js';
 interface LoadedLearnedComponent<T> {
     value: T;
     candidateVerifier?: SftCandidateRelevanceVerifier;
+    /** Release the native resources of the component. */
     dispose?(): Promise<void> | void;
 }
 
@@ -68,6 +69,7 @@ export interface LearnedRuntimeDiagnostic {
 export interface LearnedRuntimeHandle {
     runtime: MockDataGeneratorRuntime;
     diagnostics: ReadonlyArray<LearnedRuntimeDiagnostic>;
+    /** Release every loaded component. */
     dispose(): Promise<void>;
 }
 
@@ -120,7 +122,7 @@ function readInstalledRuntime(runtime: PackagedModelManifest['runtime']): Instal
  * @param installed the installed runtime, read once per load
  * @param component the component about to load
  * @returns the runtime to load the component with
- * @throws the error of reading the installed runtime, or an Error naming the required and installed versions
+ * @throws {Error} the error of reading the installed runtime, or an Error naming the required and installed versions
  */
 function installedRuntimeModule(
     runtime: PackagedModelManifest['runtime'],
@@ -141,6 +143,14 @@ function installedRuntimeModule(
     });
 }
 
+/**
+ * Read the file path of a component role.
+ *
+ * @param files verified file paths by role
+ * @param role role the component must provide
+ * @returns the file path
+ * @throws {TypeError} when the role is missing
+ */
 function requiredFile(files: ReadonlyMap<string, string>, role: string): string {
     const file = files.get(role);
     if (!file) {
@@ -149,6 +159,14 @@ function requiredFile(files: ReadonlyMap<string, string>, role: string): string 
     return file;
 }
 
+/**
+ * Require a positive safe integer.
+ *
+ * @param value value to check
+ * @param label name used in the error message
+ * @returns the value
+ * @throws {TypeError} when the value is not a positive safe integer
+ */
 function positiveInteger(value: unknown, label: string): number {
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
         throw new TypeError(`${label} must be a positive integer`);
@@ -156,6 +174,14 @@ function positiveInteger(value: unknown, label: string): number {
     return value;
 }
 
+/**
+ * Require a positive finite number.
+ *
+ * @param value value to check
+ * @param label name used in the error message
+ * @returns the value
+ * @throws {TypeError} when the value is not a positive finite number
+ */
 function positiveNumber(value: unknown, label: string): number {
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
         throw new TypeError(`${label} must be positive`);
@@ -466,12 +492,13 @@ async function loadComponent(
 /**
  * Build independently degradable classifier and SFT runtimes from verified package-local artifacts.
  *
- * @param manifest
- * @param cache
- * @param factories
- * @param classifierContract
+ * @param manifest verified package model manifest
+ * @param cache verified artifacts of the package
+ * @param factories component loaders; the native ONNX loaders when absent
+ * @param classifierContract serialization contract the classifier head is validated against
  * @param options runtime options
  * @param options.completionStore keeps model answers; the process-wide in-memory store when absent
+ * @returns the runtime with a diagnostic for each component that failed to load, and a disposer
  */
 export async function createLearnedRuntime(
     manifest: PackagedModelManifest,

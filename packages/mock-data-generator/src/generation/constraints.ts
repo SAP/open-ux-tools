@@ -2,6 +2,12 @@ import type { JsonValue } from '../types.js';
 import type { SchemaProperty } from '../schema/graph.js';
 import { EDM_V2_TIME } from '../spec/odata.js';
 
+/**
+ * The number of decimal places of a number, read from its shortest decimal or exponent notation.
+ *
+ * @param value the number
+ * @returns the count of digits after the decimal point
+ */
 function decimalPlaces(value: number): number {
     const text = value.toString().toLowerCase();
     if (text.includes('e')) {
@@ -13,6 +19,12 @@ function decimalPlaces(value: number): number {
     return text.split('.')[1]?.length ?? 0;
 }
 
+/**
+ * Whether a `YYYY-MM-DD` string names a real calendar date; month and day overflows (`2025-02-30`) are rejected.
+ *
+ * @param value the candidate date
+ * @returns true for an existing calendar date
+ */
 function calendarDateIsValid(value: string): boolean {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (!match) {
@@ -36,6 +48,14 @@ const V2_TIME_OF_DAY = /^PT(?=\d)(?:(?:[01]?\d|2[0-3])H)?(?:[0-5]?\dM)?(?:[0-5]?
 /** A UTC offset: `Z`, or from `-14:00` to `+14:00` with minutes up to 59 below 14 hours. */
 const UTC_OFFSET = /^(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/;
 
+/**
+ * Whether a string is an ISO 8601 date-time with a real calendar date, a valid time of day and, when present or
+ * required, a valid UTC offset.
+ *
+ * @param value the candidate date-time
+ * @param requireOffset whether a UTC offset must be present
+ * @returns true for a valid date-time
+ */
 function dateTimeIsValid(value: string, requireOffset: boolean): boolean {
     const match = DATE_TIME_SHAPE.exec(value);
     if (match === null) {

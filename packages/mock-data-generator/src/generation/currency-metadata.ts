@@ -7,6 +7,13 @@ import { SAP_V2_SEMANTICS_CURRENCY_CODE, SAP_V2_TERM, VOCABULARY_TERM_SUFFIX } f
 import { isProtectedProperty, pushUniqueDiagnostic } from './rows.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 
+/**
+ * The field of a currency code-list entity that identifies the currency: the one that names a scale or a standard
+ * code. Other entities have none.
+ *
+ * @param entity candidate entity
+ * @returns the currency field, or undefined
+ */
 function currencyProperty(entity: SchemaEntity): SchemaProperty | undefined {
     return entity.codeList === 'currency'
         ? entity.properties.find((property) => property.links?.scale || property.links?.standardCode)
@@ -56,10 +63,11 @@ export function assignmentIsProtected(graph: SchemaGraph, entity: SchemaEntity, 
 /**
  * Fill declared currency code-list companions, not application-specific descriptive samples.
  *
- * @param graph
- * @param resources
- * @param diagnostics
- * @param locale
+ * @param graph schema graph
+ * @param resources generated rows by resource
+ * @param diagnostics sink for unsupported currency codes
+ * @param locale locale of the currency names
+ * @returns the rows by resource with the currency companions filled in
  */
 export function applyCurrencyMetadata(
     graph: SchemaGraph,
@@ -190,8 +198,9 @@ function fillCurrencyCompanions(
 /**
  * Validate actual currency formatting relationships without matching a sample catalog.
  *
- * @param graph
- * @param resources
+ * @param graph schema graph
+ * @param resources generated rows by resource
+ * @throws {MockGenError} when a currency code-list row has an invalid code or scale
  */
 export function assertCurrencyMetadata(
     graph: SchemaGraph,

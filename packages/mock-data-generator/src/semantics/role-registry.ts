@@ -215,7 +215,7 @@ export interface PackagedRoleRegistry {
  * The packaged role registry, read from the domain resource root and validated on first use.
  *
  * @returns the role definitions, their digest and their fingerprint
- * @throws {MockGenError} `RESOURCE_INTEGRITY` when the registry is unreadable, not valid JSON or breaks its format
+ * @throws {import('../errors.js').MockGenError} `RESOURCE_INTEGRITY` when the registry is unreadable, not valid JSON or breaks its format
  */
 export const packagedRoleRegistry: () => PackagedRoleRegistry = lazy(() => {
     const { value, sha256: digest } = loadDomainResource(
@@ -226,11 +226,24 @@ export const packagedRoleRegistry: () => PackagedRoleRegistry = lazy(() => {
     return Object.freeze({ roles: value, sha256: digest, fingerprint: sha256(canonicalJson(value)) });
 });
 
+/**
+ * The definition of a role in the packaged registry.
+ *
+ * @param role the role name
+ * @returns the definition, or undefined for an unknown role
+ */
 export function semanticRoleDefinition(role: string): SemanticRoleDefinition | undefined {
     const { roles } = packagedRoleRegistry();
     return Object.hasOwn(roles, role) ? roles[role] : undefined;
 }
 
+/**
+ * Whether a role fits a field's type and key status.
+ *
+ * @param role the role name
+ * @param property the field's primitive type and key status
+ * @returns `compatible`, or why it is not: an unknown role, a type the role does not support, or a key the role forbids
+ */
 function semanticRoleCompatibility(
     role: string,
     property: Pick<SchemaProperty, 'primitiveType' | 'isKey'>

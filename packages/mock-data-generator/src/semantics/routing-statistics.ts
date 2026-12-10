@@ -3,6 +3,12 @@ import type { MockDataGeneratorRoutingStatistics, MockDataTarget, SemanticClassi
 import { semanticPropertyKey } from './classifier.js';
 import { semanticRules } from './rule-store.js';
 
+/**
+ * Whether a classification names a role with enough confidence to count as detected.
+ *
+ * @param candidate the classification, if any
+ * @returns true for a known role at or above its route threshold (else the statistics threshold)
+ */
 function hasDetectedRole(candidate: SemanticClassification | undefined): candidate is SemanticClassification {
     return (
         candidate !== undefined &&
@@ -26,10 +32,11 @@ interface RoutingCounts {
 /**
  * Count detection sources independently from executable provider bindings.
  *
- * @param graph
- * @param targets
- * @param detected
- * @param bound
+ * @param graph the schema graph, if parsed
+ * @param targets the requested resources
+ * @param detected the detected roles by field key
+ * @param bound the roles with a bound provider by field key
+ * @returns the frozen counts of fields by detection source, abstentions and provider binding
  */
 export function routingStatistics(
     graph: SchemaGraph | undefined,

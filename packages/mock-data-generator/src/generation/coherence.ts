@@ -77,10 +77,22 @@ function tokens(value: string): ReadonlyArray<string> {
     return identifierTokens(value, { splitAcronyms: false });
 }
 
+/**
+ * A name's words joined into one lower-case string, so differently cased or separated names compare equal.
+ *
+ * @param value the identifier or label
+ * @returns the normalized name
+ */
 function normalized(value: string): string {
     return tokens(value).join('');
 }
 
+/**
+ * The properties of an entity by normalized name.
+ *
+ * @param entity the entity
+ * @returns the properties keyed by normalized name
+ */
 function propertyMap(entity: SchemaEntity): ReadonlyMap<string, SchemaProperty> {
     return new Map(entity.properties.map((property) => [normalized(property.name), property]));
 }
@@ -90,6 +102,13 @@ interface CountryPhonePair {
     phone: SchemaProperty;
 }
 
+/**
+ * The words of a field's name that are not ignored, which tie it to the field it describes.
+ *
+ * @param property the field
+ * @param ignored the words to leave out
+ * @returns the context words
+ */
 function contextualTokens(property: SchemaProperty, ignored: ReadonlySet<string>): ReadonlySet<string> {
     return new Set(tokens(property.name).filter((token) => !ignored.has(token)));
 }
@@ -148,6 +167,12 @@ export function isCountryCodeField(property: SchemaProperty): boolean {
     );
 }
 
+/**
+ * The phone fields of an entity paired with the country code field they belong to.
+ *
+ * @param entity the entity
+ * @returns the country and phone fields of each pair
+ */
 function countryPhonePairs(entity: SchemaEntity): ReadonlyArray<CountryPhonePair> {
     const countries = entity.properties.filter(isCountryCodeField);
     const phones = entity.properties.filter(
@@ -160,6 +185,15 @@ function countryPhonePairs(entity: SchemaEntity): ReadonlyArray<CountryPhonePair
     });
 }
 
+/**
+ * Rewrite the phone fields of pairs so they carry the dialing prefix of the row's country, keeping the subscriber digits
+ * when they have the right count and deriving them otherwise.
+ *
+ * @param rows the rows, changed in place
+ * @param pairs the country and phone fields
+ * @param seed the generation seed
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileCountryPhones(
     rows: ReadonlyArray<MutableRow>,
     pairs: ReadonlyArray<CountryPhonePair>,
@@ -194,6 +228,14 @@ function reconcileCountryPhones(
     });
 }
 
+/**
+ * The key that ties a start or end date field to its counterpart: its name without the marker word. A field that is not
+ * temporal, names no anchor or holds no marker has none.
+ *
+ * @param property the field
+ * @param markers the start or end marker words
+ * @returns the pair key, or undefined
+ */
 function datePairKey(property: SchemaProperty, markers: ReadonlySet<string>): string | undefined {
     if (!TEMPORAL_TYPES.has(property.primitiveType)) {
         return undefined;
@@ -206,6 +248,13 @@ function datePairKey(property: SchemaProperty, markers: ReadonlySet<string>): st
     return marker ? nameTokens.filter((token) => token !== marker).join(':') : undefined;
 }
 
+/**
+ * The start and end date fields of an entity that belong together, matched by their names without the start and end
+ * markers.
+ *
+ * @param entity the entity
+ * @returns the start and end field of each pair
+ */
 export function datePairs(entity: SchemaEntity): ReadonlyArray<readonly [SchemaProperty, SchemaProperty]> {
     const starts = new Map<string, SchemaProperty>();
     const ends = new Map<string, SchemaProperty>();
@@ -225,6 +274,13 @@ export function datePairs(entity: SchemaEntity): ReadonlyArray<readonly [SchemaP
     });
 }
 
+/**
+ * The status code fields of an entity paired with their text fields, matched by the status marker and text suffix in
+ * the field names.
+ *
+ * @param entity the entity
+ * @returns the code and text field of each pair
+ */
 function statusPairs(entity: SchemaEntity): ReadonlyArray<readonly [SchemaProperty, SchemaProperty]> {
     const properties = propertyMap(entity);
     return entity.properties.flatMap((code) => {
@@ -249,6 +305,12 @@ interface UnitGroup {
     pressure?: SchemaProperty;
 }
 
+/**
+ * The unit of measure fields of an entity (code, text and ISO code, and the dimension exponents when present).
+ *
+ * @param entity the entity
+ * @returns the group, or undefined when the code, text or ISO code field is missing or not a string
+ */
 function unitGroup(entity: SchemaEntity): UnitGroup | undefined {
     const properties = propertyMap(entity);
     const code = properties.get(fieldGroups().unitOfMeasure.code);
@@ -285,6 +347,12 @@ interface ConversionGroup {
     exponent?: SchemaProperty;
 }
 
+/**
+ * The opening, debit, credit and closing amounts of an entity, found by their names.
+ *
+ * @param entity the entity
+ * @returns the group, or undefined when one of the four amounts is missing
+ */
 function balanceGroup(entity: SchemaEntity): BalanceGroup | undefined {
     const numeric = entity.properties.filter(
         (property) =>
@@ -300,6 +368,13 @@ function balanceGroup(entity: SchemaEntity): BalanceGroup | undefined {
     return opening && debit && credit && closing ? { opening, debit, credit, closing } : undefined;
 }
 
+/**
+ * The currency fields of an entity with the amounts each one governs. An amount belongs to the currency named by its
+ * annotation, else to one that shares a context word with it, else to the only currency of the entity.
+ *
+ * @param entity the entity
+ * @returns the currency and amounts of each group
+ */
 function monetaryGroups(entity: SchemaEntity): ReadonlyArray<MonetaryGroup> {
     const stringProperties = entity.properties.filter((property) => property.primitiveType === 'string');
     const currencies = stringProperties.filter(
@@ -362,6 +437,12 @@ function monetaryGroups(entity: SchemaEntity): ReadonlyArray<MonetaryGroup> {
     return [...grouped.values()];
 }
 
+/**
+ * The SI unit conversion fields of an entity (unit, additive term, numerator, denominator and exponent).
+ *
+ * @param entity the entity
+ * @returns the group, or undefined when too few of its fields exist
+ */
 function conversionGroup(entity: SchemaEntity): ConversionGroup | undefined {
     const properties = propertyMap(entity);
     const group = {
@@ -376,7 +457,13 @@ function conversionGroup(entity: SchemaEntity): ConversionGroup | undefined {
         : undefined;
 }
 
-// Each group maps a lifecycle role of the rule store (e.g. `available`, `deleted`) to its flag.
+/**
+ * The groups of boolean lifecycle flags of an entity that share a name prefix. Each group maps a lifecycle role of the
+ * rule store (for example `available`, `deleted`) to its flag.
+ *
+ * @param entity the entity
+ * @returns the groups that have enough flags
+ */
 function lifecycleGroups(entity: SchemaEntity): ReadonlyArray<Readonly<Record<string, SchemaProperty>>> {
     const groups = new Map<string, Record<string, SchemaProperty>>();
     for (const property of entity.properties) {
@@ -409,6 +496,12 @@ interface ProcessingStatusGroup {
     interpreted: SchemaProperty;
 }
 
+/**
+ * The posting and interpretation flags of an entity that form a processing status, found by their name suffixes.
+ *
+ * @param entity the entity
+ * @returns the group, or undefined when one of the three fields is missing
+ */
 function processingStatusGroup(entity: SchemaEntity): ProcessingStatusGroup | undefined {
     const primaryPosted = entity.properties.find(
         (property) =>
@@ -431,6 +524,12 @@ function processingStatusGroup(entity: SchemaEntity): ProcessingStatusGroup | un
         : undefined;
 }
 
+/**
+ * The draft state flags of an entity (has draft, has active, is active entity and, when present, the active UUID).
+ *
+ * @param entity the entity
+ * @returns the group, or undefined when a draft flag is missing or not a boolean
+ */
 function draftGroup(entity: SchemaEntity): DraftGroup | undefined {
     const properties = propertyMap(entity);
     const hasDraft = properties.get(DRAFT_STATE_PROPERTY_NAMES.hasDraft);
@@ -444,16 +543,37 @@ function draftGroup(entity: SchemaEntity): DraftGroup | undefined {
         : undefined;
 }
 
+/**
+ * Set a row's field to a value when the field accepts it.
+ *
+ * @param row the row, changed in place
+ * @param property the field
+ * @param value the value to set
+ */
 function setIfValid(row: MutableRow, property: SchemaProperty, value: JsonValue): void {
     if (propertyValueIsValid(property, value)) {
         row[property.name] = value;
     }
 }
 
+/**
+ * Whether a field must keep its value: it is protected, or it is an enumeration.
+ *
+ * @param property the field
+ * @param protectedProperties fields that must keep their values
+ * @returns true when the field must not be rewritten
+ */
 function propertyIsProtected(property: SchemaProperty, protectedProperties: ReadonlySet<string>): boolean {
     return protectedProperties.has(property.name) || property.enumValues !== undefined;
 }
 
+/**
+ * Whether any field of a group must keep its value.
+ *
+ * @param properties the fields of the group
+ * @param protectedProperties fields that must keep their values
+ * @returns true when a field of the group is protected
+ */
 function groupIsProtected(
     properties: ReadonlyArray<SchemaProperty>,
     protectedProperties: ReadonlySet<string>
@@ -461,6 +581,16 @@ function groupIsProtected(
     return properties.some((property) => propertyIsProtected(property, protectedProperties));
 }
 
+/**
+ * Repair a row whose end date is before its start date by moving the end a few days past the start, within the
+ * configured repair gap. Protected, non-string or unparsable dates are left as they are.
+ *
+ * @param row the row, changed in place
+ * @param start the start date field
+ * @param end the end date field
+ * @param rowIndex the row's position, which varies the gap
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileDates(
     row: MutableRow,
     start: SchemaProperty,
@@ -517,6 +647,14 @@ function statusText(code: string, property: SchemaProperty, fromBank: boolean): 
     return candidates.find((candidate) => propertyValueIsValid(property, candidate));
 }
 
+/**
+ * The code and text pairs a status field can hold: the declared enum codes, else the status bank's, each with a text that
+ * fits the text field.
+ *
+ * @param code the status code field
+ * @param text the status text field
+ * @returns the valid code and text pairs
+ */
 function statusDomain(code: SchemaProperty, text: SchemaProperty): ReadonlyArray<readonly [string, string]> {
     const declared = code.enumValues?.filter((value): value is string => typeof value === 'string');
     const fromBank = !declared || declared.length === 0;
@@ -527,6 +665,17 @@ function statusDomain(code: SchemaProperty, text: SchemaProperty): ReadonlyArray
     });
 }
 
+/**
+ * Give each row a status code and its text, cycling through the status domain. When the code must be kept, only its text
+ * is rewritten.
+ *
+ * @param rows the rows, changed in place
+ * @param code the status code field
+ * @param text the status text field
+ * @param seed the generation seed
+ * @param protectedProperties fields that must keep their values
+ * @returns true when the status domain could be applied, false when it is empty or its text is protected
+ */
 function reconcileStatus(
     rows: ReadonlyArray<MutableRow>,
     code: SchemaProperty,
@@ -555,6 +704,13 @@ function reconcileStatus(
     return true;
 }
 
+/**
+ * The unit of a code with its ISO code and text: from the unit bank, else the words the code spells.
+ *
+ * @param code the unit code
+ * @param group the unit of measure fields
+ * @returns the code, ISO code and text, or undefined when a field rejects one of them
+ */
 function unitValue(code: string, group: UnitGroup): Readonly<{ code: string; iso: string; text: string }> | undefined {
     const known = packagedBanks().unitSamples.find((value) => value.code === code);
     const textCandidates = [known?.text, displayText(code), code].filter(
@@ -566,6 +722,12 @@ function unitValue(code: string, group: UnitGroup): Readonly<{ code: string; iso
     return propertyValueIsValid(group.code, code) && text && iso ? { code, text, iso } : undefined;
 }
 
+/**
+ * The units a unit group can hold: the declared enum codes, else the unit bank's.
+ *
+ * @param group the unit of measure fields
+ * @returns the valid units with their ISO code and text
+ */
 function unitDomain(group: UnitGroup): ReadonlyArray<Readonly<{ code: string; iso: string; text: string }>> {
     const declared = group.code.enumValues?.filter((value): value is string => typeof value === 'string');
     const codes = declared && declared.length > 0 ? declared : packagedBanks().unitSamples.map((value) => value.code);
@@ -575,6 +737,15 @@ function unitDomain(group: UnitGroup): ReadonlyArray<Readonly<{ code: string; is
     });
 }
 
+/**
+ * Give each row a unit code with its ISO code and text, cycling through the unit domain, and zero the dimension
+ * exponents. When the code must be kept, only its text and ISO code are rewritten.
+ *
+ * @param rows the rows, changed in place
+ * @param group the unit of measure fields
+ * @param seed the generation seed
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileUnits(
     rows: ReadonlyArray<MutableRow>,
     group: UnitGroup,
@@ -618,6 +789,13 @@ function reconcileUnits(
     });
 }
 
+/**
+ * A number rounded to the decimals the field holds: none for an integer, else its scale (two when it has none).
+ *
+ * @param value the number
+ * @param property the field
+ * @returns the rounded number
+ */
 function rounded(value: number, property: SchemaProperty): number {
     return Number(value.toFixed(property.primitiveType === 'int' ? 0 : (property.scale ?? 2)));
 }
@@ -629,6 +807,13 @@ interface BalanceTuple {
     closing: number;
 }
 
+/**
+ * Whether a balance tuple closes (opening + credit - debit = closing) and each amount is valid for its field.
+ *
+ * @param group the balance fields
+ * @param tuple the amounts
+ * @returns true when the tuple holds
+ */
 function balanceTupleIsValid(group: BalanceGroup, tuple: BalanceTuple): boolean {
     return (
         Math.abs(tuple.opening + tuple.credit - tuple.debit - tuple.closing) < 1e-6 &&
@@ -639,6 +824,15 @@ function balanceTupleIsValid(group: BalanceGroup, tuple: BalanceTuple): boolean 
     );
 }
 
+/**
+ * The values a balance amount may take: only the current value when the field is locked, else the current value, the
+ * declared enum numbers and the digits 0 to 9, filtered to those the field accepts.
+ *
+ * @param property the amount field
+ * @param preferred the amount in the row
+ * @param locked whether the field must keep its value
+ * @returns the candidate values
+ */
 function numericCandidates(property: SchemaProperty, preferred: unknown, locked: boolean): ReadonlyArray<number> {
     if (locked) {
         return typeof preferred === 'number' && propertyValueIsValid(property, preferred) ? [preferred] : [];
@@ -656,6 +850,15 @@ function numericCandidates(property: SchemaProperty, preferred: unknown, locked:
     );
 }
 
+/**
+ * A balance tuple for a row. The row's own amounts are used when they are made non-negative with the debit capped, and
+ * closing recomputed; otherwise a search over candidate values finds one that keeps the protected fields.
+ *
+ * @param row the row
+ * @param group the balance fields
+ * @param protectedProperties fields that must keep their values
+ * @returns the tuple, or undefined when the row has no numeric amounts or no tuple fits
+ */
 function compatibleBalanceTuple(
     row: MutableRow,
     group: BalanceGroup,
@@ -724,6 +927,13 @@ function compatibleBalanceTuple(
     return undefined;
 }
 
+/**
+ * Make a row's balance close, when a compatible tuple exists.
+ *
+ * @param row the row, changed in place
+ * @param group the balance fields
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileBalance(row: MutableRow, group: BalanceGroup, protectedProperties: ReadonlySet<string>): void {
     const tuple = compatibleBalanceTuple(row, group, protectedProperties);
     if (!tuple) {
@@ -757,6 +967,13 @@ export function currencyFractionDigits(currency: string): number | undefined {
     return minorUnits.has(currency) ? minorUnits.get(currency) : 2;
 }
 
+/**
+ * Round the amounts of each row to the decimals of the row's currency, within each amount's own scale.
+ *
+ * @param rows the rows, changed in place
+ * @param group the currency and its amounts
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileMonetaryGroup(
     rows: ReadonlyArray<MutableRow>,
     group: MonetaryGroup,
@@ -785,6 +1002,14 @@ function reconcileMonetaryGroup(
     });
 }
 
+/**
+ * Set the SI conversion fields of each row from its unit: no additive term and no exponent, and the unit's numerator
+ * and denominator (one when the unit is not known).
+ *
+ * @param rows the rows, changed in place
+ * @param group the conversion fields
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileConversion(
     rows: ReadonlyArray<MutableRow>,
     group: ConversionGroup,
@@ -816,6 +1041,14 @@ function reconcileConversion(
     });
 }
 
+/**
+ * Give each row one lifecycle state, cycling through the states of the rule store, as the flags of a group.
+ *
+ * @param rows the rows, changed in place
+ * @param group the lifecycle flags by lifecycle role
+ * @param seed the generation seed
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileLifecycle(
     rows: ReadonlyArray<MutableRow>,
     group: Readonly<Record<string, SchemaProperty>>,
@@ -834,6 +1067,13 @@ function reconcileLifecycle(
     });
 }
 
+/**
+ * Make every row an active instance with no draft, as the Fiori elements mockserver loads mock data.
+ *
+ * @param rows the rows, changed in place
+ * @param group the draft state flags
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileDraft(
     rows: ReadonlyArray<MutableRow>,
     group: DraftGroup,
@@ -853,6 +1093,15 @@ function reconcileDraft(
     });
 }
 
+/**
+ * Give each row one of three processing states (nothing posted, primary posted, both posted), cycling by seed and row,
+ * and set the interpretation field to match.
+ *
+ * @param rows the rows, changed in place
+ * @param group the processing status fields
+ * @param seed the generation seed
+ * @param protectedProperties fields that must keep their values
+ */
 function reconcileProcessingStatus(
     rows: ReadonlyArray<MutableRow>,
     group: ProcessingStatusGroup,

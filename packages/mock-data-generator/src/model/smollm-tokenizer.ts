@@ -39,9 +39,15 @@ function isRawTokenizer(value: unknown): value is RawTokenizer {
 }
 
 interface SmolLm2Tokenizer extends CausalTokenizer {
+    /** The id of a special token by its content. */
     specialTokenId(content: string): number;
 }
 
+/**
+ * Build the byte-to-character table of byte-level BPE and its inverse.
+ *
+ * @returns the character of each byte and the byte of each character
+ */
 function byteAlphabet(): { bytesToCharacters: string[]; charactersToBytes: ReadonlyMap<string, number> } {
     const bytes: number[] = [];
     for (let byte = 33; byte <= 126; byte += 1) {
@@ -77,6 +83,12 @@ const { bytesToCharacters: BYTE_CHARACTER, charactersToBytes: CHARACTER_BYTE } =
 // The GPT-2 pre-tokenizer pattern of tokenizer.json, kept verbatim: any other split changes the trained token ids.
 const GPT2_SPLIT = /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu; // NOSONAR
 
+/**
+ * Split text so every digit is a segment of its own.
+ *
+ * @param text input text
+ * @returns the non-digit runs and single digits, in order
+ */
 function splitDigits(text: string): string[] {
     const result: string[] = [];
     let current = '';
@@ -97,10 +109,23 @@ function splitDigits(text: string): string[] {
     return result;
 }
 
+/**
+ * Map the UTF-8 bytes of a string to their byte-level BPE characters.
+ *
+ * @param value input string
+ * @returns one symbol per byte
+ */
 function byteSymbols(value: string): string[] {
     return Array.from(new TextEncoder().encode(value), (byte) => BYTE_CHARACTER[byte]);
 }
 
+/**
+ * Apply BPE merges repeatedly, always the lowest-ranked adjacent pair first.
+ *
+ * @param symbols symbols of one word
+ * @param ranks merge ranks by space-joined pair
+ * @returns the merged symbols
+ */
 function merge(symbols: string[], ranks: ReadonlyMap<string, number>): string[] {
     let result = symbols;
     while (result.length > 1) {
@@ -128,7 +153,9 @@ function merge(symbols: string[], ranks: ReadonlyMap<string, number>): string[] 
 /**
  * Byte-level BPE tokenizer matching the SmolLM2 tokenizer JSON.
  *
- * @param value
+ * @param value parsed tokenizer JSON
+ * @returns the tokenizer
+ * @throws {TypeError} when the JSON is not a BPE tokenizer with vocabulary and merges
  */
 export function createSmolLm2Tokenizer(value: unknown): SmolLm2Tokenizer {
     if (!isRawTokenizer(value)) {

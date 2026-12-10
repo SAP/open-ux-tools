@@ -3,6 +3,7 @@ const MAX_WORD_CHARACTERS = 100;
 const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/;
 
 interface MiniLmTokenizer {
+    /** Encode text into the input ids, attention mask and token type ids of the model, with boundary tokens. */
     encodeForModel(text: string): {
         inputIds: ReadonlyArray<number>;
         attentionMask: ReadonlyArray<number>;
@@ -10,6 +11,12 @@ interface MiniLmTokenizer {
     };
 }
 
+/**
+ * Lowercase text and split it into words and punctuation marks.
+ *
+ * @param text input text
+ * @returns the basic tokens
+ */
 function basicTokens(text: string): string[] {
     const result: string[] = [];
     let current = '';
@@ -35,6 +42,13 @@ function basicTokens(text: string): string[] {
     return result;
 }
 
+/**
+ * Split a word greedily into the longest vocabulary word pieces.
+ *
+ * @param word one basic token
+ * @param vocabulary token ids by piece
+ * @returns the pieces, or a single unknown token when the word cannot be covered
+ */
 function wordPieces(word: string, vocabulary: ReadonlyMap<string, number>): string[] {
     if (word.length > MAX_WORD_CHARACTERS) {
         return ['[UNK]'];
@@ -67,8 +81,10 @@ function wordPieces(word: string, vocabulary: ReadonlyMap<string, number>): stri
 /**
  * Minimal uncased WordPiece tokenizer matching the MiniLM encoder.
  *
- * @param vocabularyText
- * @param maxWordPieceTokens
+ * @param vocabularyText vocabulary file content, one token per line
+ * @param maxWordPieceTokens longest encoded sequence including boundary tokens; unbounded when absent
+ * @returns the tokenizer
+ * @throws {TypeError} when the token budget is below two
  */
 export function createMiniLmTokenizer(vocabularyText: string, maxWordPieceTokens?: number): MiniLmTokenizer {
     if (maxWordPieceTokens !== undefined && (!Number.isSafeInteger(maxWordPieceTokens) || maxWordPieceTokens < 2)) {

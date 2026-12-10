@@ -1263,7 +1263,7 @@ export function parseSemanticRuleStore(value: unknown): SemanticRuleStore {
  *
  * @returns the store and the SHA-256 of the exact bytes that were parsed; the package manifest must declare
  * the same digest
- * @throws {MockGenError} `RESOURCE_INTEGRITY` when the store is unreadable, not valid JSON or breaks its format
+ * @throws {import('../errors.js').MockGenError} `RESOURCE_INTEGRITY` when the store is unreadable, not valid JSON or breaks its format
  */
 export const packagedSemanticRules: () => Readonly<{ store: SemanticRuleStore; sha256: string }> = lazy(() => {
     const { value, sha256: digest } = loadDomainResource(

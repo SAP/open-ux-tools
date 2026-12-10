@@ -50,7 +50,7 @@ export function sha256Uint32(text: string): number {
  * @param filePath the file to hash
  * @param signal optional cancellation, checked before each chunk
  * @returns the lowercase hexadecimal digest
- * @throws the read error, or the signal's reason once it is aborted
+ * @throws {Error} the read error, or the signal's reason once it is aborted
  */
 export async function sha256File(filePath: string, signal?: AbortSignal): Promise<string> {
     const digest = createHash('sha256');

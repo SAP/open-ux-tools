@@ -8,6 +8,7 @@ import { sha256File } from '../hash.js';
 export type { OnnxBackend, OnnxTensorLike } from './onnx-backend.js';
 
 interface MiniLmTextEmbedder extends TextEmbedder {
+    /** Release the native session once pending embeddings finish. */
     dispose(): Promise<void>;
 }
 
@@ -42,7 +43,8 @@ export function createOnnxBackend(module: unknown, label: string): OnnxBackend {
 /**
  * Create a MiniLM embedder using the model's WordPiece and pooling contracts.
  *
- * @param options
+ * @param options model and vocabulary paths with their expected fingerprints, and the ONNX backend
+ * @returns an embedder that serializes its runs and can be disposed
  */
 export async function createMiniLmTextEmbedder(options: CreateMiniLmTextEmbedderOptions): Promise<MiniLmTextEmbedder> {
     if (!Number.isSafeInteger(options.hiddenSize) || options.hiddenSize <= 0) {

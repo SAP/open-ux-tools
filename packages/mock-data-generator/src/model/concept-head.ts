@@ -26,6 +26,14 @@ interface ConceptHeadContract {
     serializerFingerprint: string;
 }
 
+/**
+ * Require a value to be a plain object.
+ *
+ * @param value value to check
+ * @param label name used in the error message
+ * @returns the value as a record
+ * @throws {TypeError} when the value is not an object
+ */
 function record(value: unknown, label: string): Record<string, unknown> {
     if (!isRecord(value)) {
         throw new TypeError(`${label} must be an object`);
@@ -36,6 +44,15 @@ function record(value: unknown, label: string): Record<string, unknown> {
 // `cohesion` is training provenance from the head builder; accepted but unused at runtime.
 const CONCEPT_KEYS = new Set(['id', 'minimumSimilarity', 'cohesion']);
 
+/**
+ * Parse one concept entry and attach its value bank.
+ *
+ * @param value raw concept entry
+ * @param index position of the entry, used in error messages
+ * @param bankFor looks up the value bank of a concept id
+ * @returns the frozen concept bank
+ * @throws {TypeError} when the entry is malformed, carries values itself, has no value bank or has an invalid minimum similarity
+ */
 function parseConcept(
     value: unknown,
     index: number,
@@ -172,6 +189,13 @@ export function parseConceptHead(
 
 const NUMERIC_TYPES = new Set(['int', 'decimal']);
 
+/**
+ * Whether a concept can fill a column of the given primitive type.
+ *
+ * @param concept concept to test
+ * @param primitiveType the column primitive type
+ * @returns true for a numeric concept on a numeric column or a text concept on a string column
+ */
 function typeCompatible(concept: ConceptBank, primitiveType: string): boolean {
     // Numeric ranges only fill numeric columns; string banks only fill text columns of a concept observed as text.
     if (concept.valueKind === 'number' || concept.valueKind === 'decimal') {

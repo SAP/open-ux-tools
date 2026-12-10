@@ -11,13 +11,17 @@ export interface OnnxTensorLike {
 
 /** One loaded model graph. */
 export interface OnnxSessionLike {
+    /** Run the graph on named input tensors and return the named outputs. */
     run(feeds: Readonly<Record<string, OnnxTensorLike>>): Promise<Readonly<Record<string, OnnxTensorLike>>>;
+    /** Release the native session. */
     dispose?(): Promise<void> | void;
 }
 
 /** The part of the native ONNX runtime the packaged models use: loading a graph and building input tensors. */
 export interface OnnxBackend {
+    /** Load the graph at a path into a session. */
     createSession(modelPath: string): Promise<OnnxSessionLike>;
+    /** Build an input tensor of the given element type and dimensions. */
     tensor(type: OnnxTensorType, data: BigInt64Array | Float32Array, dimensions: ReadonlyArray<number>): OnnxTensorLike;
 }
 
@@ -30,12 +34,19 @@ export interface OnnxBackendProfile {
 }
 
 interface NativeOnnxSession {
+    /** Run the graph on named input tensors and return the named outputs. */
     run(feeds: Readonly<Record<string, OnnxTensorLike>>): Promise<Readonly<Record<string, OnnxTensorLike>>>;
+    /** Free the native session. */
     release(): Promise<void> | void;
 }
 
 interface NativeOnnxApi {
-    InferenceSession: { create(modelPath: string, options?: object): Promise<NativeOnnxSession> };
+    InferenceSession: {
+        /** Load the graph at a path into a native session. */ create(
+            modelPath: string,
+            options?: object
+        ): Promise<NativeOnnxSession>;
+    };
     Tensor: new (
         type: OnnxTensorType,
         data: BigInt64Array | Float32Array,

@@ -121,6 +121,12 @@ export async function createLearnedRuntime(
     );
 }
 
+/**
+ * SHA-256 of the canonical JSON form of a value.
+ *
+ * @param value a JSON-serializable value
+ * @returns the lowercase hexadecimal digest
+ */
 function fingerprint(value: unknown): string {
     return sha256(canonicalJson(value));
 }
@@ -278,6 +284,15 @@ function valueTierStatistics(
     };
 }
 
+/**
+ * The fingerprint of everything that determines a generation: the request, the options, the planner and the learned components.
+ *
+ * @param request the generation request
+ * @param options generation options
+ * @param learnedComponents fingerprints of the classifier, SFT and relevance models in use
+ * @returns the lowercase hexadecimal digest
+ * @throws {MockGenError} when the metadata exceeds the size limit
+ */
 export function createGenerationFingerprint(
     request: MockDataServiceRequest,
     options: MockDataGeneratorOptions = {},
@@ -305,6 +320,13 @@ export function createGenerationFingerprint(
     });
 }
 
+/**
+ * The fingerprints of the learned components a generation actually uses; none in deterministic mode.
+ *
+ * @param options generation options
+ * @param runtime the runtime that holds the components
+ * @returns the fingerprints of the classifier, SFT and relevance components that are present
+ */
 function runtimeFingerprints(
     options: MockDataGeneratorOptions,
     runtime: MockDataGeneratorRuntime
@@ -784,6 +806,12 @@ function outsidePositiveRange(value: number | undefined, maximum: number): boole
     return value !== undefined && (!Number.isSafeInteger(value) || value <= 0 || value > maximum);
 }
 
+/**
+ * Check generation options against their documented ranges.
+ *
+ * @param options generation options
+ * @throws {MockGenError} `REQUEST_INVALID` for the first option outside its valid range or type
+ */
 function validateOptions(options: MockDataGeneratorOptions): void {
     if (options.seed !== undefined && !Number.isSafeInteger(options.seed)) {
         throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, t('options.seed'));
@@ -842,6 +870,14 @@ function validateOptions(options: MockDataGeneratorOptions): void {
     }
 }
 
+/**
+ * Report which learned components the runtime can use and the resulting execution mode.
+ *
+ * @param runtime the runtime that holds the components
+ * @param classifierDegraded whether the classifier has failed in this session
+ * @param sftDegraded whether the SFT model has failed in this session
+ * @returns the mode and the state of each component
+ */
 function capabilities(
     runtime: MockDataGeneratorRuntime,
     classifierDegraded: boolean,
@@ -864,6 +900,12 @@ function capabilities(
     return { mode: 'deterministic', classifier, sft };
 }
 
+/**
+ * Pass a progress event to the runtime observer; a failing observer never affects generation.
+ *
+ * @param runtime the runtime that holds the observer
+ * @param event the progress event
+ */
 function reportProgress(runtime: MockDataGeneratorRuntime, event: MockDataGenerationProgress): void {
     try {
         runtime.onProgress?.(event);

@@ -66,10 +66,25 @@ function words(property: SchemaProperty): string[] {
     return label.some((word) => lifecycleWords().has(word)) ? label : tokens(property.name);
 }
 
+/**
+ * Whether any of a field's temporal words is in a marker set.
+ *
+ * @param property the field
+ * @param markers the words to look for
+ * @returns true when a word of the field is a marker
+ */
 function has(property: SchemaProperty, markers: ReadonlySet<string>): boolean {
     return words(property).some((word) => markers.has(word));
 }
 
+/**
+ * A diagnostic for a temporal constraint; the synthetic-assumption code is informational, every other code a warning.
+ *
+ * @param code the temporal diagnostic code
+ * @param constraint the constraint the diagnostic reports
+ * @param message what was found
+ * @returns the diagnostic, targeted at the constraint's resource
+ */
 function diagnostic(
     code: Extract<MockDataGeneratorDiagnosticCode, `${string}TEMPORAL_${string}`>,
     constraint: TemporalConstraint,
@@ -256,6 +271,13 @@ function inOrder(earlier: number, later: number): boolean {
     return earlier <= later;
 }
 
+/**
+ * The comparable number of a time value: seconds since midnight for a `time` field, UTC milliseconds otherwise.
+ *
+ * @param value the field value
+ * @param property the field
+ * @returns the number, or NaN when the value is not a string or cannot be parsed
+ */
 function comparable(value: JsonValue | undefined, property: SchemaProperty): number {
     if (typeof value !== 'string') {
         return Number.NaN;

@@ -64,7 +64,7 @@ export type {
  * @param request the service to generate
  * @param options generation options
  * @returns the result with its execution mode, validation and semantic coverage
- * @throws {MockGenError} for an invalid request or option, unreadable metadata, or a resource integrity failure
+ * @throws {import('./errors.js').MockGenError} for an invalid request or option, unreadable metadata, or a resource integrity failure
  */
 export async function generateService(
     request: MockDataServiceRequest,
@@ -85,7 +85,7 @@ export async function generateService(
  * @param options generation options
  * @param inspectionOptions what the report includes
  * @returns the versioned inspection report
- * @throws {MockGenError} for an invalid request or option, unreadable metadata, or a resource integrity failure
+ * @throws {import('./errors.js').MockGenError} for an invalid request or option, unreadable metadata, or a resource integrity failure
  */
 export async function inspectService(
     request: MockDataServiceRequest,

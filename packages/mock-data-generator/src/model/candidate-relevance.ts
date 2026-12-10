@@ -90,6 +90,13 @@ export function assertCandidateRelevanceHead(
     }
 }
 
+/**
+ * Collapse pipes and whitespace runs to single spaces and cut the text to a maximum length.
+ *
+ * @param value text to normalize
+ * @param maximumLength longest result in characters
+ * @returns the trimmed, truncated text
+ */
 function compact(value: string, maximumLength: number): string {
     return value
         .replace(/[|\s]+/gu, ' ')
@@ -101,7 +108,8 @@ function compact(value: string, maximumLength: number): string {
  * Render a field/value pair as short natural-language text; the value and field identity precede optional context
  * in the shared 64-token budget.
  *
- * @param pair
+ * @param pair field/value pair to describe
+ * @returns the pair as one semicolon-separated sentence
  */
 export function serializeCandidateRelevancePair(pair: SftCandidateRelevancePair): string {
     // The frozen sentence encoder reads words, not pipe-delimited technical fields.
@@ -122,7 +130,8 @@ export function serializeCandidateRelevancePair(pair: SftCandidateRelevancePair)
 /**
  * Score reviewed field/value pairs with a separately calibrated binary head.
  *
- * @param options
+ * @param options verifier options: the calibrated head, its fingerprint and the embedding runtime
+ * @returns a verifier that accepts the pairs whose relevance score clears the calibrated threshold
  */
 export function createEmbeddingCandidateRelevanceVerifier(
     options: CandidateRelevanceVerifierOptions

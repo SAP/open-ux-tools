@@ -660,7 +660,7 @@ function resolvePackagedBanks(store: ValueBankStore, digest: string): PackagedBa
  * The packaged value banks, read from the domain resource root, validated and resolved on first use.
  *
  * @returns the store, its digest and the named banks
- * @throws {MockGenError} `RESOURCE_INTEGRITY` when the store is unreadable, not valid JSON or breaks its format
+ * @throws {import('../errors.js').MockGenError} `RESOURCE_INTEGRITY` when the store is unreadable, not valid JSON or breaks its format
  */
 export const packagedBanks: () => PackagedBanks = lazy(() => {
     const { value, sha256: digest } = loadDomainResource(

@@ -31,7 +31,6 @@ const { generateProjectData } = await import('../../src/project-data.js');
 
 /**
  * Generate into a fresh project that already holds one record, and return the records written.
- *
  * @param signal the abort signal of the request
  * @returns the records in the data directory afterwards
  */

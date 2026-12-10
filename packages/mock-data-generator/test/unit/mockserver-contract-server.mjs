@@ -31,8 +31,8 @@ const server = createServer((request, response) =>
 );
 /**
  * The navigations of an entity type as the mockserver reads them.
- * @param entityType the entity type
- * @returns each navigation's name, cardinality, containment, target type and whether data can fill it
+ * @param {object} entityType the entity type
+ * @returns {Array<object>} each navigation's name, cardinality, containment, target type and whether data can fill it
  */
 const navigationsOf = (entityType) =>
     entityType.navigationProperties.map(

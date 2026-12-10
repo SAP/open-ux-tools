@@ -53,6 +53,13 @@ type CompanionRefresh = (
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>
 ) => Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
 
+/**
+ * The singular of a plural token (`ies` to `y`, a trailing `s` dropped, `children` to `child`); `has` and `ss` words
+ * are kept.
+ *
+ * @param token a lower-case word
+ * @returns the singular form
+ */
 function singular(token: string): string {
     if (token === 'has') {
         return token;
@@ -66,14 +73,37 @@ function singular(token: string): string {
     return token.endsWith('s') && !token.endsWith('ss') && token.length > 1 ? token.slice(0, -1) : token;
 }
 
+/**
+ * The words of an identifier or label, each in singular form.
+ *
+ * @param value the identifier or label
+ * @returns the singular tokens in order
+ */
 function rawTokens(value: string): ReadonlyArray<string> {
     return identifierTokens(value).map(singular);
 }
 
+/**
+ * The distinct singular words of an identifier or label, without the count and presence words `number`, `count`, `of`,
+ * `has` and `is`.
+ *
+ * @param value the identifier or label
+ * @returns the set of descriptive tokens
+ */
 function tokens(value: string): ReadonlySet<string> {
     return new Set(rawTokens(value).filter((token) => !['number', 'count', 'of', 'has', 'is'].includes(token)));
 }
 
+/**
+ * The rows of a resource that other rows may reference: the published rows when authored rows are authoritative,
+ * otherwise the generated rows.
+ *
+ * @param graph schema graph
+ * @param resource the resource
+ * @param resources generated rows by resource
+ * @param existingData authored data by resource
+ * @returns the rows, empty for an unknown resource
+ */
 function authoritativeRows(
     graph: SchemaGraph,
     resource: string,
@@ -1484,6 +1514,14 @@ function rowCandidatePool(
     return candidatePool;
 }
 
+/**
+ * The words that name what a relationship's source side is about: its partner, else its source entity set, else its
+ * source resource name.
+ *
+ * @param relationship the relationship
+ * @param sourceEntity the entity at the source end, when known
+ * @returns the descriptor tokens
+ */
 function descriptorTokens(
     relationship: SchemaRelationship,
     sourceEntity: SchemaEntity | undefined
@@ -1491,6 +1529,15 @@ function descriptorTokens(
     return tokens(relationship.partner ?? sourceEntity?.entitySetName ?? relationship.fromEntitySet);
 }
 
+/**
+ * The relationship whose descriptor words all occur in a field's name, preferring the longest descriptor and then the
+ * first source entity set in code-point order.
+ *
+ * @param property the field, such as a count or presence field
+ * @param relationships candidate relationships
+ * @param entities entities by entity set name
+ * @returns the best matching relationship, or undefined when none matches
+ */
 function matchingRelationship(
     property: SchemaProperty,
     relationships: ReadonlyArray<SchemaRelationship>,
@@ -1551,6 +1598,16 @@ function isValueListDomainColumn(graph: SchemaGraph, entity: SchemaEntity, prope
     });
 }
 
+/**
+ * The relationship an unnamed count or presence field of a parent entity implies: a child entity, named by words the
+ * field name contains, that carries every non-draft parent key with the same type and no value-list rule. No
+ * relationship is returned when none or several candidates tie for the longest descriptor.
+ *
+ * @param graph schema graph
+ * @param parent the entity holding the field
+ * @param property the count or presence field
+ * @returns an inferred relationship from the child to the parent, or undefined
+ */
 function derivedRelationshipForProperty(
     graph: SchemaGraph,
     parent: SchemaEntity,
@@ -1605,6 +1662,13 @@ function derivedRelationshipForProperty(
     });
 }
 
+/**
+ * The relationships implied by count and presence fields (`has`, `count`, `number of`) that no declared or generated
+ * relationship already backs, one per distinct source, target and key mapping.
+ *
+ * @param graph schema graph
+ * @returns the derived relationships
+ */
 function derivedRelationships(graph: SchemaGraph): ReadonlyArray<SchemaRelationship> {
     const existing = generationRelationships(graph);
     const signatures = new Set(
@@ -1665,6 +1729,16 @@ function relationshipBoundProperties(graph: SchemaGraph): ReadonlySet<string> {
     );
 }
 
+/**
+ * Link the generated rows of derived child domains to parent rows, copying parent key values into the child's key
+ * fields. A child entity whose keys would stop being unique is left as it was; supplied rows and relationship-bound
+ * fields are not changed.
+ *
+ * @param graph schema graph
+ * @param resources generated rows by resource
+ * @param existingData authored data by resource
+ * @returns the rows by resource with aligned child rows
+ */
 function alignDerivedChildDomains(
     graph: SchemaGraph,
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
@@ -1714,6 +1788,13 @@ function alignDerivedChildDomains(
     );
 }
 
+/**
+ * A count as a value of the field's type: a string for a string field, a number otherwise.
+ *
+ * @param property the count field
+ * @param count the count
+ * @returns the value, or undefined when it is invalid for the field
+ */
 function countValue(property: SchemaProperty, count: number): JsonValue | undefined {
     const value: JsonValue = property.primitiveType === 'string' ? String(count) : count;
     return propertyValueIsValid(property, value) ? value : undefined;
@@ -1837,6 +1918,17 @@ function deriveFromChildren(
     }
 }
 
+/**
+ * Derive count and presence fields of parent rows from the related child rows. A count with no unambiguous child
+ * domain is set to zero and reported.
+ *
+ * @param graph schema graph
+ * @param resources generated rows by resource
+ * @param existingData authored data by resource
+ * @param diagnostics sink for counts without a backing child domain
+ * @param classifications semantic classifications by `EntitySet.Property`
+ * @returns the rows by resource with derived fields
+ */
 function deriveRelationshipFields(
     graph: SchemaGraph,
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,

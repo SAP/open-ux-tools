@@ -42,6 +42,13 @@ const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 const COMPLETE_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/u;
 const EXACT_NUMBER = /^(-?)(\d*)(?:(\.)(\d*))?$/u;
 
+/**
+ * Start a grammar state that accepts one JSON row object with the requested fields, in order.
+ *
+ * @param fields fields the row must contain
+ * @param options grammar options
+ * @returns the initial grammar state
+ */
 export function createJsonRowGrammar(
     fields: ReadonlyArray<SftGrammarField>,
     options: JsonRowGrammarOptions
@@ -62,10 +69,23 @@ export function createJsonRowGrammar(
     };
 }
 
+/**
+ * Whether the row object has been closed.
+ *
+ * @param state grammar state
+ * @returns true when the grammar reached its final phase
+ */
 export function grammarComplete(state: JsonRowGrammarState): boolean {
     return state.phase === 'done';
 }
 
+/**
+ * Whether a character can begin the current field value.
+ *
+ * @param state grammar state
+ * @param character candidate character
+ * @returns true when the character opens a value of the field kind, or null for a nullable field
+ */
 function startAllowed(state: JsonRowGrammarState, character: string): boolean {
     if (state.nullable && character === 'n') {
         return true;
@@ -82,6 +102,12 @@ function startAllowed(state: JsonRowGrammarState, character: string): boolean {
     return character === 't' || character === 'f';
 }
 
+/**
+ * Whether text is a prefix of a JSON number.
+ *
+ * @param text number text so far
+ * @returns true when some completion is a valid JSON number
+ */
 function numberPrefixAllowed(text: string): boolean {
     return (
         text === '-' ||
@@ -126,6 +152,13 @@ function exactNumberPrefixAllowed(format: SftNumberFormat, text: string): boolea
     return !(sign && format.minimum !== undefined && -magnitude < format.minimum);
 }
 
+/**
+ * Whether text is a complete number of the format within its range.
+ *
+ * @param format type-exact number format
+ * @param text number text so far
+ * @returns true when the text is a finished in-range number
+ */
 function exactNumberComplete(format: SftNumberFormat, text: string): boolean {
     const match = EXACT_NUMBER.exec(text);
     if (!match || !exactNumberPrefixAllowed(format, text)) {
@@ -142,6 +175,13 @@ function exactNumberComplete(format: SftNumberFormat, text: string): boolean {
     );
 }
 
+/**
+ * Whether text is a prefix of a number, boolean or null literal allowed for the field.
+ *
+ * @param state grammar state
+ * @param text literal text so far
+ * @returns true when some completion is a valid literal
+ */
 function literalPrefixAllowed(state: JsonRowGrammarState, text: string): boolean {
     const literals = [...(state.valueKind === 'boolean' ? ['true', 'false'] : []), ...(state.nullable ? ['null'] : [])];
     let number = false;
@@ -151,6 +191,12 @@ function literalPrefixAllowed(state: JsonRowGrammarState, text: string): boolean
     return number || literals.some((literal) => literal.startsWith(text));
 }
 
+/**
+ * Whether the literal read so far is a finished number, boolean or null allowed for the field.
+ *
+ * @param state grammar state
+ * @returns true when the literal text is complete
+ */
 function literalComplete(state: JsonRowGrammarState): boolean {
     let number = false;
     if (state.valueKind === 'number') {
@@ -165,6 +211,13 @@ function literalComplete(state: JsonRowGrammarState): boolean {
     );
 }
 
+/**
+ * Whether a character can extend the current string value, respecting escapes, the length bound and the requirement for a letter or digit.
+ *
+ * @param state grammar state
+ * @param character candidate character
+ * @returns true when the string can still end validly after the character
+ */
 function stringCharacterAllowed(state: JsonRowGrammarState, character: string): boolean {
     if (state.escaped) {
         if (
@@ -202,6 +255,13 @@ function stringCharacterAllowed(state: JsonRowGrammarState, character: string): 
     );
 }
 
+/**
+ * Whether a character is valid next in the current phase.
+ *
+ * @param state grammar state
+ * @param character candidate character
+ * @returns true when the character keeps the row completable
+ */
 function characterAllowed(state: JsonRowGrammarState, character: string): boolean {
     if (state.separatorSpace) {
         return character === ' ';
@@ -235,6 +295,13 @@ function characterAllowed(state: JsonRowGrammarState, character: string): boolea
     }
 }
 
+/**
+ * Consume one character in the current phase.
+ *
+ * @param state grammar state
+ * @param character character taken from the output
+ * @returns the next grammar state
+ */
 function advanceCharacter(state: JsonRowGrammarState, character: string): JsonRowGrammarState {
     if (state.separatorSpace) {
         return character === ' ' ? { ...state, separatorSpace: false } : state;
@@ -399,6 +466,13 @@ export function textAllowed(
     return true;
 }
 
+/**
+ * Consume a text character by character.
+ *
+ * @param state grammar state
+ * @param text text taken from the output
+ * @returns the grammar state after the text
+ */
 export function advanceText(state: JsonRowGrammarState, text: string): JsonRowGrammarState {
     let current = state;
     for (const character of text) {

@@ -19,6 +19,12 @@ import { canonicalJson, sha256 } from './hash.js';
 import { relationshipsResolve } from './generation/rows.js';
 import { containedTargets, flattenContainedRows } from './generation/containment.js';
 
+/**
+ * The initial rows that can be hashed, when the source exposes them in full.
+ *
+ * @param initialRows the existing initial rows of a resource
+ * @returns the rows, or undefined when they are not enumerable
+ */
 function rowsForHash(initialRows: ExistingInitialRows): ReadonlyArray<unknown> | undefined {
     if (initialRows.source === 'json' || (initialRows.source === 'contributor' && initialRows.enumerable)) {
         return initialRows.rows;
@@ -26,6 +32,12 @@ function rowsForHash(initialRows: ExistingInitialRows): ReadonlyArray<unknown> |
     return undefined;
 }
 
+/**
+ * The classifier's top candidates, or the single chosen role when it reported no list.
+ *
+ * @param classification the raw classification, if any
+ * @returns the candidate roles with their confidence
+ */
 function rawTop(
     classification: SemanticClassification | undefined
 ): ReadonlyArray<Readonly<{ role: string; confidence: number }>> {
@@ -35,6 +47,12 @@ function rawTop(
     return classification.top ?? [{ role: classification.role, confidence: classification.confidence }];
 }
 
+/**
+ * Whether a value provider is available for the accepted role.
+ *
+ * @param acceptedRole the role the plan accepted, if any
+ * @returns `available` for a role with a value bank, otherwise `not-selected`
+ */
 function providerState(acceptedRole: string | undefined): MockDataGeneratorFieldDecisionInspection['providerState'] {
     // A role with no value bank selects no provider, whatever the plan accepted.
     if (!acceptedRole || !providerCapableRoles().has(acceptedRole)) {
@@ -43,6 +61,12 @@ function providerState(acceptedRole: string | undefined): MockDataGeneratorField
     return 'available';
 }
 
+/**
+ * Summarize the domain validation of a result from its diagnostics.
+ *
+ * @param result the generation result
+ * @returns `failed` for a domain conflict or invalid tuple, `unverified` when a semantic check could not run, otherwise `passed`
+ */
 function domainValidationStatus(result: MockDataGeneratorResult): 'passed' | 'failed' | 'unverified' {
     if (
         result.diagnostics.some(({ code }) =>
@@ -131,6 +155,18 @@ function classifierPrediction(
     });
 }
 
+/**
+ * Build the inspection record of one field: its raw, detected and final classifications and the evidence.
+ *
+ * @param resource the entity set name
+ * @param entity the entity the field belongs to
+ * @param property the field
+ * @param rawClassification the classifier's own result, if any
+ * @param detectedClassification the role detected before acceptance, if any
+ * @param finalClassification the classification the plan used, if any
+ * @param valueTier the tier that wrote most of the field's cells, if known
+ * @returns the frozen field decision
+ */
 function decision(
     resource: string,
     entity: SchemaGraph['entities'][number],

@@ -5,7 +5,6 @@ import { parseEdmx } from '../../src/schema/edmx.js';
 /**
  * A to-many navigation without a referential constraint whose target is keyed by the source's whole key alone, so the
  * inferred relationship is turned around: the target rows reference the source rows.
- *
  * @param names the entity, key, count and navigation names
  * @param names.source the source entity type
  * @param names.target the target entity type

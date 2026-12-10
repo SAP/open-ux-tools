@@ -33,6 +33,13 @@ import { activeDraftValue } from './draft-state.js';
 import { stringFacets } from '../spec/facets.js';
 import { timeOfDayJson } from '../spec/odata.js';
 
+/**
+ * The semantic role to route a field by, or undefined when it has no usable classification: none, an unknown role, or a
+ * confidence below its routing threshold (a best-effort decision is routed regardless of confidence).
+ *
+ * @param classification the field's classification, when it has one
+ * @returns the role to route by
+ */
 function routedRole(classification: SemanticClassification | undefined): string | undefined {
     if (
         !classification ||
@@ -45,6 +52,12 @@ function routedRole(classification: SemanticClassification | undefined): string 
     return classification.role;
 }
 
+/**
+ * A technical name as words with a capital first letter, such as `Settlement type` for `settlementType`.
+ *
+ * @param value the technical name
+ * @returns the humanized name
+ */
 function humanize(value: string): string {
     return identifierWords(value, { splitAcronyms: false })
         .join(' ')
@@ -99,10 +112,23 @@ export function codeShaped(name: string, ordinal: number, maximumLength?: number
     return `${prefix}${String(ordinal % 10 ** digits).padStart(digits, '0')}`.slice(0, length);
 }
 
+/**
+ * The distinct enum values of a field, in declaration order.
+ *
+ * @param property the field
+ * @returns the values, empty when the field has no enumeration
+ */
 function uniqueEnumValues(property: SchemaProperty): ReadonlyArray<string | number | boolean> {
     return [...new Set(property.enumValues ?? [])];
 }
 
+/**
+ * An ordinal as a base64 string of its big-endian bytes, at least one byte.
+ *
+ * @param ordinal the ordinal
+ * @param maximumLength the declared length of the key; an empty string when zero
+ * @returns the base64 text
+ */
 function binaryOrdinal(ordinal: number, maximumLength?: number): string {
     if (maximumLength === 0) {
         return '';
@@ -111,6 +137,14 @@ function binaryOrdinal(ordinal: number, maximumLength?: number): string {
     return Buffer.from(hexadecimal.length % 2 === 0 ? hexadecimal : `0${hexadecimal}`, 'hex').toString('base64');
 }
 
+/**
+ * A zero-padded number key of an exact length for an ordinal, wrapping within the numbers of that length (a
+ * one-character key starts at 0, a longer one at 10^(length-1)).
+ *
+ * @param length the key length in digits
+ * @param ordinal the ordinal
+ * @returns the key
+ */
 function numericStringKey(length: number, ordinal: number): string {
     const capacity = 10n ** BigInt(length);
     const baseline = length === 1 ? 0n : 10n ** BigInt(length - 1);
@@ -123,6 +157,13 @@ interface GovernedStringKeyDomain {
     value: (ordinal: number, offset?: number) => string;
 }
 
+/**
+ * A power capped at the saturated key capacity, so a long key cannot overflow a number.
+ *
+ * @param base the base
+ * @param exponent the exponent
+ * @returns the power, at most the saturated key capacity
+ */
 function cappedPower(base: number, exponent: number): number {
     let result = 1;
     for (let index = 0; index < exponent && result < SATURATED_KEY_CAPACITY; index += 1) {
@@ -178,7 +219,8 @@ function serialNumberKeyDomain(property: SchemaProperty): GovernedStringKeyDomai
 /**
  * Keep governed key formatting and declared capacity on the same domain definition.
  *
- * @param property
+ * @param property the key property
+ * @returns the key domain, or undefined when no format governs the key
  */
 function governedStringKeyDomain(property: SchemaProperty): GovernedStringKeyDomain | undefined {
     // A key that metadata declares a digit sequence is a zero-padded number, whatever its name.
@@ -236,6 +278,15 @@ function readableStringKeyDomain(
     };
 }
 
+/**
+ * The range an integer field takes values from: the preferred range clipped to the field's numeric facets. When the two
+ * do not overlap, the facet range is used.
+ *
+ * @param property the field
+ * @param preferredMinimum the lowest value to prefer
+ * @param preferredMaximum the highest value to prefer
+ * @returns the inclusive minimum and maximum
+ */
 function integerRange(
     property: SchemaProperty,
     preferredMinimum: number,
@@ -266,6 +317,18 @@ function keyDateStartMs(dateWindow: DateWindow, seed: number, scope: string): nu
     return dateWindow.startMs + (sha256Uint32(`${seed}:${scope}:date-key`) % spreadDays) * MILLISECONDS_PER_DAY;
 }
 
+/**
+ * The key value of an ordinal for a key property, by type: an enum member, a counter, a hash-derived guid, a
+ * consecutive date or timestamp, a time of day, binary bytes or a string in the key's governed format.
+ *
+ * @param property the key property
+ * @param ordinal the ordinal of the row within the key's domain
+ * @param seed the generation seed
+ * @param scope the key scope, which separates the domains of unrelated keys
+ * @param dateWindow the calendar window that key dates start in
+ * @returns the key value
+ * @throws {TypeError} when the property type cannot be a key
+ */
 function keyValue(
     property: SchemaProperty,
     ordinal: number,
@@ -341,10 +404,24 @@ interface KeyGenerationProfile {
     role?: string;
 }
 
+/**
+ * The reference that identifies a property of an entity set across the graph.
+ *
+ * @param entitySetName the entity set
+ * @param propertyName the property
+ * @returns the reference
+ */
 function propertyReference(entitySetName: string, propertyName: string): string {
     return `${entitySetName}\u0000${propertyName}`;
 }
 
+/**
+ * One property that stands for a group of shared keys: their common type with the facets every member accepts (the
+ * shortest length, the tightest numeric range and the enum members all of them allow).
+ *
+ * @param properties the keys of the group
+ * @returns the common property, or undefined when the types differ or the facets leave no value
+ */
 function commonKeyProperty(properties: ReadonlyArray<SchemaProperty>): SchemaProperty | undefined {
     const first = properties[0];
     if (!first || properties.some(({ primitiveType }) => primitiveType !== first.primitiveType)) {
@@ -396,6 +473,12 @@ function commonKeyProperty(properties: ReadonlyArray<SchemaProperty>): SchemaPro
     };
 }
 
+/**
+ * A signature of a relationship from its entity sets and its sorted property mappings, for detecting duplicates.
+ *
+ * @param relationship the relationship
+ * @returns the signature
+ */
 function relationshipSignature(relationship: SchemaRelationship): string {
     return `${relationship.fromEntitySet}->${relationship.toEntitySet}:${relationship.mappings
         .map(({ sourceProperty, targetProperty }) => `${sourceProperty}->${targetProperty}`)
@@ -406,7 +489,8 @@ function relationshipSignature(relationship: SchemaRelationship): string {
 /**
  * Orient navigation edges as child-to-parent dependencies for generation and validation.
  *
- * @param graph
+ * @param graph service schema
+ * @returns the oriented relationships, one per distinct source, target and mapping
  */
 export function generationRelationships(graph: SchemaGraph): ReadonlyArray<SchemaRelationship> {
     const entities = new Map(graph.entities.map((entity) => [entity.entitySetName, entity]));
@@ -707,6 +791,14 @@ function keyRole(
         : routedRole(classifications.get(semanticPropertyKey(entity.entitySetName, property.name)));
 }
 
+/**
+ * The key generation profile of a key: the one of its shared key group, else its own scope.
+ *
+ * @param entity the key's entity
+ * @param property the key
+ * @param profiles key generation profiles by property reference
+ * @returns the profile
+ */
 function keyProfile(
     entity: SchemaEntity,
     property: SchemaProperty,
@@ -847,7 +939,7 @@ function typedInstant(hash: number, dateWindow: DateWindow): Date {
  * @param rowIndex the zero-based row
  * @param seed the generation seed
  * @param hash the stable per-cell hash
- * @param dateWindow
+ * @param dateWindow the calendar window that date values fall in
  * @returns a value of the property's primitive type
  */
 function typedValue(
@@ -899,6 +991,13 @@ function typedValue(
     }
 }
 
+/**
+ * How many distinct values a key can take, by type: its enum members, two for a boolean, its numeric range, its string
+ * or binary capacity. Types with no such bound have none.
+ *
+ * @param property the key property
+ * @returns the cardinality, or undefined when it is unbounded
+ */
 function finiteKeyCardinality(property: SchemaProperty): number | undefined {
     if (property.enumValues) {
         return uniqueEnumValues(property).length;
@@ -960,6 +1059,18 @@ function binaryKeyCardinality(maxLength: number): number {
     return Math.min(256 ** Math.min(maxLength, 4), SATURATED_KEY_CAPACITY);
 }
 
+/**
+ * Plan the keys of an entity: how many rows can have distinct keys, and the ordinal each key takes per row. A key's
+ * ordinal cycles within its cardinality, offset by the strides of the other keys, so key tuples stay unique; the row
+ * count is capped at the capacity of every key together.
+ *
+ * @param entity the entity
+ * @param requestedRows the rows asked for
+ * @param profiles key generation profiles by property reference
+ * @param classifications planned semantic roles by `EntitySet.Property`
+ * @param descriptiveKeys keys that describe rather than identify and so get no ordinal
+ * @returns the row count and the ordinal of each key by row index
+ */
 function keyPlan(
     entity: SchemaEntity,
     requestedRows: number,
@@ -1075,6 +1186,16 @@ export function retagValueTier(
     }
 }
 
+/**
+ * The rows of a relationship's target that references must resolve against: the published rows when the caller supplied
+ * authoritative rows, otherwise the generated rows.
+ *
+ * @param graph service schema
+ * @param relationship the relationship
+ * @param resources generated rows by entity set
+ * @param existingData rows the caller supplied, by entity set
+ * @returns the target rows, or undefined when the target has none
+ */
 function authoritativeTargetRows(
     graph: SchemaGraph,
     relationship: SchemaGraph['relationships'][number],
@@ -1125,6 +1246,15 @@ function assignableTargetRows(
     return added.length > 0 ? added : published;
 }
 
+/**
+ * The references a source row can take from a relationship: one per target row, skipping parent values the foreign
+ * key's facets reject. With no usable target row, a null reference when every mapped source field is nullable, else none.
+ *
+ * @param relationship the relationship
+ * @param targetRows the target rows
+ * @param sourceEntity the relationship's source entity
+ * @returns the candidate assignments of the source fields
+ */
 function relationshipAssignmentCandidates(
     relationship: SchemaGraph['relationships'][number],
     targetRows: ReadonlyArray<MockDataRow> | undefined,
@@ -1156,6 +1286,13 @@ function relationshipAssignmentCandidates(
     return candidates.length === 0 ? relationshipAssignmentCandidates(relationship, [], sourceEntity) : candidates;
 }
 
+/**
+ * Whether two JSON values are the same, by identity or by their serialization.
+ *
+ * @param left the first value
+ * @param right the second value
+ * @returns true when they are the same
+ */
 function sameJsonValue(left: JsonValue, right: JsonValue): boolean {
     return Object.is(left, right) || JSON.stringify(left) === JSON.stringify(right);
 }
@@ -1173,10 +1310,23 @@ interface RelationshipSearchBudget {
 
 const MAX_RELATIONSHIP_SEARCH_STEPS = 2_000_000;
 
+/**
+ * A signature of a JSON value that tells its type apart, such as `number:1` from `string:"1"`.
+ *
+ * @param value the value
+ * @returns the signature
+ */
 function valueSignature(value: JsonValue): string {
     return `${typeof value}:${JSON.stringify(value)}`;
 }
 
+/**
+ * A signature of an assignment over some of its properties, in the order given.
+ *
+ * @param assignment the assignment
+ * @param propertyNames the properties to include
+ * @returns the signature
+ */
 function assignmentSignature(
     assignment: Readonly<Record<string, JsonValue>>,
     propertyNames: ReadonlyArray<string>
@@ -1184,12 +1334,25 @@ function assignmentSignature(
     return propertyNames.map((name) => `${name}=${valueSignature(assignment[name])}`).join('|');
 }
 
+/**
+ * A signature of a relationship domain: its property names and every candidate over them.
+ *
+ * @param domain the domain
+ * @returns the signature
+ */
 function domainSignature(domain: IndexedRelationshipDomain): string {
     return `${domain.propertyNames.join('\u0000')}\u0001${domain.candidates
         .map((candidate) => assignmentSignature(candidate, domain.propertyNames))
         .join('\u0002')}`;
 }
 
+/**
+ * Order two relationship domains by their signatures, so the search order does not depend on input order.
+ *
+ * @param left the first domain
+ * @param right the second domain
+ * @returns a negative, zero or positive number, as for a sort comparator
+ */
 function compareDomains(left: IndexedRelationshipDomain, right: IndexedRelationshipDomain): number {
     return compareCodePoints(domainSignature(left), domainSignature(right));
 }
@@ -1231,10 +1394,24 @@ function indexedRelationshipDomain(
     };
 }
 
+/**
+ * Whether two relationship domains assign at least one property in common.
+ *
+ * @param left the first domain
+ * @param right the second domain
+ * @returns true when they share a property
+ */
 function domainsOverlap(left: IndexedRelationshipDomain, right: IndexedRelationshipDomain): boolean {
     return left.propertyNames.some((name) => right.propertyNames.includes(name));
 }
 
+/**
+ * Group relationship domains into connected components, where domains sharing a property are connected. The components
+ * and the domains within them are in signature order.
+ *
+ * @param domains the domains of one source entity set
+ * @returns the connected components
+ */
 function connectedDomainComponents(
     domains: ReadonlyArray<IndexedRelationshipDomain>
 ): ReadonlyArray<ReadonlyArray<IndexedRelationshipDomain>> {
@@ -1259,6 +1436,13 @@ function connectedDomainComponents(
     return components.sort((left, right) => compareDomains(left[0], right[0]));
 }
 
+/**
+ * Order the domains of one connected component: most connected first, then fewest candidates, and afterwards each next
+ * domain overlaps the already ordered domains most.
+ *
+ * @param domains the domains of one connected component
+ * @returns the domains in search order
+ */
 function orderConnectedDomains(domains: ReadonlyArray<IndexedRelationshipDomain>): IndexedRelationshipDomain[] {
     const remaining = [...domains];
     remaining.sort((left, right) => {
@@ -1289,6 +1473,15 @@ function orderConnectedDomains(domains: ReadonlyArray<IndexedRelationshipDomain>
     return ordered;
 }
 
+/**
+ * The candidates of a domain that agree with an assignment on the properties they share. Domains that share nothing
+ * offer all candidates. The candidates are indexed by shared properties, and the search budget is charged for indexing.
+ *
+ * @param domain the domain
+ * @param assignment the properties assigned so far
+ * @param budget the relationship search budget, marked exhausted when the indexing exceeds it
+ * @returns the compatible candidates, none when the budget is exhausted
+ */
 function compatibleDomainCandidates(
     domain: IndexedRelationshipDomain,
     assignment: Readonly<Record<string, JsonValue>>,
@@ -1331,6 +1524,16 @@ function relationshipSearchOrder(
     return connectedDomainComponents(domains).flatMap((component) => orderConnectedDomains(component));
 }
 
+/**
+ * Search for one assignment that takes a candidate from every domain, agreeing where domains share a property and
+ * accepted by the caller. The candidates are tried from a start rotated by the row index, with backtracking.
+ *
+ * @param ordered the domains in search order
+ * @param rowIndex the row, which rotates the first candidate tried
+ * @param budget the relationship search budget, marked exhausted when exceeded
+ * @param accept whether a complete assignment is acceptable
+ * @returns the assignment, or undefined when none is found
+ */
 function findCompatibleRelationshipAssignment(
     ordered: ReadonlyArray<IndexedRelationshipDomain>,
     rowIndex: number,
@@ -1366,10 +1569,11 @@ function findCompatibleRelationshipAssignment(
 /**
  * Validate every generated relationship against the final authoritative parent domains.
  *
- * @param graph
- * @param resources
- * @param existingData
+ * @param graph service schema
+ * @param resources generated rows by entity set
+ * @param existingData rows the caller supplied, by entity set
  * @param failures unresolved references when the caller has already computed them
+ * @throws {TypeError} when a generated reference does not resolve to a target row
  */
 export function assertRelationshipIntegrity(
     graph: SchemaGraph,
@@ -1439,6 +1643,15 @@ export function relationshipIntegrityFailures(
     return failures;
 }
 
+/**
+ * The number of rows of a resource: one for a singleton, else the configured rows per entity (by resource name, then
+ * entity name, defaulting to five).
+ *
+ * @param target the requested resource
+ * @param entity its entity
+ * @param options generator options
+ * @returns the row count
+ */
 function rowCount(target: MockDataTarget, entity: SchemaEntity, options: MockDataGeneratorOptions): number {
     if (target.kind === 'singleton') {
         return 1;

@@ -1,9 +1,11 @@
 /**
  * Sentence-transformers mean pooling followed by L2 normalization.
  *
- * @param lastHiddenState
- * @param attentionMask
- * @param hiddenSize
+ * @param lastHiddenState flat hidden states of one sequence, token-major
+ * @param attentionMask mask of each token position
+ * @param hiddenSize width of one hidden state
+ * @returns the unit-length sentence vector
+ * @throws {TypeError} when the output shape does not match the mask and hidden size
  */
 export function meanPoolAndNormalize(
     lastHiddenState: Float32Array,

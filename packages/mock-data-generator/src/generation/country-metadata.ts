@@ -7,6 +7,15 @@ import { SAP_V2_SEMANTICS_COUNTRY, SAP_V2_TERM, VOCABULARY_TERM_SUFFIX } from '.
 import { pushUniqueDiagnostic } from './rows.js';
 import { fitDisplayText } from './value-list-context.js';
 
+/**
+ * Whether a field holds a country code: classified with the country role, or annotated as a country by the SAP V2
+ * semantics or the `IsCountry` vocabulary term.
+ *
+ * @param entity owning entity
+ * @param property candidate field
+ * @param classifications semantic classifications by `EntitySet.Property`, when known
+ * @returns true for a country code field
+ */
 function isCountryCodeProperty(
     entity: SchemaEntity,
     property: SchemaProperty,
@@ -26,6 +35,14 @@ function isCountryCodeProperty(
     });
 }
 
+/**
+ * The localized display name of a two-letter region code, or undefined when the value is no such code or the format
+ * provider does not support it.
+ *
+ * @param names region display names of the locale
+ * @param value candidate region code
+ * @returns the region name
+ */
 function regionName(names: Intl.DisplayNames, value: unknown): string | undefined {
     if (typeof value !== 'string') {
         return undefined;
@@ -45,6 +62,13 @@ function regionName(names: Intl.DisplayNames, value: unknown): string | undefine
     }
 }
 
+/**
+ * The country code fields of an entity that have a linked text field.
+ *
+ * @param entity owning entity
+ * @param classifications semantic classifications by `EntitySet.Property`, when known
+ * @returns the country code fields with a text link
+ */
 function countryProperties(
     entity: SchemaEntity,
     classifications?: ReadonlyMap<string, SemanticClassification>
@@ -57,11 +81,12 @@ function countryProperties(
 /**
  * Fill linked country-name companions from their generated country codes.
  *
- * @param graph
- * @param resources
- * @param diagnostics
- * @param locale
- * @param classifications
+ * @param graph schema graph
+ * @param resources generated rows by resource
+ * @param diagnostics sink for unsupported country codes
+ * @param locale locale of the country names
+ * @param classifications semantic classifications by `EntitySet.Property`, when known
+ * @returns the rows by resource with the country names filled in
  */
 export function applyCountryMetadata(
     graph: SchemaGraph,

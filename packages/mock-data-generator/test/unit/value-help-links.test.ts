@@ -3,7 +3,6 @@ import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
 /**
  * A value list with two parameters: `Mo.Pk` reads `Mps`, which also returns `Mk`; `Mo.Mk` itself reads `Mas`.
  * So the value-help column `Mps.Mk` feeds a field that draws from `Mas`. Names are meaningless on purpose.
- *
  * @returns the metadata
  */
 function metadata(): string {

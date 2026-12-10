@@ -32,6 +32,13 @@ export interface GeneratedProjectData {
     files: ReadonlyArray<string>;
 }
 
+/**
+ * Split a relative directory path into segments, rejecting anything that could leave the project.
+ *
+ * @param path the relative directory path, with either separator
+ * @returns the path segments
+ * @throws {MockGenError} `PROJECT_PATH_UNSAFE` for an absolute path or an empty, `.` or `..` segment
+ */
 function safeDirectory(path: string): ReadonlyArray<string> {
     const parts = path.replaceAll('\\', '/').split('/');
     if (isAbsolute(path) || parts.some((part) => !part || part === '.' || part === '..')) {
@@ -40,6 +47,13 @@ function safeDirectory(path: string): ReadonlyArray<string> {
     return parts;
 }
 
+/**
+ * Whether a path is an existing real directory.
+ *
+ * @param path the path to check
+ * @returns true when the directory exists, false when the path is absent
+ * @throws {MockGenError} `PROJECT_PATH_UNSAFE` when the path exists but is a file or a link
+ */
 async function existingDirectory(path: string): Promise<boolean> {
     try {
         const details = await lstat(path);
@@ -55,6 +69,12 @@ async function existingDirectory(path: string): Promise<boolean> {
     }
 }
 
+/**
+ * Check a directory tree for links and special files.
+ *
+ * @param path the directory to scan recursively
+ * @throws {MockGenError} `PROJECT_PATH_UNSAFE` for any entry that is not a regular file or directory
+ */
 async function assertSafeContents(path: string): Promise<void> {
     for (const entry of await readdir(path, { withFileTypes: true })) {
         if (entry.isSymbolicLink() || (!entry.isFile() && !entry.isDirectory())) {
@@ -66,6 +86,13 @@ async function assertSafeContents(path: string): Promise<void> {
     }
 }
 
+/**
+ * Check the already existing parts of a relative path below a root; the walk stops at the first absent part.
+ *
+ * @param root the root the path must stay inside
+ * @param parts the path segments below the root
+ * @throws {MockGenError} `PROJECT_PATH_UNSAFE` for a link, special file or segment resolving outside the root
+ */
 async function assertSafeExistingParents(root: string, parts: ReadonlyArray<string>): Promise<void> {
     let current = root;
     for (const part of parts) {
@@ -87,6 +114,13 @@ async function assertSafeExistingParents(root: string, parts: ReadonlyArray<stri
     }
 }
 
+/**
+ * SHA-256 over the names, structure and file digests of a directory tree, in a stable order.
+ *
+ * @param path the directory to fingerprint
+ * @returns the lowercase hexadecimal digest
+ * @throws {MockGenError} `PROJECT_PATH_UNSAFE` for a link or special file
+ */
 async function directoryFingerprint(path: string): Promise<string> {
     const digest = createHash('sha256');
     const visit = async (directory: string): Promise<void> => {
@@ -133,6 +167,14 @@ function ignoreExistingDirectory(error: NodeJS.ErrnoException): void {
     }
 }
 
+/**
+ * Create the missing directories of a relative path below a root, checking each one is a real directory inside it.
+ *
+ * @param root the root the path must stay inside
+ * @param parts the path segments below the root
+ * @returns the path of the innermost directory
+ * @throws {MockGenError} `PROJECT_PATH_UNSAFE` for a link, special file or segment resolving outside the root
+ */
 async function ensureSafeParent(root: string, parts: ReadonlyArray<string>): Promise<string> {
     let current = root;
     for (const part of parts) {
@@ -183,6 +225,12 @@ function isProjectJournal(value: unknown): value is ProjectJournal {
     );
 }
 
+/**
+ * Replace the journal file atomically, through a temporary file and a rename.
+ *
+ * @param path the journal file
+ * @param journal the journal to store
+ */
 async function writeProjectJournal(path: string, journal: ProjectJournal): Promise<void> {
     await writeFile(`${path}.next`, `${JSON.stringify(journal)}\n`);
     await renameWithRetry(`${path}.next`, path);

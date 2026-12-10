@@ -221,7 +221,21 @@ export interface SemanticClassification {
 export interface SemanticClassifier {
     readonly fingerprint: string;
     readonly inputFormat?: 'v3';
+    /**
+     * Classify one field.
+     *
+     * @param input the field context
+     * @param signal cancels the classification
+     * @returns the role, confidence and source
+     */
     classify(input: SemanticClassifierInput, signal: AbortSignal): Promise<SemanticClassification>;
+    /**
+     * Classify several fields in one call; optional, used to run inference in batches.
+     *
+     * @param inputs the field contexts
+     * @param signal cancels the classification
+     * @returns one classification per input, in input order
+     */
     classifyBatch?(
         inputs: ReadonlyArray<SemanticClassifierInput>,
         signal: AbortSignal
@@ -271,6 +285,13 @@ export interface SftCandidateRelevancePair {
 
 export interface SftCandidateRelevanceVerifier {
     readonly fingerprint: string;
+    /**
+     * Judge whether each candidate value fits the field it was proposed for.
+     *
+     * @param pairs the candidate and field pairs
+     * @param signal cancels the verification
+     * @returns one verdict per pair, in input order; true when the candidate fits
+     */
     verifyBatch(pairs: ReadonlyArray<SftCandidateRelevancePair>, signal: AbortSignal): Promise<ReadonlyArray<boolean>>;
 }
 
@@ -302,7 +323,17 @@ export interface SftGenerationOutput {
 
 export interface SftGenerator {
     readonly fingerprint: string;
+    /**
+     * Produce candidate values for a set of fields.
+     *
+     * @param input the fields and context to generate for
+     * @param signal cancels the generation
+     * @returns the generated values with diagnostics and statistics
+     */
     generate(input: SftGenerationInput, signal: AbortSignal): Promise<SftGenerationOutput>;
+    /**
+     * Release the model; optional.
+     */
     dispose?(): Promise<void> | void;
 }
 
@@ -326,6 +357,11 @@ export interface MockDataGeneratorRuntime {
     classifier?: SemanticClassifier;
     sft?: SftGenerator;
     candidateVerifier?: SftCandidateRelevanceVerifier;
+    /**
+     * Receive progress of a generation; a failing observer never affects generation.
+     *
+     * @param event the progress event
+     */
     onProgress?(event: MockDataGenerationProgress): void;
 }
 

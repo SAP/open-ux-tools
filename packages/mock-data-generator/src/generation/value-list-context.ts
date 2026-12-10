@@ -21,10 +21,11 @@ interface ValueListDisplayLink {
 /**
  * Resolve value-help rows while preserving authored-source precedence.
  *
- * @param graph
- * @param collection
- * @param resources
- * @param existingData
+ * @param graph schema graph
+ * @param collection entity set that serves as the value help
+ * @param resources generated rows by resource
+ * @param existingData authored data by resource
+ * @returns the rows with their source, and the target entity when the collection is part of the graph
  */
 export function resolveValueListContext(
     graph: SchemaGraph,
@@ -51,10 +52,11 @@ export function resolveValueListContext(
  * The values in the supplied rows of the field's value helps, the domain the field chooses from. Supplied rows of the
  * field's own entity set are not evidence for new rows, since they may be placeholders.
  *
- * @param graph
- * @param entity
- * @param property
- * @param existingData
+ * @param graph schema graph
+ * @param entity owner entity
+ * @param property owner field
+ * @param existingData authored data by resource
+ * @returns the valid values the supplied value-help rows hold for the field
  */
 export function authoredDomainValues(
     graph: SchemaGraph,

@@ -8,6 +8,12 @@ import { ACRONYM_BOUNDARY } from '../naming.js';
 const FIELD_CONTEXT_SERIALIZER_VERSION = 'field-context-v3-priority-text-v4' as const;
 export const FIELD_CONTEXT_SERIALIZER_FINGERPRINT = sha256(FIELD_CONTEXT_SERIALIZER_VERSION);
 
+/**
+ * A property's annotations as classifier input, in a stable order independent of declaration order.
+ *
+ * @param property the property
+ * @returns the annotation terms with their values, sorted
+ */
 function normalizedAnnotations(property: SchemaProperty): SemanticClassifierInput['annotations'] {
     return Object.freeze(
         property.annotations
@@ -26,6 +32,12 @@ function normalizedAnnotations(property: SchemaProperty): SemanticClassifierInpu
     );
 }
 
+/**
+ * The paths a property links to for text, unit, currency and value help, from its links and its annotations.
+ *
+ * @param property the property
+ * @returns the distinct paths, sorted
+ */
 function linkedMetadataPaths(property: SchemaProperty): string[] {
     return [
         ...new Set(
@@ -51,9 +63,10 @@ function linkedMetadataPaths(property: SchemaProperty): string[] {
 /**
  * Build the classifier context from the same canonical graph used for generation.
  *
- * @param graph
- * @param entity
- * @param property
+ * @param graph the schema graph
+ * @param entity the field's entity
+ * @param property the field
+ * @returns the classifier input of the field
  */
 export function createFieldContextV3(
     graph: SchemaGraph,
@@ -125,7 +138,8 @@ export function createFieldContextV3(
  * Split a technical identifier into the words a sentence encoder was trained on:
  * `ShipmentStatus_code` becomes `Shipment Status code`, `ORDER_ID` becomes `ORDER ID`.
  *
- * @param identifier
+ * @param identifier the technical identifier
+ * @returns the identifier split into words
  */
 function identifierWords(identifier: string): string {
     return identifier
@@ -141,7 +155,9 @@ function identifierWords(identifier: string): string {
  * of the field. Neighbours, facets, links and annotations are not rendered, to keep within the encoder's 64-WordPiece
  * budget.
  *
- * @param context
+ * @param context the field context
+ * @returns the text the classifier encodes
+ * @throws {TypeError} when the context is not in format v3
  */
 export function serializeFieldContextV3(context: FieldContextV3): string {
     if (context.inputFormat !== 'v3') {

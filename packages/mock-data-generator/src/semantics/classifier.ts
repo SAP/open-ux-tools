@@ -22,13 +22,20 @@ interface ClassifierRunOptions {
 /**
  * Stable key used to join a semantic decision to a schema property.
  *
- * @param entitySetName
- * @param propertyName
+ * @param entitySetName the entity set name
+ * @param propertyName the property name
+ * @returns the key `<entity set>.<property>`
  */
 export function semanticPropertyKey(entitySetName: string, propertyName: string): string {
     return `${entitySetName}.${propertyName}`;
 }
 
+/**
+ * Whether a classifier result has a role, a confidence in [0, 1], a finite route threshold if any and a known source.
+ *
+ * @param result the classifier's result
+ * @returns true for a well-formed result
+ */
 function validClassification(result: SemanticClassification): boolean {
     return (
         typeof result.role === 'string' &&
@@ -104,10 +111,11 @@ async function classifyEntryBatch(
 /**
  * Classify every property exactly once for one immutable schema snapshot.
  *
- * @param graph
- * @param classifier
- * @param signal
- * @param options
+ * @param graph the schema graph
+ * @param classifier the classifier to ask for each field
+ * @param signal cancels the run
+ * @param options classification options, such as the batch size
+ * @returns the classifications by field key, the diagnostics of failed fields and whether any field failed
  */
 export async function classifySchema(
     graph: SchemaGraph,

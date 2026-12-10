@@ -2,14 +2,27 @@ import type { SchemaEntity, SchemaProperty } from '../schema/graph.js';
 import type { ConceptBank, JsonValue } from '../types.js';
 import { sha256Uint32 } from '../hash.js';
 
+/**
+ * The values whose length in code points fits the field's maximum length; all values when the field has none.
+ *
+ * @param values candidate values
+ * @param property field receiving the value
+ * @returns the values that fit the field
+ */
 function fitting(values: ReadonlyArray<string>, property: SchemaProperty): ReadonlyArray<string> {
     return property.maxLength === undefined
         ? values
         : values.filter((value) => Array.from(value).length <= (property.maxLength ?? 0));
 }
 
-// A code/text concept writes its text into a column that another column names as its text, or into a
-// column wide enough for a description; otherwise the column holds the code.
+/**
+ * Whether a code/text concept writes its text into a column: one that another column names as its text, or one wide
+ * enough for a description. Any other column holds the code.
+ *
+ * @param entity owning entity
+ * @param property field receiving the value
+ * @returns true when the column holds the concept's text
+ */
 function holdsText(entity: SchemaEntity, property: SchemaProperty): boolean {
     return entity.properties.some((owner) => owner.links?.text === property.name) || (property.maxLength ?? 0) >= 20;
 }

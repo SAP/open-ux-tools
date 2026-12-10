@@ -38,6 +38,12 @@ const CODE_ROLES: Readonly<Record<CapCodeListKind, string>> = {
     unit: 'unit_of_measure'
 };
 
+/**
+ * The names of an entity's key properties.
+ *
+ * @param entity schema entity
+ * @returns the key property names, in declaration order
+ */
 function keyNames(entity: SchemaEntity): ReadonlyArray<string> {
     return entity.properties.filter((property) => property.isKey).map((property) => property.name);
 }

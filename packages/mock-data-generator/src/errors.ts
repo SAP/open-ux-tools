@@ -1,7 +1,7 @@
 /**
  * Coded errors of the package. {@link MockGenError} reports conditions a caller can act on, with a stable `code`;
  * `TypeError` reports contract violations inside the package, and generation diagnostics
- * ({@link MockDataGeneratorDiagnosticCode}) are reported in the result, not thrown.
+ * (`MockDataGeneratorDiagnosticCode`) are reported in the result, not thrown.
  */
 
 /** Stable codes of {@link MockGenError}. */

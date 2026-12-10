@@ -33,6 +33,12 @@ import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 
 type XmlRecord = Record<string, unknown>;
 
+/**
+ * Normalize an XML child that may occur once or repeat.
+ *
+ * @param value - A node, an array of nodes or nothing.
+ * @returns The nodes, as an array; empty for anything else.
+ */
 function asArray(value: unknown): XmlRecord[] {
     if (Array.isArray(value)) {
         return value.filter(isRecord);
@@ -52,6 +58,14 @@ function asArrayOfStrings(value: unknown): string[] {
     );
 }
 
+/**
+ * A string the metadata must provide.
+ *
+ * @param value - The parsed value.
+ * @param label - What the value is, for the error message.
+ * @returns The value.
+ * @throws {MockGenError} `METADATA_INVALID` when it is missing or empty.
+ */
 function requiredString(value: unknown, label: string): string {
     if (typeof value !== 'string' || value.length === 0) {
         throw new MockGenError(MOCKGEN_ERROR_CODE.METADATA_INVALID, `EDMX ${label} must be a non-empty string`);
@@ -59,6 +73,12 @@ function requiredString(value: unknown, label: string): string {
     return value;
 }
 
+/**
+ * A facet as a non-negative integer, whether parsed as a number or kept as text.
+ *
+ * @param value - The declared facet.
+ * @returns The integer, or undefined.
+ */
 function optionalInteger(value: unknown): number | undefined {
     if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
         return value;
@@ -79,6 +99,12 @@ function primitiveType(type: string): PrimitiveType | undefined {
     return Object.hasOwn(EDM_PRIMITIVE_TYPES, type) ? EDM_PRIMITIVE_TYPES[type] : undefined;
 }
 
+/**
+ * The value range of an EDM integer type.
+ *
+ * @param type - Declared property type.
+ * @returns The numeric bounds, or undefined for a type that is not a bounded integer.
+ */
 function integerBounds(type: string): Readonly<{ numericMinimum: number; numericMaximum: number }> | undefined {
     return Object.hasOwn(EDM_INTEGER_BOUNDS, type) ? EDM_INTEGER_BOUNDS[type] : undefined;
 }
@@ -154,6 +180,13 @@ function annotations(property: XmlRecord, externalAnnotations: ReadonlyArray<Sch
     ];
 }
 
+/**
+ * The links a property declares to its text, unit, currency, scale, standard code and value help.
+ *
+ * @param property - The property node.
+ * @param externalAnnotationNodes - Annotations targeting the property from outside its declaration.
+ * @returns The frozen links, or undefined when it has none.
+ */
 function metadataLinks(
     property: XmlRecord,
     externalAnnotationNodes: ReadonlyArray<XmlRecord>
@@ -327,6 +360,17 @@ function declaredPrecision(scalarType: PrimitiveType, value: unknown): number | 
     return scalarType === 'decimal' && precision === 0 ? undefined : precision;
 }
 
+/**
+ * Parse one declared property of an entity type.
+ *
+ * @param property - The property node.
+ * @param keys - Names of the entity type's key properties.
+ * @param structuredTypes - Qualified names of complex types.
+ * @param enumMembers - Member names of each enumeration type.
+ * @param externalAnnotationNodes - Annotations targeting the property from outside its declaration.
+ * @returns A scalar property, a structured one to be handled separately, or an omitted one whose type has no inline JSON value.
+ * @throws {MockGenError} `METADATA_INVALID` when the name or type is missing.
+ */
 function parseProperty(
     property: XmlRecord,
     keys: ReadonlySet<string>,
@@ -383,6 +427,15 @@ function parseProperty(
     };
 }
 
+/**
+ * Parse a property whose type is a complex type or a collection.
+ *
+ * @param property - The property node.
+ * @param structuredTypes - Qualified names of complex types.
+ * @param externalAnnotationNodes - Annotations targeting the property from outside its declaration.
+ * @returns The structured property, or undefined for a scalar one.
+ * @throws {MockGenError} `METADATA_INVALID` when the name or type is missing.
+ */
 function parseStructuredProperty(
     property: XmlRecord,
     structuredTypes: ReadonlySet<string>,
@@ -405,10 +458,22 @@ function parseStructuredProperty(
     });
 }
 
+/**
+ * The last segment of a `/`-separated path.
+ *
+ * @param value - The path.
+ * @returns The last segment.
+ */
 function unqualifiedName(value: string): string {
     return value.split('/').at(-1) ?? value;
 }
 
+/**
+ * The entity type a navigation or entity set type refers to, without a `Collection(...)` wrapper.
+ *
+ * @param value - The declared type.
+ * @returns The type name, or undefined when it is not a string.
+ */
 function entityTypeName(value: unknown): string | undefined {
     if (typeof value !== 'string') {
         return undefined;
@@ -417,10 +482,23 @@ function entityTypeName(value: unknown): string | undefined {
     return match?.[1] ?? value;
 }
 
+/**
+ * The property names of a referential constraint's references.
+ *
+ * @param value - One reference node or an array of them.
+ * @returns The referenced property names.
+ * @throws {MockGenError} `METADATA_INVALID` when a reference has no name.
+ */
 function propertyRefs(value: unknown): string[] {
     return asArray(value).map((entry) => requiredString(entry.Name, 'referential constraint property'));
 }
 
+/**
+ * The cardinality of a navigation property's target, from its declared type and nullability.
+ *
+ * @param navigation - The navigation property node.
+ * @returns `many` for a collection, `one` for a non-nullable target, otherwise `zero-or-one`; undefined without a type.
+ */
 function navigationTargetCardinality(navigation: XmlRecord): SchemaRelationship['targetCardinality'] | undefined {
     if (typeof navigation.Type !== 'string') {
         return undefined;
@@ -432,6 +510,12 @@ function navigationTargetCardinality(navigation: XmlRecord): SchemaRelationship[
     return navigation.Nullable === false || navigation.Nullable === 'false' ? 'one' : 'zero-or-one';
 }
 
+/**
+ * The cardinality of an association end's multiplicity.
+ *
+ * @param multiplicity - The declared multiplicity.
+ * @returns `many` for `*`, `one` for `1`, otherwise `zero-or-one`.
+ */
 function associationTargetCardinality(multiplicity: unknown): SchemaRelationship['targetCardinality'] {
     if (multiplicity === '*') {
         return 'many';

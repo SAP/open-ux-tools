@@ -7,6 +7,10 @@ export { MAX_METADATA_INPUT_BYTES } from './limits.js';
 
 /** Stable failure raised before oversized metadata reaches hashing or a schema parser. */
 export class MetadataInputTooLargeError extends MockGenError {
+    /**
+     * @param maxBytes the size limit in bytes
+     * @param actualBytes the size of the rejected input in bytes
+     */
     constructor(
         readonly maxBytes: number,
         readonly actualBytes: number

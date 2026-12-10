@@ -52,6 +52,7 @@ const GENERATOR_STOP_GRACE_MS = 1_500;
 // `SAP__` entity sets are SAP Gateway protocol plumbing no application renders; the deterministic tier fills them.
 const PROTOCOL_ARTIFACT_ENTITY_SET_PREFIX = SAP_PROTOCOL_ENTITY_SET_PREFIX;
 
+/** Raised when the candidate relevance check is aborted or exceeds its time budget. */
 class CandidateRelevanceError extends Error {
     constructor() {
         super('SFT_CANDIDATE_RELEVANCE_FAILED');
@@ -82,6 +83,12 @@ export function isProtocolArtifactEntitySet(entitySetName: string): boolean {
     return entitySetName.startsWith(PROTOCOL_ARTIFACT_ENTITY_SET_PREFIX);
 }
 
+/**
+ * Whether a value is a plain object, one whose prototype is `Object.prototype` or null.
+ *
+ * @param value the value to test
+ * @returns true for a plain object
+ */
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) {
         return false;
@@ -90,10 +97,22 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
     return prototype === Object.prototype || prototype === null;
 }
 
+/**
+ * A text trimmed, with runs of whitespace collapsed to one space and lower-cased, for comparisons.
+ *
+ * @param value the text
+ * @returns the normalized text
+ */
 function normalizedText(value: string): string {
     return value.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('en-US');
 }
 
+/**
+ * A text with its regular-expression special characters escaped, so it matches literally in a pattern.
+ *
+ * @param value the text
+ * @returns the escaped text
+ */
 function escapedRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 }
@@ -171,6 +190,16 @@ export function isStructuralFragment(value: string): boolean {
     return /^\s*[)\]};:,]/u.test(value) || /[{}`]/u.test(value) || /"\s*:\s*["\d[{]/u.test(value);
 }
 
+/**
+ * Whether a proposed value is usable for a field: valid against the field's constraints and, for free text, holding a
+ * letter or digit and neither a JSON/code fragment nor, when asked, a narrative placeholder.
+ *
+ * @param property the field
+ * @param value proposed value
+ * @param strictNarrative whether a narrative placeholder is rejected
+ * @param checkFacets whether the value must have a form the field's facets accept
+ * @returns true when the value can be used
+ */
 function validCandidate(
     property: SchemaProperty,
     value: unknown,
@@ -257,6 +286,13 @@ function usableSyntheticDomain(
     });
 }
 
+/**
+ * The fields of an entity whose text field the model is asked to propose, paired with the owner field that links to it.
+ *
+ * @param entity the resource's entity
+ * @param fields the fields the model proposes
+ * @returns the owner fields and their requested text fields
+ */
 function linkedTextOwners(
     entity: SchemaEntity,
     fields: ReadonlyArray<SftFieldRequest>
@@ -290,6 +326,13 @@ function coupledFieldGroups(
     );
 }
 
+/**
+ * The attempt counts reported by a model run, validated; a run that reports none counts as one attempt with one parsed
+ * response.
+ *
+ * @param output the model's generation output
+ * @returns the attempts and the parsed responses
+ */
 function completionStatistics(output: Awaited<ReturnType<SftGenerator['generate']>>): {
     attempts: number;
     parsedResponses: number;
@@ -310,6 +353,13 @@ function completionStatistics(output: Awaited<ReturnType<SftGenerator['generate'
     return { attempts, parsedResponses };
 }
 
+/**
+ * Whether a field's semantic decision is too weak to rely on, so the model may fill it: no classification, an unknown
+ * role, or a confidence below its routing threshold. A concept decision is never residual.
+ *
+ * @param classification the field's classification, when it has one
+ * @returns true when the field is left to the model
+ */
 function isResidual(classification: SemanticClassification | undefined): boolean {
     // A concept decision is filled from its concept's bank, not by the model.
     if (classification?.source === 'concept') {
@@ -335,6 +385,19 @@ function isAbstained(property: SchemaProperty, fallbackRows: ReadonlyArray<MockD
     );
 }
 
+/**
+ * The fields the model is asked to propose for an entity: non-enumerated fields of a supported type whose
+ * classification is residual or that no deterministic tier filled. Keys, other than a generated domain key or a
+ * descriptive key, and structural fields are left out.
+ *
+ * @param graph the service schema
+ * @param entity the resource's entity
+ * @param classifications semantic classifications by `EntitySet.Property`
+ * @param structuralProperties relationship fields by entity set, which the model must not overwrite
+ * @param fallbackRows the deterministic rows
+ * @param generatedDomainKey key of a generated code/text domain, when the entity has one
+ * @returns the field requests for the model
+ */
 function residualFields(
     graph: SchemaGraph,
     entity: SchemaEntity,
@@ -493,6 +556,15 @@ function syntheticDomainKey(
     return key.name;
 }
 
+/**
+ * The fields of an entity that the model must not write: relationship ends, coherence-planned and field-control
+ * fields, value-list mapped fields and their texts, and the companions of a currency code list.
+ *
+ * @param entity the resource's entity
+ * @param relationshipProperties fields on either end of a relationship
+ * @param options generator options
+ * @returns the reserved field names
+ */
 function reservedSftProperties(
     entity: SchemaEntity,
     relationshipProperties: ReadonlySet<string>,
@@ -575,6 +647,12 @@ export function syntheticDomainReadinessDiagnostics(
     return Object.freeze(diagnostics);
 }
 
+/**
+ * Report a progress event to an observer; an observer that throws is ignored, so observability never changes results.
+ *
+ * @param observer the progress observer, when one is registered
+ * @param event the progress event
+ */
 function notifyProgress(
     observer: ((event: MockDataGenerationProgress) => void) | undefined,
     event: MockDataGenerationProgress
@@ -614,6 +692,16 @@ function metadataControlPropertyNames(entity: SchemaEntity): ReadonlySet<string>
     return controls;
 }
 
+/**
+ * Run the model's generation within a time budget, abandoning it on timeout or when the parent signal aborts.
+ *
+ * @param sft the model generator
+ * @param input the generation request
+ * @param parentSignal signal that cancels the run
+ * @param timeoutMs the time budget in milliseconds
+ * @returns the model's output
+ * @throws {Error} with code `SFT_INFERENCE_TIMEOUT` when the budget is exceeded, or the abort reason when cancelled
+ */
 async function generateWithinBudget(
     sft: SftGenerator,
     input: Parameters<SftGenerator['generate']>[0],
@@ -649,6 +737,16 @@ async function generateWithinBudget(
     }
 }
 
+/**
+ * Run the candidate relevance check within a time budget, abandoning it on timeout or when the parent signal aborts.
+ *
+ * @param verifier the relevance verifier
+ * @param pairs the candidate pairs to check
+ * @param parentSignal signal that cancels the check
+ * @param timeoutMs the time budget in milliseconds
+ * @returns whether each pair is relevant, in order
+ * @throws {CandidateRelevanceError} when the budget is exceeded, or the abort reason when cancelled
+ */
 async function verifyWithinBudget(
     verifier: SftCandidateRelevanceVerifier,
     pairs: ReadonlyArray<SftCandidateRelevancePair>,

@@ -15,6 +15,12 @@ import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 
 type CsnRecord = Record<string, unknown>;
 
+/**
+ * The name a CSN type reference points at.
+ *
+ * @param value a type name or a `{ ref: [...] }` reference
+ * @returns the type name, or the last segment of the reference; empty when there is none
+ */
 function typeName(value: unknown): string {
     if (typeof value === 'string') {
         return value;
@@ -27,6 +33,12 @@ function typeName(value: unknown): string {
     return '';
 }
 
+/**
+ * Map a CDS type to the generator's primitive type.
+ *
+ * @param value the CSN type of an element
+ * @returns the primitive type; an unrecognised type is a string
+ */
 function primitiveType(value: unknown): PrimitiveType {
     switch (typeName(value)) {
         case 'cds.Integer':
@@ -66,6 +78,12 @@ function primitiveType(value: unknown): PrimitiveType {
     }
 }
 
+/**
+ * The value range a CDS integer type declares.
+ *
+ * @param value the CSN type of an element
+ * @returns the numeric bounds, or undefined for a type that is not a bounded integer
+ */
 function integerBounds(value: unknown): Readonly<{ numericMinimum: number; numericMaximum: number }> | undefined {
     switch (typeName(value)) {
         case 'cds.UInt8':
@@ -87,10 +105,22 @@ function integerBounds(value: unknown): Readonly<{ numericMinimum: number; numer
     }
 }
 
+/**
+ * A length-like facet when it is a non-negative safe integer.
+ *
+ * @param value the declared facet
+ * @returns the integer, or undefined
+ */
 function optionalInteger(value: unknown): number | undefined {
     return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }
 
+/**
+ * Whether an element is an association or composition.
+ *
+ * @param element the CSN element
+ * @returns true for an element with a target or a `cds.Association` or `cds.Composition` type
+ */
 function isAssociation(element: CsnRecord): boolean {
     const name = typeName(element.type);
     return typeof element.target === 'string' || name === 'cds.Association' || name === 'cds.Composition';
@@ -152,6 +182,12 @@ function ungeneratableCsnKeyReason(
     return undefined;
 }
 
+/**
+ * The entity set name CAP serves for a qualified definition: the service namespace is dropped and the rest joined with underscores.
+ *
+ * @param qualifiedName the qualified definition name
+ * @returns the entity set name
+ */
 function localEntityName(qualifiedName: string): string {
     const parts = qualifiedName.split('.');
     return parts.length > 1 ? parts.slice(1).join('_') : qualifiedName;
@@ -320,6 +356,12 @@ function resolveElement(element: CsnRecord, definitions: Readonly<Record<string,
     return resolved;
 }
 
+/**
+ * The `@` annotations of an element, with their scalar values.
+ *
+ * @param element the CSN element
+ * @returns each annotation term without its `@`, with its value when it is a string, number or boolean
+ */
 function annotations(element: CsnRecord): ReadonlyArray<SchemaAnnotation> {
     return Object.entries(element)
         .filter(([name]) => name.startsWith('@'))
@@ -345,6 +387,13 @@ function csnSemanticKey(definition: CsnRecord, scalarNames: ReadonlySet<string>)
     return keyNames.length > 0 && keyNames.length === names.length ? keyNames : undefined;
 }
 
+/**
+ * The first of the given annotations that holds a string.
+ *
+ * @param element the CSN element
+ * @param names annotation names without the `@`, in order of preference
+ * @returns the string value, or undefined
+ */
 function stringAnnotation(element: CsnRecord, ...names: ReadonlyArray<string>): string | undefined {
     for (const name of names) {
         const value = element[`@${name}`];
@@ -355,6 +404,12 @@ function stringAnnotation(element: CsnRecord, ...names: ReadonlyArray<string>): 
     return undefined;
 }
 
+/**
+ * The values of an element's enum.
+ *
+ * @param element the CSN element
+ * @returns each member's `val`, or its name when it has none; undefined for an element without an enum
+ */
 function enumValues(element: CsnRecord): ReadonlyArray<string | number | boolean> | undefined {
     if (!isRecord(element.enum)) {
         return undefined;
@@ -370,6 +425,12 @@ function enumValues(element: CsnRecord): ReadonlyArray<string | number | boolean
     });
 }
 
+/**
+ * The path an annotation value names.
+ *
+ * @param value a string, a `{ "=": path }` expression or a `{ ref: [...] }` reference
+ * @returns the path, or the last segment of the reference; undefined for anything else
+ */
 function pathValue(value: unknown): string | undefined {
     if (typeof value === 'string') {
         return value;
@@ -385,6 +446,12 @@ function pathValue(value: unknown): string | undefined {
     return undefined;
 }
 
+/**
+ * The value help links declared by a `Common.ValueList` annotation.
+ *
+ * @param element the CSN element
+ * @returns the collection, parameters and local-to-value-list mappings; undefined without a usable annotation
+ */
 function valueListParameters(element: CsnRecord): SchemaProperty['links'] | undefined {
     const annotation = element['@Common.ValueList'] ?? element['@Common.v1.ValueList'];
     if (!isRecord(annotation) || typeof annotation.CollectionPath !== 'string') {
@@ -475,6 +542,14 @@ function withMeasureLinks(properties: ReadonlyArray<SchemaProperty>): SchemaProp
     });
 }
 
+/**
+ * Build the schema property of a CSN element.
+ *
+ * @param name the element name
+ * @param declared the element as declared
+ * @param resolved the element after its type aliases are followed
+ * @returns the schema property with its facets, labels, links and annotations
+ */
 function property(name: string, declared: CsnRecord, resolved: CsnRecord): SchemaProperty {
     const label = stringAnnotation(resolved, 'Common.Label', 'title');
     const description = stringAnnotation(resolved, 'Core.Description', 'description');

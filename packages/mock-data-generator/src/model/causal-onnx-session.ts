@@ -54,6 +54,12 @@ export function createCausalOnnxBackend(module: unknown, label: string): CausalO
     });
 }
 
+/**
+ * Require the model dimensions of the causal graph to be positive safe integers.
+ *
+ * @param config model dimensions read from the packaged configuration
+ * @throws {TypeError} when the layer count, key/value head count or head dimension is not a positive integer
+ */
 function validateConfig(config: CausalOnnxConfig): void {
     if (
         !Number.isSafeInteger(config.numLayers) ||
@@ -70,7 +76,8 @@ function validateConfig(config: CausalOnnxConfig): void {
 /**
  * Adapt an optimum merged prefill/decode graph to the causal runtime contract.
  *
- * @param options
+ * @param options model path, graph dimensions and the ONNX backend that opens the session
+ * @returns a session that runs prefill and decode steps against the graph
  */
 export async function createCausalOnnxSession(options: CreateCausalOnnxSessionOptions): Promise<CausalLmSession> {
     validateConfig(options.config);

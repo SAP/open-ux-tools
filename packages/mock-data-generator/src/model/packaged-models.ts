@@ -94,6 +94,13 @@ function isNonEmptyStringArray(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((item: unknown) => typeof item === 'string' && item.length > 0);
 }
 
+/**
+ * Whether the calibration support counts give every label and family enough correct examples.
+ *
+ * @param value the head's calibration support record
+ * @param labels labels of the head; each must be unknown or have a recorded role count
+ * @returns true when the counts are well-formed and above the minimums
+ */
 function hasCalibrationSupport(value: unknown, labels?: ReadonlyArray<unknown>): boolean {
     if (!isRecord(value) || !isRecord(value.roles) || !isRecord(value.families)) {
         return false;
@@ -121,8 +128,9 @@ function hasCalibrationSupport(value: unknown, labels?: ReadonlyArray<unknown>):
 /**
  * Never allocate native code for a packaged classifier whose head is unqualified or mismatched.
  *
- * @param head
- * @param declaredInputFormat
+ * @param head parsed classifier head
+ * @param declaredInputFormat input format the manifest declares for the classifier
+ * @throws {TypeError} when the formats mismatch, the head is not qualified or its calibration support is missing
  */
 export function assertPackagedClassifierHead(head: unknown, declaredInputFormat: string): void {
     if (declaredInputFormat !== 'v3' || !isRecord(head) || head.inputFormat !== declaredInputFormat) {
@@ -136,6 +144,13 @@ export function assertPackagedClassifierHead(head: unknown, declaredInputFormat:
     }
 }
 
+/**
+ * Whether a correct/total record holds integer counts with a ratio at or above a minimum.
+ *
+ * @param value record with `correct` and `total`
+ * @param minimum smallest accepted ratio
+ * @returns true when the counts are valid and the ratio passes
+ */
 function passingRatio(value: unknown, minimum: number): boolean {
     return (
         isRecord(value) &&
@@ -151,8 +166,8 @@ function passingRatio(value: unknown, minimum: number): boolean {
 /**
  * Require one role classifier with reviewed, passing evidence for a new standalone release.
  *
- * @param manifest
- * @param head
+ * @param manifest packaged model manifest
+ * @param head parsed classifier head
  */
 export function assertReleaseClassifier(manifest: unknown, head: unknown): void {
     const components: ReadonlyArray<unknown> =
@@ -266,7 +281,8 @@ function sealedEvaluationPasses(evaluation: unknown): boolean {
 /**
  * Reject a relevance verifier without independently measured sealed candidate results.
  *
- * @param head
+ * @param head parsed relevance head
+ * @throws {TypeError} when the head lacks qualified, passing sealed evidence
  */
 export function assertReleaseRelevanceHead(head: unknown): void {
     const qualification = isRecord(head) ? head.qualification : undefined;
@@ -423,7 +439,9 @@ function isDatasetDeclaration(dataset: unknown): dataset is PackagedDataset {
 /**
  * Validate the immutable package-local model manifest before resolving any artifact.
  *
- * @param value
+ * @param value parsed manifest JSON
+ * @returns the validated manifest
+ * @throws {TypeError} when the manifest is malformed
  */
 export function parsePackagedModelManifest(value: unknown): PackagedModelManifest {
     if (!isRecord(value) || value.formatVersion !== 1 || !isSha256Hex(value.revision) || !isRecord(value.runtime)) {
@@ -608,9 +626,10 @@ async function componentFileFailure(
 /**
  * Check size, checksum and containment of each package artifact without allocating native sessions.
  *
- * @param resourceRoot
- * @param manifestValue
- * @param signal
+ * @param resourceRoot directory holding the package artifacts
+ * @param manifestValue parsed manifest JSON
+ * @param signal cancels the verification
+ * @returns the verification result for each component
  */
 export async function verifyPackagedModels(
     resourceRoot: string,

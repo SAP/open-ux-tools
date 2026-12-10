@@ -12,6 +12,13 @@ import { errorMessage } from './guards.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from './errors.js';
 import { t } from './i18n.js';
 
+/**
+ * Read `--name value` pairs from the command-line arguments.
+ *
+ * @param args the arguments after the command
+ * @returns the option values by name
+ * @throws {MockGenError} `CLI_USAGE` for a missing value, a value that looks like an option or a repeated option
+ */
 function commandOptions(args: readonly string[]): Map<string, string> {
     const values = new Map<string, string>();
     for (let index = 0; index < args.length; index += 2) {
@@ -25,6 +32,13 @@ function commandOptions(args: readonly string[]): Map<string, string> {
     return values;
 }
 
+/**
+ * Read and validate the JSON request document of the `generate` command.
+ *
+ * @param inputPath path of the request document
+ * @returns the validated request
+ * @throws {MockGenError} `FILE_UNREADABLE` when the file cannot be read or parsed, `REQUEST_INVALID` when its content is invalid
+ */
 async function readRequestDocument(inputPath: string): Promise<GenerateProjectDataInput> {
     let document: unknown;
     try {

@@ -61,6 +61,13 @@ export function displayName(
     return unlessUnsupported(() => new Intl.DisplayNames(locale, { type, fallback: 'none' }).of(code));
 }
 
+/**
+ * The narrow currency symbol of a currency code in a locale.
+ *
+ * @param locale BCP 47 locale
+ * @param code ISO 4217 currency code
+ * @returns the symbol, or undefined when the host's ICU data does not know the locale or the code
+ */
 function currencySymbol(locale: string, code: string): string | undefined {
     return unlessUnsupported(
         () =>
@@ -70,6 +77,13 @@ function currencySymbol(locale: string, code: string): string | undefined {
     );
 }
 
+/**
+ * The long display name of an IANA time zone in a locale.
+ *
+ * @param locale BCP 47 locale
+ * @param code IANA time zone identifier
+ * @returns the name, or undefined when the host's ICU data does not know the locale or the zone
+ */
 function timezoneName(locale: string, code: string): string | undefined {
     return unlessUnsupported(
         () =>
@@ -79,6 +93,13 @@ function timezoneName(locale: string, code: string): string | undefined {
     );
 }
 
+/**
+ * A value as a canonical BCP 47 locale, with underscores read as hyphens.
+ *
+ * @param value the candidate locale, such as a row's language code
+ * @param fallback the locale to use when the value is empty, not a string or not a valid locale
+ * @returns the canonical locale
+ */
 function localeOf(value: JsonValue | undefined, fallback: string): string {
     if (typeof value !== 'string' || value.length === 0) {
         return fallback;
@@ -87,6 +108,15 @@ function localeOf(value: JsonValue | undefined, fallback: string): string {
     return unlessUnsupported(() => Intl.getCanonicalLocales(normalized)[0]) ?? fallback;
 }
 
+/**
+ * The name of a code in a standard code list: from the host's display names for currencies, countries, languages and
+ * time zones (the zone code itself when unknown), and from the packaged unit texts for units.
+ *
+ * @param kind the kind of code list
+ * @param locale BCP 47 locale
+ * @param code the code
+ * @returns the name, or undefined when none is known
+ */
 function nameFor(kind: CapCodeListKind, locale: string, code: string): string | undefined {
     switch (kind) {
         case 'currency':
@@ -104,10 +134,24 @@ function nameFor(kind: CapCodeListKind, locale: string, code: string): string | 
     }
 }
 
+/**
+ * A table entry for a code, ignoring inherited object properties.
+ *
+ * @param table the table by code
+ * @param code the code
+ * @returns the entry, or undefined when the table has no own entry for the code
+ */
 function own<T>(table: Readonly<Record<string, T>>, code: string): T | undefined {
     return Object.hasOwn(table, code) ? table[code] : undefined;
 }
 
+/**
+ * The number of decimal places of a currency or unit code.
+ *
+ * @param kind the kind of code list
+ * @param code the code
+ * @returns the decimals, or undefined when the list kind has none or the code is unknown
+ */
 function decimalsFor(kind: CapCodeListKind, code: string): number | undefined {
     if (kind === 'currency') {
         return currencyFractionDigits(code);
@@ -115,6 +159,13 @@ function decimalsFor(kind: CapCodeListKind, code: string): number | undefined {
     return kind === 'unit' ? unitDecimals().get(code) : undefined;
 }
 
+/**
+ * A number as a value of the field's type: a string for a string field, a number otherwise.
+ *
+ * @param field the column
+ * @param value the number or string to write
+ * @returns the column value, or undefined when there is no value
+ */
 function asColumn(field: SchemaProperty, value: number | string | undefined): JsonValue | undefined {
     if (value === undefined) {
         return undefined;
@@ -122,6 +173,16 @@ function asColumn(field: SchemaProperty, value: number | string | undefined): Js
     return field.primitiveType === 'string' ? String(value) : Number(value);
 }
 
+/**
+ * The value of a code-list column derived from the row's own code: a name, symbol, minor unit, numeric code, ISO code
+ * or external code, depending on the column. Other columns have no derived value.
+ *
+ * @param kind the kind of code list
+ * @param field the column
+ * @param locale BCP 47 locale
+ * @param code the row's code
+ * @returns the column value, or undefined when none is derived
+ */
 function valueFor(kind: CapCodeListKind, field: SchemaProperty, locale: string, code: string): JsonValue | undefined {
     switch (field.name.toLowerCase()) {
         case CODE_LIST_COLUMN.name:
@@ -150,6 +211,13 @@ function valueFor(kind: CapCodeListKind, field: SchemaProperty, locale: string, 
     }
 }
 
+/**
+ * The columns of a code-list entity that are derived from the code and not protected from rewriting.
+ *
+ * @param graph schema graph
+ * @param entity the code-list entity
+ * @returns the derivable columns
+ */
 function codeListFields(graph: SchemaGraph, entity: SchemaEntity): ReadonlyArray<SchemaProperty> {
     return entity.properties.filter(
         (property) =>

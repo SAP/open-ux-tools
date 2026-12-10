@@ -5,6 +5,7 @@ import { rememberLatest } from './bounded-entries.js';
 import { CLASSIFIER_CACHE_ENTRIES } from '../limits.js';
 
 export interface TextEmbedder {
+    /** Embed each text; the result holds one vector per text, in order. */
     embed(texts: ReadonlyArray<string>, signal: AbortSignal): Promise<ReadonlyArray<ReadonlyArray<number>>>;
 }
 
@@ -69,7 +70,8 @@ const ABSTAIN_LABELS = new Set(['unknown']);
 /**
  * Remove nondeterministic low-order floating-point wobble before softmax ranking.
  *
- * @param value
+ * @param value logit to quantize
+ * @returns the logit rounded to three decimals
  */
 export function quantizeLogit(value: number): number {
     return Math.round(value * 1_000) / 1_000;
@@ -84,14 +86,33 @@ export type EmbeddingHeadContract = Pick<
 const HEAD_ERROR = 'Invalid embedding classifier head';
 const CONTRACT_ERROR = 'Invalid v3 embedding classifier contract';
 
+/**
+ * Whether a value is an array of strings.
+ *
+ * @param value value to check
+ * @returns true for an array whose items are all strings
+ */
 function isStringArray(value: unknown): value is ReadonlyArray<string> {
     return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 }
 
+/**
+ * Whether a value is an array of arrays (the row type is checked later).
+ *
+ * @param value value to check
+ * @returns true for an array whose items are all arrays
+ */
 function isNumberMatrix(value: unknown): value is ReadonlyArray<ReadonlyArray<number>> {
     return Array.isArray(value) && value.every((row) => Array.isArray(row));
 }
 
+/**
+ * Whether a value is absent or passes a check.
+ *
+ * @param value value to check
+ * @param check predicate applied to a present value
+ * @returns true when the value is undefined or the check passes
+ */
 function isOptional(value: unknown, check: (present: unknown) => boolean): boolean {
     return value === undefined || check(value);
 }
@@ -307,10 +328,25 @@ export function assertEmbeddingHead(
     assertCalibration(head, contract);
 }
 
+/**
+ * Whether a classifier input is a v3 field context.
+ *
+ * @param input classifier input
+ * @returns true when the input declares the v3 input format
+ */
 function isFieldContextV3(input: SemanticClassifierInput): input is FieldContextV3 {
     return Reflect.get(input, 'inputFormat') === 'v3';
 }
 
+/**
+ * Score an embedding vector with the head: optional hidden layer, calibrated softmax and route decision.
+ *
+ * @param vector embedding of the field
+ * @param head validated classifier head
+ * @param roles registered v3 roles, used to resolve the family of the winning label
+ * @returns the classification for the vector
+ * @throws {TypeError} when the vector does not match the head dimension or has non-finite entries
+ */
 function applyHead(
     vector: ReadonlyArray<number>,
     head: EmbeddingClassifierHead,
@@ -425,7 +461,8 @@ async function classifyUncachedTexts(
 /**
  * Build the classifier around the embedding and calibrated-head contract.
  *
- * @param options
+ * @param options embedding runtime, validated head and v3 serialization contract
+ * @returns a classifier that embeds fields in batches and applies the head
  */
 export function createEmbeddingSemanticClassifier(options: EmbeddingSemanticClassifierOptions): SemanticClassifier {
     assertEmbeddingHead(options.head, options);

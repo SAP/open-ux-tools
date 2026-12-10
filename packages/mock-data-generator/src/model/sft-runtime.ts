@@ -55,6 +55,7 @@ export interface ConstrainedTextGenerationInput {
 }
 
 export interface ConstrainedTextGenerator {
+    /** Generate one completion of the prompt under the grammar. */
     generate(input: ConstrainedTextGenerationInput, signal: AbortSignal): Promise<string>;
     /**
      * One completion of the same prompt per seed, decoded together. A row not completed within
@@ -65,6 +66,7 @@ export interface ConstrainedTextGenerator {
         seeds: ReadonlyArray<number>,
         signal: AbortSignal
     ): Promise<ReadonlyArray<string | undefined>>;
+    /** Release the native resources of the generator. */
     dispose?(): Promise<void> | void;
 }
 
@@ -144,7 +146,9 @@ interface CreateRowGeneratorOptions {
 
 /** Completed model answers keyed by a hash of everything that determines them. */
 export interface SftCompletionStore {
+    /** Read the completion kept under a key. */
     get(key: string): string | undefined;
+    /** Keep a completion under its key. */
     set(key: string, completion: string): void;
 }
 
@@ -195,6 +199,12 @@ function boundedGuidance(text: string): string {
     return characters.length <= MAX_SFT_GUIDANCE_LENGTH ? text : characters.slice(0, MAX_SFT_GUIDANCE_LENGTH).join('');
 }
 
+/**
+ * Describe a field and its constraints for the prompt.
+ *
+ * @param field requested field
+ * @returns one line with the name, type and constraints
+ */
 function fieldDescription(field: SftFieldRequest): string {
     const parts = [`${field.name}: ${field.primitiveType}`];
     if (field.isKey) {
@@ -367,6 +377,12 @@ export function grammarTokenBound(grammar: ReadonlyArray<SftGrammarField>): numb
     return characters;
 }
 
+/**
+ * Map a field primitive type to the JSON value kind the grammar enforces.
+ *
+ * @param field requested field
+ * @returns number for int and decimal, boolean for bool, string otherwise
+ */
 function valueKind(field: SftFieldRequest): JsonValueKind {
     if (field.primitiveType === 'int' || field.primitiveType === 'decimal') {
         return 'number';
@@ -377,6 +393,15 @@ function valueKind(field: SftFieldRequest): JsonValueKind {
     return 'string';
 }
 
+/**
+ * Derive the seed of one row of one call from the request seed.
+ *
+ * @param seed request seed
+ * @param entityName entity the row belongs to
+ * @param rowIndex index of the row
+ * @param chunkKey identifies the field chunk of the call
+ * @returns a 32-bit seed
+ */
 function rowSeed(seed: number, entityName: string, rowIndex: number, chunkKey: string): number {
     return sha256Uint32(`${seed}:${entityName}:${rowIndex}:${chunkKey}`);
 }
@@ -423,6 +448,14 @@ export function chunkFields(
     return Object.freeze(chunks);
 }
 
+/**
+ * Parse the first JSON object in a completion.
+ *
+ * @param text completion text
+ * @returns the parsed row
+ * @throws {TypeError} when there is no complete object or it is not a record
+ * @throws {SyntaxError} when the object is not valid JSON
+ */
 function firstJsonObject(text: string): Record<string, JsonValue> {
     const start = text.indexOf('{');
     if (start < 0) {
@@ -472,7 +505,21 @@ function objectEnd(text: string, start: number): number {
     return -1;
 }
 
-function abortContext(parent: AbortSignal, budgetMs: number): { signal: AbortSignal; dispose(): void } {
+/**
+ * Join a caller's cancellation with a time budget.
+ *
+ * @param parent caller cancellation
+ * @param budgetMs milliseconds after which the signal aborts
+ * @returns the joined signal and a disposer that clears the timer and the parent listener
+ */
+function abortContext(
+    parent: AbortSignal,
+    budgetMs: number
+): {
+    signal: AbortSignal;
+    /** Clear the budget timer and detach from the parent signal. */
+    dispose(): void;
+} {
     const controller = new AbortController();
     const abortFromParent = (): void => controller.abort(parent.reason);
     parent.addEventListener('abort', abortFromParent, { once: true });
@@ -490,6 +537,14 @@ function abortContext(parent: AbortSignal, budgetMs: number): { signal: AbortSig
     };
 }
 
+/**
+ * Reject as soon as a signal aborts, otherwise settle with the operation.
+ *
+ * @param operation operation to await
+ * @param signal cancellation to honour
+ * @returns the operation result
+ * @throws {unknown} the abort reason when the signal is aborted
+ */
 async function abortable<T>(operation: Promise<T>, signal: AbortSignal): Promise<T> {
     if (signal.aborted) {
         // An async function turns the throw into a rejection, as callers expect.
@@ -505,6 +560,13 @@ async function abortable<T>(operation: Promise<T>, signal: AbortSignal): Promise
     });
 }
 
+/**
+ * Whether an error means the model produced no complete row, as opposed to a failure of the runtime.
+ *
+ * @param error error thrown while generating or parsing a completion
+ * @param signal cancellation of the call
+ * @returns true for an incomplete-completion error while the call is still live
+ */
 function isIncompleteCompletion(error: unknown, signal: AbortSignal): boolean {
     if (signal.aborted || !(error instanceof Error)) {
         return false;
@@ -533,7 +595,11 @@ interface RowGenerationCall {
     /** The caller's cancellation. */
     signal: AbortSignal;
     /** The caller's cancellation joined with the call's budget. */
-    context: { signal: AbortSignal; dispose(): void };
+    context: {
+        signal: AbortSignal;
+        /** Clear the budget timer and detach from the caller signal. */
+        dispose(): void;
+    };
     /** Fields completed so far, one record per row. */
     rows: Array<Record<string, JsonValue>>;
     /** Model answers requested, stored ones included. */
