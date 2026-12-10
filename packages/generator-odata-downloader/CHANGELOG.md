@@ -1,5 +1,28 @@
 # @sap-ux/generator-odata-downloader
 
+## 0.3.74
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-access [[900431c](https://github.com/SAP/open-ux-tools/commit/900431c2f685daa378f7f753038af29a4134eff1)]
+
+#### Release Date
+
+2026-12-10
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/mockserver-config-writer 1.0.31 → 1.0.32
+- @sap-ux/odata-service-inquirer 3.2.42 → 3.2.43
+- @sap-ux/odata-service-writer 1.0.34 → 1.0.35
+- @sap-ux/telemetry 2.0.21 → 2.0.22
+
 ## 0.3.73
 
 ### Patch Changes

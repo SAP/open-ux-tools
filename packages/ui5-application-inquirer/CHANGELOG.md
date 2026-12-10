@@ -1,5 +1,15 @@
 # @sap-ux/ui5-application-inquirer
 
+## 1.0.66
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/project-input-validator 1.0.33 → 1.0.34
+
 ## 1.0.65
 
 ### Patch Changes
