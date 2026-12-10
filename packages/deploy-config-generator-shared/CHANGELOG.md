@@ -1,5 +1,110 @@
 # @sap-ux/deploy-config-generator-shared
 
+## 1.0.61
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+
+## 1.0.60
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-08
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+
+## 1.0.59
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+
+## 1.0.58
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+
+## 1.0.57
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+
+## 1.0.56
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/nodejs-utils 1.0.16 → 1.0.17
+
+## 1.0.55
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+
+## 1.0.54
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-26
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+
+## 1.0.53
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/nodejs-utils 1.0.15 → 1.0.16
+
+## 1.0.52
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.8 → 2.0.9
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/nodejs-utils 1.0.14 → 1.0.15
+
+## 1.0.51
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+
 ## 1.0.50
 
 ### Patch Changes

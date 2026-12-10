@@ -1,5 +1,152 @@
 # @sap-ux/ui-service-sub-generator
 
+## 1.0.76
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/system-access 1.0.27 → 1.0.27
+- @sap-ux/telemetry 2.0.21 → 2.0.22
+- @sap-ux/ui-service-inquirer 1.0.75 → 1.0.76
+
+## 1.0.75
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/system-access 1.0.26 → 1.0.27
+- @sap-ux/ui-service-inquirer 1.0.74 → 1.0.75
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+
+## 1.0.74
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.20 → 2.0.21
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/system-access 1.0.26 → 1.0.26
+- @sap-ux/ui-service-inquirer 1.0.73 → 1.0.74
+
+## 1.0.73
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+- @sap-ux/system-access 1.0.26 → 1.0.26
+- @sap-ux/telemetry 2.0.19 → 2.0.20
+- @sap-ux/ui-service-inquirer 1.0.72 → 1.0.73
+
+## 1.0.72
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/system-access 1.0.25 → 1.0.26
+- @sap-ux/ui-service-inquirer 1.0.71 → 1.0.72
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
+## 1.0.71
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/system-access 1.0.24 → 1.0.25
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+- @sap-ux/ui-service-inquirer 1.0.70 → 1.0.71
+
+## 1.0.70
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui-service-inquirer 1.0.69 → 1.0.70
+
+## 1.0.69
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/system-access 1.0.23 → 1.0.24
+- @sap-ux/ui-service-inquirer 1.0.68 → 1.0.69
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/telemetry 2.0.17 → 2.0.18
+
+## 1.0.68
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.8 → 2.1.9
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+- @sap-ux/system-access 1.0.22 → 1.0.23
+- @sap-ux/ui-service-inquirer 1.0.67 → 1.0.68
+- @sap-ux/inquirer-common 1.0.57 → 1.0.58
+
+## 1.0.67
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/inquirer-common 1.0.56 → 1.0.57
+- @sap-ux/telemetry 2.0.16 → 2.0.17
+- @sap-ux/axios-extension 2.1.7 → 2.1.8
+- @sap-ux/ui-service-inquirer 1.0.66 → 1.0.67
+- @sap-ux/system-access 1.0.21 → 1.0.22
+
+## 1.0.66
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.6 → 2.1.7
+- @sap-ux/btp-utils 2.0.8 → 2.0.9
+- @sap-ux/inquirer-common 1.0.55 → 1.0.56
+- @sap-ux/telemetry 2.0.15 → 2.0.16
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/system-access 1.0.20 → 1.0.21
+- @sap-ux/ui-service-inquirer 1.0.65 → 1.0.66
+
+## 1.0.65
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+- @sap-ux/inquirer-common 1.0.54 → 1.0.55
+- @sap-ux/ui-service-inquirer 1.0.64 → 1.0.65
+
 ## 1.0.64
 
 ### Patch Changes

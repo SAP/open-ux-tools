@@ -13,6 +13,7 @@ import type {
     Form,
     KPITag,
     Table,
+    TreeTable,
     CustomColumn,
     CustomFilterField,
     CustomFormField,
@@ -35,7 +36,11 @@ import {
 } from '../../src/building-block/processAggregation.js';
 import testManifestContent from './sample/building-block/webapp/manifest.json';
 import { clearTestOutput, writeFilesForDebugging } from '../common/index.js';
-import { bindingContextAbsolute, type BindingContextType } from '../../src/building-block/types.js';
+import {
+    bindingContextAbsolute,
+    MIN_UI5_VERSION_TREE_TABLE,
+    type BindingContextType
+} from '../../src/building-block/types.js';
 import { i18nNamespaces, translate } from '../../src/i18n.js';
 import { Placement } from '../../src/common/types.js';
 import type { IdGeneratorFunction } from '../../src/common/file.js';
@@ -389,6 +394,12 @@ describe('Building Blocks', () => {
                     id: 'testTable',
                     buildingBlockType: BuildingBlockType.Table
                 } as Table
+            },
+            {
+                buildingBlockData: {
+                    id: 'testTreeTable',
+                    buildingBlockType: BuildingBlockType.TreeTable
+                } as TreeTable
             }
         ];
 
@@ -404,7 +415,12 @@ describe('Building Blocks', () => {
                 )
             ).toLocaleString();
             const aggregationPath = `/mvc:View/*[local-name()='Page']/*[local-name()='content']`;
-            fs.write(join(basePath, manifestFilePath), JSON.stringify(testManifestContent));
+            // Tree Table requires SAPUI5 1.145.0 or higher
+            const manifest =
+                testData.buildingBlockData.buildingBlockType === BuildingBlockType.TreeTable
+                    ? testManifestV145
+                    : testManifestContent;
+            fs.write(join(basePath, manifestFilePath), JSON.stringify(manifest));
             fs.write(join(basePath, xmlViewFilePath), xmlViewContentWithoutMacrosNs);
 
             // Test generator with valid manifest.json, view.xml files and build block data with just id
@@ -421,6 +437,77 @@ describe('Building Blocks', () => {
                 `generate-${testData.buildingBlockData.buildingBlockType}-with-id-no-macros-ns`
             );
             await writeFilesForDebugging(fs);
+        });
+    });
+
+    describe('Generate tree table building block', () => {
+        test('generates <macros:TreeTable> with metaPath, hierarchyQualifier, filterBar and header', async () => {
+            const basePath = join(testAppPath, 'generate-tree-table');
+            const aggregationPath = `/mvc:View/*[local-name()='Page']/*[local-name()='content']`;
+            fs.write(join(basePath, manifestFilePath), JSON.stringify(testManifestV145));
+            fs.write(join(basePath, xmlViewFilePath), testXmlViewContent);
+
+            await generateBuildingBlock<TreeTable>(
+                basePath,
+                {
+                    viewOrFragmentPath: xmlViewFilePath,
+                    aggregationPath,
+                    buildingBlockData: {
+                        id: 'treeTable',
+                        buildingBlockType: BuildingBlockType.TreeTable,
+                        hierarchyQualifier: 'ProductsHierarchy',
+                        filterBar: 'FilterBar',
+                        header: 'Products',
+                        metaPath: {
+                            entitySet: 'Products',
+                            qualifier: '@com.sap.vocabularies.UI.v1.LineItem',
+                            bindingContextType: bindingContextAbsolute
+                        }
+                    }
+                },
+                fs
+            );
+
+            const content = fs.read(join(basePath, xmlViewFilePath));
+            expect(content).toContain('<macros:TreeTable');
+            expect(content).toContain('id="treeTable"');
+            expect(content).toContain('metaPath="/Products/@com.sap.vocabularies.UI.v1.LineItem"');
+            expect(content).toContain('hierarchyQualifier="ProductsHierarchy"');
+            expect(content).toContain('filterBar="FilterBar"');
+            expect(content).toContain('header="Products"');
+            // tree table has no own contextPath when an absolute metaPath is used
+            expect(content).not.toContain('contextPath=');
+        });
+
+        test('throws when the minimum UI5 version is lower than 1.145.0', async () => {
+            const basePath = join(testAppPath, 'generate-tree-table-low-ui5');
+            const aggregationPath = `/mvc:View/*[local-name()='Page']/*[local-name()='content']`;
+            // sample manifest has minUI5Version 1.127.0
+            fs.write(join(basePath, manifestFilePath), JSON.stringify(testManifestContent));
+            fs.write(join(basePath, xmlViewFilePath), testXmlViewContent);
+            const t = translate(i18nNamespaces.buildingBlock, 'treeTableBuildingBlock.');
+
+            await expect(
+                generateBuildingBlock<TreeTable>(
+                    basePath,
+                    {
+                        viewOrFragmentPath: xmlViewFilePath,
+                        aggregationPath,
+                        buildingBlockData: {
+                            id: 'treeTable',
+                            buildingBlockType: BuildingBlockType.TreeTable,
+                            hierarchyQualifier: 'ProductsHierarchy'
+                        }
+                    },
+                    fs
+                )
+            ).rejects.toThrow(
+                t('minUi5VersionRequirement', {
+                    minUI5Version: testManifestContent['sap.ui5'].dependencies.minUI5Version,
+                    minUi5VersionForTreeTable: MIN_UI5_VERSION_TREE_TABLE
+                }) as string
+            );
+            expect(fs.read(join(basePath, xmlViewFilePath))).not.toContain('TreeTable');
         });
     });
 

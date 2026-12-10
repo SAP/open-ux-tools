@@ -1,5 +1,264 @@
 # @sap-ux/generator-odata-downloader
 
+## 0.3.74
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-access [[900431c](https://github.com/SAP/open-ux-tools/commit/900431c2f685daa378f7f753038af29a4134eff1)]
+
+#### Release Date
+
+2026-12-10
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/mockserver-config-writer 1.0.31 → 1.0.32
+- @sap-ux/odata-service-inquirer 3.2.42 → 3.2.43
+- @sap-ux/odata-service-writer 1.0.34 → 1.0.35
+- @sap-ux/telemetry 2.0.21 → 2.0.22
+
+## 0.3.73
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-08
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension [[34c031a](https://github.com/SAP/open-ux-tools/commit/34c031afc361746e32e3aef00bc21daae9676d43)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/odata-service-inquirer 3.2.41 → 3.2.42
+- @sap-ux/odata-service-writer 1.0.34 → 1.0.34
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+
+## 0.3.72
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui5-config and @sap-ux/adp-tooling (js-yaml 5) [[1db2adf](https://github.com/SAP/open-ux-tools/commit/1db2adf622425851bca6e067821ed910f3e1fed9)]
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-access, @sap-ux/project-input-validator [[cc6c2c6](https://github.com/SAP/open-ux-tools/commit/cc6c2c6ed2b1b61008744e9083d841fa0338873a)]
+
+#### Release Date
+
+2026-12-04
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/mockserver-config-writer 1.0.30 → 1.0.31
+- @sap-ux/odata-service-writer 1.0.33 → 1.0.34
+- @sap-ux/telemetry 2.0.20 → 2.0.21
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/odata-service-inquirer 3.2.40 → 3.2.41
+
+## 0.3.71
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade @types/lodash 4.17.26→4.17.27, @types/react-redux 7.1.34→7.1.35, @types/estree 1.0.9→1.0.10, @types/folder-hash 4.0.4→4.0.5, vscode-languageserver-textdocument 1.0.15→1.0.16, vscode-languageserver-types 3.18.5→3.18.6 [[868a818](https://github.com/SAP/open-ux-tools/commit/868a8182f5e2315570dd4c861417c2bd3db13d35)]
+
+#### Release Date
+
+2026-12-04
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/odata-service-inquirer 3.2.39 → 3.2.40
+- @sap-ux/axios-extension 2.1.12 → 2.1.12
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+- @sap-ux/mockserver-config-writer 1.0.29 → 1.0.30
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.33
+- @sap-ux/telemetry 2.0.19 → 2.0.20
+
+## 0.3.70
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-03
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension [[c7148d1](https://github.com/SAP/open-ux-tools/commit/c7148d170e3202bcc74e1d46119d8ee8183458bf)]
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/odata-service-inquirer [[cc81d7f](https://github.com/SAP/open-ux-tools/commit/cc81d7fa306327afb4bcb828bd9ef465ccd91188)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+- @sap-ux/odata-service-inquirer 3.2.38 → 3.2.39
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
+## 0.3.69
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundled consumers with the BAS proxy initialization fix. [[aeb8bd8](https://github.com/SAP/open-ux-tools/commit/aeb8bd8867c546b0d0dfd64e1c00b2a60eb56173)]
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/odata-service-inquirer 3.2.37 → 3.2.38
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+- @sap-ux/odata-service-writer 1.0.32 → 1.0.32
+
+## 0.3.68
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-26
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension, @sap-ux/project-access, @sap-ux/odata-service-writer, @sap-ux/odata-service-inquirer [[814f624](https://github.com/SAP/open-ux-tools/commit/814f624adf781f14a9af469d247a732439d92fc5)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+- @sap-ux/odata-service-inquirer 3.2.36 → 3.2.37
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.32
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/mockserver-config-writer 1.0.28 → 1.0.29
+- @sap-ux/telemetry 2.0.17 → 2.0.18
+
+## 0.3.67
+
+### Patch Changes
+
+#### Features
+
+- Enhanced loging in Adaptation project creation wizard [[9689a3a](https://github.com/SAP/open-ux-tools/commit/9689a3a6c5df2ef001b4dd16db188f7bcdc273b4)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.8 → 2.1.9
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+- @sap-ux/odata-service-inquirer 3.2.35 → 3.2.36
+- @sap-ux/odata-service-writer 1.0.31 → 1.0.31
+- @sap-ux/inquirer-common 1.0.57 → 1.0.58
+
+## 0.3.66
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade dotenv 18.0.8→18.0.10, semver 7.8.5→7.8.6, sanitize-html 2.18.1→2.18.2, sanitize-filename 1.6.4→1.6.5, xml-formatter 3.7.0→3.7.1, fast-xml-validator 1.4.2→1.4.4, applicationinsights 3.17.0→3.17.1, @ui5/fs 4.0.6→4.0.7, @zowe/secrets-for-zowe-sdk 8.35.3→8.39.1, xpath 0.0.36→0.1.0 [[df4b038](https://github.com/SAP/open-ux-tools/commit/df4b038c7178d0e373aef0a7036b294c465eae8d)]
+
+#### Release Date
+
+2026-11-25
+
+#### Dependency Updates
+
+- Rebuild bundles with updated @sap-ux/adp-tooling, @sap-ux/project-access, @sap-ux-private/preview-middleware-client [[adfa16e](https://github.com/SAP/open-ux-tools/commit/adfa16e598c7a609fd5eeaca458fc02ad73a10c1)]
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/inquirer-common 1.0.56 → 1.0.57
+- @sap-ux/odata-service-writer 1.0.30 → 1.0.31
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/ui5-config 1.0.12 → 1.0.13
+- @sap-ux/telemetry 2.0.16 → 2.0.17
+- @sap-ux/store 2.0.8 → 2.0.9
+- @sap-ux/axios-extension 2.1.7 → 2.1.8
+- @sap-ux/odata-service-inquirer 3.2.34 → 3.2.35
+- @sap-ux/mockserver-config-writer 1.0.27 → 1.0.28
+
+## 0.3.65
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-24
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension [[07a23e3](https://github.com/SAP/open-ux-tools/commit/07a23e3a07e4116e54ad78c5ee4eb8543595ac5a)]
+
+#### Dependency Updates
+
+- Rebuild bundle with updated dependencies (axios 1.21.1) [[95b4f5a](https://github.com/SAP/open-ux-tools/commit/95b4f5aa4feea8210150d1144693ee36d2f289e3)]
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.6 → 2.1.7
+- @sap-ux/btp-utils 2.0.8 → 2.0.9
+- @sap-ux/inquirer-common 1.0.55 → 1.0.56
+- @sap-ux/odata-service-inquirer 3.2.33 → 3.2.34
+- @sap-ux/telemetry 2.0.15 → 2.0.16
+- @sap-ux/ui5-config 1.0.11 → 1.0.12
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/odata-service-writer 1.0.29 → 1.0.30
+- @sap-ux/project-access 2.3.4 → 2.3.5
+- @sap-ux/mockserver-config-writer 1.0.26 → 1.0.27
+
+## 0.3.64
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-11
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/fiori-generator-shared [[75d0823](https://github.com/SAP/open-ux-tools/commit/75d0823084c6499c04fa4c564ea28a76b9e32df4)]
+
+#### Release Date
+
+2026-11-11
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+- @sap-ux/inquirer-common 1.0.54 → 1.0.55
+- @sap-ux/odata-service-inquirer 3.2.32 → 3.2.33
+
 ## 0.3.63
 
 ### Patch Changes

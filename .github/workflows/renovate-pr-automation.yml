@@ -19,6 +19,10 @@ jobs:
         name: Create Dependency Changeset
         runs-on: ubuntu-latest
         environment: ci-secrets
+        # Serialize runs for the same Renovate PR to avoid competing pushes.
+        concurrency:
+            group: renovate-pr-bot-${{ github.event.pull_request.number }}
+            cancel-in-progress: false
         permissions:
             contents: write
             pull-requests: read
@@ -85,6 +89,10 @@ jobs:
         name: Update @ui5/manifest Fixtures & Changeset
         runs-on: ubuntu-latest
         environment: ci-secrets
+        # Serialize runs for the same Renovate PR to avoid competing pushes.
+        concurrency:
+            group: renovate-pr-bot-${{ github.event.pull_request.number }}
+            cancel-in-progress: false
         permissions:
             contents: write
             pull-requests: read

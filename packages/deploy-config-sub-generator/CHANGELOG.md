@@ -1,5 +1,236 @@
 # @sap-ux/deploy-config-sub-generator
 
+## 1.0.108
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/abap-deploy-config-sub-generator 1.0.94 → 1.0.95
+- @sap-ux/cf-deploy-config-sub-generator 1.0.73 → 1.0.74
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/odata-service-inquirer 3.2.42 → 3.2.43
+- @sap-ux/deploy-config-generator-shared 1.0.60 → 1.0.61
+
+## 1.0.107
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-sub-generator 1.0.93 → 1.0.94
+- @sap-ux/deploy-config-generator-shared 1.0.59 → 1.0.60
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/odata-service-inquirer 3.2.41 → 3.2.42
+- @sap-ux/cf-deploy-config-sub-generator 1.0.72 → 1.0.73
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+
+## 1.0.106
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.13 → 1.0.14
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/abap-deploy-config-sub-generator 1.0.92 → 1.0.93
+- @sap-ux/cf-deploy-config-sub-generator 1.0.71 → 1.0.72
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/odata-service-inquirer 3.2.40 → 3.2.41
+- @sap-ux/deploy-config-generator-shared 1.0.58 → 1.0.59
+
+## 1.0.105
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/odata-service-inquirer 3.2.39 → 3.2.40
+- @sap-ux/abap-deploy-config-sub-generator 1.0.91 → 1.0.92
+- @sap-ux/cf-deploy-config-sub-generator 1.0.70 → 1.0.71
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+- @sap-ux/deploy-config-generator-shared 1.0.57 → 1.0.58
+
+## 1.0.104
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-service-inquirer 3.2.38 → 3.2.39
+- @sap-ux/abap-deploy-config-sub-generator 1.0.90 → 1.0.91
+- @sap-ux/deploy-config-generator-shared 1.0.56 → 1.0.57
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/cf-deploy-config-sub-generator 1.0.69 → 1.0.70
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
+## 1.0.103
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-sub-generator 1.0.89 → 1.0.90
+- @sap-ux/odata-service-inquirer 3.2.38 → 3.2.38
+
+## 1.0.102
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-02
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-sub-generator 1.0.88 → 1.0.89
+- @sap-ux/odata-service-inquirer 3.2.38 → 3.2.38
+
+## 1.0.101
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/abap-deploy-config-sub-generator 1.0.87 → 1.0.88
+- @sap-ux/cf-deploy-config-sub-generator 1.0.68 → 1.0.69
+- @sap-ux/deploy-config-generator-shared 1.0.55 → 1.0.56
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+- @sap-ux/odata-service-inquirer 3.2.37 → 3.2.38
+
+## 1.0.100
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-27
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-sub-generator 1.0.86 → 1.0.87
+
+## 1.0.99
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-service-inquirer 3.2.36 → 3.2.37
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/abap-deploy-config-sub-generator 1.0.85 → 1.0.86
+- @sap-ux/deploy-config-generator-shared 1.0.54 → 1.0.55
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/cf-deploy-config-sub-generator 1.0.67 → 1.0.68
+
+## 1.0.98
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-26
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-sub-generator 1.0.84 → 1.0.85
+- @sap-ux/odata-service-inquirer 3.2.36 → 3.2.36
+
+## 1.0.97
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-sub-generator 1.0.83 → 1.0.84
+- @sap-ux/deploy-config-generator-shared 1.0.53 → 1.0.54
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+- @sap-ux/odata-service-inquirer 3.2.35 → 3.2.36
+- @sap-ux/cf-deploy-config-sub-generator 1.0.66 → 1.0.67
+- @sap-ux/inquirer-common 1.0.57 → 1.0.58
+
+## 1.0.96
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade dotenv 18.0.8→18.0.10, semver 7.8.5→7.8.6, sanitize-html 2.18.1→2.18.2, sanitize-filename 1.6.4→1.6.5, xml-formatter 3.7.0→3.7.1, fast-xml-validator 1.4.2→1.4.4, applicationinsights 3.17.0→3.17.1, @ui5/fs 4.0.6→4.0.7, @zowe/secrets-for-zowe-sdk 8.35.3→8.39.1, xpath 0.0.36→0.1.0 [[df4b038](https://github.com/SAP/open-ux-tools/commit/df4b038c7178d0e373aef0a7036b294c465eae8d)]
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/inquirer-common 1.0.56 → 1.0.57
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/ui5-config 1.0.12 → 1.0.13
+- @sap-ux/store 2.0.8 → 2.0.9
+- @sap-ux/abap-deploy-config-sub-generator 1.0.82 → 1.0.83
+- @sap-ux/odata-service-inquirer 3.2.34 → 3.2.35
+- @sap-ux/cf-deploy-config-sub-generator 1.0.65 → 1.0.66
+- @sap-ux/deploy-config-generator-shared 1.0.52 → 1.0.53
+
+## 1.0.95
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.8 → 2.0.9
+- @sap-ux/inquirer-common 1.0.55 → 1.0.56
+- @sap-ux/odata-service-inquirer 3.2.33 → 3.2.34
+- @sap-ux/ui5-config 1.0.11 → 1.0.12
+- @sap-ux/abap-deploy-config-sub-generator 1.0.81 → 1.0.82
+- @sap-ux/deploy-config-generator-shared 1.0.51 → 1.0.52
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/project-access 2.3.4 → 2.3.5
+- @sap-ux/cf-deploy-config-sub-generator 1.0.64 → 1.0.65
+
+## 1.0.94
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-16
+
+#### Workspace Updates
+
+- @sap-ux/cf-deploy-config-sub-generator 1.0.63 → 1.0.64
+
+## 1.0.93
+
+### Patch Changes
+
+#### Bug Fixes
+
+- Replace abandoned hasbin (10yr, no releases) with which for binary detection [[73fdfbf](https://github.com/SAP/open-ux-tools/commit/73fdfbfe2a371d5b9666d2a69b55d1ed977bb69e)]
+
+#### Workspace Updates
+
+- @sap-ux/cf-deploy-config-sub-generator 1.0.62 → 1.0.63
+- @sap-ux/odata-service-inquirer 3.2.33 → 3.2.33
+
+## 1.0.92
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+- @sap-ux/abap-deploy-config-sub-generator 1.0.80 → 1.0.81
+- @sap-ux/cf-deploy-config-sub-generator 1.0.61 → 1.0.62
+- @sap-ux/deploy-config-generator-shared 1.0.50 → 1.0.51
+- @sap-ux/inquirer-common 1.0.54 → 1.0.55
+- @sap-ux/odata-service-inquirer 3.2.32 → 3.2.33
+
 ## 1.0.91
 
 ### Patch Changes

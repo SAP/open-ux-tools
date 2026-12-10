@@ -16,6 +16,7 @@ export enum PromptsType {
     Form = 'form',
     Chart = 'chart',
     Table = 'table',
+    TreeTable = 'tree-table',
     Page = 'page',
     BuildingBlocks = 'building-blocks',
     KPITag = 'kpi-tag',

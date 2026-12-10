@@ -1,5 +1,202 @@
 # @sap-ux/ui5-test-writer
 
+## 1.19.33
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/ui5-application-writer 2.2.1 → 2.2.1
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+- @sap-ux/preview-middleware 1.2.57 → 1.2.58
+
+## 1.19.32
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.56 → 1.2.57
+
+## 1.19.31
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/preview-middleware 1.2.55 → 1.2.56
+
+## 1.19.30
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/ui5-application-writer 2.2.0 → 2.2.1
+- @sap-ux/preview-middleware 1.2.54 → 1.2.55
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+
+## 1.19.29
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade @types/lodash 4.17.26→4.17.27, @types/react-redux 7.1.34→7.1.35, @types/estree 1.0.9→1.0.10, @types/folder-hash 4.0.4→4.0.5, vscode-languageserver-textdocument 1.0.15→1.0.16, vscode-languageserver-types 3.18.5→3.18.6 [[868a818](https://github.com/SAP/open-ux-tools/commit/868a8182f5e2315570dd4c861417c2bd3db13d35)]
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.53 → 1.2.54
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/ui5-application-writer 2.2.0 → 2.2.0
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+
+## 1.19.28
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/preview-middleware 1.2.52 → 1.2.53
+
+## 1.19.27
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-application-writer 2.1.9 → 2.2.0
+- @sap-ux/preview-middleware 1.2.51 → 1.2.52
+
+## 1.19.26
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.50 → 1.2.51
+
+## 1.19.25
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/preview-middleware 1.2.49 → 1.2.50
+
+## 1.19.24
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/preview-middleware 1.2.48 → 1.2.49
+- @sap-ux/ui5-application-writer 2.1.9 → 2.1.9
+
+## 1.19.23
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.47 → 1.2.48
+
+## 1.19.22
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.46 → 1.2.47
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+
+## 1.19.21
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/ui5-application-writer 2.1.8 → 2.1.9
+- @sap-ux/preview-middleware 1.2.45 → 1.2.46
+
+## 1.19.20
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-application-writer 2.1.7 → 2.1.8
+- @sap-ux/preview-middleware 1.2.44 → 1.2.45
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/project-access 2.3.4 → 2.3.5
+
+## 1.19.19
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.43 → 1.2.44
+
+## 1.19.18
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-13
+
+#### Bug Fixes
+
+- Split the V4 template buckets at 1.120 so apps below 1.120 no longer emit OPA5 assertions their runtime cannot support. The former 1.84 bucket now serves >=1.120 <1.148, and a new <1.120 (1.84) bucket omits iCheckSection, iCheckNumberOfSections and iCheckColumns (unavailable / empty column headers before 1.120). Object page sections that would be left with only a section-tab navigation and no assertion are now skipped entirely, so the generated journey no longer produces an OPA5 test that fails with "Expected at least one assertion, but none were run". [[4702f41](https://github.com/SAP/open-ux-tools/commit/4702f417a3eacc8d2db3d3bccc7bd7db30e511ce)]
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.42 → 1.2.43
+
+## 1.19.17
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-12
+
+#### Bug Fixes
+
+- Improve generated TypeScript OPA5 tests
+
+    - Remove obsolete `@sapui5/types` workaround casts now that upstream types are correct
+    - Restore checkbox-group comments and the `iClickLink` row index in the TS journey templates
+    - Preserve overloaded sub-object method signatures in generated `OpaJourneyTypes` (e.g. `iClickLink`), fixing a `TS2554: Expected 1 arguments, but got 2` type-check error [[404b757](https://github.com/SAP/open-ux-tools/commit/404b757cea93525b907ad28d3a78c01ca035ac51)]
+
+## 1.19.16
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.41 → 1.2.42
+
+## 1.19.15
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+- @sap-ux/ui5-application-writer 2.1.7 → 2.1.7
+- @sap-ux/preview-middleware 1.2.40 → 1.2.41
+
 ## 1.19.14
 
 ### Patch Changes
