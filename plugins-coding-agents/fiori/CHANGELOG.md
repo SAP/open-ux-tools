@@ -1,5 +1,13 @@
 # @sap-ux/fiori-tools-plugin
 
+## 1.17.22
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-access [[900431c](https://github.com/SAP/open-ux-tools/commit/900431c2f685daa378f7f753038af29a4134eff1)]
+
 ## 1.17.21
 
 ### Patch Changes

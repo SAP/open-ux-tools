@@ -1,5 +1,14 @@
 # @sap-ux/fiori-annotation-api
 
+## 1.1.13
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/cds-odata-annotation-converter 1.1.5 → 1.1.5
+
 ## 1.1.12
 
 ### Patch Changes
