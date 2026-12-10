@@ -52,6 +52,30 @@ interface MigrateCommandOptions {
 type MigrationSystem = Pick<BackendSystem, 'name' | 'url' | 'client'> & { scp: boolean };
 
 /**
+ * Counters and flags collected during a run, reported with the MIGRATION_COMPLETED event.
+ */
+interface MigrationRunSummary {
+    successfulMigrations: number;
+    failedMigrations: number;
+    cancelled: boolean;
+    forceOverride: boolean;
+    systemResolvedVia: SystemResolvedVia;
+    npmInstallSuccess: 'true' | 'false' | 'skipped';
+}
+
+/**
+ * Migration input that is resolved before the project is migrated.
+ */
+interface MigrationInput {
+    resolvedPath: string;
+    baseUri: string;
+    ui5SnapshotUrl: string;
+    importProjectInfo?: Partial<ImportProjectInfo>;
+    projectInfo?: ImportProjectInfo;
+    ui5Version?: string;
+}
+
+/**
  * Helper to convert validator result (boolean | string) to throw-on-error format.
  * Project input validators return true or error message; this converts to exception.
  *
@@ -720,18 +744,6 @@ function handleMigrationFailure(
 }
 
 /**
- * Counters and flags collected during a run, reported with the MIGRATION_COMPLETED event.
- */
-interface MigrationRunSummary {
-    successfulMigrations: number;
-    failedMigrations: number;
-    cancelled: boolean;
-    forceOverride: boolean;
-    systemResolvedVia: SystemResolvedVia;
-    npmInstallSuccess: 'true' | 'false' | 'skipped';
-}
-
-/**
  * Determine how the backend system for the migration was resolved.
  *
  * @param options - command options
@@ -860,18 +872,6 @@ function getImportProjectInfo(
         ...(migrationHostname && { hostname: migrationHostname }),
         ...(!options.destination && !options.sapSystemName && matchedSystem && { scp: matchedSystem.scp })
     };
-}
-
-/**
- * Migration input that is resolved before the project is migrated.
- */
-interface MigrationInput {
-    resolvedPath: string;
-    baseUri: string;
-    ui5SnapshotUrl: string;
-    importProjectInfo?: Partial<ImportProjectInfo>;
-    projectInfo?: ImportProjectInfo;
-    ui5Version?: string;
 }
 
 /**
