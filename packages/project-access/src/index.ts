@@ -70,7 +70,8 @@ export {
     getGlobalCdsHomePath,
     isUI5IdUnique,
     getUsedEntitiesFromManifest,
-    resolveApplicationTitle
+    resolveApplicationTitle,
+    hasSpecificationDevDependency
 } from './project/index.js';
 export type { UsedEntity } from './project/index.js';
 export { execNpmCommand } from './command/npm-command.js';
