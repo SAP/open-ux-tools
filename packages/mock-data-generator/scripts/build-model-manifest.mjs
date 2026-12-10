@@ -188,6 +188,9 @@ export async function buildModelManifest(template, describe, head) {
     return manifest;
 }
 
+/** The options that take a value. */
+const VALUE_OPTIONS = new Set(['--resources', '--review-status', '--review-record']);
+
 /**
  * Parse the command-line options.
  *
@@ -195,6 +198,14 @@ export async function buildModelManifest(template, describe, head) {
  * @returns {{ resources: string, reviewStatus: string | undefined, reviewRecord: string | undefined, checkOnly: boolean }} options
  */
 export function parseManifestArguments(args) {
+    // An unknown or misspelt option is refused: the script would otherwise rewrite the manifest it was meant to check.
+    for (let index = 0; index < args.length; index += 1) {
+        if (VALUE_OPTIONS.has(args[index])) {
+            index += 1;
+        } else if (args[index] !== '--check') {
+            throw new Error(`Unknown argument ${args[index]}`);
+        }
+    }
     const value = (name) => {
         const index = args.indexOf(name);
         if (index < 0) return undefined;

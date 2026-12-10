@@ -33,7 +33,7 @@
         "check:release": "node scripts/check-package.mjs --release",
         "check:realism": "node scripts/realism-sweep.mjs",
         "clean": "rimraf --glob dist coverage *.tsbuildinfo",
-        "format": "prettier --write '**/*.{js,json,md,ts}' '!resources/models/**' --ignore-path ../../.prettierignore",
+        "format": "prettier --write '**/*.{js,mjs,json,md,ts}' '!resources/models/**' --ignore-path ../../.prettierignore",
         "lint": "eslint",
         "lint:fix": "eslint --fix",
         "test": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest --ci --forceExit --detectOpenHandles --colors"

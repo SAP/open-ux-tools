@@ -220,6 +220,13 @@ describe('build-model-manifest', () => {
         expect(parseManifestArguments(['--check']).checkOnly).toBe(true);
     });
 
+    it('rejects an unknown option instead of rewriting the manifest', async () => {
+        const { parseManifestArguments } = await import(scriptUrl);
+        expect(() => parseManifestArguments(['--chek'])).toThrow(/--chek/u);
+        expect(() => parseManifestArguments(['--resources', 'models', 'extra'])).toThrow(/extra/u);
+        expect(parseManifestArguments(['--resources', 'models', '--check']).checkOnly).toBe(true);
+    });
+
     it('runs from any path and keeps an approved, unchanged manifest up to date', async () => {
         // A '#' in the path breaks a URL-based entry-point check the same way a Windows drive letter does.
         const root = await mkdtemp(join(tmpdir(), 'mockgen-manifest-#-'));
