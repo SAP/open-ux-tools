@@ -1,5 +1,6 @@
 import { identifierTokens } from '../naming.js';
 import { semanticRules } from '../semantics/rule-store.js';
+import { utcMilliseconds } from '../spec/odata.js';
 import type { SchemaEntity, SchemaProperty } from '../schema/graph.js';
 import type { JsonValue, MockDataRow } from '../types.js';
 import { generatedRows, OutcomeCollector, REALISM_CHECK } from './realism-types.js';
@@ -40,7 +41,7 @@ function instant(value: JsonValue | undefined): number | undefined {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}/u.test(value)) {
         return undefined;
     }
-    const time = Date.parse(value.length === 10 ? `${value}T00:00:00Z` : value);
+    const time = utcMilliseconds(value);
     return Number.isNaN(time) ? undefined : time;
 }
 

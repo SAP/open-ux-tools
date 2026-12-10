@@ -267,4 +267,59 @@ describe('CAP CSN custom type chains', () => {
             maxLength: 5
         });
     });
+
+    it('never lets a key be null, whether or not the key declares notNull', () => {
+        // given a CAP key written the way the compiler emits it, with key: true only
+        const definitions = {
+            'demo.Zq': { kind: 'entity', elements: { ID: { key: true, type: 'cds.UUID' }, x: { type: 'cds.String' } } }
+        };
+
+        // when it is parsed, then the key is not nullable and the plain element stays nullable
+        const entity = parseCsn(JSON.stringify({ definitions })).entities[0];
+        expect(entity.properties.find(({ name }) => name === 'ID')).toMatchObject({ isKey: true, nullable: false });
+        expect(entity.properties.find(({ name }) => name === 'x')?.nullable).toBe(true);
+    });
+
+    it('types SAP HANA elements by their kind and bounds', () => {
+        // given elements typed with the cds.hana types
+        const definitions = {
+            'demo.Zq': {
+                kind: 'entity',
+                elements: {
+                    ID: { key: true, type: 'cds.UUID' },
+                    tiny: { type: 'cds.hana.TINYINT' },
+                    small: { type: 'cds.hana.SMALLINT' },
+                    smallDecimal: { type: 'cds.hana.SMALLDECIMAL' },
+                    real: { type: 'cds.hana.REAL' },
+                    code: { type: 'cds.hana.NCHAR', length: 3 }
+                }
+            }
+        };
+
+        // when it is parsed, then each element gets its primitive type and integer bounds
+        const properties = parseCsn(JSON.stringify({ definitions })).entities[0].properties;
+        const byName = (name: string) => properties.find((property) => property.name === name);
+        expect(byName('tiny')).toMatchObject({ primitiveType: 'int', numericMinimum: 0, numericMaximum: 255 });
+        expect(byName('small')).toMatchObject({
+            primitiveType: 'int',
+            numericMinimum: -32_768,
+            numericMaximum: 32_767
+        });
+        expect(byName('smallDecimal')?.primitiveType).toBe('decimal');
+        expect(byName('real')?.primitiveType).toBe('decimal');
+        expect(byName('code')).toMatchObject({ primitiveType: 'string', maxLength: 3 });
+    });
+
+    it('generates no entity set for an abstract entity', () => {
+        // given a service entity and an abstract entity, which CAP never serves
+        const definitions = {
+            'demo.Zq': { kind: 'entity', elements: { ID: { key: true, type: 'cds.UUID' } } },
+            'demo.Zr': { kind: 'entity', abstract: true, elements: { ID: { key: true, type: 'cds.UUID' } } }
+        };
+
+        // when it is parsed, then only the served entity has an entity set
+        expect(parseCsn(JSON.stringify({ definitions })).entities.map(({ entitySetName }) => entitySetName)).toEqual([
+            'Zq'
+        ]);
+    });
 });

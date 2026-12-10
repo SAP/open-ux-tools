@@ -130,3 +130,38 @@ describe('putting generated values in facet form', () => {
         expect(findings).toEqual(['Qe.Qd:1', 'Qe.Qk:2', 'Qe.Qu:2']);
     });
 });
+
+describe('digit-sequence keys', () => {
+    it('uses every number of the key length, not a ninth of them', async () => {
+        // given a two-digit digit-sequence key, which holds the 90 numbers 10 to 99
+        const { generateDeterministicResources } = await import('../../src/generation/deterministic.js');
+        const graph: SchemaGraph = {
+            namespace: 'Ms',
+            entities: [
+                {
+                    name: 'Mt',
+                    entitySetName: 'Mts',
+                    properties: [
+                        field('Mk', [{ term: 'Common.IsDigitSequence' }], {
+                            isKey: true,
+                            nullable: false,
+                            maxLength: 2
+                        })
+                    ]
+                }
+            ],
+            relationships: []
+        } as unknown as SchemaGraph;
+
+        // when 60 rows are requested
+        const result = generateDeterministicResources(graph, [{ name: 'Mts', kind: 'entity-set' }], {
+            rowsPerEntity: 60,
+            seed: 1
+        });
+
+        // then all 60 rows are generated with distinct keys and no reduction
+        const keys = (result.resources.Mts ?? []).map((row) => row.Mk);
+        expect(new Set(keys).size).toBe(60);
+        expect(result.diagnostics.map(({ code }) => code)).not.toContain('ROW_COUNT_REDUCED_UNSATISFIABLE_KEY_DOMAIN');
+    });
+});

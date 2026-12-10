@@ -38,7 +38,8 @@ describe('a field two value lists determine', () => {
         const ruks = graph.entities.find(({ entitySetName }) => entitySetName === 'Ruks');
         expect(ruks?.properties.find(({ name }) => name === 'Vat')?.links).toEqual({
             valueListCollection: 'Zels',
-            valueListParameters: [{ direction: 'InOut', localProperty: 'Vat', valueListProperty: 'Vat' }]
+            valueListParameters: [{ direction: 'InOut', localProperty: 'Vat', valueListProperty: 'Vat' }],
+            valueListMappings: [{ localProperty: 'Vat', valueListProperty: 'Vat' }]
         });
     });
 

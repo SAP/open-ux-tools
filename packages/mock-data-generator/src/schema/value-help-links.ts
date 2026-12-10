@@ -99,7 +99,8 @@ export function withDerivedValueHelpLinks(graph: SchemaGraph): SchemaGraph {
                     valueListCollection: source.collection,
                     valueListParameters: [
                         { direction: 'InOut' as const, localProperty: column.name, valueListProperty: source.column }
-                    ]
+                    ],
+                    valueListMappings: [{ localProperty: column.name, valueListProperty: source.column }]
                 }
             };
         });

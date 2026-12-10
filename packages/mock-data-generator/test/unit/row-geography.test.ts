@@ -233,6 +233,33 @@ describe('anchorRowGeography', () => {
         }
     });
 
+    it('keeps the generated value of a required place field for a fixed country no location knows', () => {
+        // Given required place fields and a projected country outside the location bank
+        const required = {
+            ...graph,
+            entities: graph.entities.map((entity) => ({
+                ...entity,
+                properties: entity.properties.map((property) =>
+                    ['City', 'PhoneNumber'].includes(property.name) ? { ...property, nullable: false } : property
+                )
+            }))
+        };
+        const { resources } = anchorRowGeography({
+            graph: required,
+            resources: { Branches: [row({ CountryCode: 'BR' })] },
+            existingData: {},
+            classifications,
+            seed: 1,
+            projectedProperties: new Map([['Branches', new Set(['CountryCode'])]])
+        });
+
+        // Then a required field keeps its valid value instead of becoming empty, and an optional one is cleared
+        const [anchored] = resources.Branches;
+        expect(anchored.City).toBe('Berlin');
+        expect(anchored.PhoneNumber).toBe('+49 30 1234567');
+        expect(anchored.PostalCode).toBeNull();
+    });
+
     it('anchors each place field on the country field that shares its context', () => {
         // Given an entity with a bank country and an address country
         const twoCountries = parseServiceMetadata(

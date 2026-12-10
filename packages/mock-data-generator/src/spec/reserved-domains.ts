@@ -24,9 +24,10 @@ export const DOCUMENTATION_DOMAIN = 'example.com';
 
 // A host name of at least two labels whose last label holds letters only, so an IP address is no host here.
 const HOST = String.raw`[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}`;
-const EMAIL = new RegExp(String.raw`^([^\s@]+@)(${HOST})$`, 'u');
+// No `/` or `?` in the local part, so a web address whose path or query holds an `@` is not read as an e-mail address.
+const EMAIL = new RegExp(String.raw`^([^\s@/?]+@)(${HOST})$`, 'u');
 const URL_WITH_SCHEME = new RegExp(
-    String.raw`^([A-Za-z][A-Za-z0-9+.-]*://(?:[^\s/@]+@)?)(${HOST})((?:[:/?#]\S*)?)$`,
+    String.raw`^([A-Za-z][A-Za-z0-9+.-]*://(?:[^\s/?#@]+@)?)(${HOST})((?:[:/?#]\S*)?)$`,
     'u'
 );
 const WEB_HOST = new RegExp(String.raw`^()(www\.${HOST})((?:[:/?#]\S*)?)$`, 'iu');

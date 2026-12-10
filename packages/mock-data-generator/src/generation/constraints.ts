@@ -83,8 +83,8 @@ function decimalIsValid(property: SchemaProperty, value: unknown): boolean {
     if (property.precision === undefined) {
         return true;
     }
-    const scaled = Math.round(Math.abs(value) * 10 ** (property.scale ?? 0));
-    return scaled.toString().length <= property.precision;
+    // The integer digits are what the precision leaves after the scale; a scale above the precision leaves none.
+    return Math.abs(value) < 10 ** Math.max(0, property.precision - (property.scale ?? 0));
 }
 
 /**

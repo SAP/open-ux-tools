@@ -26,4 +26,13 @@ describe('reserved domains', () => {
         // Given a reserved address or a value that is no address as a whole, Then it is kept
         expect(withReservedHost(value)).toBe(value);
     });
+
+    it('reads a web address whose path holds an @ as a web address, not as an e-mail address', () => {
+        // given web addresses on a real host whose path or query ends in a reserved e-mail domain
+        for (const value of ['https://shop.de/@example.com', 'http://shop.de?x=@example.com']) {
+            // when the host is read, then it is the web host, and the address moves to the reserved domain
+            expect(webAddress(value)?.host).toBe('shop.de');
+            expect(withReservedHost(value)).not.toBe(value);
+        }
+    });
 });

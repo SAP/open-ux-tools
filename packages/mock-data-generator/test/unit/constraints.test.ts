@@ -312,3 +312,68 @@ describe('time-of-day values', () => {
         expect(propertyValueIsValid(time, value)).toBe(false);
     });
 });
+
+describe('decimal precision and scale', () => {
+    const decimal = (precision: number, scale: number | undefined): SchemaProperty => ({
+        name: 'Md',
+        primitiveType: 'decimal',
+        nullable: false,
+        isKey: false,
+        precision,
+        scale,
+        annotations: []
+    });
+
+    test('rejects a number too large for its integer digits, also in exponent notation', () => {
+        // given a Decimal(10,2), which holds at most eight integer digits
+        const property = decimal(10, 2);
+
+        // when numbers of growing size are checked, then only those with eight integer digits or fewer pass
+        expect(propertyValueIsValid(property, 12_345_678.99)).toBe(true);
+        expect(propertyValueIsValid(property, 123_456_789)).toBe(false);
+        expect(propertyValueIsValid(property, 1e25)).toBe(false);
+        expect(propertyValueIsValid(property, 1e300)).toBe(false);
+    });
+
+    test('accepts fractions below one when the scale exceeds the precision', () => {
+        // given a Decimal(2,5), which declares more fraction digits than digits
+        const property = decimal(2, 5);
+
+        // when a fraction and a whole number are checked, then only the fraction passes
+        expect(propertyValueIsValid(property, 0.99)).toBe(true);
+        expect(propertyValueIsValid(property, 1)).toBe(false);
+    });
+
+    test('generates a key and a field whose scale exceeds the precision', async () => {
+        // given a key and a field typed Decimal(2,5)
+        const content = JSON.stringify({
+            definitions: {
+                'Ms.Mz': {
+                    kind: 'entity',
+                    elements: {
+                        Mk: { key: true, type: 'cds.Decimal', precision: 2, scale: 5 },
+                        Mv: { type: 'cds.Decimal', precision: 2, scale: 5, notNull: true }
+                    }
+                }
+            }
+        });
+
+        // when the set is generated
+        const result = await generateServiceForTesting(
+            {
+                metadata: { format: 'csn', content },
+                service: { urlPath: '/decimals', odataVersion: '4.0' },
+                targets: [{ name: 'Mz', kind: 'entity-set' }],
+                existingData: {}
+            },
+            { rowsPerEntity: 5, seed: 3 }
+        );
+
+        // then every row is generated, with fractions below one
+        expect(result.resources.Mz).toHaveLength(5);
+        for (const row of result.resources.Mz ?? []) {
+            expect(Math.abs(Number(row.Mk))).toBeLessThan(1);
+            expect(Math.abs(Number(row.Mv))).toBeLessThan(1);
+        }
+    });
+});

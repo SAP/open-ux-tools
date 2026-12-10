@@ -240,6 +240,20 @@ function extendGeneratedValueListDomain(
 }
 
 /**
+ * Whether a value-help row holds every constant its value list declares.
+ *
+ * @param parameters the value list's parameters
+ * @param row the value-help row
+ * @returns true when the row satisfies every constant parameter
+ */
+function holdsConstants(parameters: ReadonlyArray<SchemaValueListParameter>, row: MockDataRow): boolean {
+    return parameters.every(
+        ({ constant, valueListProperty }) =>
+            constant === undefined || !valueListProperty || sameValue(row[valueListProperty], constant)
+    );
+}
+
+/**
  * Add a value-help row holding the assigned values: the first copy of an existing row, from the owner row's
  * position on, that is valid, takes a new key and keeps every relationship.
  *
@@ -1300,12 +1314,14 @@ function suppliedTupleIsListed(
     row: Readonly<Record<string, JsonValue>>,
     domain: ReadonlyArray<MockDataRow>
 ): boolean {
-    return domain.some((candidate) =>
-        list.members.every(
-            (member) =>
-                !Object.hasOwn(row, member.localProperty.name) ||
-                sameValue(row[member.localProperty.name], memberValue(member, candidate))
-        )
+    return domain.some(
+        (candidate) =>
+            holdsConstants(list.parameters, candidate) &&
+            list.members.every(
+                (member) =>
+                    !Object.hasOwn(row, member.localProperty.name) ||
+                    sameValue(row[member.localProperty.name], memberValue(member, candidate))
+            )
     );
 }
 

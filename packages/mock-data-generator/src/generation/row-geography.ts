@@ -200,14 +200,19 @@ function anchorGroup(anchoring: RowAnchoring, group: PlaceGroup): void {
     for (const { property, role } of group.places.filter((place) => writable(place.property))) {
         const hash = sha256Uint32(`${input.seed}:${entity.entitySetName}:${property.name}:${rowIndex}`);
         const value = context ? semanticValue(role, property, context, hash, rowIndex) : undefined;
-        write(anchoring, property, value ?? (property.nullable ? null : ''));
+        // A required field keeps the valid value it was generated with: an empty one would fail its role.
+        if (value !== undefined) {
+            write(anchoring, property, value);
+        } else if (property.nullable) {
+            write(anchoring, property, null);
+        }
     }
 }
 
 /**
  * Make the place fields of every generated row follow the row's country through its location record. A fixed country
- * decides, place fields of an unknown country stay empty, and supplied rows, keys, enumerations, relationship ends
- * and projected cells are never written.
+ * decides, optional place fields of an unknown country stay empty while required ones keep their value, and supplied
+ * rows, keys, enumerations, relationship ends and projected cells are never written.
  *
  * @param input the rows, the plan and what is fixed
  * @returns the rows and the properties written, by entity set

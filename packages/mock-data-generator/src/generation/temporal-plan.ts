@@ -10,6 +10,7 @@ import { semanticRules } from '../semantics/rule-store.js';
 import { propertyValueIsValid } from './constraints.js';
 import { identifierTokens } from '../naming.js';
 import { freezeRows, isKeyOrEnumerated } from './rows.js';
+import { utcMilliseconds } from '../spec/odata.js';
 import { sha256Uint32 } from '../hash.js';
 import { lazy } from '../lazy.js';
 import { cellText } from '../guards.js';
@@ -259,7 +260,7 @@ function comparable(value: JsonValue | undefined, property: SchemaProperty): num
     if (typeof value !== 'string') {
         return Number.NaN;
     }
-    return property.primitiveType === 'time' ? timeOfDaySeconds(value) : Date.parse(value);
+    return property.primitiveType === 'time' ? timeOfDaySeconds(value) : utcMilliseconds(value);
 }
 
 /**
@@ -587,7 +588,7 @@ function timeLike(current: JsonValue | undefined, instant: Date): string {
  * @returns milliseconds since the epoch, or undefined when the value is not a date
  */
 function instantOf(value: JsonValue | undefined): number | undefined {
-    const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+    const time = typeof value === 'string' ? utcMilliseconds(value) : Number.NaN;
     return Number.isNaN(time) ? undefined : time;
 }
 

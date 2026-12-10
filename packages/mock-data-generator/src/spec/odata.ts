@@ -176,6 +176,20 @@ export const EDM_V2_DATETIME = 'Edm.DateTime';
 export const EDM_V2_TIME = 'Edm.Time';
 
 /**
+ * Milliseconds since the epoch of an OData date or timestamp. A timestamp without a time zone, as OData V2
+ * `Edm.DateTime` writes it, is UTC: `Date.parse` would read it in the host's zone and make the result host-dependent.
+ *
+ * @param value the date or timestamp
+ * @returns milliseconds since the epoch, or NaN when the value is not a date
+ * @example
+ * utcMilliseconds('2024-03-01T10:00:00'); // Date.UTC(2024, 2, 1, 10), on every host
+ */
+export function utcMilliseconds(value: string): number {
+    const zoneless = value.includes('T') && !/(?:Z|[+-]\d{2}:?\d{2})$/iu.test(value);
+    return Date.parse(zoneless ? `${value}Z` : value);
+}
+
+/**
  * A time of day in the JSON form of its declared type. OData V2 `Edm.Time` is an ISO 8601 duration, the only form
  * the UI5 V2 model reads (any other fails the whole read with "Invalid duration value."); OData V4
  * `Edm.TimeOfDay` and CAP `cds.Time` are `HH:MM:SS`.

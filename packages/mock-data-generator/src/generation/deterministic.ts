@@ -145,7 +145,7 @@ function digitSequenceKeyDomain(property: SchemaProperty): GovernedStringKeyDoma
     }
     const span = length === 1 ? 10 : 9 * 10 ** (length - 1);
     return {
-        cardinality: length === 1 ? 10 : cappedPower(10, length - 1),
+        cardinality: Math.min(SATURATED_KEY_CAPACITY, span),
         value: (ordinal, offset = 0) => numericStringKey(length, (offset + ordinal) % span)
     };
 }
@@ -224,7 +224,7 @@ function readableStringKeyDomain(
         // A rotation of the numbers from 10^(length-1): distinct for every ordinal below the cardinality.
         const span = 9 * 10 ** (length - 1);
         return {
-            cardinality: cappedPower(10, length - 1),
+            cardinality: Math.min(SATURATED_KEY_CAPACITY, span),
             value: (ordinal, offset = 0) => numericStringKey(length, (offset + ordinal) % span)
         };
     }
@@ -431,6 +431,8 @@ export function generationRelationships(graph: SchemaGraph): ReadonlyArray<Schem
             ...relationship,
             fromEntitySet: relationship.toEntitySet,
             toEntitySet: relationship.fromEntitySet,
+            // The mappings cover the new target's whole key, so each new source row references one target row.
+            targetCardinality: 'one' as const,
             mappings: relationship.mappings.map(({ sourceProperty, targetProperty }) => ({
                 sourceProperty: targetProperty,
                 targetProperty: sourceProperty

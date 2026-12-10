@@ -37,10 +37,14 @@ function primitiveType(value: unknown): PrimitiveType {
         case 'cds.Int32':
         case 'cds.Int64':
         case 'cds.UInt8':
+        case 'cds.hana.TINYINT':
+        case 'cds.hana.SMALLINT':
             return 'int';
         case 'cds.Decimal':
         case 'cds.DecimalFloat':
         case 'cds.Double':
+        case 'cds.hana.SMALLDECIMAL':
+        case 'cds.hana.REAL':
             return 'decimal';
         case 'cds.Boolean':
             return 'bool';
@@ -65,9 +69,11 @@ function primitiveType(value: unknown): PrimitiveType {
 function integerBounds(value: unknown): Readonly<{ numericMinimum: number; numericMaximum: number }> | undefined {
     switch (typeName(value)) {
         case 'cds.UInt8':
+        case 'cds.hana.TINYINT':
             return { numericMinimum: 0, numericMaximum: 255 };
         case 'cds.Integer16':
         case 'cds.Int16':
+        case 'cds.hana.SMALLINT':
             return { numericMinimum: -32_768, numericMaximum: 32_767 };
         case 'cds.Integer':
         case 'cds.Integer32':
@@ -486,7 +492,8 @@ function property(name: string, declared: CsnRecord, resolved: CsnRecord): Schem
     return {
         name,
         primitiveType: primitiveType(resolved.type),
-        nullable: resolved.notNull !== true,
+        // A key is never null in OData or CAP, though the compiled CSN of a key rarely declares notNull.
+        nullable: declared.key !== true && resolved.notNull !== true,
         isKey: declared.key === true,
         maxLength: optionalInteger(resolved.length),
         precision: optionalInteger(resolved.precision),
@@ -516,7 +523,10 @@ export function parseCsn(content: string, selection: CsnServiceSelection = {}): 
     const service = selectService(definitions, selection);
     const entityDefinitions = Object.entries(definitions).filter(
         ([qualifiedName, definition]) =>
-            definition.kind === 'entity' && (service === undefined || qualifiedName.startsWith(`${service}.`))
+            definition.kind === 'entity' &&
+            // CAP serves no abstract entity.
+            definition.abstract !== true &&
+            (service === undefined || qualifiedName.startsWith(`${service}.`))
     );
     const allNames = entitySetNames(
         entityDefinitions.map(([qualifiedName]) => qualifiedName),

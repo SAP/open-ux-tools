@@ -5,6 +5,7 @@ import { propertyValueIsValid } from './constraints.js';
 import { assignmentIsProtected } from './currency-metadata.js';
 import { SAP_V2_SEMANTICS_COUNTRY, SAP_V2_TERM, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
 import { pushUniqueDiagnostic } from './rows.js';
+import { fitDisplayText } from './value-list-context.js';
 
 function isCountryCodeProperty(
     entity: SchemaEntity,
@@ -87,7 +88,8 @@ export function applyCountryMetadata(
                     continue;
                 }
                 const countryCode = row[code.name];
-                const display = regionName(names, countryCode);
+                // A field shorter than the name holds its start, as an SAP country name field (LANDX) does.
+                const display = fitDisplayText(textField, regionName(names, countryCode));
                 if (display !== undefined && propertyValueIsValid(textField, display)) {
                     updated[textField.name] = display;
                     continue;

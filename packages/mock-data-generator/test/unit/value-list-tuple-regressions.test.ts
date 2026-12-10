@@ -265,6 +265,49 @@ ${valueList(
         expect(invalidTuples(metadata, result.resources)).toEqual([]);
     });
 
+    it('reports a supplied owner row whose tuple only a row of another constant lists', async () => {
+        // Given a value help restricted by a constant, and a supplied owner row naming a row of another constant
+        const constant =
+            '<Record Type="Common.ValueListParameterConstant"><PropertyValue Property="ValueListProperty" String="Ms"/><PropertyValue Property="Constant" String="QZ"/></Record>';
+        const metadata = v4(
+            `<EntityType Name="Mv"><Key><PropertyRef Name="Mc"/></Key>
+<Property Name="Mc" Type="Edm.String" MaxLength="4" Nullable="false"/>
+<Property Name="Ms" Type="Edm.String" MaxLength="2"/>
+</EntityType>
+<EntityType Name="Mo"><Key><PropertyRef Name="Mk"/></Key>
+<Property Name="Mk" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Mc" Type="Edm.String" MaxLength="4">
+${valueList('Mvs', parameter('InOut', 'Mc', 'Mc') + constant)}</Property>
+</EntityType>`,
+            ['Mv', 'Mo']
+        );
+        const rows = (values: ReadonlyArray<Record<string, string | number>>) => ({
+            contributor: { present: false as const },
+            initialRows: { source: 'json' as const, present: true as const, rows: values }
+        });
+        const supplied: MockDataServiceRequest = {
+            ...request(metadata, ['Mvs', 'Mos']),
+            existingData: {
+                Mvs: rows([
+                    { Mc: 'A1', Ms: 'QZ' },
+                    { Mc: 'B1', Ms: 'QY' }
+                ]),
+                Mos: rows([{ Mk: 1, Mc: 'B1' }])
+            }
+        };
+
+        // When the service is generated
+        const result = await generateServiceForTesting(supplied, options, runtime);
+
+        // Then the supplied owner row is reported as holding an unlisted tuple
+        expect(
+            result.diagnostics.some(
+                ({ target, message }) =>
+                    target === 'Mos.Mc' && message.startsWith('Supplied rows hold value-help tuples')
+            )
+        ).toBe(true);
+    });
+
     it('fits a value-help text copied by an Out parameter into a narrower local text', async () => {
         // Given a unit value help whose 60-character description is copied into a 10-character
         // owner text by an Out parameter

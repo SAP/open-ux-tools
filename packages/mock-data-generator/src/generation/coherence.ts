@@ -4,7 +4,7 @@ import { packagedBanks } from '../semantics/bank-store.js';
 import { semanticRules, type CoherenceVocabulary, type VdmFieldGroups } from '../semantics/rule-store.js';
 import { lazy } from '../lazy.js';
 import { ACTIVE_ROW_DRAFT_FLAGS, DRAFT_STATE_PROPERTY_NAMES } from '../spec/draft.js';
-import { SAP_V2_TERM, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
+import { SAP_V2_TERM, utcMilliseconds, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
 import { propertyValueIsValid } from './constraints.js';
 import { identifierTokens } from '../naming.js';
 
@@ -476,7 +476,10 @@ function reconcileDates(
     if (typeof startValue !== 'string' || typeof endValue !== 'string' || startValue <= endValue) {
         return;
     }
-    const parsed = new Date(startValue);
+    const parsed = new Date(utcMilliseconds(startValue));
+    if (Number.isNaN(parsed.getTime())) {
+        return;
+    }
     const { minimum, maximum } = semanticRules().generationRanges.dateRepairGapDays;
     parsed.setUTCDate(parsed.getUTCDate() + minimum + (rowIndex % (maximum - minimum + 1)));
     const replacement = end.primitiveType === 'date' ? parsed.toISOString().slice(0, 10) : parsed.toISOString();
