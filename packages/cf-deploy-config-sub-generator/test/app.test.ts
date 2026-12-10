@@ -103,7 +103,6 @@ describe('Cloud foundry generator tests', () => {
 
     /**
      * Seed a real on-disk directory tree for a test run.
-     *
      * @param files - map of real absolute path → file contents
      */
     const seedFiles = (files: Record<string, string>): void => {
