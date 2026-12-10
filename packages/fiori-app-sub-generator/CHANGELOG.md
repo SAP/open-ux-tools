@@ -1,5 +1,25 @@
 # @sap-ux/fiori-app-sub-generator
 
+## 1.5.20
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.117 → 3.1.118
+- @sap-ux/fiori-freestyle-writer 3.0.157 → 3.0.158
+- @sap-ux/odata-service-inquirer 3.2.42 → 3.2.42
+
+## 1.5.19
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fe-fpm-writer 1.5.5 → 1.6.0
+- @sap-ux/fiori-elements-writer 3.1.116 → 3.1.117
+- @sap-ux/odata-service-inquirer 3.2.42 → 3.2.42
+
 ## 1.5.18
 
 ### Patch Changes

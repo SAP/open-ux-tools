@@ -1,0 +1,16 @@
+{
+    "sap.app": {
+        "id": "test.corrupted",
+        "type": "application",
+        "applicationVersion": {
+            "version": "1.0.0"
+        }
+    },
+    "sap.ui5": {
+        "dependencies": {
+            "libs": {
+                "sap.ui.core": {}
+            }
+        }
+    }
+}
