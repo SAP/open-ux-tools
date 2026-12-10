@@ -1134,7 +1134,7 @@ export default class extends Generator {
         }
 
         try {
-            const folderPath = join('/', artifactsRoot);
+            const folderPath = `/${artifactsRoot}`;
             return await hasFilesInAppFolder({
                 bspName: this.configAnswers.application.bspName,
                 provider: this.prompter.provider,
@@ -1177,11 +1177,11 @@ export default class extends Generator {
         const webappPath = join(projectPath, this.WEBAPP_FOLDER_NAME);
 
         if (this.attributeAnswers.importOpaTests) {
-            extractEntryFromArchive(archive, this.APP_TEST_FOLDER_NAME, webappPath);
+            extractEntryFromArchive(archive, this.APP_TEST_FOLDER_NAME, webappPath, this.fs);
         }
 
         if (this.attributeAnswers.importMockServer) {
-            extractEntryFromArchive(archive, this.APP_MOCKED_DATA_FOLDER_NAME, webappPath);
+            extractEntryFromArchive(archive, this.APP_MOCKED_DATA_FOLDER_NAME, webappPath, this.fs);
         }
     }
 }

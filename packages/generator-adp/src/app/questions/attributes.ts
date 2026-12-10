@@ -86,9 +86,11 @@ export function getPrompts(
             promptOptions?.[attributePromptNames.importKeyUserChanges]
         ),
         [attributePromptNames.importOpaTests]: getImportOpaTestsPrompt(
+            isCfEnv,
             promptOptions?.[attributePromptNames.importOpaTests]
         ),
         [attributePromptNames.importMockServer]: getImportMockServerPrompt(
+            isCfEnv,
             promptOptions?.[attributePromptNames.importMockServer]
         )
     };
@@ -367,29 +369,39 @@ function getImportKeyUserChangesPrompt(
 /**
  * Creates the Import Mock Server confirm prompt.
  *
+ * @param {boolean} isCfEnv - Whether the environment is Cloud Foundry. The prompt is hidden when true.
  * @param {ImportMockServerPromptOptions} [options] - Optional prompt options to control default value.
  * @returns {ConfirmQuestion<AttributesAnswers>} The prompt configuration for importing mock server files.
  */
-function getImportMockServerPrompt(options?: ImportMockServerPromptOptions): ConfirmQuestion<AttributesAnswers> {
+function getImportMockServerPrompt(
+    isCfEnv: boolean,
+    options?: ImportMockServerPromptOptions
+): ConfirmQuestion<AttributesAnswers> {
     return {
         type: 'confirm',
         name: attributePromptNames.importMockServer,
         message: t('prompts.importMockServerLabel'),
-        default: options?.default ?? false
+        default: options?.default ?? false,
+        when: () => !isCfEnv
     };
 }
 
 /**
  * Creates the Import OPA Tests confirm prompt.
  *
+ * @param {boolean} isCfEnv - Whether the environment is Cloud Foundry. The prompt is hidden when true.
  * @param {ImportOpaTestsPromptOptions} [options] - Optional prompt options to control default value.
  * @returns {ConfirmQuestion<AttributesAnswers>} The prompt configuration for importing OPA test files.
  */
-function getImportOpaTestsPrompt(options?: ImportOpaTestsPromptOptions): ConfirmQuestion<AttributesAnswers> {
+function getImportOpaTestsPrompt(
+    isCfEnv: boolean,
+    options?: ImportOpaTestsPromptOptions
+): ConfirmQuestion<AttributesAnswers> {
     return {
         type: 'confirm',
         name: attributePromptNames.importOpaTests,
         message: t('prompts.importOpaTestsLabel'),
-        default: options?.default ?? false
+        default: options?.default ?? false,
+        when: () => !isCfEnv
     };
 }

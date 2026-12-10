@@ -221,6 +221,20 @@ describe('Attribute Prompts', () => {
             expect(prompt.default).toBe(false);
         });
 
+        it('is shown when isCfEnv is false', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: false });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer)!;
+
+            expect((prompt as any).when()).toBe(true);
+        });
+
+        it('is hidden when isCfEnv is true', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: true });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer)!;
+
+            expect((prompt as any).when()).toBe(false);
+        });
+
         it('respects hide option from promptOptions', () => {
             const prompts = getPrompts(mockPath, mockConfig, {
                 [attributePromptNames.importMockServer]: { hide: true }
@@ -235,6 +249,49 @@ describe('Attribute Prompts', () => {
                 [attributePromptNames.importMockServer]: { default: true }
             });
             const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer)!;
+
+            expect(prompt.default).toBe(true);
+        });
+    });
+
+    describe('Import OPA Tests Prompt', () => {
+        it('should have correct type, message, and default', () => {
+            const prompts = getPrompts(mockPath, mockConfig);
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
+
+            expect(prompt.type).toBe('confirm');
+            expect(prompt.message).toBe(t('prompts.importOpaTestsLabel'));
+            expect(prompt.default).toBe(false);
+        });
+
+        it('is shown when isCfEnv is false', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: false });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
+
+            expect((prompt as any).when()).toBe(true);
+        });
+
+        it('is hidden when isCfEnv is true', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: true });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
+
+            expect((prompt as any).when()).toBe(false);
+        });
+
+        it('respects hide option from promptOptions', () => {
+            const prompts = getPrompts(mockPath, mockConfig, {
+                [attributePromptNames.importOpaTests]: { hide: true }
+            });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests);
+
+            expect(prompt).toBeUndefined();
+        });
+
+        it('respects default override from promptOptions', () => {
+            const prompts = getPrompts(mockPath, mockConfig, {
+                [attributePromptNames.importOpaTests]: { default: true }
+            });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
 
             expect(prompt.default).toBe(true);
         });

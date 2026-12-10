@@ -539,6 +539,23 @@ metadata:
             expect(mockDownloadFilesViaAdt).toHaveBeenCalledWith('MY_BSP', mockFileStoreService);
         });
 
+        it('should fall back to ADT FileStoreService when ABAP_REPOSITORY_SRV returns empty buffer', async () => {
+            const archiveBuffer = Buffer.from('adt-zip');
+            const mockFileStoreService = {};
+            mockDownloadFiles.mockResolvedValue(Buffer.alloc(0));
+            mockGetAdtService.mockResolvedValue(mockFileStoreService);
+            mockDownloadFilesViaAdt.mockResolvedValue(archiveBuffer);
+
+            const result = await downloadBaseApp({
+                bspName: 'MY_BSP',
+                provider: mockProvider,
+                logger: mockLogger as any
+            });
+
+            expect(result).toBe(archiveBuffer);
+            expect(mockDownloadFilesViaAdt).toHaveBeenCalledWith('MY_BSP', mockFileStoreService);
+        });
+
         it('should return undefined when ADT FileStoreService is not available', async () => {
             mockDownloadFiles.mockRejectedValue(new Error('service unavailable'));
             mockGetAdtService.mockResolvedValue(undefined);
@@ -565,13 +582,15 @@ metadata:
             const mockExtractEntryTo = jest.fn();
             const matchingEntry = { entryName: 'webapp/localService/metadata.xml' } as AdmZip.IZipEntry;
             const otherEntry = { entryName: 'webapp/Component.js' } as AdmZip.IZipEntry;
+            const mockFs = {} as Editor;
             mockAdmZip.mockImplementation(() => ({
                 getEntries: jest.fn().mockReturnValue([matchingEntry, otherEntry]),
                 extractEntryTo: mockExtractEntryTo
             }));
 
-            extractEntryFromArchive(Buffer.from(''), 'webapp/localService/', '/output');
+            extractEntryFromArchive(Buffer.from(''), 'webapp/localService/', '/output', mockFs);
 
+            expect(mockAdmZip).toHaveBeenCalledWith(expect.any(Buffer), { fs: mockFs });
             expect(mockExtractEntryTo).toHaveBeenCalledTimes(1);
             expect(mockExtractEntryTo).toHaveBeenCalledWith(matchingEntry, '/output', true, true);
         });
@@ -579,12 +598,13 @@ metadata:
         it('should not extract any entries when no paths match the prefix', () => {
             const mockExtractEntryTo = jest.fn();
             const entry = { entryName: 'webapp/Component.js' } as AdmZip.IZipEntry;
+            const mockFs = {} as Editor;
             mockAdmZip.mockImplementation(() => ({
                 getEntries: jest.fn().mockReturnValue([entry]),
                 extractEntryTo: mockExtractEntryTo
             }));
 
-            extractEntryFromArchive(Buffer.from(''), 'webapp/test/', '/output');
+            extractEntryFromArchive(Buffer.from(''), 'webapp/test/', '/output', mockFs);
 
             expect(mockExtractEntryTo).not.toHaveBeenCalled();
         });

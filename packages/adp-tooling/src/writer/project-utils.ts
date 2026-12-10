@@ -382,7 +382,10 @@ export async function downloadBaseApp({
     const ui5AbapRepository = provider.getUi5AbapRepository();
 
     try {
-        return await ui5AbapRepository.downloadFiles(bspName);
+        const archive = await ui5AbapRepository.downloadFiles(bspName);
+        if (archive?.length) {
+            return archive;
+        }
     } catch (error) {
         // ABAP_REPOSITORY_SRV may not be available on older systems (e.g. ABAP 731 / SAP_UI < 754).
         // Fall through to the ADT FileStoreService fallback below.
@@ -405,10 +408,11 @@ export async function downloadBaseApp({
  * @param {Buffer} archive - The zip archive buffer.
  * @param {string} srcPath - Path prefix to filter entries by (e.g. `webapp/localService/`).
  * @param {string} targetPath - File system path to extract matching entries into.
+ * @param {Editor} fs - The mem-fs editor instance used to write extracted files.
  * @returns {void}
  */
-export function extractEntryFromArchive(archive: Buffer, srcPath: string, targetPath: string): void {
-    const zip = new AdmZip(archive);
+export function extractEntryFromArchive(archive: Buffer, srcPath: string, targetPath: string, fs: Editor): void {
+    const zip = new AdmZip(archive, { fs });
     zip.getEntries()
         .filter(({ entryName }) => entryName.startsWith(srcPath))
         .forEach((entry) => {
