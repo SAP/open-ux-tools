@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.14
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-10
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/telemetry [[0bfd3be](https://github.com/SAP/open-ux-tools/commit/0bfd3be80eb0cd31f0e4e655010c00683dfd7869)]
+
 ## 1.18.13
 
 ### Patch Changes
