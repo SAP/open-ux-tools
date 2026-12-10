@@ -8,7 +8,7 @@ import {
 } from '@sap-ux/fe-fpm-writer';
 import { UIAnnotationTerms } from '@sap-ux/vocabularies-types/vocabularies/UI.js';
 import { create } from 'mem-fs';
-import { create as createEditor } from 'mem-fs-editor';
+import { create as createEditor, type VinylMemFsEditorFile } from 'mem-fs-editor';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import type { Appdetails } from '../../../types/index.js';
 
@@ -106,7 +106,7 @@ export const AGGREGATION_CHILD_TYPES = new Set<BuildingBlockType>(
  * @returns Array of absolute paths to .view.xml and .fragment.xml files
  */
 export function getViewAndFragmentPaths(appPath: string): Promise<string[]> {
-    const store = create();
+    const store = create<VinylMemFsEditorFile>();
     const fs = createEditor(store);
     return getFragmentAndViewFiles(appPath, fs);
 }

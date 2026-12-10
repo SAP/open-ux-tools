@@ -2,7 +2,7 @@ import type { FioriElementsVersion, SapAppSourceTemplate, Manifest } from './pro
 import type { MigrationTypes, postMigrationAction } from './utils/constants.js';
 import type { UI5FlexLayer } from '@sap-ux/project-access';
 import type { Annotations, ODataVersion } from '@sap-ux/axios-extension';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import type { MigrationErrorCode } from './utils/error-codes.js';
 
 // Re-export ProjectFolder interface for abstraction from VS Code

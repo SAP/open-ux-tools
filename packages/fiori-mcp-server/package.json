@@ -62,7 +62,6 @@
         "@sap-ux/axios-extension": "workspace:*",
         "@sap-ux/btp-utils": "workspace:*",
         "@sap-ux/edmx-parser": "0.10.0",
-        "@sap-ux/fe-fpm-writer": "workspace:*",
         "@sap-ux/feature-toggle": "workspace:*",
         "@sap-ux/fiori-annotation-api": "workspace:*",
         "@sap-ux/fiori-docs-embeddings": "workspace:*",
@@ -84,20 +83,19 @@
         "@sap-ux/vocabularies-types": "0.16.0",
         "@sap/ux-specification": "1.144.5",
         "@types/json-schema": "7.0.15",
-        "@types/mem-fs": "1.1.2",
-        "@types/mem-fs-editor": "7.0.1",
         "cross-env": "10.1.0",
         "esbuild": "0.28.2",
         "i18next": "26.5.11",
-        "mem-fs": "2.1.0",
-        "mem-fs-editor": "9.4.0",
+        "mem-fs": "4.1.5",
+        "mem-fs-editor": "12.1.0",
         "nano-spawn": "3.0.0",
         "npm-run-all2": "9.1.0",
         "os-name": "4.0.1",
         "playwright-core": "1.63.0",
         "ts-node": "10.9.2",
         "xml-formatter": "3.7.1",
-        "zod": "4.6.7"
+        "zod": "4.6.7",
+        "@sap-ux/fe-fpm-writer": "workspace:*"
     },
     "engines": {
         "node": ">=22.x"

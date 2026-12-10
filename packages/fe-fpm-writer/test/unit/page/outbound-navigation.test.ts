@@ -1,5 +1,5 @@
 import { create as createStorage } from 'mem-fs';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import { create } from 'mem-fs-editor';
 import { join } from 'node:path';
 import type { OutboundNavigation } from '../../../src/page/types.js';
@@ -301,7 +301,7 @@ describe('OutboundNavigation', () => {
             const target = join(testDir, 'delete-no-fs');
             fs.write(join(target, 'webapp/manifest.json'), testAppManifest);
             // write to disk so the internal fs can read it
-            await new Promise<void>((resolve) => fs.commit(resolve));
+            await fs.commit();
 
             const result = await deleteOutboundNavigation(target, minimalInput);
 
