@@ -1,5 +1,13 @@
 # @sap-ux/project-access
 
+## 2.3.10
+
+### Patch Changes
+
+#### Features
+
+- Export hasSpecificationDevDependency from @sap-ux/project-access [[900431c](https://github.com/SAP/open-ux-tools/commit/900431c2f685daa378f7f753038af29a4134eff1)]
+
 ## 2.3.9
 
 ### Patch Changes
