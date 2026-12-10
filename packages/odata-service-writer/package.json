@@ -35,6 +35,7 @@
     "dependencies": {
         "@sap-ux/annotation-converter": "0.10.23",
         "@sap-ux/edmx-parser": "0.10.0",
+        "@sap-ux/logger": "workspace:*",
         "@sap-ux/mockserver-config-writer": "workspace:*",
         "@sap-ux/project-access": "workspace:*",
         "@sap-ux/ui5-config": "workspace:*",
