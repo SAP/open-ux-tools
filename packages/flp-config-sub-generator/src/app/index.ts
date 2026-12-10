@@ -109,7 +109,8 @@ export default class extends Generator {
             watchTelemetrySettingStore: false
         });
 
-        if (this.existingApp) {
+        // Load manifest if running in an existing app context (standalone or sub-generator)
+        if (this.existingApp || this.launchFlpConfigAsSubGenerator) {
             this.manifestPath = join(await getWebappPath(this.appRootPath), FileName.Manifest);
             this.manifest = this.fs.readJSON(this.manifestPath) as Partial<Manifest> as Manifest;
 
@@ -122,22 +123,41 @@ export default class extends Generator {
         }
     }
 
+    /**
+     * Handle headless/skipPrompt flow with prefilled answers.
+     *
+     * @returns {boolean} true if headless mode was handled, false otherwise
+     */
+    private handleHeadlessFlow(): boolean {
+        if (
+            !this.launchFlpConfigAsSubGenerator ||
+            this.options.inboundConfig?.semanticObject === undefined ||
+            this.options.inboundConfig?.action === undefined ||
+            !this.options.skipPrompt
+        ) {
+            return false;
+        }
+
+        // In headless mode, prefill title with sap.app/title if not explicitly provided
+        let title = this.options.inboundConfig.title;
+        if (title === undefined && this.manifest?.['sap.app']?.title) {
+            title = this.manifest['sap.app'].title;
+        }
+
+        this.answers = {
+            overwrite: true,
+            semanticObject: this.options.inboundConfig.semanticObject,
+            action: this.options.inboundConfig.action,
+            // blank title/subTitle must be omitted so the manifest falls back to `sap.app/title`
+            title: title === '' ? undefined : title,
+            subTitle: this.options.inboundConfig.subTitle === '' ? undefined : this.options.inboundConfig.subTitle
+        };
+        return true;
+    }
+
     public async prompting(): Promise<void> {
         // FLP answers may already be provided. e.g. headless or LCAP flow.
-        if (
-            this.launchFlpConfigAsSubGenerator &&
-            this.options.inboundConfig?.semanticObject !== undefined &&
-            this.options.inboundConfig?.action !== undefined &&
-            this.options.skipPrompt
-        ) {
-            this.answers = {
-                overwrite: true,
-                semanticObject: this.options.inboundConfig.semanticObject,
-                action: this.options.inboundConfig.action,
-                // blank title/subTitle must be omitted so the manifest falls back to `sap.app/title`
-                title: this.options.inboundConfig.title === '' ? undefined : this.options.inboundConfig.title,
-                subTitle: this.options.inboundConfig.subTitle === '' ? undefined : this.options.inboundConfig.subTitle
-            };
+        if (this.handleHeadlessFlow()) {
             return;
         }
 
@@ -149,9 +169,16 @@ export default class extends Generator {
         }
 
         const silentOverwrite = this.options.overwrite;
+
+        // Prefill Title with sap.app/title so users can easily accept the default
+        const sapAppTitle = this.manifest?.['sap.app']?.title;
+        const titlePromptOptions = sapAppTitle ? { default: sapAppTitle } : undefined;
+
         let questions: Question[] = (await getPrompts(inbounds, {
             silentOverwrite,
-            ...getPromptOptions(this.promptOptions)
+            ...getPromptOptions(this.promptOptions),
+            // Override title prompt to prefill with sap.app/title
+            ...(titlePromptOptions && { title: titlePromptOptions })
         })) as Question[];
 
         if (this.promptOptions) {
