@@ -83,4 +83,60 @@ describe('routing and semantic coverage invariants', () => {
             await generator.dispose();
         }
     });
+
+    it('counts the format-checked fields of contained entities', async () => {
+        // Given a service whose only checkable field belongs to an entity contained in another
+        const contained = `<?xml version="1.0"?>
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+  <edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Mix">
+    <EntityType Name="Case"><Key><PropertyRef Name="CaseUUID"/></Key>
+      <Property Name="CaseUUID" Type="Edm.Guid" Nullable="false"/>
+      <NavigationProperty Name="Contacts" Type="Collection(Mix.Contact)" ContainsTarget="true"/>
+    </EntityType>
+    <EntityType Name="Contact"><Key><PropertyRef Name="ContactID"/></Key>
+      <Property Name="ContactID" Type="Edm.Int32" Nullable="false"/>
+      <Property Name="ContactEmail" Type="Edm.String" MaxLength="241"/>
+    </EntityType>
+    <EntityContainer Name="C"><EntitySet Name="Cases" EntityType="Mix.Case"/></EntityContainer>
+  </Schema></edmx:DataServices>
+</edmx:Edmx>`;
+        const generator = await createMockDataGenerator({ executionMode: 'api' });
+        try {
+            // When it is generated
+            const result = await generator.generateService(await request(contained, '4.0'), {
+                mode: 'deterministic',
+                seed: 11,
+                rowsPerEntity: 2
+            });
+
+            // Then the e-mail field of the contained rows counts as format-checked, in the result and the inspection
+            expect(result.semanticRoles?.['Cases/Contacts.ContactEmail']).toBe('email');
+            expect(result.semanticCoverage.formatValidatedFields).toBeGreaterThan(0);
+            const inspection = await generator.inspectService(await request(contained, '4.0'), {
+                mode: 'deterministic',
+                seed: 11,
+                rowsPerEntity: 2
+            });
+            expect(inspection.coverage.routedFields).toBe(result.semanticCoverage.routedFields);
+            expect(inspection.coverage.formatValidatedFields).toBe(result.semanticCoverage.formatValidatedFields);
+        } finally {
+            await generator.dispose();
+        }
+    });
+
+    it('fingerprints the deadline the caller asked for, not what remained after the models loaded', async () => {
+        // Given a data editor generator whose first request waits for its models to load
+        const generator = await createMockDataGenerator({ executionMode: 'data-editor' });
+        try {
+            const service = await request(ambiguous, '4.0');
+            // When the same request is generated before and after the models are loaded
+            const first = await generator.generateService(service, { seed: 11, rowsPerEntity: 1 });
+            const second = await generator.generateService(service, { seed: 11, rowsPerEntity: 1 });
+
+            // Then both carry the same request fingerprint
+            expect(second.fingerprints.request).toBe(first.fingerprints.request);
+        } finally {
+            await generator.dispose();
+        }
+    });
 });

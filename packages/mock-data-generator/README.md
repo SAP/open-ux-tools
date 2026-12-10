@@ -38,7 +38,7 @@ const { resources } = await generateService(request, options);
 console.log(resources.Records);
 ```
 
-For repeated API calls, create a session with `createMockDataGenerator()` and call `dispose()` when finished. The one-shot `generateService()` and `inspectService()` manage their own sessions.
+For repeated API calls, create a session with `createMockDataGenerator()` and call `dispose()` when finished, after every request of the session has settled. The one-shot `generateService()` and `inspectService()` manage their own sessions.
 
 ### Modes
 

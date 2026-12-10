@@ -8,6 +8,7 @@ import type {
     MockDataGeneratorInspectionV1,
     MockDataGeneratorOptions,
     MockDataGeneratorResult,
+    MockDataRow,
     MockDataServiceRequest
 } from './types.js';
 import type { LearnedRuntimeDiagnostic, LearnedRuntimeHandle } from './model/learned-runtime.js';
@@ -31,7 +32,7 @@ import {
 } from './semantics/role-registry.js';
 import { VALUE_BANK_STORE_ID, VALUE_BANK_STORE_PATH, packagedBanks } from './semantics/bank-store.js';
 import { SEMANTIC_RULE_STORE_ID, SEMANTIC_RULE_STORE_PATH, packagedSemanticRules } from './semantics/rule-store.js';
-import { containedTargets } from './generation/containment.js';
+import { containedTargets, flattenContainedRows } from './generation/containment.js';
 import { relationshipsResolve } from './generation/rows.js';
 import { authoredDomainValues } from './generation/value-list-context.js';
 import {
@@ -115,6 +116,10 @@ export interface MockDataGenerator {
         options?: StandaloneGenerationOptions,
         inspectionOptions?: MockDataGeneratorInspectionOptions
     ): Promise<MockDataGeneratorInspectionV1>;
+    /**
+     * Release the session's models. Await or cancel every request of the session first: a request still running
+     * when its models are released may fail.
+     */
     dispose(): Promise<void>;
 }
 
@@ -169,6 +174,24 @@ export function executionModeDefaults(
     executionMode: CreateMockDataGeneratorOptions['executionMode'] = 'api'
 ): StandaloneGenerationOptions {
     return EXECUTION_MODE_DEFAULTS[executionMode];
+}
+
+/**
+ * Generation options with an execution mode's defaults applied: an option the caller sets wins, one the caller
+ * leaves undefined keeps the mode's value. Internal to the package.
+ *
+ * @param executionMode the generator's execution mode
+ * @param generationOptions the caller's generation options
+ * @returns the options to generate with
+ * @example
+ * withExecutionModeDefaults('data-editor', { sftBudgetMs: undefined }).sftBudgetMs; // DATA_EDITOR_SFT_BUDGET_MS
+ */
+export function withExecutionModeDefaults(
+    executionMode: CreateMockDataGeneratorOptions['executionMode'],
+    generationOptions: StandaloneGenerationOptions
+): StandaloneGenerationOptions {
+    const setByCaller = Object.entries(generationOptions).filter(([, value]) => value !== undefined);
+    return { ...executionModeDefaults(executionMode), ...Object.fromEntries(setByCaller) };
 }
 
 /**
@@ -281,6 +304,8 @@ interface CoverageContext {
     sftFields: ReadonlySet<string>;
     /** Fields a best-effort role filled, which count as abstained. */
     bestEffortFields: ReadonlySet<string | undefined>;
+    /** The published rows by entity set, contained entities as entity sets of their own. */
+    rows: Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
 }
 
 /** How one field counts towards the semantic coverage. */
@@ -305,7 +330,7 @@ function fieldHasEvidence(
     entity: CoverageEntity,
     property: CoverageEntity['properties'][number]
 ): boolean {
-    const rows = context.result.resources[entity.entitySetName] ?? [];
+    const rows = context.rows[entity.entitySetName] ?? [];
     if (rows.length === 0) {
         return false;
     }
@@ -354,7 +379,7 @@ function fieldCoverage(
         syntheticUnverified: !evidenceVerified,
         structuralOnly,
         // validateGeneratedResult has checked every generated value against this validator.
-        formatValidated: !structuralOnly && (result.resources[entity.entitySetName]?.length ?? 0) > 0
+        formatValidated: !structuralOnly && (context.rows[entity.entitySetName]?.length ?? 0) > 0
     };
 }
 
@@ -378,7 +403,9 @@ function semanticCoverage(
         // Routing counts a best-effort field as abstained, so coverage does too.
         bestEffortFields: new Set(
             result.diagnostics.filter(({ code }) => code === 'SEMANTIC_ROLE_BEST_EFFORT').map(({ target }) => target)
-        )
+        ),
+        // Contained rows are published inside their container's rows.
+        rows: flattenContainedRows(graph, result.resources, request.existingData)
     };
     const fields = graph.entities
         .filter((entity) => targets.has(entity.entitySetName))
@@ -633,27 +660,6 @@ async function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undefi
     }
 }
 
-/**
- * The options with time already spent, such as loading the models, taken from the whole-generation deadline,
- * so that `sftDeadlineMs` bounds the request from its start. An invalid deadline is left for validation to report.
- *
- * @param options the effective generation options
- * @param elapsedMs time the request has taken before generation starts
- * @returns the options to generate with
- * @example
- * withElapsedCharged({ sftDeadlineMs: 20_000 }, 1_500.4); // { sftDeadlineMs: 18_499 }
- */
-export function withElapsedCharged<T extends Pick<MockDataGeneratorOptions, 'sftDeadlineMs'>>(
-    options: T,
-    elapsedMs: number
-): T {
-    const deadline = options.sftDeadlineMs;
-    if (deadline === undefined || !Number.isSafeInteger(deadline) || deadline <= 0) {
-        return options;
-    }
-    return { ...options, sftDeadlineMs: Math.max(1, Math.floor(deadline - Math.max(0, elapsedMs))) };
-}
-
 /** The learned runtime of one generation session: loaded when a request first needs it, released on dispose. */
 interface SessionRuntime {
     /** Throws when the session has been disposed. */
@@ -880,12 +886,10 @@ async function generateSessionService(
     const mode = generationOptions.mode ?? 'auto';
     const loadStartedAt = performance.now();
     const loaded = await session.load(mode, request.signal);
-    const effectiveOptions = withElapsedCharged(
-        { ...executionModeDefaults(options.executionMode), ...generationOptions },
-        performance.now() - loadStartedAt
-    );
+    const effectiveOptions = withExecutionModeDefaults(options.executionMode, generationOptions);
     const { result, parsedGraph } = await generateServiceWithSchema(request, effectiveOptions, {
         ...loaded.runtime,
+        deadlineStartedAt: loadStartedAt,
         ...(options.onProgress ? { onProgress: options.onProgress } : {})
     });
     const formats = !result.diagnostics.some(({ severity }) => severity === 'error');
@@ -930,12 +934,10 @@ async function inspectSessionService(
     const loaded = await session.load(generationOptions.mode ?? 'auto', request.signal);
     const inspection = await inspectService(
         request,
-        withElapsedCharged(
-            { ...executionModeDefaults(options.executionMode), ...generationOptions },
-            performance.now() - loadStartedAt
-        ),
+        withExecutionModeDefaults(options.executionMode, generationOptions),
         {
             ...loaded.runtime,
+            deadlineStartedAt: loadStartedAt,
             ...(options.onProgress ? { onProgress: options.onProgress } : {})
         },
         inspectionOptions

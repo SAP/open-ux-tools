@@ -50,6 +50,24 @@ describe('propagated error causes', () => {
         ]);
     });
 
+    it('rejects a classification whose route threshold is not a number', async () => {
+        // Given a classifier that answers with a threshold no confidence can be compared to
+        const classifier: SemanticClassifier = {
+            fingerprint: 'test',
+            classify: async () => ({
+                role: 'email',
+                confidence: 0.1,
+                routeThreshold: Number.NaN,
+                source: 'classifier' as const
+            })
+        };
+        // When the schema is classified
+        const result = await classifySchema(graph, classifier, new AbortController().signal);
+        // Then no field takes the answer and each is reported
+        expect(result.classifications.size).toBe(0);
+        expect(result.diagnostics.map(({ target }) => target)).toEqual(['Records.ID', 'Records.Name']);
+    });
+
     it('keeps the regular-expression error as the cause of an invalid rule pattern', () => {
         // Given the packaged rule store with an invalid model-output filter
         const store = JSON.parse(readFileSync(new URL(`../../${SEMANTIC_RULE_STORE_PATH}`, import.meta.url), 'utf8'));

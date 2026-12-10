@@ -43,20 +43,21 @@ function calendarDate(value: unknown): Readonly<{ year: number; month: number; d
  * @param windowYears the `windowYears` option, if set
  */
 export function validateDateWindowOptions(referenceDate: unknown, windowYears: unknown): void {
-    if (referenceDate !== undefined && !calendarDate(referenceDate)) {
+    const start = calendarDate(referenceDate ?? DEFAULT_REFERENCE_DATE);
+    if (!start) {
         throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, t('options.referenceDate'));
     }
-    if (
-        windowYears !== undefined &&
-        (typeof windowYears !== 'number' ||
-            !Number.isSafeInteger(windowYears) ||
-            windowYears < 1 ||
-            windowYears > MAX_WINDOW_YEARS)
-    ) {
+    const years = windowYears ?? DEFAULT_WINDOW_YEARS;
+    if (typeof years !== 'number' || !Number.isSafeInteger(years) || years < 1 || years > MAX_WINDOW_YEARS) {
         throw new MockGenError(
             MOCKGEN_ERROR_CODE.REQUEST_INVALID,
             t('options.windowYears', { maximum: MAX_WINDOW_YEARS })
         );
+    }
+    // OData dates have four-digit years: the window's last day may be 9999-12-31 at the latest.
+    const lastDay = new Date(Date.UTC(start.year + years, start.month, start.day) - MILLISECONDS_PER_DAY);
+    if (lastDay.getUTCFullYear() > 9999) {
+        throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, t('options.dateWindowEnd'));
     }
 }
 

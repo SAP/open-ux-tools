@@ -130,6 +130,21 @@ describe('value bank variety', () => {
         }
     });
 
+    it('writes a GUID text of at most 32 hex digits into a wide field', () => {
+        // Given a GUID text field declared far wider than a GUID
+        const property = {
+            name: 'Ref',
+            primitiveType: 'string',
+            isKey: false,
+            nullable: true,
+            maxLength: 1_000,
+            annotations: []
+        } as SchemaProperty;
+
+        // When it is filled, then the value is one GUID's worth of hex digits
+        expect(semanticValue('guid_text', property, semanticRowContext(1), 1, 0)).toMatch(/^[0-9A-F]{32}$/u);
+    });
+
     it('fills ten rows of a country or currency code list without running out of codes', async () => {
         for (const target of ['Countries', 'Currencies']) {
             const result = await generate(target);

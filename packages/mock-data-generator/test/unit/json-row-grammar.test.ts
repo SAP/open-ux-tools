@@ -229,6 +229,20 @@ describe('JSON row grammar, type-exact numbers and canonical separators', () => 
         expect(valueStateKey(first, 16)).not.toBe(valueStateKey(last, 16));
     });
 
+    test('keys an empty string apart from one that only holds punctuation', () => {
+        // Given two strings without letters or digits, one empty and one holding a dash
+        const grammar = createJsonRowGrammar([{ name: 'Note', valueKind: 'string', nullable: false }], {
+            separators: 'compact'
+        });
+        const empty = advanceText(grammar, '{"Note":"');
+        const dashed = advanceText(grammar, '{"Note":"-');
+
+        // When a token opens like JSON, then only the non-empty string accepts it, so they share no cache entry
+        expect(textAllowed(empty, '[x')).toBe(false);
+        expect(textAllowed(dashed, '[x')).toBe(true);
+        expect(valueStateKey(empty, 16)).not.toBe(valueStateKey(dashed, 16));
+    });
+
     test('marks the steering window near a string maximum and rejects structure-like strings', () => {
         const initial = createJsonRowGrammar(
             [{ name: 'Text', valueKind: 'string', nullable: false, maxLength: 12, steerWithin: 3 }],

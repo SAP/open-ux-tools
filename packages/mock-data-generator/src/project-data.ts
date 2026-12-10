@@ -3,7 +3,7 @@ import type { Stats } from 'node:fs';
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { RENAME_REFUSED_CODES, withProjectLock } from './project-lock.js';
+import { RENAME_REFUSED_CODES, renameWithRetry, withProjectLock } from './project-lock.js';
 import type { MockDataServiceRequest } from './types.js';
 import {
     createMockDataGenerator,
@@ -185,7 +185,7 @@ function isProjectJournal(value: unknown): value is ProjectJournal {
 
 async function writeProjectJournal(path: string, journal: ProjectJournal): Promise<void> {
     await writeFile(`${path}.next`, `${JSON.stringify(journal)}\n`);
-    await rename(`${path}.next`, path);
+    await renameWithRetry(`${path}.next`, path);
 }
 
 /**
@@ -316,9 +316,9 @@ async function restoreInterruptedTransaction(
                     t('recovery.changedAfterInterruption', { directory })
                 );
             }
-            await rename(directory, join(transactionRoot, 'interrupted-output'));
+            await renameWithRetry(directory, join(transactionRoot, 'interrupted-output'));
         }
-        await rename(backup, directory);
+        await renameWithRetry(backup, directory);
     } else if (journal.phase === 'installed' && !(await existingDirectory(directory))) {
         throw new MockGenError(
             MOCKGEN_ERROR_CODE.PROJECT_RECOVERY_REQUIRED,
@@ -662,25 +662,25 @@ async function replaceProjectData(
             throw new MockGenError(MOCKGEN_ERROR_CODE.PROJECT_DATA_CHANGED, t('projectData.changedBeforeReplacement'));
         }
         if (originallyPresent) {
-            await rename(directory, backup);
+            await renameWithRetry(directory, backup);
             backedUp = true;
             journal.phase = 'backed-up';
             await writeProjectJournal(journalPath, journal);
         }
         input.request.signal?.throwIfAborted();
-        await rename(staged, directory);
+        await renameWithRetry(staged, directory);
         installed = true;
         journal.phase = 'installed';
         await writeProjectJournal(journalPath, journal);
-        input.request.signal?.throwIfAborted();
+        // Installed is the point of no return: an abort from here on leaves the completed data in place.
         return { generation: withCollisionDiagnostics(generation, collisions), files: Object.freeze(files) };
     } catch (error) {
         try {
             if (installed) {
-                await rename(directory, staged);
+                await renameWithRetry(directory, staged);
             }
             if (backedUp) {
-                await rename(backup, directory);
+                await renameWithRetry(backup, directory);
             }
         } catch (rollbackError) {
             rollbackFailed = true;

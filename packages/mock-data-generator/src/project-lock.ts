@@ -60,6 +60,8 @@ function isLockOwner(value: unknown): value is LockOwner {
     return (
         typeof owner.pid === 'number' &&
         Number.isSafeInteger(owner.pid) &&
+        // 0 and negative ids signal process groups, which would make the lock look held forever.
+        owner.pid > 0 &&
         typeof owner.hostname === 'string' &&
         typeof owner.createdAt === 'string' &&
         typeof owner.token === 'string'
@@ -125,13 +127,13 @@ async function isStale(lockPath: string, owner: LockOwner | undefined): Promise<
 }
 
 /**
- * Rename a lock directory, retrying with exponential backoff while the file system refuses for a reason
- * that passes.
+ * Rename a file or directory, retrying with exponential backoff while the file system refuses for a reason
+ * that passes, such as a virus scanner or indexer holding it on Windows.
  *
  * @param from current path
  * @param to new path
  */
-async function renameLock(from: string, to: string): Promise<void> {
+export async function renameWithRetry(from: string, to: string): Promise<void> {
     for (let delay = FIRST_RENAME_RETRY_MS; ; delay *= 2) {
         try {
             await rename(from, to); // NOSONAR: sequential, retry with backoff
@@ -154,7 +156,7 @@ async function renameLock(from: string, to: string): Promise<void> {
 async function discardDirectory(path: string): Promise<boolean> {
     const removed = `${path}-removed-${randomBytes(6).toString('hex')}`;
     try {
-        await renameLock(path, removed);
+        await renameWithRetry(path, removed);
     } catch (error) {
         if (errnoCode(error) === 'ENOENT') {
             return false;
@@ -172,9 +174,13 @@ async function discardDirectory(path: string): Promise<boolean> {
  * @param expectedToken the token of the holder's owner record
  */
 async function removeLock(lockPath: string, expectedToken: string): Promise<void> {
+    if ((await readOwner(lockPath))?.token !== expectedToken) {
+        // Not this holder's lock (it was broken as stale while the holder ran, or is gone): leave it alone.
+        return;
+    }
     const removed = `${lockPath}-removed-${randomBytes(6).toString('hex')}`;
     try {
-        await renameLock(lockPath, removed);
+        await renameWithRetry(lockPath, removed);
     } catch (error) {
         if (errnoCode(error) === 'ENOENT') {
             return;
@@ -182,8 +188,8 @@ async function removeLock(lockPath: string, expectedToken: string): Promise<void
         throw error;
     }
     if ((await readOwner(removed))?.token !== expectedToken) {
-        // Not this holder's lock (it was broken as stale while the holder ran): hand it back.
-        await renameLock(removed, lockPath);
+        // Taken over between the check and the move: hand it back.
+        await renameWithRetry(removed, lockPath);
         return;
     }
     await rm(removed, { recursive: true, force: true });
@@ -238,9 +244,10 @@ function ownerOfThisProcess(): LockOwner {
  */
 async function reclaimStaleLock(lockPath: string, staleToken: string | undefined): Promise<boolean> {
     const reclaimPath = `${lockPath}${RECLAIM_SUFFIX}`;
-    if (!(await createOwnedDirectory(reclaimPath, ownerOfThisProcess()))) {
-        const reclaimer = await readOwner(reclaimPath);
-        if (await isStale(reclaimPath, reclaimer)) {
+    const reclaimer = ownerOfThisProcess();
+    if (!(await createOwnedDirectory(reclaimPath, reclaimer))) {
+        const otherReclaimer = await readOwner(reclaimPath);
+        if (await isStale(reclaimPath, otherReclaimer)) {
             await discardDirectory(reclaimPath);
         }
         return false;
@@ -252,7 +259,10 @@ async function reclaimStaleLock(lockPath: string, staleToken: string | undefined
         }
         return await discardDirectory(lockPath);
     } finally {
-        await discardDirectory(reclaimPath);
+        // Only this caller's reclaim directory: another caller may have broken it as stale and taken it since.
+        if ((await readOwner(reclaimPath))?.token === reclaimer.token) {
+            await discardDirectory(reclaimPath);
+        }
     }
 }
 

@@ -3,7 +3,6 @@ import { mockStandaloneModelResources } from './synthetic-standalone-models.js';
 
 const modelResources = await mockStandaloneModelResources();
 const { createMockDataGenerator } = await import('../../src/public.js');
-const { withElapsedCharged } = await import('../../src/standalone.js');
 afterAll(modelResources.dispose);
 
 const request = (signal?: AbortSignal): MockDataServiceRequest => ({
@@ -44,22 +43,5 @@ describe('model loading within the request', () => {
         await expect(generation).rejects.toBe(reason);
         expect(performance.now() - startedAt).toBeLessThan(slowVerification / 2);
         await generator.dispose();
-    });
-});
-
-describe('withElapsedCharged', () => {
-    it('takes the time already spent from the whole-generation deadline', () => {
-        expect(withElapsedCharged({ sftDeadlineMs: 20_000 }, 1_500.4)).toEqual({ sftDeadlineMs: 18_499 });
-    });
-
-    it('keeps at least one millisecond once the deadline has passed', () => {
-        expect(withElapsedCharged({ sftDeadlineMs: 1_000 }, 5_000)).toEqual({ sftDeadlineMs: 1 });
-    });
-
-    it.each([
-        ['no deadline', {}],
-        ['an invalid deadline, left for validation to report', { sftDeadlineMs: -5 }]
-    ])('leaves %s as it is', (_case, options) => {
-        expect(withElapsedCharged(options, 1_000)).toBe(options);
     });
 });

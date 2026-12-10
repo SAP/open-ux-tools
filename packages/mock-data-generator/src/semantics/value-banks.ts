@@ -506,7 +506,8 @@ function personOrIdentifierValue(
         case 'unique_item_identifier':
             return `UII-${context.dateWindow.startYear + 1 + (hash % context.dateWindow.years)}-${fixedDigits(hash, 6)}`;
         case 'guid_text':
-            return stableHex(hash, rowIndex, property.maxLength ?? 32);
+            // A GUID is 32 hex digits, however wide its field is declared.
+            return stableHex(hash, rowIndex, Math.min(property.maxLength ?? 32, 32));
         case 'customer_purchase_order':
             return `PO-${context.startDate.getUTCFullYear()}-${fixedDigits(hash, 6)}`;
         case 'batch':

@@ -18,6 +18,8 @@
     },
     "options": {
         "seed": "Mock data generator seed must be a safe integer. Leave it out to use the default.",
+        "mode": "Mock data generator mode must be auto, deterministic or learned. Leave it out to use auto.",
+        "dateWindowEnd": "Mock data generator date window must end by 9999-12-31. Use an earlier referenceDate or fewer windowYears.",
         "rowCounts": "Mock data generator row counts must be integers between 0 and {{maximum}}. Check rowsPerEntity.",
         "sftTimeout": "Mock data generator sftTimeoutMs, the time the local supervised fine-tuned (SFT) text model may use for one entity set, must be an integer between 1 and {{maximum}} milliseconds. Leave it out to use the default.",
         "sftBudget": "Mock data generator sftBudgetMs, the time the local supervised fine-tuned (SFT) text model may use for the whole service, must be an integer between 1 and {{maximum}} milliseconds. Leave it out to use the default.",

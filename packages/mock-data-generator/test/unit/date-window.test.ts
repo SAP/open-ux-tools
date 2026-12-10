@@ -40,7 +40,8 @@ describe('date window', () => {
     it.each([
         ['2024-07-01', 2, 730],
         ['2020-02-29', 1, 366],
-        ['1999-12-31', 1, 366]
+        ['1999-12-31', 1, 366],
+        ['9999-01-01', 1, 365]
     ])('counts calendar days from %s over %i years', (referenceDate, years, days) => {
         expect(createDateWindow(referenceDate, years).days).toBe(days);
     });
@@ -53,7 +54,9 @@ describe('date window', () => {
         ['zero years', undefined, 0, /window years/u],
         ['too many years', undefined, 101, /window years/u],
         ['fractional years', undefined, 1.5, /window years/u],
-        ['textual years', undefined, '6', /window years/u]
+        ['textual years', undefined, '6', /window years/u],
+        ['a window past year 9999', '9998-01-01', 6, /must end by 9999-12-31/u],
+        ['a default window past year 9999', '9997-07-01', undefined, /must end by 9999-12-31/u]
     ])('rejects %s', (_case, referenceDate, windowYears, message) => {
         expect(() => validateDateWindowOptions(referenceDate, windowYears)).toThrow(message);
     });

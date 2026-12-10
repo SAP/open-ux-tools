@@ -496,6 +496,8 @@ export function valueStateKey(state: JsonRowGrammarState, maximumTokenLength: nu
         capacity,
         inString && state.escaped,
         inString && state.stringHasAlphanumeric,
+        // An empty string refuses a first character that opens like JSON.
+        inString && state.stringLength === 0,
         state.phase === 'in-nonstring-value' ? state.literalText : '',
         state.valueKind === 'number' ? (state.numberFormat ?? null) : null,
         state.separators,

@@ -17,6 +17,7 @@ import type {
 import { compareCodePoints } from './ordering.js';
 import { canonicalJson, sha256 } from './hash.js';
 import { relationshipsResolve } from './generation/rows.js';
+import { containedTargets, flattenContainedRows } from './generation/containment.js';
 
 function rowsForHash(initialRows: ExistingInitialRows): ReadonlyArray<unknown> | undefined {
     if (initialRows.source === 'json' || (initialRows.source === 'contributor' && initialRows.enumerable)) {
@@ -400,6 +401,20 @@ export function buildServiceInspection(
         Object.freeze({ resource, rowCount: rows.length, sha256: sha256(canonicalJson(rows)) })
     );
     const unsupportedSchemaElements = unsupportedSchemaElementsReport(execution);
+    // Contained entities are generated with their container and count towards coverage as entity sets of their own.
+    const { graph } = execution;
+    const coverageTargets = graph
+        ? new Map([
+              ...targets,
+              ...containedTargets(graph, request.targets).map((target) => [target.name, target] as const)
+          ])
+        : targets;
+    const coverageResult = graph
+        ? {
+              ...execution.result,
+              resources: flattenContainedRows(graph, execution.result.resources, request.existingData)
+          }
+        : execution.result;
     const generatorsUsed = [
         `${execution.pipeline}-deterministic`,
         ...(execution.result.statistics.sft.attempts > 0 ? [`${execution.pipeline}-sft`] : [])
@@ -415,7 +430,7 @@ export function buildServiceInspection(
             execution.result.capabilities.sft === 'unavailable'
                 ? 'deterministic-inspection'
                 : 'learned-inspection',
-        coverage: coverageReport(targets, execution.result, fieldDecisions, unsupportedSchemaElements),
+        coverage: coverageReport(coverageTargets, coverageResult, fieldDecisions, unsupportedSchemaElements),
         pipeline: execution.pipeline,
         hashes: Object.freeze({
             request: execution.result.fingerprints.request,

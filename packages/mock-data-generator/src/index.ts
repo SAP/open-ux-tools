@@ -766,6 +766,13 @@ function withReadableLocale(options: MockDataGeneratorOptions): {
     };
 }
 
+/** The generation modes a caller may request. */
+const GENERATION_MODES: ReadonlyArray<NonNullable<MockDataGeneratorOptions['mode']>> = [
+    'auto',
+    'deterministic',
+    'learned'
+];
+
 /**
  * Whether an optional count or duration is set but not a safe integer from 1 to a maximum.
  *
@@ -780,6 +787,9 @@ function outsidePositiveRange(value: number | undefined, maximum: number): boole
 function validateOptions(options: MockDataGeneratorOptions): void {
     if (options.seed !== undefined && !Number.isSafeInteger(options.seed)) {
         throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, t('options.seed'));
+    }
+    if (options.mode !== undefined && !GENERATION_MODES.includes(options.mode)) {
+        throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, t('options.mode'));
     }
     validateDateWindowOptions(options.referenceDate, options.windowYears);
     const rowCounts =
@@ -869,6 +879,16 @@ type GenerationDiagnostics = MockDataGeneratorResult['diagnostics'][number][];
 type GeneratedResources = Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
 
 /** What one service generation shares across its tiers; the collections fill as the tiers run. */
+/** The learned components of one generation, with when its deadline started when that precedes the generation. */
+export interface GenerationRuntime extends MockDataGeneratorRuntime {
+    /**
+     * `performance.now()` when the request's `sftDeadlineMs` started; the generation's own start when absent. A
+     * session sets it before loading its models, so the load counts against the deadline without changing the
+     * options the result's fingerprint hashes.
+     */
+    deadlineStartedAt?: number;
+}
+
 interface ServiceGenerationContext {
     /** The generation request. */
     request: MockDataServiceRequest;
@@ -876,8 +896,10 @@ interface ServiceGenerationContext {
     options: MockDataGeneratorOptions;
     /** The learned components this generation uses; only the progress observer in deterministic mode. */
     runtime: MockDataGeneratorRuntime;
-    /** When the generation started, for the fine-tuned tier's deadline and the total timing. */
+    /** When the generation started, for the total timing. */
     startedAt: number;
+    /** When the request's deadline started, for the fine-tuned tier's budget: a session's model load counts too. */
+    deadlineStartedAt: number;
     /** Receives the duration of each stage. */
     timingsMs: Record<string, number>;
     /** Receives the diagnostics of every tier. */
@@ -1315,7 +1337,7 @@ function reportUnresolvedSuppliedReferences(
  * @returns everything the tiers produced
  */
 async function generateWorld(context: ServiceGenerationContext): Promise<GeneratedWorld> {
-    const { request, options, runtime, startedAt, timingsMs, diagnostics } = context;
+    const { request, options, runtime, deadlineStartedAt, timingsMs, diagnostics } = context;
     const tier0StartedAt = performance.now();
     reportProgress(runtime, { tier: 'T0', phase: 'start' });
     const schema = prepareSchema(context);
@@ -1348,7 +1370,7 @@ async function generateWorld(context: ServiceGenerationContext): Promise<Generat
             graph,
             resources,
             service: request.service,
-            options: withinDeadline(options, sftStartedAt - startedAt),
+            options: withinDeadline(options, sftStartedAt - deadlineStartedAt),
             classifications,
             sft: runtime.sft,
             signal,
@@ -1570,7 +1592,7 @@ function assembleGenerationResult(
 async function executeServiceGeneration(
     request: MockDataServiceRequest,
     requestedOptions: MockDataGeneratorOptions = {},
-    runtime: MockDataGeneratorRuntime = {}
+    runtime: GenerationRuntime = {}
 ): Promise<ServiceInspectionExecution> {
     request.signal?.throwIfAborted();
 
@@ -1590,6 +1612,7 @@ async function executeServiceGeneration(
         options,
         runtime: activeRuntime,
         startedAt,
+        deadlineStartedAt: runtime.deadlineStartedAt ?? startedAt,
         timingsMs,
         diagnostics: optionDiagnostics,
         valueTiers: new Map(),
@@ -1673,7 +1696,7 @@ export async function generateServiceForTesting(
 export async function generateServiceWithSchema(
     request: MockDataServiceRequest,
     options: MockDataGeneratorOptions = {},
-    runtime: MockDataGeneratorRuntime = {}
+    runtime: GenerationRuntime = {}
 ): Promise<Readonly<{ result: MockDataGeneratorResult; parsedGraph?: SchemaGraph }>> {
     const { result, parsedGraph } = await executeServiceGeneration(request, options, runtime);
     return { result, ...(parsedGraph ? { parsedGraph } : {}) };
@@ -1692,7 +1715,7 @@ export async function generateServiceWithSchema(
 export async function inspectService(
     request: MockDataServiceRequest,
     options: MockDataGeneratorOptions = {},
-    runtime: MockDataGeneratorRuntime = {},
+    runtime: GenerationRuntime = {},
     inspectionOptions: MockDataGeneratorInspectionOptions = {}
 ): Promise<MockDataGeneratorInspectionV1> {
     if (

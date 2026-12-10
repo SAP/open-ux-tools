@@ -36,6 +36,7 @@ function validClassification(result: SemanticClassification): boolean {
         Number.isFinite(result.confidence) &&
         result.confidence >= 0 &&
         result.confidence <= 1 &&
+        (result.routeThreshold === undefined || Number.isFinite(result.routeThreshold)) &&
         ['classifier', 'metadata', 'lexical-fallback', 'concept', 'unknown'].includes(result.source)
     );
 }

@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import * as actualFs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ jest.unstable_mockModule('node:fs/promises', () => ({
     }
 }));
 
-const { acquireProjectLock } = await import('../../src/project-lock.js');
+const { acquireProjectLock, PROJECT_LOCK_NAME } = await import('../../src/project-lock.js');
 
 describe('project lock release on a file system that refuses a rename', () => {
     let parent: string;
@@ -48,6 +48,22 @@ describe('project lock release on a file system that refuses a rename', () => {
         // Then the lock is gone
         expect(renames).toBe(3);
         expect(await readdir(parent)).toEqual([]);
+    });
+
+    it('never moves a lock another process holds now', async () => {
+        // Given a lock whose directory another process took over while this holder ran
+        const lock = await acquireProjectLock(parent);
+        const ownerFile = join(parent, PROJECT_LOCK_NAME, 'owner.json');
+        const other = { pid: 1, hostname: 'elsewhere', createdAt: new Date().toISOString(), token: 'other-holder' };
+        await writeFile(ownerFile, JSON.stringify(other));
+        renames = 0;
+
+        // When the earlier holder releases it
+        await lock.release();
+
+        // Then the other process's lock was never moved, not even for a moment
+        expect(renames).toBe(0);
+        expect(JSON.parse(await readFile(ownerFile, 'utf8'))).toEqual(other);
     });
 
     it('gives up after a bounded number of attempts and reports the refusal', async () => {

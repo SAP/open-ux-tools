@@ -1,9 +1,10 @@
-import { generateServiceForTesting } from '../../src/index.js';
+import { generateServiceForTesting, generateServiceWithSchema } from '../../src/index.js';
 import type { SemanticClassifier, SftGenerator } from '../../src/types.js';
 import { mockStandaloneModelResources } from './synthetic-standalone-models.js';
 
 const modelResources = await mockStandaloneModelResources();
-const { createMockDataGenerator, executionModeDefaults } = await import('../../src/standalone.js');
+const { createMockDataGenerator, executionModeDefaults, withExecutionModeDefaults } =
+    await import('../../src/standalone.js');
 afterAll(modelResources.dispose);
 
 const metadata = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
@@ -401,6 +402,26 @@ describe('fine-tuned row policy', () => {
         }
     });
 
+    it('keeps a preset value the caller passes as undefined', () => {
+        // Given data editor options that leave the budget undefined and set the model rows
+        const options = { sftBudgetMs: undefined, sftModelRows: 2 };
+
+        // When the execution mode's defaults are applied, then only the value the caller set wins
+        expect(withExecutionModeDefaults('data-editor', options)).toEqual({
+            ...executionModeDefaults('data-editor'),
+            sftModelRows: 2
+        });
+    });
+
+    it('rejects a mode that is not one of the generation modes', async () => {
+        await expect(
+            generateServiceForTesting(request, {
+                rowsPerEntity: 1,
+                mode: 'learnt' as unknown as 'learned'
+            })
+        ).rejects.toThrow('mode');
+    });
+
     it('protects verified model captions of a partially verified resource from being cloned onto new codes', async () => {
         const result = await generateServiceForTesting(
             { ...request, targets: [{ name: 'Tickets', kind: 'entity-set' }] },
@@ -462,5 +483,36 @@ describe('fine-tuned row policy', () => {
         await expect(generateServiceForTesting(request, { rowsPerEntity: 1, sftDeadlineMs: 0 })).rejects.toThrow(
             'sftDeadlineMs'
         );
+    });
+
+    it('counts time the request spent before generation, such as loading the models, against the deadline', async () => {
+        // Given a request whose deadline started half a second before generation, as a session's model load does
+        const budgets: number[] = [];
+        const sft: SftGenerator = {
+            fingerprint: 'budget-recorder',
+            generate: async (input) => {
+                budgets.push(input.budgetMs ?? 0);
+                return { rows: [] };
+            }
+        };
+        const options = { seed: 3, rowsPerEntity: 2, sftBudgetMs: 20_000, sftDeadlineMs: 1_000 };
+
+        // When it is generated
+        const { result } = await generateServiceWithSchema(
+            { ...request, targets: [{ name: 'Memos', kind: 'entity-set' }] },
+            options,
+            { sft, deadlineStartedAt: performance.now() - 500 }
+        );
+
+        // Then the model gets 1 s minus the half second and the finalization reserve, and the fingerprint hashes
+        // the deadline as requested
+        expect(budgets[0]).toBeGreaterThan(0);
+        expect(budgets[0]).toBeLessThanOrEqual(1_000 - 500 - 300);
+        const { result: unhurried } = await generateServiceWithSchema(
+            { ...request, targets: [{ name: 'Memos', kind: 'entity-set' }] },
+            options,
+            { sft }
+        );
+        expect(result.fingerprints.request).toBe(unhurried.fingerprints.request);
     });
 });

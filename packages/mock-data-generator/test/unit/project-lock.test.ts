@@ -79,6 +79,16 @@ describe('project lock', () => {
         expect(await readdir(parent)).toEqual([]);
     });
 
+    it('breaks an old lock whose owner record names no process', async () => {
+        // Given an old lock whose owner record holds process id 0, which signals the whole process group
+        await writeOwner({ pid: 0, hostname: hostname(), createdAt: '2000-01-01T00:00:00.000Z', token: 'zero' });
+        await utimes(join(parent, PROJECT_LOCK_NAME), new Date(0), new Date(0));
+
+        // When the lock is taken, then it is broken instead of waited for
+        const lock = await acquireProjectLock(parent, { timeoutMs: 1_000 });
+        await lock.release();
+    });
+
     it('times out on a live lock with the lock path, its owner and how to recover', async () => {
         await writeOwner({ pid: process.pid, hostname: hostname(), createdAt: new Date().toISOString(), token: 'x' });
 
