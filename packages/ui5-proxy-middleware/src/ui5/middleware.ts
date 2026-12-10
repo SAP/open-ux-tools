@@ -41,7 +41,7 @@ function createProxyOptions(logger: ToolsLogger, config: UI5ProxyConfig): Option
 function createRequestHandler(routes: { route: string; handler: RequestHandler }[]): RequestHandler {
     const router = createRouter();
     for (const route of routes) {
-        router.get(`${route.route}*`, route.handler);
+        router.all(`${route.route}*`, route.handler);
     }
     return router;
 }
