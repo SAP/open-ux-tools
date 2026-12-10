@@ -467,4 +467,8 @@ export interface OptionalPromptsConfig {
     isVersionDetected: boolean;
     prompts: YeomanUiSteps;
     isCfEnv?: boolean;
+    /** Whether the selected base application is supported for adaptation. */
+    isApplicationSupported: boolean;
+    /** Whether the project is being created as an extension project (skips most attribute prompts). */
+    shouldCreateExtProject: boolean;
 }

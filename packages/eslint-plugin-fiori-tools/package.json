@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux/eslint-plugin-fiori-tools",
-    "version": "10.18.4",
+    "version": "10.18.8",
     "description": "Custom linting plugin for Fiori tools apps",
     "type": "module",
     "repository": {
@@ -23,7 +23,7 @@
         "format": "prettier --write '**/*.{js,json,ts,yaml,yml}' --ignore-path ../../.prettierignore",
         "lint": "eslint",
         "lint:fix": "eslint --fix",
-        "test": "cross-env \"NODE_OPTIONS=--experimental-vm-modules\" jest --ci --forceExit --detectOpenHandles --colors --maxWorkers=50%",
+        "test": "cross-env \"NODE_OPTIONS=--experimental-vm-modules\" jest --ci --forceExit --colors --maxWorkers=2",
         "tgz:package": "pnpm pack"
     },
     "dependencies": {
@@ -38,7 +38,7 @@
         "@eslint/config-helpers": "0.5.3",
         "@eslint/core": "1.1.1",
         "@eslint/js": "10.0.1",
-        "@eslint/json": "0.14.0",
+        "@eslint/json": "2.1.1",
         "@eslint/plugin-kit": "0.6.1",
         "@humanwhocodes/momoa": "^3.3.13",
         "@jest/globals": "30.5.2",
@@ -49,7 +49,7 @@
         "@sap-ux/project-access": "workspace:*",
         "@sap-ux/vocabularies-types": "0.16.0",
         "@sap-ux/i18n": "workspace:*",
-        "@types/estree": "1.0.9",
+        "@types/estree": "1.0.10",
         "@types/semver": "7.8.0",
         "@typescript-eslint/rule-tester": "8.61.1",
         "@xml-tools/ast": "5.0.6",
@@ -61,7 +61,7 @@
         "globals": "17.13.0",
         "lodash": "4.18.1",
         "requireindex": "^1.2.0",
-        "semver": "7.8.5",
+        "semver": "7.8.6",
         "synckit": "0.11.12",
         "yaml": "2.9.1"
     },

@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux/project-input-validator",
-    "version": "1.0.28",
+    "version": "1.0.33",
     "description": "Library to validate Fiori project input formats",
     "type": "module",
     "repository": {
@@ -28,7 +28,7 @@
     },
     "dependencies": {
         "i18next": "26.5.11",
-        "validate-npm-package-name": "7.0.2",
+        "validate-npm-package-name": "8.0.0",
         "@sap-ux/project-access": "workspace:*"
     },
     "devDependencies": {
@@ -43,6 +43,6 @@
         "!dist/**/*.map"
     ],
     "engines": {
-        "node": ">=22.x"
+        "node": ">=22.22.2"
     }
 }

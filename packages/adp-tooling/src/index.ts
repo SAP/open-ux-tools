@@ -25,3 +25,4 @@ export { generate, migrate } from './writer/index.js';
 export * from './writer/manifest/index.js';
 export { downloadBaseApp, extractEntryFromArchive } from './writer/project-utils.js';
 export * from './writer/writer-config.js';
+export * from './feature.js';

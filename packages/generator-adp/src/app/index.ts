@@ -3,7 +3,6 @@ import { AppWizard, MessageType, Prompts as YeomanUiSteps } from '@sap-devx/yeom
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { v4 as uuidv4 } from 'uuid';
-import Generator from 'yeoman-generator';
 
 import type {
     AttributesAnswers,
@@ -36,8 +35,8 @@ import {
     getOrCreateServiceInstanceKeys,
     getSupportedProject,
     getYamlContent,
-    isCfInstalled,
     hasFilesInAppFolder,
+    isCfInstalled,
     isLoggedInCf,
     isMtaProject,
     loadApps,
@@ -46,10 +45,12 @@ import {
     storeCredentials,
     SupportedProject,
     SystemLookup,
+    validateBusinessSolutionName,
     validateODataEndpoints,
     validateSmartTemplateApplication
 } from '@sap-ux/adp-tooling';
 import { AdaptationProjectType, type AbapServiceProvider } from '@sap-ux/axios-extension';
+import { patchGlobalAgentProxySettings } from '@sap-ux/btp-utils';
 import { isFeatureEnabled, isInternalFeaturesSettingEnabled } from '@sap-ux/feature-toggle';
 import {
     getDefaultTargetFolder,
@@ -62,6 +63,7 @@ import {
 import { ToolsLogger } from '@sap-ux/logger';
 import type { Manifest } from '@sap-ux/project-access';
 import { validateNamespaceAdp, validateProjectName } from '@sap-ux/project-input-validator';
+import Generator from 'yeoman-generator';
 
 import { downloadBaseApp, extractEntryFromArchive } from '@sap-ux/adp-tooling';
 import { initTelemetrySettings } from '@sap-ux/telemetry';
@@ -98,11 +100,7 @@ import {
     getDefaultNamespace,
     resolveProjectName
 } from './questions/helper/default-values.js';
-import {
-    assertValidationPassed,
-    validateBusinessSolutionName,
-    validateJsonInput
-} from './questions/helper/validators.js';
+import { assertValidationPassed, validateJsonInput } from './questions/helper/validators.js';
 import { KeyUserImportPrompter } from './questions/key-user.js';
 import { getMtaIdPrompt, getMtaModePrompt, getProjectPathPrompt, getTargetEnvPrompt } from './questions/target-env.js';
 import {
@@ -240,6 +238,10 @@ export default class extends Generator {
      */
     private readonly isMtaYamlFound: boolean;
     /**
+     * Selected MTA root, kept in memory so prompting does not create a folder on disk.
+     */
+    private cfProjectPath: string;
+    /**
      * CF services answers.
      */
     private cfServicesAnswers: CfServicesAnswers;
@@ -299,6 +301,7 @@ export default class extends Generator {
     }
 
     async initializing(): Promise<void> {
+        patchGlobalAgentProxySettings();
         // Force the generator to overwrite existing files without additional prompting
         setYeomanEnvConflicterForce(this.env, this.options.force);
         await initI18n();
@@ -368,7 +371,9 @@ export default class extends Generator {
                 projectType: this.prompter.projectType,
                 systemType: this.prompter.systemType,
                 layer: this.layer,
-                prompts: this.prompts
+                prompts: this.prompts,
+                isApplicationSupported: this.prompter.isAppSupported,
+                shouldCreateExtProject: this.shouldCreateExtProject
             };
             const defaultFolder = getDefaultTargetFolder(this.options.vscode) ?? process.cwd();
             const options: AttributePromptOptions = {
@@ -582,15 +587,14 @@ export default class extends Generator {
     /**
      * Prompts the user for the CF project path.
      *
-     * Offers a choice between creating a new MTA project (the generator scaffolds the folder and,
-     * during writing, its `mta.yaml`) or reusing an existing one. For a new MTA project the selected
-     * folder is the parent directory and the entered MTA name becomes the project folder.
+     * Offers a choice between creating a new MTA project during writing or reusing an existing one.
+     * For a new MTA project the selected folder is the parent directory and the entered MTA name
+     * becomes the project folder.
      */
     private async _promptForCfProjectPath(): Promise<void> {
         if (this.isMtaYamlFound) {
-            const path = this.destinationRoot(process.cwd());
-            getYamlContent(join(path, 'mta.yaml'));
-            this.logger.log(`Project path information: ${path}`);
+            this.cfProjectPath = process.cwd();
+            getYamlContent(join(this.cfProjectPath, 'mta.yaml'));
         } else {
             const pathAnswers = await this.prompt<ProjectLocationAnswers>([
                 getMtaModePrompt(),
@@ -598,13 +602,12 @@ export default class extends Generator {
                 getMtaIdPrompt()
             ]);
             const selectedLocation = fs.realpathSync(pathAnswers.projectLocation, 'utf-8');
-            const resolvedRoot =
+            this.cfProjectPath =
                 pathAnswers.mtaMode === MtaMode.New && pathAnswers.mtaId
                     ? join(selectedLocation, pathAnswers.mtaId)
                     : selectedLocation;
-            const path = this.destinationRoot(resolvedRoot);
-            this.logger.log(`Project path information: ${path}`);
         }
+        this.logger.log(`Project path information: ${this.cfProjectPath}`);
     }
 
     /**
@@ -668,9 +671,11 @@ export default class extends Generator {
 
         updateCfWizardSteps(this.isCfEnv, this.prompts);
 
-        this.logger.log(`Project organization information: ${JSON.stringify(this.cfConfig.org, null, 2)}`);
-        this.logger.log(`Project space information: ${JSON.stringify(this.cfConfig.space, null, 2)}`);
-        this.logger.log(`Project apiUrl information: ${JSON.stringify(this.cfConfig.url, null, 2)}`);
+        if (this.targetEnv === 'CF') {
+            this.logger.log(`Project organization information: ${JSON.stringify(this.cfConfig.org, null, 2)}`);
+            this.logger.log(`Project space information: ${JSON.stringify(this.cfConfig.space, null, 2)}`);
+            this.logger.log(`Project apiUrl information: ${JSON.stringify(this.cfConfig.url, null, 2)}`);
+        }
     }
 
     /**
@@ -691,7 +696,7 @@ export default class extends Generator {
             importKeyUserChanges: { hide: true }
         };
 
-        const projectPath = this.destinationPath();
+        const projectPath = this.cfProjectPath;
         const attributesQuestions = getPrompts(
             projectPath,
             {
@@ -699,7 +704,9 @@ export default class extends Generator {
                 isVersionDetected: false,
                 layer: this.layer,
                 prompts: this.prompts,
-                isCfEnv: true
+                isCfEnv: true,
+                isApplicationSupported: true,
+                shouldCreateExtProject: false
             },
             options
         );
@@ -788,7 +795,7 @@ export default class extends Generator {
      * from either the interactive prompter or the headless JSON discovery.
      */
     private async _generateAdpProjectArtifactsCF(): Promise<void> {
-        const projectPath = this.destinationPath();
+        const projectPath = this.cfProjectPath;
         const publicVersions = await fetchPublicVersions(this.logger);
         this.telemetryCollector.setBatch({ ui5VersionSelected: getLatestVersion(publicVersions) });
 
@@ -842,7 +849,7 @@ export default class extends Generator {
      */
     private _getProjectPath(): string {
         if (this.isCfEnv) {
-            return join(this.destinationPath(), this.attributeAnswers.projectName);
+            return join(this.cfProjectPath, this.attributeAnswers.projectName);
         }
         if (this.shouldCreateExtProject) {
             return join(process.cwd(), this.attributeAnswers.projectName);
@@ -941,7 +948,7 @@ export default class extends Generator {
         }
         this.projectType = selectedProjectType;
 
-        const applications = await loadApps(this.abapProvider, this.isCustomerBase, supportedProject);
+        const applications = await loadApps(this.abapProvider, this.isCustomerBase, supportedProject, this.logger);
         this.telemetryCollector.setBatch({ numberOfApplications: applications.length });
         const application = applications.find((application) => application.id === baseApplicationName);
         if (!application) {
@@ -1003,7 +1010,7 @@ export default class extends Generator {
         } = jsonInput;
 
         const projectPath = resolveCfProjectPath(mtaMode, targetFolder, this.logger, this.cfConfig, mtaId);
-        this.destinationRoot(projectPath);
+        this.cfProjectPath = projectPath;
         const resolvedApprouter =
             approuter ?? (mtaMode === MtaMode.Existing ? getApprouterType(projectPath) : AppRouterType.MANAGED);
 
@@ -1053,7 +1060,7 @@ export default class extends Generator {
             ...(businessSolution ? { businessSolutionName: businessSolution } : {})
         };
 
-        const projectName = resolveProjectName(this.destinationPath(), requestedProjectName);
+        const projectName = resolveProjectName(projectPath, requestedProjectName);
         const title = applicationTitle ?? manifest['sap.app']?.title ?? t('prompts.appTitleDefault');
         const namespace = requestedNamespace ?? getDefaultNamespace(projectName, this.isCustomerBase);
 

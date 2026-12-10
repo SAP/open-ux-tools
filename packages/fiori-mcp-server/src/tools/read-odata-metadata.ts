@@ -1,37 +1,41 @@
-import { readUi5Config, isCFEnvironment, getMergedManifest } from '@sap-ux/adp-tooling';
-import type { AbapTarget } from '@sap-ux/system-access';
+import { getAdpConfig, isCFEnvironment, getMergedManifest } from '@sap-ux/adp-tooling';
+import type { AdpPreviewConfig } from '@sap-ux/adp-tooling';
 import { createAbapServiceProvider } from '@sap-ux/system-access';
 import type { AbapServiceProvider } from '@sap-ux/axios-extension';
 import type { Manifest, ManifestNamespace } from '@sap-ux/project-access';
 
-import { formatXml, logger, persistMetadata } from '../utils/index.js';
+import { formatXml, logger, persistMetadata, validateAdpUi5Version } from '../utils/index.js';
 import type { PersistedMetadata } from '../utils/index.js';
 import type { ReadODataMetadataInput, ReadODataMetadataOutput } from '../types/index.js';
 
 type Ui5Model = ManifestNamespace.Model & Record<string, unknown>;
+type ResolvedMetadata = PersistedMetadata | { metadata: string } | { error: string };
 
 /** A single OData data source entry with its id, URL, bound model, and inline/file-referenced metadata or a per-service error. */
 export type ODataMetadataEntry = {
     id: string;
     url: string;
     model?: Ui5Model;
-} & (PersistedMetadata | { error: string });
+} & ResolvedMetadata;
 
 /**
  * Resolves the target ABAP system from `ui5.yaml` and returns a service provider for it.
  * Only meaningful for ABAP (on-premise / S/4) adaptation projects — CF projects have no
  * ABAP backend and never reach this.
  *
+ * Uses the shared `getAdpConfig` reader so the full `AbapTarget` is passed through unchanged —
+ * this covers both the `fiori-tools-preview` and `preview-middleware` middleware and preserves
+ * the `destination` field used to connect in SAP Business Application Studio.
+ *
  * @param appPath - Adaptation project root.
  * @returns ABAP service provider for the configured target.
  */
 async function getAbapProvider(appPath: string): Promise<AbapServiceProvider> {
-    const ui5Config = await readUi5Config(appPath, 'ui5.yaml');
-    const target = ui5Config.findCustomMiddleware<{ adp?: { target?: Partial<{ url: string; client: string }> } }>(
-        'fiori-tools-preview'
-    )?.configuration?.adp?.target;
-    const abapTarget: AbapTarget = { url: target?.url ?? '', client: target?.client ?? '' };
-    return createAbapServiceProvider(abapTarget, { ignoreCertErrors: false }, false, logger);
+    const config = await getAdpConfig<AdpPreviewConfig>(appPath, 'ui5.yaml');
+    if (!('target' in config)) {
+        throw new Error('read_odata_metadata_adp requires an ABAP target system configured in ui5.yaml.');
+    }
+    return createAbapServiceProvider(config.target, { ignoreCertErrors: false }, false, logger);
 }
 
 /**
@@ -44,7 +48,7 @@ async function getAbapProvider(appPath: string): Promise<AbapServiceProvider> {
  */
 async function buildEntries(
     manifest: Manifest,
-    resolveMetadata: (uri: string) => Promise<PersistedMetadata | { error: string }>
+    resolveMetadata: (uri: string) => Promise<ResolvedMetadata>
 ): Promise<ODataMetadataEntry[]> {
     const modelsByDataSource = getModelsByDataSource(manifest);
     const dataSources = manifest['sap.app']?.dataSources ?? {};
@@ -76,6 +80,7 @@ async function buildEntries(
  */
 export async function readODataMetadataAdp(params: ReadODataMetadataInput): Promise<ReadODataMetadataOutput> {
     const { appPath } = params;
+    await validateAdpUi5Version(appPath);
     const manifest = await getMergedManifest(appPath);
 
     if (await isCFEnvironment(appPath)) {

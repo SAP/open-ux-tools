@@ -4,7 +4,9 @@ import { type AbapServiceProvider, AdaptationProjectType, type KeyUserChangeCont
 import type { ToolsLogger } from '@sap-ux/logger';
 import type { Manifest, Package } from '@sap-ux/project-access';
 
+import { isFeatureEnabled } from '@sap-ux/feature-toggle';
 import { getProviderConfig } from '../abap/index.js';
+import { Feature } from '../feature.js';
 import { t } from '../i18n.js';
 import { getFlpIntent, getSupportedProject } from '../source/index.js';
 import type {
@@ -27,8 +29,6 @@ import {
     getVersionToBeUsed,
     shouldSetMinUI5Version
 } from '../ui5/index.js';
-import { isFeatureEnabled } from '@sap-ux/feature-toggle';
-import { Feature } from '../feature.js';
 
 export interface ConfigOptions {
     /**

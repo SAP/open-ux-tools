@@ -1,5 +1,62 @@
 # @sap-ux/odata-cli
 
+## 1.0.25
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+
+## 1.0.24
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.11 → 2.1.12
+
+## 1.0.23
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Align dotenv 18.0.10, sanitize-html 2.18.2, semver 7.8.6 across workspace [[1c198fc](https://github.com/SAP/open-ux-tools/commit/1c198fc7dbc6169e1101bf8c7552ae1008bc0c0e)]
+
+## 1.0.22
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.1.10 → 2.1.11
+
+## 1.0.21
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.9 → 2.1.10
+
+## 1.0.20
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.8 → 2.1.9
+
+## 1.0.19
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.7 → 2.1.8
+
 ## 1.0.18
 
 ### Patch Changes

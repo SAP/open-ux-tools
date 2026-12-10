@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux-private/ui-prompting-examples",
-    "version": "1.1.24",
+    "version": "1.1.26",
     "description": "This project contains UI storybook stories with exampleS with prompt ui and FPM based building blocks.",
     "license": "Apache-2.0",
     "private": true,
@@ -24,7 +24,7 @@
         "@sap-ux/ui-components": "workspace:*",
         "@sap-ux/ui-prompting": "workspace:*",
         "react-markdown": "5.0.3",
-        "sanitize-html": "2.18.1"
+        "sanitize-html": "2.18.2"
     },
     "peerDependencies": {
         "react": ">=18",
@@ -56,11 +56,11 @@
         "eslint-plugin-storybook": "0.6.15",
         "mem-fs": "2.1.0",
         "mem-fs-editor": "9.4.0",
-        "npm-run-all2": "9.0.4",
+        "npm-run-all2": "9.1.0",
         "react": "18.3.1",
         "react-dom": "18.3.1",
         "sass": "1.102.0",
-        "sass-loader": "16.0.7",
+        "sass-loader": "17.1.1",
         "storybook": "10.5.1",
         "storybook-addon-turbo-build": "2.0.1",
         "style-loader": "4.0.0",
