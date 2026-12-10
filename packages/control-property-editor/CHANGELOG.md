@@ -1,5 +1,17 @@
 # @sap-ux/control-property-editor
 
+## 1.0.23
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui-components [[b2e3fa9](https://github.com/SAP/open-ux-tools/commit/b2e3fa914a6f81f4faba20ea778cd9f878cedc0c)]
+
 ## 1.0.22
 
 ### Patch Changes
