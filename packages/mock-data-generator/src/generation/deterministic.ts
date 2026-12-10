@@ -18,6 +18,7 @@ import { entityRowDraw, semanticRowContext, semanticValue, type SemanticRowConte
 import { applySemanticCoherence } from './coherence.js';
 import { conceptValue } from './concept-values.js';
 import { propertyValueIsValid } from './constraints.js';
+import { standardFallbackValue } from '../spec/standard-mockserver.js';
 import { inferredCoherenceRules } from './temporal-plan.js';
 import { compareCodePoints } from '../ordering.js';
 import { DRAFT_KEY_PROPERTY_NAMES } from '../spec/draft.js';
@@ -1102,7 +1103,7 @@ function keyPlan(
         cardinality:
             (activeDraftValue(entity, property) !== undefined ? 1 : undefined) ??
             (!profile.property.enumValues
-                ? semanticRoleKeyCardinality(keyRole(entity, property, profile, classifications), property)
+                ? semanticRoleKeyCardinality(keyRole(entity, property, profile, classifications), profile.property)
                 : undefined) ??
             finiteKeyCardinality(profile.property)
     }));
@@ -1738,6 +1739,92 @@ interface DeterministicGenerationContext {
     diagnostics: MockDataGeneratorDiagnostic[];
 }
 
+/**
+ * How another entity set reads a column: a relationship that references it, or a value list that lists it,
+ * possibly restricted to constants.
+ */
+interface ReadColumn {
+    readBy: 'reference' | 'value-list';
+    /** The constants value lists restrict the column to, in declaration order; empty when none does. */
+    constants: ReadonlyArray<JsonValue>;
+}
+
+/**
+ * The non-key string properties of an entity that another entity set reads, other than texts of its codes: the
+ * targets of relationship mappings, and the columns a value list of this entity set returns or restricts by a
+ * constant. The reading rows can only
+ * resolve when these hold values.
+ *
+ * @param graph the service schema
+ * @param entity the entity
+ * @returns how each such property is read, by name; a value list wins over a relationship
+ */
+function columnsReadByOthers(graph: SchemaGraph, entity: SchemaEntity): Map<string, ReadColumn> {
+    const read = new Map<string, ReadColumn>();
+    for (const { toEntitySet, mappings } of graph.relationships) {
+        if (toEntitySet === entity.entitySetName) {
+            mappings.forEach(({ targetProperty }) => read.set(targetProperty, { readBy: 'reference', constants: [] }));
+        }
+    }
+    for (const owner of graph.entities.flatMap(({ properties }) => properties)) {
+        if (owner.links?.valueListCollection !== entity.entitySetName) {
+            continue;
+        }
+        for (const { direction, valueListProperty, constant } of owner.links.valueListParameters ?? []) {
+            // A display-only column is shown beside the value, never read into the owner.
+            if (valueListProperty === undefined || (direction === 'DisplayOnly' && constant === undefined)) {
+                continue;
+            }
+            const constants = read.get(valueListProperty)?.constants ?? [];
+            read.set(valueListProperty, {
+                readBy: 'value-list',
+                constants: constant === undefined || constants.includes(constant) ? constants : [...constants, constant]
+            });
+        }
+    }
+    // The text of a code is written by the code-text pass, from the code it describes.
+    const texts = textOfCodeProperties(graph, entity);
+    const fillable = new Set(
+        entity.properties
+            .filter(
+                ({ name, isKey, primitiveType, enumValues }) =>
+                    !isKey && primitiveType === 'string' && !enumValues && !texts.has(name)
+            )
+            .map(({ name }) => name)
+    );
+    return new Map([...read].filter(([name]) => fillable.has(name)));
+}
+
+/**
+ * The value of a column another entity set reads. A column a value list restricts by constants takes them in
+ * turn, so each restricting owner finds rows. Otherwise, when every tier abstained, one value per row so the
+ * reading rows resolve: a code for a value-list column, the standard mock server value for a referenced one.
+ * Any other value is kept.
+ *
+ * @param property the property
+ * @param value the value the tiers produced
+ * @param rowIndex the row position
+ * @param read how another entity set reads the property, if one does
+ * @returns the value to write
+ */
+function readableValue(property: SchemaProperty, value: JsonValue, rowIndex: number, read?: ReadColumn): JsonValue {
+    if (read === undefined) {
+        return value;
+    }
+    const constant = read.constants[rowIndex % Math.max(1, read.constants.length)];
+    if (constant !== undefined && propertyValueIsValid(property, constant)) {
+        return constant;
+    }
+    if (value !== null && value !== '') {
+        return value;
+    }
+    const filled =
+        read.readBy === 'value-list'
+            ? codeShaped(property.name, rowIndex + 1, property.maxLength, stringFacets(property).digits)
+            : standardFallbackValue(property, rowIndex);
+    return filled !== undefined && filled !== '' && propertyValueIsValid(property, filled) ? filled : value;
+}
+
 /** Mutable rows by entity set name, as the generation stages rewrite them. */
 type MutableResources = Record<string, Array<Record<string, JsonValue>>>;
 
@@ -1772,6 +1859,7 @@ function initialRow(
         entityRowDraw(seed, entity.entitySetName, rowIndex)
     );
     const textsOfCodes = textOfCodeProperties(context.graph, entity);
+    const readByOthers = columnsReadByOthers(context.graph, entity);
     return Object.fromEntries(
         entity.properties.map((property) => {
             const decision = classifications.get(semanticPropertyKey(entity.entitySetName, property.name));
@@ -1798,7 +1886,7 @@ function initialRow(
                 profile
             );
             recordValueTier(valueTiers, target.name, property.name, sourced.tier);
-            return [property.name, sourced.value];
+            return [property.name, readableValue(property, sourced.value, rowIndex, readByOthers.get(property.name))];
         })
     );
 }

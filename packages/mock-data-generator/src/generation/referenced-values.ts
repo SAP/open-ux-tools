@@ -157,7 +157,18 @@ function isText(value: JsonValue | undefined): value is string {
 }
 
 /**
- * The JSON of a row's values for the given properties, as a lookup key.
+ * Whether a row holds a value in any of the given reference properties.
+ *
+ * @param row the row
+ * @param properties the reference properties
+ * @returns true when at least one holds a value
+ */
+function holdsReference(row: MockDataRow, properties: ReadonlyArray<string>): boolean {
+    return properties.some((property) => row[property] !== null && row[property] !== undefined);
+}
+
+/**
+ * The JSON of a row's values for the given properties, as a lookup key; an absent value counts as null.
  *
  * @param row the row
  * @param properties the properties
@@ -263,8 +274,9 @@ export function alignReferencedValues(input: ReferencedValueAlignment): Referenc
             const key = tupleKey(row, targetKeys);
             targetIndex.set(key, [...(targetIndex.get(key) ?? []), index]);
         });
+        // A reference without values references no row, even one whose referenced columns are empty too.
         const referenced = sourceRows.map((row) => {
-            const matches = targetIndex.get(tupleKey(row, sourceKeys));
+            const matches = holdsReference(row, sourceKeys) ? targetIndex.get(tupleKey(row, sourceKeys)) : undefined;
             return matches?.length === 1 ? matches[0] : undefined;
         });
         const sourceWritable = writableRows(relationship.fromEntitySet, sourceField);

@@ -196,6 +196,70 @@ function keepSemanticKeyUnique(
     return false;
 }
 
+/**
+ * Give a new value-help row a primary key no row of the value help has, when the key it copied repeats: its last
+ * key member that no owner fixes takes the next unused number, an integer as it is and a string in the form of its
+ * value (`M009` becomes `M011` after `M010`).
+ *
+ * @param targetEntity the value-help entity
+ * @param clone the new value-help row, updated in place
+ * @param fixed the value-help fields whose value an owner or constant fixes
+ * @param keys the key signature of a row and the signatures the value help holds
+ * @param keys.signature the key signature of a row
+ * @param keys.signatures the signatures the value help holds
+ * @param domain the value-help rows
+ * @returns false when the key repeats and no member can take a new value
+ */
+function keepPrimaryKeyUnique(
+    targetEntity: SchemaEntity,
+    clone: Record<string, JsonValue>,
+    fixed: ReadonlySet<string>,
+    keys: { signature: (row: MockDataRow) => string; signatures: ReadonlySet<string> },
+    domain: ReadonlyArray<MockDataRow>
+): boolean {
+    if (!keys.signatures.has(keys.signature(clone))) {
+        return true;
+    }
+    const member = targetEntity.properties
+        .filter(({ isKey, name }) => isKey && !fixed.has(name))
+        .reverse()
+        .find(
+            (property) =>
+                (property.primitiveType === 'int' && typeof clone[property.name] === 'number') ||
+                (property.primitiveType === 'string' &&
+                    typeof clone[property.name] === 'string' &&
+                    lastDigitRun(String(clone[property.name])) !== undefined)
+        );
+    if (!member) {
+        return false;
+    }
+    const value = clone[member.name];
+    const form = typeof value === 'string' ? identifierForm(value) : undefined;
+    const numbers = domain
+        .map((row) => row[member.name])
+        .flatMap((candidate) => {
+            if (typeof candidate === 'number' && form === undefined) {
+                return [BigInt(Math.trunc(candidate))];
+            }
+            const run =
+                typeof candidate === 'string' && identifierForm(candidate) === form
+                    ? lastDigitRun(candidate)
+                    : undefined;
+            return run && typeof candidate === 'string' ? [BigInt(candidate.slice(run.start, run.end))] : [];
+        });
+    let next = numbers.reduce((maximum, number) => (number > maximum ? number : maximum), 0n);
+    for (let attempt = 0; attempt < MAX_SEMANTIC_KEY_RENUMBERINGS; attempt += 1) {
+        next += 1n;
+        const candidate = typeof value === 'string' ? renumbered(value, next) : Number(next);
+        const row = { ...clone, [member.name]: candidate };
+        if (propertyValueIsValid(member, candidate) && !keys.signatures.has(keys.signature(row))) {
+            clone[member.name] = candidate;
+            return true;
+        }
+    }
+    return false;
+}
+
 /** One value-help field and the value an owner row assigns to it. */
 interface AssignedValue {
     property: string;
@@ -285,7 +349,7 @@ function holdsConstants(parameters: ReadonlyArray<SchemaValueListParameter>, row
 
 /**
  * Add a value-help row holding the assigned values: the first copy of an existing row, from the owner row's
- * position on, that is valid, takes a new key and keeps every relationship.
+ * position on, that is valid, takes a new key when the copied one repeats, and keeps every relationship.
  *
  * @param extension the value help and how it may grow
  * @param values the values the owner row assigns
@@ -308,7 +372,11 @@ function addAssignedTuple(
         values.forEach(({ property, value }) => {
             clone[property] = value as JsonValue;
         });
-        if (!keepSemanticKeyUnique(targetEntity, clone, domain, new Set(values.map(({ property }) => property)))) {
+        const fixed = new Set(values.map(({ property }) => property));
+        if (
+            !keepSemanticKeyUnique(targetEntity, clone, domain, fixed) ||
+            !keepPrimaryKeyUnique(targetEntity, clone, fixed, keys, domain)
+        ) {
             continue;
         }
         const semanticallyValid = targetEntity.properties.every((property) => {

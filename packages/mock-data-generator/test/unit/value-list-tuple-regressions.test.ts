@@ -308,6 +308,35 @@ ${valueList('Mvs', parameter('InOut', 'Mc', 'Mc') + constant)}</Property>
         ).toBe(true);
     });
 
+    it('fills the value columns of a generated value help keyed by another field, with its constants', async () => {
+        // Given a value help keyed by Mi whose required column Mc, restricted by a constant, feeds the owner's key Mc
+        const constant =
+            '<Record Type="Common.ValueListParameterConstant"><PropertyValue Property="ValueListProperty" String="Ms"/><PropertyValue Property="Constant" String="QZ"/></Record>';
+        const metadata = v4(
+            `<EntityType Name="Mv"><Key><PropertyRef Name="Mi"/></Key>
+<Property Name="Mi" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Mc" Type="Edm.String" MaxLength="4" Nullable="false"/>
+<Property Name="Ms" Type="Edm.String" MaxLength="2"/>
+</EntityType>
+<EntityType Name="Mo"><Key><PropertyRef Name="Mc"/></Key>
+<Property Name="Mc" Type="Edm.String" MaxLength="4" Nullable="false">
+${valueList('Mvs', parameter('InOut', 'Mc', 'Mc') + constant)}</Property>
+</EntityType>`,
+            ['Mv', 'Mo']
+        );
+
+        // When the service is generated without model output
+        const result = await generateServiceForTesting(request(metadata, ['Mvs', 'Mos']), options, runtime);
+
+        // Then no value-help row leaves its required column empty, and every owner key is listed with the constant
+        expect(result.resources.Mvs.length).toBeGreaterThan(0);
+        expect(result.resources.Mvs.filter(({ Mc }) => Mc === '' || Mc === null)).toEqual([]);
+        const listed = new Set(result.resources.Mvs.filter(({ Ms }) => Ms === 'QZ').map(({ Mc }) => Mc));
+        expect(result.resources.Mos.every(({ Mc }) => listed.has(Mc))).toBe(true);
+        expect(result.diagnostics.map(({ code }) => code)).not.toContain('SEMANTIC_DOMAIN_CONFLICT');
+        expect(invalidTuples(metadata, result.resources)).toEqual([]);
+    });
+
     it('fits a value-help text copied by an Out parameter into a narrower local text', async () => {
         // Given a unit value help whose 60-character description is copied into a 10-character
         // owner text by an Out parameter

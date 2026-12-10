@@ -501,6 +501,33 @@ function assertLoadedResourceDeclared(manifest: PackagedModelManifest, resource:
 }
 
 /**
+ * The manifest must declare the value-bank store, the semantic rule store and the role registry at their paths.
+ * Reads only the manifest, so it can run before the process fixes its domain resource root.
+ *
+ * @param manifest the parsed package manifest
+ * @throws {MockGenError} RESOURCE_INTEGRITY when one of them is not declared at its path
+ */
+function assertDomainResourcesListed(manifest: PackagedModelManifest): void {
+    const resources = [
+        { id: VALUE_BANK_STORE_ID, path: VALUE_BANK_STORE_PATH, nameKey: 'integrity.resourceName.valueBankStore' },
+        {
+            id: SEMANTIC_RULE_STORE_ID,
+            path: SEMANTIC_RULE_STORE_PATH,
+            nameKey: 'integrity.resourceName.semanticRuleStore'
+        },
+        { id: ROLE_REGISTRY_ID, path: ROLE_REGISTRY_PATH, nameKey: 'integrity.resourceName.roleRegistry' }
+    ];
+    for (const { id, path, nameKey } of resources) {
+        if (manifest.datasets.find((dataset) => dataset.id === id)?.path !== path) {
+            throw new MockGenError(
+                MOCKGEN_ERROR_CODE.RESOURCE_INTEGRITY,
+                t('integrity.resourceNotDeclared', { resource: t(nameKey) })
+            );
+        }
+    }
+}
+
+/**
  * The manifest must declare the value-bank store parsed at load with exactly those bytes.
  *
  * @param manifest the parsed package manifest
@@ -790,7 +817,9 @@ async function readVerifiedManifest(location: ResourceLocation): Promise<Package
             t('integrity.datasetsCorrupt', { datasets: datasetFailures.map(({ id }) => id).join(', ') })
         );
     }
-    // A root is claimed only once its datasets verify, so a rejected root does not hold later sessions.
+    // A root is claimed only once its datasets verify and the domain resources are declared, so a rejected root
+    // does not hold later sessions. The digests of what was loaded are checked below, once the root is fixed.
+    assertDomainResourcesListed(manifest);
     const domainRoot = claimDomainResourceRoot(location.root);
     if (domainRoot !== location.root) {
         assertSameDomainResources(manifest, location.root, domainRoot);
