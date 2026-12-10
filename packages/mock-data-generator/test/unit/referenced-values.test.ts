@@ -396,3 +396,33 @@ describe('the properties a value list decides', () => {
         ]);
     });
 });
+
+describe('a reference without values', () => {
+    it('copies no text from a referenced row whose referenced column is empty too', () => {
+        // Given an owner that references a nullable non-key column, with a text on each side, where the owner's
+        // reference and the referenced row's column are both empty
+        const graph = parseEdmx(`<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices>
+<Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Zq" Alias="SAP__self">
+<EntityType Name="Owb"><Key><PropertyRef Name="Okb"/></Key><Property Name="Okb" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Pkc" Type="Edm.String" MaxLength="4"/><Property Name="Otd" Type="Edm.String" MaxLength="30"/>
+<NavigationProperty Name="toRoe" Type="Zq.Roe"><ReferentialConstraint Property="Pkc" ReferencedProperty="Alt"/></NavigationProperty></EntityType>
+<EntityType Name="Roe"><Key><PropertyRef Name="Rid"/></Key><Property Name="Rid" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Alt" Type="Edm.String" MaxLength="4"/><Property Name="Rnf" Type="Edm.String" MaxLength="30"/></EntityType>
+<EntityContainer Name="Container"><EntitySet Name="Owbs" EntityType="Zq.Owb"><NavigationPropertyBinding Path="toRoe" Target="Roes"/></EntitySet>
+<EntitySet Name="Roes" EntityType="Zq.Roe"/></EntityContainer>
+<Annotations Target="SAP__self.Owb/Pkc"><Annotation Term="Common.Text" Path="Otd"/></Annotations>
+<Annotations Target="SAP__self.Roe/Alt"><Annotation Term="Common.Text" Path="Rnf"/></Annotations>
+</Schema></edmx:DataServices></edmx:Edmx>`);
+        const resources = {
+            Owbs: [{ Okb: 1, Pkc: null, Otd: null }],
+            Roes: [{ Rid: 1, Alt: null, Rnf: 'Referenced text' }]
+        };
+
+        // When references are aligned
+        const aligned = alignReferencedValues({ graph, resources, existingData: {}, fillReferenced: true });
+
+        // Then the owner keeps its empty text
+        expect(aligned.resources.Owbs).toEqual(resources.Owbs);
+    });
+});
