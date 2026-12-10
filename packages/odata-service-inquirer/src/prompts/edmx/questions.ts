@@ -85,9 +85,8 @@ function getEntityListPrompt<A extends EntitySelectionAnswers>(
                   source: (_prevAnswers: A, input: string): ChoiceOptions[] =>
                       searchChoices(input ?? '', selectableChoices())
               }
-            : // `inquirer-autocomplete-standalone` renders `default` only as a string display hint, so an
-              // object/function default surfaces as `[object Object]`. The default is only meaningful to the
-              // `list` prompt, which preselects the matching choice; scope it to the non-autocomplete branch.
+            : // The object/function default is only meaningful to the `list` prompt, which preselects the
+              // matching choice; keep it off the autocomplete branch, which does not use it.
               defaultOverride !== undefined && { default: defaultOverride })
     };
     return prompt as YUIQuestion<A> & AutocompleteSource<A>;

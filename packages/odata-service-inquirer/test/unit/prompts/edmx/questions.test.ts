@@ -115,8 +115,8 @@ describe('Test entity prompts', () => {
                 expect.objectContaining({ name: EntityPromptNames.navigationEntity })
             ])
         );
-        // `inquirer-autocomplete-standalone` renders `default` as a string hint only, so an object/function
-        // default surfaces as `[object Object]`. Autocomplete prompts must not carry a `default`.
+        // The object/function default is only meaningful to the `list` prompt, which preselects the
+        // matching choice. Autocomplete prompts must not carry a `default`.
         for (const prompt of autoCompletePrompts) {
             expect(prompt).not.toHaveProperty('default');
         }

@@ -126,8 +126,8 @@ export function getPackagePrompts(
     /**
      * Builds the package autocomplete prompt. The question carries `type: 'autocomplete'`: the App
      * Wizard (YUI) renders it as a type-ahead box that calls `source` on each keystroke, and on the
-     * CLI the `inquirer-autocomplete-standalone` handler registered in `getPrompts` renders it. Both
-     * share the same choice lookup and validation.
+     * CLI the `autocomplete` prompt registered in `getPrompts` (via `registerAutocompletePlugin` from
+     * `@sap-ux/inquirer-common`) renders it. Both share the same choice lookup and validation.
      *
      * @returns the package autocomplete prompt
      */

@@ -333,7 +333,7 @@ export enum TransportChoices {
  * `inquirer-autocomplete-prompt` plugin and its `AutocompleteQuestionOptions` were dropped in the
  * inquirer 8 → 13 migration), so the YUI-renderable shape is declared locally here. The CLI renders the
  * same `'autocomplete'` prompt via `@sap-ux/inquirer-common`'s `registerAutocompletePlugin`, which backs
- * it with `inquirer-autocomplete-standalone`.
+ * it with inquirer's `search` prompt (the injected `@inquirer/search` on legacy inquirer 8 hosts).
  */
 export type AutoCompleteQuestion<A extends Answers = Answers> = {
     type: 'autocomplete';
