@@ -1,5 +1,24 @@
 # @sap-ux/generator-odata-downloader
 
+## 0.3.75
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-10
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/telemetry [[0bfd3be](https://github.com/SAP/open-ux-tools/commit/0bfd3be80eb0cd31f0e4e655010c00683dfd7869)]
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.22 → 2.0.23
+- @sap-ux/fiori-generator-shared 1.4.10 → 1.4.11
+- @sap-ux/inquirer-common 1.0.65 → 1.0.66
+- @sap-ux/odata-service-inquirer 3.2.43 → 3.2.44
+
 ## 0.3.74
 
 ### Patch Changes

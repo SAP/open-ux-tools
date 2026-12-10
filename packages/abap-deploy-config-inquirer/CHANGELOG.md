@@ -1,5 +1,14 @@
 # @sap-ux/abap-deploy-config-inquirer
 
+## 2.0.72
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.10 → 1.4.11
+- @sap-ux/inquirer-common 1.0.65 → 1.0.66
+
 ## 2.0.71
 
 ### Patch Changes

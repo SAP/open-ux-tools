@@ -1,5 +1,13 @@
 # @sap-ux/adp-tooling
 
+## 1.4.6
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.65 → 1.0.66
+
 ## 1.4.5
 
 ### Patch Changes
