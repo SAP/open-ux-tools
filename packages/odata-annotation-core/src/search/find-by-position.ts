@@ -217,7 +217,7 @@ class PositionVisitor implements Visitor<AnyNode> {
         position: Position,
         segments: Segment[]
     ): VisitorReturnValue | undefined {
-        if (positionContained(range, position)) {
+        if (range !== undefined && positionContained(range, position)) {
             for (let index = 0; index < nodes.length; index++) {
                 const child = nodes[index];
                 const result = this.visitChild(child, position, [...segments, name, index]);
