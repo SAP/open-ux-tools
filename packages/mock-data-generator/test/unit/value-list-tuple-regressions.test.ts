@@ -335,6 +335,8 @@ ${valueList('Mvs', parameter('InOut', 'Mc', 'Mc') + constant)}</Property>
         expect(result.resources.Mos.every(({ Mc }) => listed.has(Mc))).toBe(true);
         expect(result.diagnostics.map(({ code }) => code)).not.toContain('SEMANTIC_DOMAIN_CONFLICT');
         expect(invalidTuples(metadata, result.resources)).toEqual([]);
+        // and the constant does not take over the whole column
+        expect(new Set(result.resources.Mvs.map(({ Ms }) => Ms)).size).toBeGreaterThan(1);
     });
 
     it('fits a value-help text copied by an Out parameter into a narrower local text', async () => {

@@ -365,14 +365,20 @@ function addAssignedTuple(
     rowIndex: number,
     keys: { signature: (row: MockDataRow) => string; signatures: Set<string> }
 ): boolean {
-    const { domain, targetEntity, classifications } = extension;
+    const { domain, targetEntity, classifications, parameters } = extension;
+    // The list's constants restrict which of its rows an owner may hold, so a row added for an owner holds them.
+    const constants = parameters.flatMap(({ valueListProperty, constant }) =>
+        valueListProperty !== undefined && constant !== undefined
+            ? [{ property: valueListProperty, value: constant }]
+            : []
+    );
     for (let offset = 0; offset < domain.length; offset += 1) {
         const base = domain[(rowIndex + offset) % domain.length];
         const clone: Record<string, JsonValue> = { ...base };
-        values.forEach(({ property, value }) => {
+        [...constants, ...values].forEach(({ property, value }) => {
             clone[property] = value as JsonValue;
         });
-        const fixed = new Set(values.map(({ property }) => property));
+        const fixed = new Set([...constants, ...values].map(({ property }) => property));
         if (
             !keepSemanticKeyUnique(targetEntity, clone, domain, fixed) ||
             !keepPrimaryKeyUnique(targetEntity, clone, fixed, keys, domain)

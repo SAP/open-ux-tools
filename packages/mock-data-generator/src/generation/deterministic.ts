@@ -1797,7 +1797,7 @@ function columnsReadByOthers(graph: SchemaGraph, entity: SchemaEntity): Map<stri
 
 /**
  * The value of a column another entity set reads. A column a value list restricts by constants takes them in
- * turn, so each restricting owner finds rows. Otherwise, when every tier abstained, one value per row so the
+ * turn on all but every (n+1)-th row, so each restricting owner finds rows and the column does not repeat one value. Otherwise, when every tier abstained, one value per row so the
  * reading rows resolve: a code for a value-list column, the standard mock server value for a referenced one.
  * Any other value is kept.
  *
@@ -1811,7 +1811,8 @@ function readableValue(property: SchemaProperty, value: JsonValue, rowIndex: num
     if (read === undefined) {
         return value;
     }
-    const constant = read.constants[rowIndex % Math.max(1, read.constants.length)];
+    // Every constant takes a share of the rows and the rest keep their own value, so the list stays varied.
+    const constant = read.constants[rowIndex % (read.constants.length + 1)];
     if (constant !== undefined && propertyValueIsValid(property, constant)) {
         return constant;
     }
