@@ -12,7 +12,7 @@ import {
 import type { Editor } from 'mem-fs-editor';
 import { create } from 'mem-fs-editor';
 import { create as createStorage } from 'mem-fs';
-import type { CdsAnnotationsInfo } from '../../src/index.js';
+import type { CdsAnnotationsInfo, EdmxAnnotationsInfo } from '../../src/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -330,20 +330,20 @@ describe('removeRemoteServiceAnnotationXmlFiles', () => {
         });
 
         it('handles undefined xml by passing through unchanged', async () => {
-            const annotation = {
+            const annotation: Partial<EdmxAnnotationsInfo> = {
                 name: 'undefinedAnnotation',
                 technicalName: 'undefined_annotation',
-                xml: undefined as any
+                xml: undefined
             };
 
-            await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotation);
+            await writeRemoteServiceAnnotationXmlFiles(fs, '', 'testService', annotation as EdmxAnnotationsInfo);
 
             const writtenPath = join('', 'webapp', 'localService', 'testService', 'undefinedAnnotation.xml');
             expect(fs.exists(writtenPath)).toBe(false);
         });
 
         it('handles empty string xml by passing through unchanged', async () => {
-            const annotation = {
+            const annotation: EdmxAnnotationsInfo = {
                 name: 'emptyAnnotation',
                 technicalName: 'empty_annotation',
                 xml: ''
