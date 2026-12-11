@@ -15,6 +15,9 @@ Drive Runtime Authoring (RTA) in the SAP Fiori adaptation editor through the **`
 
 ## Prerequisites
 
+- **Only use against test systems with test data.** Page presses run in the authenticated app and can change backend data.
+- Page presses require MCP **form elicitation**. Configure the client to show requests to a person; disable automatic elicitation responses or approval hooks for this workflow. Capability support alone does not prove a person approved. When the client cannot request approval, ask the user to navigate manually.
+
 - **`@sap-ux/fiori-mcp-server` running as an MCP server.** It provides `run_rta_workflow_step` and the other `fiori-mcp` tools this skill drives without it none of the tool calls below resolve. See the package's install/setup instructions: https://www.npmjs.com/package/@sap-ux/fiori-mcp-server
 - Adaptation editor URL (user-provided)
 - A Chromium-based browser the server can launch. Resolution order:
@@ -41,7 +44,7 @@ A single tool, dispatched by the `step` argument. `site` is the editor URL from 
 |------|------|---------|---------|---------|
 | `start` | required | required (`"preview"`) | `{ agentName? }` | `{ site, frameId, rtaStarted: true }` |
 | `describe_ui` | required | carry forward | `{ rootElementId? }` | `{ uiTree: UiElementNode }` |
-| `execute_page_action` | required | carry forward | `{ actionName, elementId?, actionParameters? }` | `{ isSuccess: boolean, result? }` |
+| `execute_page_action` | required | carry forward | `{ actionName: "press", elementId }` | `{ isSuccess: boolean, approvalStatus?, result? }` |
 | `get_overlays` | required | carry forward | — | `{ overlays: Overlay[], actionsCatalog: { [actionId]: Action } }` |
 | `get_context` | required | carry forward | `{ controlId, actionId }` | `{ context }` |
 | `call_action` | required | carry forward | `{ controlId, actionId, actionPayload }` | `{ success: boolean }` |
@@ -86,13 +89,13 @@ The RTA flow assumes the control to edit is already on screen. For Fiori Element
 
 1. Call `step: "describe_ui"` to get the current UI element tree. Each node has `id` (UI5 control id), `type`, `label`, and `children`. The unscoped call is a **shallow overview**: a node marked `truncated: true` (with `childCount`) has hidden children — if the control you need is inside one, call `describe_ui` again with `payload: { rootElementId: "<that node's id>" }` to expand just that subtree at full depth, rather than re-describing the whole page.
 2. Pick the element whose `type`/`label` matches the interaction the user's intent needs — the generic rule is "read the tree, choose the control that advances toward the target." (On Fiori Elements that is typically a search/"Go" button to load data, then a row to open its Object Page, then a section link — but treat these as examples, not a fixed script; match on what the tree actually shows.)
-3. Call `step: "execute_page_action"` with `payload: { actionName: "press", elementId: "<id>" }`.
+3. Call `step: "execute_page_action"` with `payload: { actionName: "press", elementId: "<id>" }`. Every press, including Go, rows, and back, requests fresh approval in the MCP client. The user must review the displayed target and the current app record and explicitly approve. Do not supply actionParameters, confirmed, or any other confirmation flag. Keep the app on the same page while approval is pending.
 4. Call `describe_ui` again to confirm the navigation succeeded (new page/section is now on screen).
 5. Loop until the editing target is on screen, or the UI has not changed after a press (then ask the user).
 
 **Heuristics for common Fiori Elements navigations (examples, not requirements).** List Report → Object Page usually means: load data first (press the search/"Go" button), then press a row's navigation cell — in the standard responsive table these cell ids often carry an `-imgNav` suffix, and a successful row press changes `window.location.hash` to the entity key. These are hints to speed up recognition in the tree, not mandatory steps; if the tree looks different, follow the tree.
 
-If `execute_page_action` returns `isSuccess: false`, surface the failure to the user and ask how to proceed.
+If `execute_page_action` returns `isSuccess: false`, report approvalStatus and the reason accurately; a timeout is not a user decline. Ask the user to navigate manually or explicitly request a fresh approval attempt. The server waits up to five minutes for approval; clients may end the request sooner. Accepting an expired form cannot resume the completed tool call. Declined, canceled, unavailable, or timed-out approval means no press was executed. Do not automatically retry, claim chat consent is sufficient, or use browser tools, scripts, or direct backend calls to bypass the gate. Resume only after the user navigates or explicitly requests another attempt.
 
 **When the UFA approach fails.** If `describe_ui` cannot identify a suitable element (the tree is too large to parse or no obvious control matches the navigation goal), surface that to the user and ask them to navigate manually to the target view, then re-run Step 2.
 
