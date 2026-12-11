@@ -8,9 +8,10 @@
     },
     "provenance": {
         "source": "fine-tuned from the public base models named in classifierBase and sftBase",
-        "reviewStatus": "development",
+        "reviewStatus": "approved",
         "classifierBase": "sentence-transformers/all-MiniLM-L6-v2",
-        "sftBase": "HuggingFaceTB/SmolLM2-135M-Instruct"
+        "sftBase": "HuggingFaceTB/SmolLM2-135M-Instruct",
+        "reviewRecordSha256": "4e53e370a9b503d3bf7fc0cbf882e5f500df865a0780c4d505ee970679c8ac48"
     },
     "datasets": [
         {
