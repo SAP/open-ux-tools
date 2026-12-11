@@ -1,5 +1,7 @@
+import { sep } from 'node:path';
 import {
     extractFilesFromResponse,
+    isAllowedTarget,
     isChangeFile
 } from '../../../../../src/tools/adp-controller-extension/ai-response/parser.js';
 
@@ -94,6 +96,69 @@ describe('ai-response/parser', () => {
             ['', false]
         ])('isChangeFile(%s) === %s', (input, expected) => {
             expect(isChangeFile(input)).toBe(expected);
+        });
+    });
+
+    describe('isAllowedTarget', () => {
+        const toNative = (posixPath: string): string => posixPath.split('/').join(sep);
+
+        test.each([
+            'webapp/changes/coding/MyExt.js',
+            'webapp/changes/coding/MyExt.ts',
+            'webapp/changes/coding/My_Ext-v2.js',
+            'webapp/changes/coding/my.ext.js',
+            'webapp/changes/fragments/MyFragment.fragment.xml',
+            'webapp/changes/fragments/My_Fragment-v2.fragment.xml'
+        ])('allows %s', (target) => {
+            expect(isAllowedTarget(toNative(target))).toBe(true);
+        });
+
+        test.each([
+            // project config and tooling files
+            'ui5.yaml',
+            'ui5-local.yaml',
+            'package.json',
+            '.npmrc',
+            '.env',
+            '.vscode/tasks.json',
+            'node_modules/pkg/index.js',
+            'webapp/manifest.appdescr_variant',
+            // wrong folder
+            'webapp/changes/MyExt.js',
+            'webapp/coding/MyExt.js',
+            'changes/coding/MyExt.js',
+            'webapp/changes/fragments/MyExt.js',
+            'webapp/changes/coding/MyFragment.fragment.xml',
+            // nested folders
+            'webapp/changes/coding/sub/MyExt.js',
+            'webapp/changes/fragments/sub/MyFragment.fragment.xml',
+            // wrong or extra extension
+            'webapp/changes/coding/MyExt.json',
+            'webapp/changes/coding/MyExt.js.sh',
+            'webapp/changes/coding/MyExt.mjs',
+            'webapp/changes/fragments/MyFragment.xml',
+            'webapp/changes/fragments/MyFragment.fragment.xml.bak',
+            'webapp/changes/id_123_addXML.change',
+            // hidden files and dot names
+            'webapp/changes/coding/.hidden.js',
+            'webapp/changes/coding/..js',
+            // case variants
+            'WEBAPP/changes/coding/MyExt.js',
+            'webapp/changes/coding/MyExt.JS',
+            // degenerate input
+            'webapp/changes/coding/',
+            'webapp/changes/coding/.js',
+            ''
+        ])('rejects %s', (target) => {
+            expect(isAllowedTarget(toNative(target))).toBe(false);
+        });
+
+        test('rejects unresolved traversal segments', () => {
+            expect(isAllowedTarget(toNative('webapp/changes/coding/../../../evil.js'))).toBe(false);
+        });
+
+        test('accepts native separators on the current platform', () => {
+            expect(isAllowedTarget(['webapp', 'changes', 'coding', 'MyExt.js'].join(sep))).toBe(true);
         });
     });
 });

@@ -46,18 +46,15 @@ export function resolveWithinAppPath(appPath: string, requestedPath: string): st
 
 /**
  * Writes a single extracted file under `appPath`, creating parent
- * directories as needed. Returns the relative path on success.
+ * directories as needed.
  *
  * @param appPath Adaptation project root directory.
  * @param file Extracted file produced by the parser.
- * @returns The path that was written, relative to `appPath`.
- * @throws {PathTraversalError} If the file would be written outside the project.
+ * @param relativePath Path relative to `appPath` where the file should be written.
  */
-export function writeExtractedFile(appPath: string, file: ExtractedFile): string {
-    const relativePath = resolveWithinAppPath(appPath, file.path);
+export function writeExtractedFile(appPath: string, file: ExtractedFile, relativePath: string): void {
     const fullPath = join(appPath, relativePath);
     mkdirSync(dirname(fullPath), { recursive: true });
     writeFileSync(fullPath, file.code, 'utf-8');
     logger.info(`Created file: ${relativePath}`);
-    return relativePath;
 }

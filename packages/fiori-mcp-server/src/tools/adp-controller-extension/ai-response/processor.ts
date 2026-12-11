@@ -1,12 +1,13 @@
 import type { AdpControllerExtensionOutput } from '../../../types/index.js';
 import { logger } from '../../../utils/logger.js';
-import { extractFilesFromResponse, isChangeFile } from './parser.js';
-import { PathTraversalError, writeExtractedFile } from './writer.js';
+import { extractFilesFromResponse, isAllowedTarget } from './parser.js';
+import { PathTraversalError, writeExtractedFile, resolveWithinAppPath } from './writer.js';
 
 /**
- * Persists every file extracted from `aiResponse`. Skips `.change` files and
- * stops at the first error, returning whatever changes succeeded so far in
- * the response envelope.
+ * Persists every file extracted from `aiResponse`. Checks
+ * whether each file is an allowed target and skips disallowed files.
+ * Stops at the first error, returning whatever changes succeeded so far
+ * in the response envelope.
  *
  * @param appPath Adaptation project root directory.
  * @param aiResponse Raw AI response with `**Path:**` markers and code fences.
@@ -24,26 +25,28 @@ export function processAiResponse(appPath: string, aiResponse: string): AdpContr
     }
 
     const changes: string[] = [];
+    const disallowed: string[] = [];
 
     for (const file of extractedFiles) {
-        if (isChangeFile(file.path)) {
-            logger.debug(`Skipping change file: ${file.path}`);
-            continue;
-        }
-
         try {
-            const relativePath = writeExtractedFile(appPath, file);
+            const relativePath = resolveWithinAppPath(appPath, file.path);
+            if (!isAllowedTarget(relativePath)) {
+                logger.warn(`Skipping non-allowed target file: ${file.path}`);
+                disallowed.push(file.path);
+                continue;
+            }
+            writeExtractedFile(appPath, file, relativePath);
             changes.push(`Created ${relativePath}`);
         } catch (error) {
             if (error instanceof PathTraversalError) {
                 logger.error(error.message);
-                return { status: 'Error', message: error.message, appPath, changes };
+                return { status: 'Error', message: error.message, appPath, changes, disallowed };
             }
             const message = `Failed to write file ${file.path}: ${
                 error instanceof Error ? error.message : String(error)
             }`;
             logger.error(message);
-            return { status: 'Error', message, appPath, changes };
+            return { status: 'Error', message, appPath, changes, disallowed };
         }
     }
 
@@ -52,7 +55,8 @@ export function processAiResponse(appPath: string, aiResponse: string): AdpContr
             status: 'Success',
             message: `Successfully processed ${changes.length} file(s) for ADP controller extension`,
             appPath,
-            changes
+            changes,
+            disallowed
         };
     }
 
@@ -60,6 +64,7 @@ export function processAiResponse(appPath: string, aiResponse: string): AdpContr
         status: 'Skipped',
         message: 'No files were processed. Provide aiResponse parameter with code blocks to generate files.',
         appPath,
-        changes
+        changes,
+        disallowed
     };
 }
