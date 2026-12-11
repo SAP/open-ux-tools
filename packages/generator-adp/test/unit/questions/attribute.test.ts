@@ -212,73 +212,86 @@ describe('Attribute Prompts', () => {
     });
 
     describe('Add Mock Server Prompt', () => {
-        const vendorSupportedConfig = {
-            ...mockConfig,
-            layer: FlexLayer.VENDOR,
-            isApplicationSupported: true,
-            shouldCreateExtProject: false
-        };
-
         it('should have correct type, message, and default', () => {
-            const prompts = getPrompts(mockPath, vendorSupportedConfig);
-            const prompt = prompts.find((p) => p.name === attributePromptNames.addMockServer)!;
+            const prompts = getPrompts(mockPath, mockConfig);
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer)!;
 
             expect(prompt.type).toBe('confirm');
-            expect(prompt.message).toBe(t('prompts.addOpaMockServerLabel'));
+            expect(prompt.message).toBe(t('prompts.importMockServerLabel'));
             expect(prompt.default).toBe(false);
         });
 
-        it('when() returns true for VENDOR layer when application is supported and no extension project', () => {
-            const prompts = getPrompts(mockPath, vendorSupportedConfig);
-            const prompt = prompts.find((p) => p.name === attributePromptNames.addMockServer)!;
+        it('is shown when isCfEnv is false', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: false });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer)!;
 
             expect((prompt as any).when()).toBe(true);
         });
 
-        it('when() returns false for CUSTOMER_BASE layer', () => {
-            const prompts = getPrompts(mockPath, {
-                ...vendorSupportedConfig,
-                layer: FlexLayer.CUSTOMER_BASE
-            });
-            const prompt = prompts.find((p) => p.name === attributePromptNames.addMockServer)!;
-
-            expect((prompt as any).when()).toBe(false);
-        });
-
-        it('when() returns false when application is not supported', () => {
-            const prompts = getPrompts(mockPath, {
-                ...vendorSupportedConfig,
-                isApplicationSupported: false
-            });
-            const prompt = prompts.find((p) => p.name === attributePromptNames.addMockServer)!;
-
-            expect((prompt as any).when()).toBe(false);
-        });
-
-        it('when() returns false when creating an extension project', () => {
-            const prompts = getPrompts(mockPath, {
-                ...vendorSupportedConfig,
-                shouldCreateExtProject: true
-            });
-            const prompt = prompts.find((p) => p.name === attributePromptNames.addMockServer)!;
+        it('is hidden when isCfEnv is true', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: true });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer)!;
 
             expect((prompt as any).when()).toBe(false);
         });
 
         it('respects hide option from promptOptions', () => {
-            const prompts = getPrompts(mockPath, vendorSupportedConfig, {
-                [attributePromptNames.addMockServer]: { hide: true }
+            const prompts = getPrompts(mockPath, mockConfig, {
+                [attributePromptNames.importMockServer]: { hide: true }
             });
-            const prompt = prompts.find((p) => p.name === attributePromptNames.addMockServer);
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer);
 
             expect(prompt).toBeUndefined();
         });
 
         it('respects default override from promptOptions', () => {
-            const prompts = getPrompts(mockPath, vendorSupportedConfig, {
-                [attributePromptNames.addMockServer]: { default: true }
+            const prompts = getPrompts(mockPath, mockConfig, {
+                [attributePromptNames.importMockServer]: { default: true }
             });
-            const prompt = prompts.find((p) => p.name === attributePromptNames.addMockServer)!;
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importMockServer)!;
+
+            expect(prompt.default).toBe(true);
+        });
+    });
+
+    describe('Import OPA Tests Prompt', () => {
+        it('should have correct type, message, and default', () => {
+            const prompts = getPrompts(mockPath, mockConfig);
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
+
+            expect(prompt.type).toBe('confirm');
+            expect(prompt.message).toBe(t('prompts.importOpaTestsLabel'));
+            expect(prompt.default).toBe(false);
+        });
+
+        it('is shown when isCfEnv is false', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: false });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
+
+            expect((prompt as any).when()).toBe(true);
+        });
+
+        it('is hidden when isCfEnv is true', () => {
+            const prompts = getPrompts(mockPath, { ...mockConfig, isCfEnv: true });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
+
+            expect((prompt as any).when()).toBe(false);
+        });
+
+        it('respects hide option from promptOptions', () => {
+            const prompts = getPrompts(mockPath, mockConfig, {
+                [attributePromptNames.importOpaTests]: { hide: true }
+            });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests);
+
+            expect(prompt).toBeUndefined();
+        });
+
+        it('respects default override from promptOptions', () => {
+            const prompts = getPrompts(mockPath, mockConfig, {
+                [attributePromptNames.importOpaTests]: { default: true }
+            });
+            const prompt = prompts.find((p) => p.name === attributePromptNames.importOpaTests)!;
 
             expect(prompt.default).toBe(true);
         });

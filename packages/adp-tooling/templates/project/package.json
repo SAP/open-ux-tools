@@ -1,6 +1,6 @@
 <%
-    const $isOpaTestingEnabled = locals.options?.addOpaTests;
-    const $isMockServerConfigured = locals.options?.addMockServer;
+    const $isOpaTestingEnabled = locals.options?.isOpaTestingEnabled;
+    const $isMockServerConfigured = locals.options?.importMockServer;
     const $runOpaTestsScript = $isMockServerConfigured ?
         "fiori run --config ./ui5-mock.yaml --open \\\"test/integration/opaTests.qunit.html\\\"" :
         "fiori run --open \\\"test/integration/opaTests.qunit.html\\\""
