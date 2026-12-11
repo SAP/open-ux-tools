@@ -1,13 +1,8 @@
 # Cloud Foundry Deployment (MTA-based)
 
-Deploy an SAP Fiori application to **SAP BTP Cloud Foundry**. The `add deploy-config` command's
-interactive flow generates **ABAP** configuration (its `--target` option notes Cloud Foundry is
-*not yet implemented for that command*), so CF uses a different packaging mechanism: the app is
-built into a **Multi-Target Application (MTA)** archive and deployed to the **HTML5 Repository
-service**, fronted by a managed or standalone approuter.
+Deploy an SAP Fiori application to **SAP BTP Cloud Foundry**. CF uses a different packaging mechanism: the app is built into a **Multi-Target Application (MTA)** archive and deployed to the **HTML5 Repository service**, fronted by a managed or standalone approuter.
 
-> Shared inputs (project path, deployment target) are confirmed in the main
-> [SKILL.md](../SKILL.md). This file is the complete CF flow.
+> Shared inputs (project path, deployment target) are confirmed in the main [SKILL.md](../SKILL.md). This file is the complete CF flow.
 
 ---
 
@@ -15,8 +10,7 @@ service**, fronted by a managed or standalone approuter.
 
 Before deploying to CF, run the Fiori MCP `search_docs` tool (query:
 *"deploy SAP Fiori application to Cloud Foundry"*). It returns the authoritative, up-to-date CF
-deployment guides (HTML5 Repository prerequisites, MTA build, approuter preview). Prefer those over
-hardcoded steps, because CF tooling changes.
+deployment guides (HTML5 Repository prerequisites, MTA build, approuter preview). Prefer those over hardcoded steps, because CF tooling changes.
 
 ---
 
@@ -25,8 +19,7 @@ hardcoded steps, because CF tooling changes.
 ### 1. Prerequisites
 
 A CF org/space, the CF CLI, and an instance of the **HTML5 Repository service** in your space. For
-CAP + approuter projects, also update `xs-security.json` with the correct `oauth2-configuration` for
-your CF API region.
+CAP + approuter projects, also update `xs-security.json` with the correct `oauth2-configuration` for your CF API region.
 
 ### 2. Generate CF deploy configuration
 
@@ -40,17 +33,15 @@ From the folder containing `mta.yaml`:
 
 ```bash
 npm install
-npm run build          # or: mbt build
+npm run build
 ```
 
-`mbt build` produces an `.mtar` under `mta_archives/` (the generated `build` script is typically
+`npm run build` produces an `.mtar` under `mta_archives/` (the generated `build` script is typically
 `rimraf resources mta_archives && mbt build --mtar archive`, giving `mta_archives/archive.mtar`).
-`mbt` is commonly a **local devDependency** of the deploy project, so `npm run build` works without
-a global install; only run `npm i -g @sap/mbt` if you need `mbt` directly on the PATH.
 
 > In SAP Business Application Studio, do **not** right-click `mta.yaml` → "Build MTA Project" and
 > then `npm run deploy` — that produces an incompatible artifact. Always build with
-> `npm run build` / `mbt build`.
+> `npm run build`.
 
 ### 4. Log in to Cloud Foundry
 
@@ -59,9 +50,16 @@ user must authenticate before deploy. **Never invent an API region, org, or spac
 
 > **You must have the user run `cf login` themselves in the integrated terminal.** This applies to
 > **both** authentication methods, not only SSO. Never run `cf login` from an agent/background shell
-> and never ask the user for their password or passcode so you can type it — their credentials must
-> go directly to the CF CLI in a live terminal, never through the agent. Your role is to prepare the
-> endpoint and hand the exact command to the user, then wait.
+> and never ask the user for their username, password, or passcode so you can type it — their
+> credentials must go directly to the CF CLI in a live terminal, never through the agent. Your role
+> is to prepare the endpoint and hand the exact command to the user, then wait.
+>
+> **Never ask the user (via any prompt) to provide a username, password, SSO
+> passcode, or any other credential.** Credentials are entered only at the live `cf login` prompt by
+> the user. You may ask the user *only* for the non-secret API endpoint, org, and
+> space when those are unknown — never for a username, password, passcode, SSO, or
+> credential value. When in doubt, do not ask; hand the user the `cf login` command and let the CLI
+> prompt for everything.
 
 The only part you may run non-interactively is setting the endpoint:
 
@@ -110,10 +108,7 @@ A successful deploy ends with *Process finished.* and prints the approuter route
 
 ### 6. Open / find the deployed app
 
-**Prefer the SAP BTP Cockpit** and propose it to the user as the primary way to open the app. The
-`html5-list` CLI is a fallback (it requires installing a community plugin and does not always
-resolve a launchpad URL). After a successful deploy, propose the following (fill in the user's
-actual org/space from `cf target`):
+**Prefer the SAP BTP Cockpit** and propose it to the user as the primary way to open the app.
 
 > ## Open the app from BTP Cockpit
 >
@@ -134,13 +129,6 @@ actual org/space from `cf target`):
 > deploy log for a standalone approuter additionally prints a route like
 > `Application "<id>-router" ... available at "<...>.cfapps.<region>.hana.ondemand.com"`.
 
-CLI fallback (only if the user prefers the terminal or cannot access the cockpit):
-
-```bash
-cf install-plugin -r CF-Community "html5-plugin"
-cf html5-list -u -di <mta-id>-destination-service -u --runtime launchpad
-```
-
 ---
 
 ## Undeploy (Cloud Foundry)
@@ -159,16 +147,16 @@ deletes the app **and all its services** (xsuaa, destination, html5-apps-repo ap
 >
 > After undeploy, remove any app-URL artifact/reference you registered — the route no longer exists.
 
-For the end-to-end CAP + approuter CF walkthrough, also see the `cap-developer` skill and the Fiori
-MCP CF guides.
+For the end-to-end CAP + approuter CF walkthrough, also see the `cap-developer` skill
 
 ---
 
 ## Verification Checklist (Cloud Foundry)
 
 - [ ] The **user** ran `cf login` themselves in the integrated terminal (agent did not run it or handle credentials).
+- [ ] The user was never asked to provide a username, password, SSO passcode, or other credential.
 - [ ] `cf target` shows the intended org/space before deploying (user is logged in).
-- [ ] `npm run build` / `mbt build` produced `mta_archives/*.mtar`.
+- [ ] `npm run build` produced `mta_archives/*.mtar`.
 - [ ] Deploy ended with *Process finished.* (and, for a standalone approuter, printed the approuter route).
 - [ ] Proposed opening the app from the **BTP Cockpit** (HTML5 Applications tab for a managed approuter; Applications tab for a standalone approuter), with the `html5-list` CLI only as a fallback.
 - [ ] Undeploy was forced (`-f`) or confirmed interactively — not silently *cancelled*.
@@ -180,7 +168,7 @@ MCP CF guides.
 **User asked to deploy to Cloud Foundry but `add deploy-config` only configured ABAP**
 - Cause: `add deploy-config` generates ABAP configuration; CF uses the MTA-based flow instead.
 - Fix: Follow this flow — query the Fiori MCP `search_docs` for the current steps, then build the
-  MTA (`npm run build` / `mbt build`) and deploy (`npm run deploy` or `cf deploy`).
+  MTA (`npm run build`) and deploy (`npm run deploy` or `cf deploy`).
 
 **`cf undeploy` / `npm run undeploy` did nothing (printed "Undeploy cancelled")**
 - Cause: `cf undeploy` prompts `Really undeploy ...? (y/n)`; a background or non-interactive run

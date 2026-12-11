@@ -4,10 +4,7 @@ Deploy an SAP Fiori application to the **SAPUI5 ABAP Repository** on an **SAP BT
 (Steampunk)** target. This uses the same `add deploy-config` CLI as on-premise, but the generated
 `ui5-deploy.yaml` must carry two extra `target` settings.
 
-> Shared steps (adding the deploy config via `add deploy-config`, the interactive-terminal rules,
-> the 15-character repository-name limit) live in the main
-> [SKILL.md](../SKILL.md). This file covers only the Steampunk specifics for **Step 2 (review)**,
-> **Step 3 (deploy)**, and the post-deploy preview.
+> Shared steps (adding the deploy config via `add deploy-config`, the interactive-terminal rules) live in the main [SKILL.md](../SKILL.md). This file covers only the Steampunk specifics for **Step 2 (review)**, **Step 3 (deploy)**, and the post-deploy preview.
 
 ---
 
@@ -17,8 +14,7 @@ Open the project's `ui5.yaml` and look at the `fiori-tools-proxy` middleware `ba
 that backend has `authenticationType: reentranceTicket` (and the `url` is an SAP BTP ABAP
 environment host, e.g. `https://<guid>.abap.<region>.hana.ondemand.com` /
 `...hanavlab.ondemand.com`), the target is a Steampunk system. The generated `ui5-deploy.yaml`
-**must** then carry `scp: true` and `authenticationType: reentranceTicket` in its `target` block to
-match. If `ui5.yaml` shows that cue but `ui5-deploy.yaml` is missing either setting, the deploy
+**must** then carry `scp: true` and `authenticationType: reentranceTicket` in its `target` block to match. If `ui5.yaml` shows that cue but `ui5-deploy.yaml` is missing either setting, the deploy
 config is wrong — regenerate it via Step 1 (do not hand-patch blindly).
 
 ---
@@ -55,8 +51,7 @@ builder:
 
 **Verification cue:** The `package`, `transport`, and `app.name` match what the user provided, and
 the `target` block includes `scp: true` and `authenticationType: reentranceTicket`. If a value is
-wrong or a Steampunk setting is missing, re-run Step 1 (optionally with `-s` to preview) rather than
-hand-editing blindly.
+wrong or a Steampunk setting is missing, re-run Step 1 (optionally with `-s` to preview) rather than hand-editing blindly.
 
 ---
 
@@ -69,20 +64,13 @@ user has valid credentials for the target.
 npm run deploy
 ```
 
-This builds the app and uploads it to the SAPUI5 ABAP Repository described in `ui5-deploy.yaml`. The
-reentrance-ticket login opens a browser for SAML authentication, so let the user interact with the
-terminal/browser.
+This builds the app and uploads it to the SAPUI5 ABAP Repository described in `ui5-deploy.yaml`. The reentrance-ticket login opens a browser for SAML authentication, so let the user interact with the terminal/browser.
 
 **Verification cue:** The command finishes with a success message and the SAPUI5 ABAP Repository
 application is created or updated in the target system. To remove a deployment later, run
 `npm run undeploy`.
 
-> **Steampunk preview returns 403 after a successful deploy — expected.** On a Steampunk target, the
-> app uploads successfully but the browser preview often shows **403 Forbidden** until the app is
-> exposed via **IAM** and a **Business Catalog** in **Eclipse ADT**. This is post-deployment
-> exposure, not a deploy failure — do **not** re-run or re-patch `ui5-deploy.yaml` for it. Hand the
-> user the ordered Eclipse/ADT steps in
-> [steampunk-post-deployment-preview.md](./steampunk-post-deployment-preview.md).
+> **Steampunk preview returns 403 after a successful deploy — expected.** On a Steampunk target, the app uploads successfully but the browser preview often shows **403 Forbidden** until the app is exposed via **IAM** and a **Business Catalog** in **Eclipse ADT**. This is post-deployment exposure, not a deploy failure — do **not** re-run or re-patch `ui5-deploy.yaml` for it. Hand the user the ordered Eclipse/ADT steps in [steampunk-post-deployment-preview.md](./steampunk-post-deployment-preview.md).
 
 ---
 

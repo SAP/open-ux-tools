@@ -3,10 +3,7 @@
 Deploy an SAP Fiori application to the **SAPUI5 ABAP Repository** on an **on-premise ABAP** system
 (creating/updating a BSP application). This is the default target produced by `add deploy-config`.
 
-> Shared steps (adding the deploy config via `add deploy-config`, the interactive-terminal rules,
-> the 15-character repository-name limit) live in the main
-> [SKILL.md](../SKILL.md). This file covers only the on-premise ABAP specifics for **Step 2 (review)**
-> and **Step 3 (deploy)**.
+> Shared steps (adding the deploy config via `add deploy-config`, the interactive-terminal rules) live in the main [SKILL.md](../SKILL.md). This file covers only the on-premise ABAP specifics for **Step 2 (review)** and **Step 3 (deploy)**.
 
 ---
 
@@ -41,9 +38,7 @@ builder:
           description: My Fiori App
 ```
 
-**Verification cue:** The `package`, `transport`, and `app.name` (SAPUI5 ABAP Repository name) match
-what the user provided, and the `target` block has the correct `url` and `client` (no `scp` /
-`reentranceTicket`). If a value is wrong, re-run Step 1 (optionally with `-s` to preview) rather
+**Verification cue:** The `package`, `transport`, and `app.name` (SAPUI5 ABAP Repository name) match what the user provided, and the `target` block has the correct `url` and `client` (no `scp`/`reentranceTicket`). If a value is wrong, re-run Step 1 (optionally with `-s` to preview) rather
 than hand-editing blindly.
 
 ---
@@ -56,9 +51,7 @@ than hand-editing blindly.
 npm run deploy
 ```
 
-This runs the `fiori deploy` task defined by the generated script, which builds the app and uploads
-it to the SAPUI5 ABAP Repository described in `ui5-deploy.yaml`. The task will prompt for credentials
-if they are not already stored, so let the user interact with the terminal.
+This runs the `fiori deploy` task defined by the generated script, which builds the app and uploads it to the SAPUI5 ABAP Repository described in `ui5-deploy.yaml`. The task will prompt for credentials if they are not already stored, so let the user interact with the terminal.
 
 **Verification cue:** The command finishes with a success message and the SAPUI5 ABAP Repository
 application is created or updated in the target system. To remove a deployment later, run
