@@ -277,21 +277,35 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
         expect(mockDescribeUi).toHaveBeenCalledWith(mockHttpTransport, { site: SITE, frameId: FRAME }, 'root');
     });
 
-    test('execute_page_action is dispatched through the HTTP transport', async () => {
-        mockExecuteUfaAction.mockResolvedValue({ isSuccess: true, result: null });
+    test('execute_page_action cannot bypass approval through the HTTP transport', async () => {
         await expect(
             runRtaWorkflowStep({
                 step: 'execute_page_action',
                 site: SITE,
                 payload: { actionName: 'press', elementId: 'btn-1' }
             })
+        ).resolves.toMatchObject({ isSuccess: false });
+        expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+    });
+
+    test('execute_page_action is dispatched through the HTTP transport only after approval', async () => {
+        mockExecuteUfaAction.mockResolvedValue({ isSuccess: true, result: null });
+        mockDescribeUi.mockResolvedValue([{ id: 'btn-1', type: 'sap.m.Button', label: 'Go' }]);
+        await expect(
+            runRtaWorkflowStep(
+                {
+                    step: 'execute_page_action',
+                    site: SITE,
+                    payload: { actionName: 'press', elementId: 'btn-1' }
+                },
+                { approvePageAction: async () => 'approved' }
+            )
         ).resolves.toEqual({ isSuccess: true, result: null });
         expect(mockExecuteUfaAction).toHaveBeenCalledWith(
             mockHttpTransport,
             { site: SITE, frameId: FRAME },
             'press',
-            'btn-1',
-            undefined
+            'btn-1'
         );
     });
 });
