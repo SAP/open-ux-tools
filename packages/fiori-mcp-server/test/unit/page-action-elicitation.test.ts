@@ -1,0 +1,228 @@
+import { jest } from '@jest/globals';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import {
+    ElicitRequestSchema,
+    LATEST_PROTOCOL_VERSION,
+    type ClientCapabilities,
+    type ElicitResult,
+    type JSONRPCMessage
+} from '@modelcontextprotocol/sdk/types.js';
+import type { FrontendActionTransport } from '../../src/tools/run-rta-workflow-step/browser/types.js';
+
+const callFrontendAction = jest.fn<FrontendActionTransport['callFrontendAction']>();
+jest.unstable_mockModule('../../src/tools/run-rta-workflow-step/browser/index.js', () => ({
+    UFA_PREFIX: 'com.sap.ui.unified.frontend.actions.',
+    isNeedsUserAction: () => false,
+    defaultTransport: { callFrontendAction },
+    httpTransport: {},
+    isRegistryEmpty: () => true,
+    registerSite: jest.fn(),
+    stopBrowser: jest.fn()
+}));
+jest.unstable_mockModule('../../src/telemetry/index.js', () => ({
+    TelemetryHelper: { markToolStartTime: jest.fn(), sendTelemetry: jest.fn() },
+    unknownTool: 'unknown-tool'
+}));
+const { runRtaWorkflowStep } = await import('../../src/tools/run-rta-workflow-step/index.js');
+jest.unstable_mockModule('../../src/tools/index.js', () => ({
+    ...Object.fromEntries(
+        [
+            'docSearch',
+            'listFioriApps',
+            'listFunctionalities',
+            'getFunctionalityDetails',
+            'executeFunctionality',
+            'listSapSystems',
+            'downloadODataServiceMetadata',
+            'generateFioriAppOData',
+            'generateFioriAppCap',
+            'generateAdaptationProject',
+            'openAdaptationEditor',
+            'adpControllerExtension',
+            'readODataMetadataAdp',
+            'lookupUi5Documentation',
+            'downloadBaseApp'
+        ].map((name) => [name, jest.fn()])
+    ),
+    tools: [],
+    adpToolNames: new Set(['run_rta_workflow_step']),
+    runRtaWorkflowStep
+}));
+const { FioriFunctionalityServer } = await import('../../src/server.js');
+
+describe('MCP page-action approval handshake', () => {
+    const previousAdpTools = process.env.SAP_FIORI_MCP_ADP_TOOLS;
+    beforeEach(() => {
+        process.env.SAP_FIORI_MCP_ADP_TOOLS = 'true';
+        callFrontendAction.mockReset().mockImplementation(async (_site, name) => ({
+            isSuccess: true,
+            payload: name.endsWith('describeUI') ? [{ id: 'delete', type: 'sap.m.Button', label: 'Delete' }] : null
+        }));
+    });
+    afterEach(() => {
+        jest.useRealTimers();
+        if (previousAdpTools === undefined) {
+            delete process.env.SAP_FIORI_MCP_ADP_TOOLS;
+        } else {
+            process.env.SAP_FIORI_MCP_ADP_TOOLS = previousAdpTools;
+        }
+    });
+
+    test.each([
+        ['2024-11-05', '2024-11-05'],
+        ['1999-01-01', LATEST_PROTOCOL_VERSION]
+    ])('preserves initialization data with SDK protocol negotiation for %s', async (requested, negotiated) => {
+        const onSpy = jest.spyOn(process, 'on').mockReturnValue(process);
+        const functionalityServer = new FioriFunctionalityServer();
+        onSpy.mockRestore();
+        const server = Reflect.get(functionalityServer, 'server') as Server;
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        const response = new Promise<JSONRPCMessage>((resolve) => {
+            clientTransport.onmessage = resolve;
+        });
+        try {
+            await server.connect(serverTransport);
+            await clientTransport.start();
+            await clientTransport.send({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'initialize',
+                params: {
+                    protocolVersion: requested,
+                    clientInfo: { name: 'approval-test', version: '1.0.0' },
+                    capabilities: { elicitation: { form: {} } }
+                }
+            });
+            expect(await response).toMatchObject({
+                id: 1,
+                result: {
+                    protocolVersion: negotiated,
+                    capabilities: { tools: {} },
+                    serverInfo: { name: 'fiori-mcp', version: expect.any(String) },
+                    instructions: expect.stringContaining('Call tools/list FIRST')
+                }
+            });
+            expect(server.getClientCapabilities()).toEqual({ elicitation: { form: {} } });
+            expect(server.getClientVersion()).toEqual({ name: 'approval-test', version: '1.0.0' });
+        } finally {
+            await clientTransport.close();
+            await server.close();
+        }
+    });
+
+    test.each([false, true])(
+        'waits for human input and rejects answers after expiration (expires=%s)',
+        async (expires) => {
+            const onSpy = jest.spyOn(process, 'on').mockReturnValue(process);
+            const functionalityServer = new FioriFunctionalityServer();
+            onSpy.mockRestore();
+            const server = Reflect.get(functionalityServer, 'server') as Server;
+            const client = new Client(
+                { name: 'delayed-approval-test', version: '1.0.0' },
+                { capabilities: { elicitation: { form: {} } } }
+            );
+            let answer: ((response: ElicitResult) => void) | undefined;
+            client.setRequestHandler(
+                ElicitRequestSchema,
+                () =>
+                    new Promise((resolve) => {
+                        answer = resolve;
+                    })
+            );
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            try {
+                await server.connect(serverTransport);
+                await client.connect(clientTransport);
+                jest.useFakeTimers();
+                let settled = false;
+                const pending = client
+                    .callTool(
+                        {
+                            name: 'run_rta_workflow_step',
+                            arguments: {
+                                step: 'execute_page_action',
+                                site: 'http://localhost:8080/test/adaptation-editor.html',
+                                payload: { actionName: 'press', elementId: 'delete' }
+                            }
+                        },
+                        undefined,
+                        { timeout: 360_000 }
+                    )
+                    .then((result) => {
+                        settled = true;
+                        return result;
+                    });
+                await jest.advanceTimersByTimeAsync(70_000);
+                expect(settled).toBe(false);
+                expect(callFrontendAction.mock.calls.some(([, name]) => name.endsWith('executeAction'))).toBe(false);
+                if (expires) {
+                    await jest.advanceTimersByTimeAsync(230_000);
+                    expect((await pending).structuredContent).toMatchObject({
+                        isSuccess: false,
+                        approvalStatus: 'timed_out'
+                    });
+                }
+                if (!answer) {
+                    throw new Error('The client did not receive the approval form');
+                }
+                answer({ action: 'accept', content: { approve: true } });
+                await jest.advanceTimersByTimeAsync(0);
+                expect((await pending).structuredContent).toMatchObject({ isSuccess: !expires });
+                expect(callFrontendAction.mock.calls.filter(([, name]) => name.endsWith('executeAction'))).toHaveLength(
+                    expires ? 0 : 1
+                );
+            } finally {
+                await client.close();
+                await server.close();
+            }
+        }
+    );
+
+    test.each<[ClientCapabilities, ElicitResult, boolean]>([
+        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: true } }, true],
+        [{ elicitation: {} }, { action: 'accept', content: { approve: true } }, true],
+        [{ elicitation: { form: {} } }, { action: 'decline' }, false],
+        [{ elicitation: { form: {} } }, { action: 'cancel' }, false],
+        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: false } }, false],
+        [{ elicitation: { url: {} } }, { action: 'accept', content: { approve: true } }, false],
+        [{}, { action: 'accept', content: { approve: true } }, false]
+    ])('negotiates %j and handles %j without an unauthorized press', async (capabilities, response, permitted) => {
+        const onSpy = jest.spyOn(process, 'on').mockReturnValue(process);
+        const functionalityServer = new FioriFunctionalityServer();
+        onSpy.mockRestore();
+        // Connect the actual SDK server without starting the public stdio entry point.
+        const server = Reflect.get(functionalityServer, 'server') as Server;
+        const client = new Client({ name: 'approval-test', version: '1.0.0' }, { capabilities });
+        const elicitation = jest.fn(async () => {
+            expect(callFrontendAction.mock.calls.some(([, name]) => name.endsWith('executeAction'))).toBe(false);
+            return response;
+        });
+        if (capabilities.elicitation) {
+            client.setRequestHandler(ElicitRequestSchema, elicitation);
+        }
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        try {
+            await server.connect(serverTransport);
+            await client.connect(clientTransport);
+            const result = await client.callTool({
+                name: 'run_rta_workflow_step',
+                arguments: {
+                    step: 'execute_page_action',
+                    site: 'http://localhost:8080/test/adaptation-editor.html',
+                    payload: { actionName: 'press', elementId: 'delete' }
+                }
+            });
+            expect(result.isError).not.toBe(true);
+            expect(result.structuredContent).toMatchObject({ isSuccess: permitted });
+            expect(callFrontendAction.mock.calls.filter(([, name]) => name.endsWith('executeAction'))).toHaveLength(
+                permitted ? 1 : 0
+            );
+            expect(elicitation).toHaveBeenCalledTimes(server.getClientCapabilities()?.elicitation?.form ? 1 : 0);
+        } finally {
+            await client.close();
+            await server.close();
+        }
+    });
+});

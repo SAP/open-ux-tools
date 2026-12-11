@@ -6,6 +6,7 @@ import type {
     GetODataMetadataResult,
     Overlay
 } from './rta/types.js';
+import type { ApprovalOutcome } from '../../utils/elicitation.js';
 
 /**
  * The steps run_rta_workflow_step accepts. Single source of truth — the
@@ -27,6 +28,21 @@ export const STEPS = [
 ] as const;
 
 export type Step = (typeof STEPS)[number];
+
+/** Target information read from the live app for one pending press. */
+export interface PageActionApprovalRequest {
+    site: string;
+    frameId: string;
+    elementId: string;
+    controlType: string;
+    label?: string;
+}
+
+/** Server-owned context. Never accepted as part of the tool arguments. */
+export interface RtaWorkflowContext {
+    approvePageAction?: (request: PageActionApprovalRequest) => Promise<ApprovalOutcome>;
+    signal?: AbortSignal;
+}
 
 /**
  * Input shape accepted by `run_rta_workflow_step`. `site` and `frameId` are
@@ -118,6 +134,8 @@ export interface DescribeUiStepResult {
 export interface ExecutePageActionStepResult {
     isSuccess: boolean;
     result?: ExecuteUfaActionResult['result'];
+    /** Why the approval gate blocked the press. */
+    approvalStatus?: Exclude<ApprovalOutcome, 'approved'> | 'target_missing' | 'target_changed';
 }
 
 /**

@@ -1,4 +1,23 @@
 {
+    "approval": {
+        "reasons": {
+            "unsupported": "MCP form approval is unavailable for this tool call.",
+            "declined": "The MCP client returned a declined approval response.",
+            "canceled": "The approval request or its tool call was canceled. A late acceptance cannot resume it.",
+            "not_approved": "The form was submitted without explicit approval. Select the approval option before accepting to authorize the action.",
+            "timed_out": "The approval request timed out before a valid response arrived. A late acceptance cannot resume it.",
+            "error": "The approval request failed. Check the MCP client connection and logs."
+        }
+    },
+    "pageAction": {
+        "approvalMessage": "Allow one press on {{label}}? Control: {{elementId}} ({{controlType}}). Editor: {{site}}. Frame: {{frameId}}. Pressing a control can create, update, or delete backend data using your signed-in session. Check the current record in the editor before approving. Keep the app on this page while deciding. The server waits up to {{timeoutMinutes}} minutes; the client may end the request earlier. Only use against test systems with test data.",
+        "approve": "Approve this press",
+        "blocked": "No press was executed. Navigate manually in the adaptation editor, or explicitly request a fresh approval attempt. Do not retry automatically or use another tool to bypass approval.",
+        "reasons": {
+            "target_missing": "The target control could not be found before requesting approval.",
+            "target_changed": "The target control changed while approval was pending."
+        }
+    },
     "telemetry": {
         "unknownOs": "Unknown"
     }

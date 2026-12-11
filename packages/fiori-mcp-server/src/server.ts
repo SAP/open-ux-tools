@@ -2,13 +2,7 @@
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import {
-    CallToolRequestSchema,
-    InitializeRequestSchema,
-    ListToolsRequestSchema,
-    SUPPORTED_PROTOCOL_VERSIONS,
-    type CallToolResult
-} from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { PACKAGE_VERSION } from './package-info.js';
 import {
     docSearch,
@@ -51,6 +45,7 @@ import type {
 import type { GeneratorConfigOData, GeneratorConfigCAP } from './tools/schemas/index.js';
 import { logger } from './utils/logger.js';
 import { stopEditorSessions } from './adaptation-editor/editor-session.js';
+import { requestPageActionApproval } from './tools/run-rta-workflow-step/page-action-approval.js';
 
 type ToolArgs =
     | DocSearchInput
@@ -69,27 +64,6 @@ type ToolArgs =
     | DownloadAppResourcesInput
     | LookupUi5DocumentationInput
     | Record<string, unknown>;
-
-const FALLBACK_PROTOCOL_VERSION = '2024-11-05';
-
-/**
- * Picks a protocol version to report back: the requested one if supported, else
- * the fallback, else the newest supported version.
- *
- * @param requested Protocol version the client asked for.
- * @returns The negotiated protocol version.
- */
-function negotiateProtocolVersion(requested: string): string {
-    if (SUPPORTED_PROTOCOL_VERSIONS.includes(requested)) {
-        return requested;
-    }
-    if (SUPPORTED_PROTOCOL_VERSIONS.includes(FALLBACK_PROTOCOL_VERSION)) {
-        return FALLBACK_PROTOCOL_VERSION;
-    }
-    // if FALLBACK_PROTOCOL_VERSION was removed from the SDK; return the newest available version
-    // (last element, since the SDK lists versions oldest-first) for maximum forward-compatibility.
-    return SUPPORTED_PROTOCOL_VERSIONS[SUPPORTED_PROTOCOL_VERSIONS.length - 1];
-}
 
 /**
  * Sets up and manages an MCP (Model Context Protocol) server that provides Fiori-related tools.
@@ -123,7 +97,8 @@ export class FioriFunctionalityServer {
             {
                 capabilities: {
                     tools: {}
-                }
+                },
+                instructions: this.getInstructions()
             }
         );
 
@@ -155,34 +130,12 @@ export class FioriFunctionalityServer {
     }
 
     /**
-     * Sets up handlers for various MCP tools.
-     * Configures handlers for listing tools, and calling specific Fiori functionality tools.
+     * Returns the instructions included in the MCP initialization response.
+     *
+     * @returns Server instructions for the connected client.
      */
-    private setupToolHandlers(): void {
-        this.server.setRequestHandler(InitializeRequestSchema, async (request) => {
-            this.mcpClientName = request.params.clientInfo?.name || 'unknown-client';
-            this.mcpClientVersion = request.params.clientInfo?.version || 'unknown-version';
-            logger.info(`MCP Client connected: ${this.mcpClientName} v${this.mcpClientVersion}`);
-
-            const telemetryProperties: TelemetryData = {
-                mcpClientName: this.mcpClientName,
-                mcpClientVersion: this.mcpClientVersion
-            };
-            await TelemetryHelper.sendTelemetry(TELEMETRY_MCP_SERVER_INITIALIZED, telemetryProperties);
-
-            return {
-                // Echo back the client's requested version if supported; fall back to 2024-11-05
-                // (the first broadly-adopted version) as the safest baseline for unknown clients.
-                // If that version is ever removed from the SDK, we fall back to the oldest available.
-                protocolVersion: negotiateProtocolVersion(request.params.protocolVersion),
-                capabilities: {
-                    tools: {}
-                },
-                serverInfo: {
-                    name: 'fiori-mcp',
-                    version: PACKAGE_VERSION
-                },
-                instructions: `
+    private getInstructions(): string {
+        return `
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🚨🚨🚨 STOP - READ THIS BEFORE CALLING ANY TOOLS 🚨🚨🚨
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -249,9 +202,28 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
 - \`search_docs\` — search Fiori Elements, SAPUI5, and annotation documentation
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-`
+`;
+    }
+
+    /**
+     * Sets up handlers for various MCP tools.
+     * Configures handlers for listing tools, and calling specific Fiori functionality tools.
+     */
+    private setupToolHandlers(): void {
+        // Keep the SDK initialization handler: it records and normalizes the client
+        // capabilities required by elicitInput. Observe the completed handshake instead.
+        this.server.oninitialized = async (): Promise<void> => {
+            const client = this.server.getClientVersion();
+            this.mcpClientName = client?.name ?? 'unknown-client';
+            this.mcpClientVersion = client?.version ?? 'unknown-version';
+            logger.info(`MCP Client connected: ${this.mcpClientName} v${this.mcpClientVersion}`);
+
+            const telemetryProperties: TelemetryData = {
+                mcpClientName: this.mcpClientName,
+                mcpClientVersion: this.mcpClientVersion
             };
-        });
+            await TelemetryHelper.sendTelemetry(TELEMETRY_MCP_SERVER_INITIALIZED, telemetryProperties);
+        };
 
         this.server.setRequestHandler(ListToolsRequestSchema, async () => {
             const telemetryProperties: TelemetryData = {
@@ -265,7 +237,7 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
             };
         });
 
-        this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+        this.server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
             const { name, arguments: args } = request.params as { name: string; arguments: ToolArgs };
 
             try {
@@ -322,7 +294,10 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
                         result = await adpControllerExtension(args as AdpControllerExtensionInput);
                         break;
                     case 'run_rta_workflow_step':
-                        result = await runRtaWorkflowStep(args as RunRtaWorkflowStepInput);
+                        result = await runRtaWorkflowStep(args as RunRtaWorkflowStepInput, {
+                            signal: extra.signal,
+                            approvePageAction: (action) => requestPageActionApproval(this.server, action, extra.signal)
+                        });
                         break;
                     case 'read_odata_metadata_adp':
                         result = await readODataMetadataAdp(args as ReadODataMetadataInput);

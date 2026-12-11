@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import type { ApprovalOutcome } from '../../../../src/utils/elicitation.js';
 import type { FrontendActionTransport } from '../../../../src/tools/run-rta-workflow-step/browser/types.js';
 
 // --- mock browser/index ---------------------------------------------------
@@ -348,86 +349,127 @@ describe('runRtaWorkflowStep dispatcher', () => {
     });
 
     describe('execute_page_action step', () => {
-        test('calls executeUfaAction with actionName and elementId', async () => {
-            mockExecuteUfaAction.mockResolvedValue({ isSuccess: true, result: undefined });
-            const result = (await runRtaWorkflowStep({
-                step: 'execute_page_action',
-                site: SITE,
-                payload: { actionName: 'press', elementId: 'btn1' }
-            })) as any;
-            expect(mockExecuteUfaAction).toHaveBeenCalledWith(
-                expect.anything(),
-                expect.objectContaining({ site: SITE }),
-                'press',
-                'btn1',
-                undefined
-            );
-            expect(result.isSuccess).toBe(true);
+        const target = { id: 'btn1', type: 'sap.m.Button', label: 'Delete' };
+        const input = {
+            step: 'execute_page_action' as const,
+            site: SITE,
+            payload: { actionName: 'press', elementId: 'btn1' }
+        };
+        const approvePageAction = jest.fn<() => Promise<ApprovalOutcome>>();
+
+        beforeEach(() => {
+            approvePageAction.mockReset().mockResolvedValue('approved');
+            mockDescribeUi.mockReset().mockResolvedValue([target]);
+            mockExecuteUfaAction.mockReset().mockResolvedValue({ isSuccess: true, result: null });
         });
 
-        test('calls executeUfaAction without elementId when omitted', async () => {
-            mockExecuteUfaAction.mockResolvedValue({ isSuccess: true, result: undefined });
-            await runRtaWorkflowStep({ step: 'execute_page_action', site: SITE, payload: { actionName: 'press' } });
-            expect(mockExecuteUfaAction).toHaveBeenCalledWith(
-                expect.anything(),
-                expect.anything(),
-                'press',
-                undefined,
-                undefined
-            );
-        });
-
-        test('throws when payload.actionName is missing', async () => {
-            await expect(runRtaWorkflowStep({ step: 'execute_page_action', site: SITE, payload: {} })).rejects.toThrow(
-                'payload.actionName is required'
-            );
-        });
-
-        test('returns isSuccess: false when action fails', async () => {
-            mockExecuteUfaAction.mockResolvedValue({ isSuccess: false, result: undefined });
-            const result = (await runRtaWorkflowStep({
-                step: 'execute_page_action',
-                site: SITE,
-                payload: { actionName: 'press', elementId: 'btn1' }
-            })) as any;
-            expect(result.isSuccess).toBe(false);
-        });
-
-        test('forwards a valid actionParameters object to executeUfaAction', async () => {
-            mockExecuteUfaAction.mockResolvedValue({ isSuccess: true, result: undefined });
-            await runRtaWorkflowStep({
-                step: 'execute_page_action',
-                site: SITE,
-                payload: { actionName: 'setValue', elementId: 'field1', actionParameters: { value: 'X' } }
-            });
-            expect(mockExecuteUfaAction).toHaveBeenCalledWith(
-                expect.anything(),
-                expect.anything(),
-                'setValue',
-                'field1',
-                { value: 'X' }
-            );
-        });
-
-        test('throws when actionParameters is not a plain object (e.g. an array)', async () => {
-            await expect(
-                runRtaWorkflowStep({
-                    step: 'execute_page_action',
-                    site: SITE,
-                    payload: { actionName: 'press', elementId: 'btn1', actionParameters: ['not', 'an', 'object'] }
-                })
-            ).rejects.toThrow('payload.actionParameters must be an object when provided');
+        test('does not press without a trusted approval callback', async () => {
+            await expect(runRtaWorkflowStep(input)).resolves.toMatchObject({ isSuccess: false });
             expect(mockExecuteUfaAction).not.toHaveBeenCalled();
         });
 
-        test('throws instead of coercing a non-string elementId to [object Object]', async () => {
+        test('waits for approval of the exact target before pressing once', async () => {
+            let accept: (value: ApprovalOutcome) => void = () => undefined;
+            let requested: () => void = () => undefined;
+            const requestStarted = new Promise<void>((resolve) => {
+                requested = resolve;
+            });
+            approvePageAction.mockImplementation(() => {
+                requested();
+                return new Promise<ApprovalOutcome>((resolve) => {
+                    accept = resolve;
+                });
+            });
+            const pending = runRtaWorkflowStep(input, { approvePageAction });
+            await requestStarted;
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+            expect(approvePageAction).toHaveBeenCalledWith({
+                site: SITE,
+                frameId: FRAME,
+                elementId: 'btn1',
+                controlType: 'sap.m.Button',
+                label: 'Delete'
+            });
+            accept('approved');
+            await expect(pending).resolves.toEqual({ isSuccess: true, result: null });
+            expect(mockExecuteUfaAction).toHaveBeenCalledTimes(1);
+            expect(mockExecuteUfaAction).toHaveBeenCalledWith(
+                expect.anything(),
+                { site: SITE, frameId: FRAME },
+                'press',
+                'btn1'
+            );
+        });
+
+        test.each(['declined', 'canceled', 'timed_out', 'unsupported', 'not_approved', 'error'] as const)(
+            'reports %s without pressing',
+            async (approvalStatus) => {
+                approvePageAction.mockResolvedValue(approvalStatus);
+                await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({
+                    isSuccess: false,
+                    approvalStatus
+                });
+                expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+            }
+        );
+
+        test('does not reuse approval for a subsequent press', async () => {
+            approvePageAction.mockResolvedValueOnce('approved').mockResolvedValueOnce('declined');
+            await runRtaWorkflowStep(input, { approvePageAction });
+            await runRtaWorkflowStep(input, { approvePageAction });
+            expect(approvePageAction).toHaveBeenCalledTimes(2);
+            expect(mockExecuteUfaAction).toHaveBeenCalledTimes(1);
+        });
+
+        test('also requires approval for an innocuously named custom control', async () => {
+            mockDescribeUi.mockResolvedValue([{ ...target, label: 'Continue' }]);
+            approvePageAction.mockResolvedValue('declined');
+            await runRtaWorkflowStep(input, { approvePageAction });
+            expect(approvePageAction).toHaveBeenCalledWith(expect.objectContaining({ label: 'Continue' }));
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+        });
+
+        test.each([
+            { actionName: 'setValue', elementId: 'btn1' },
+            { actionName: 'press' },
+            { actionName: 'press', elementId: { nested: 'x' } },
+            { actionName: 'press', elementId: 'btn1', actionParameters: { value: 'X' } },
+            { actionName: 'press', elementId: 'btn1', actionParameters: {} },
+            { actionName: 'press', elementId: 'btn1', confirmed: true }
+        ])('rejects unsupported payload before approval: %j', async (payload) => {
+            await expect(runRtaWorkflowStep({ ...input, payload }, { approvePageAction })).rejects.toThrow();
+            expect(approvePageAction).not.toHaveBeenCalled();
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+        });
+
+        test('does not press when the target is missing', async () => {
+            mockDescribeUi.mockResolvedValue([]);
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({ isSuccess: false });
+            expect(approvePageAction).not.toHaveBeenCalled();
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+        });
+
+        test('does not press when the target changes while awaiting approval', async () => {
+            mockDescribeUi.mockResolvedValueOnce([target]).mockResolvedValueOnce([{ ...target, label: 'Submit' }]);
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({ isSuccess: false });
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+        });
+
+        test('does not press after a canceled tool request, even if approval arrives', async () => {
+            const controller = new AbortController();
+            approvePageAction.mockImplementation(async () => {
+                controller.abort();
+                return 'approved';
+            });
             await expect(
-                runRtaWorkflowStep({
-                    step: 'execute_page_action',
-                    site: SITE,
-                    payload: { actionName: 'press', elementId: { nested: 'x' } }
-                })
-            ).rejects.toThrow('payload.elementId must be a non-empty string when provided');
+                runRtaWorkflowStep(input, { approvePageAction, signal: controller.signal })
+            ).resolves.toMatchObject({ isSuccess: false });
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+        });
+
+        test('does not press when the approval request fails', async () => {
+            approvePageAction.mockRejectedValue(new Error('Client disconnected'));
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({ isSuccess: false });
             expect(mockExecuteUfaAction).not.toHaveBeenCalled();
         });
     });
