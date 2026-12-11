@@ -1630,12 +1630,12 @@ export function relationshipIntegrityFailures(
                 )
             );
             if (!resolved) {
+                // A supplied row that leaves out a reference property wrote no value there, the same as null: the
+                // reference is still the one the caller wrote, so it is reported, not treated as generated.
                 const supplied =
                     rowIndex < suppliedRows.length &&
-                    relationship.mappings.every(
-                        ({ sourceProperty }) =>
-                            Object.hasOwn(suppliedRows[rowIndex], sourceProperty) &&
-                            sameJsonValue(suppliedRows[rowIndex][sourceProperty], sourceRow[sourceProperty])
+                    relationship.mappings.every(({ sourceProperty }) =>
+                        sameJsonValue(suppliedRows[rowIndex][sourceProperty] ?? null, sourceRow[sourceProperty] ?? null)
                     );
                 failures.push({ relationship, rowIndex, supplied, targetRows: targetRows.length });
             }

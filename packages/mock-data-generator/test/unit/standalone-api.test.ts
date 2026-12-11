@@ -201,6 +201,72 @@ describe('standalone MockGen API', () => {
         }
     });
 
+    test('reports a supplied reference that leaves out part of a composite reference instead of failing', async () => {
+        // Given supplied source rows that write only one of the two properties of a composite reference, and
+        // no target row with that value
+        const service = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+  <edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Qx">
+    <EntityType Name="Zib"><Key><PropertyRef Name="Fa"/><PropertyRef Name="Fb"/></Key>
+      <Property Name="Fa" Type="Edm.String" Nullable="false" MaxLength="10"/>
+      <Property Name="Fb" Type="Edm.String" Nullable="false" MaxLength="10"/>
+    </EntityType>
+    <EntityType Name="Wop"><Key><PropertyRef Name="Wk"/></Key>
+      <Property Name="Wk" Type="Edm.String" Nullable="false" MaxLength="10"/>
+      <Property Name="Fa" Type="Edm.String" MaxLength="10"/>
+      <Property Name="Fb" Type="Edm.String" MaxLength="10"/>
+      <NavigationProperty Name="toZib" Type="Qx.Zib">
+        <ReferentialConstraint Property="Fa" ReferencedProperty="Fa"/>
+        <ReferentialConstraint Property="Fb" ReferencedProperty="Fb"/>
+      </NavigationProperty>
+    </EntityType>
+    <EntityContainer Name="Container">
+      <EntitySet Name="Zibs" EntityType="Qx.Zib"/>
+      <EntitySet Name="Wops" EntityType="Qx.Wop">
+        <NavigationPropertyBinding Path="toZib" Target="Zibs"/>
+      </EntitySet>
+    </EntityContainer>
+  </Schema></edmx:DataServices>
+</edmx:Edmx>`;
+        const generator = await createMockDataGenerator({ executionMode: 'api' });
+        try {
+            // When the service is generated with those rows
+            const supplied = [{ Wk: 'W1', Fa: 'A1' }];
+            const request: Parameters<typeof generator.generateService>[0] = {
+                metadata: { format: 'edmx', content: service },
+                service: { urlPath: '/qx', odataVersion: '4.0' },
+                targets: [
+                    { name: 'Zibs', kind: 'entity-set' },
+                    { name: 'Wops', kind: 'entity-set' }
+                ],
+                existingData: {
+                    Wops: {
+                        contributor: { present: false },
+                        initialRows: { source: 'json', present: true, rows: supplied }
+                    }
+                }
+            };
+            const result = await generator.generateService(request, {
+                mode: 'deterministic',
+                seed: 1,
+                rowsPerEntity: 3
+            });
+
+            // Then the supplied row is published as written, every new row resolves, and the supplied reference
+            // is reported rather than failing the whole service
+            expect(result.resources.Wops[0]).toEqual(supplied[0]);
+            const zibs = result.resources.Zibs;
+            for (const row of result.resources.Wops.slice(1)) {
+                expect(zibs.some((zib) => zib.Fa === row.Fa && zib.Fb === row.Fb)).toBe(true);
+            }
+            expect(result.diagnostics).toContainEqual(
+                expect.objectContaining({ code: 'SUPPLIED_REFERENCE_UNRESOLVED', target: 'Wops.toZib' })
+            );
+        } finally {
+            await generator.dispose();
+        }
+    });
+
     test('treats supplied rows without a reference property as referencing nothing', async () => {
         // Given a self-referencing entity set whose supplied rows leave out the optional manager reference
         const staff = `<?xml version="1.0" encoding="utf-8"?>
