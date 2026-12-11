@@ -4,7 +4,6 @@ import type { MockDataServiceRequest } from '../../src/types.js';
 /**
  * Two entity sets with meaningless names: every `Bo` row must reference a `Ka` row through `Ka.Alt`, a nullable
  * string that is not the key of `Ka` and that no tier recognises.
- *
  * @param altNullable whether the referenced column is nullable
  * @returns the request
  */
