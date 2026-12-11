@@ -1,6 +1,6 @@
 <%
-    const $isOpaTestingEnabled = locals.options?.addOpaTests;
-    const $isMockServerConfigured = locals.options?.addMockServer;
+    const $isOpaTestingEnabled = locals.options?.isOpaTestingEnabled;
+    const $isMockServerConfigured = locals.options?.importMockServer;
     const $runOpaTestsScript = $isMockServerConfigured ?
         "fiori run --config ./ui5-mock.yaml --open \\\"test/integration/opaTests.qunit.html\\\"" :
         "fiori run --open \\\"test/integration/opaTests.qunit.html\\\""
@@ -42,12 +42,8 @@
         "start-editor": "<%= locals.options?.fioriTools ? 'fiori run' : 'ui5 serve' %> --open /test/adaptation-editor.html"<% if ($isOpaTestingEnabled) { %>,
         "int-test": "<%- $runOpaTestsScript %>",
         "lint": "eslint ./ --no-error-on-unmatched-pattern"<% } %><% if (locals.deploy) { %>,
-        "start-editor": "<%= locals.options?.fioriTools ? 'fiori run' : 'ui5 serve' %> --open /test/adaptation-editor.html"<% if ($isOpaTestingEnabled) { %>,
-        "int-test": "<%- $runOpaTestsScript %>",
-        "lint": "eslint ./ --no-error-on-unmatched-pattern"<% } %><% if (locals.deploy) { %>,
         "deploy": "npm run build && <%= locals.options?.fioriTools ? 'fiori deploy' : 'deploy' %> --config ui5-deploy.yaml",
         "undeploy": "npm run build && <%= locals.options?.fioriTools ? 'fiori undeploy' : 'undeploy' %> --config ui5-deploy.yaml",
-        "deploy-test": "npm run build && fiori deploy --config ui5-deploy.yaml --testMode true"<% } %>
         "deploy-test": "npm run build && fiori deploy --config ui5-deploy.yaml --testMode true"<% } %>
     }
 }

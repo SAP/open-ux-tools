@@ -24,10 +24,8 @@ Object {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -153,10 +151,8 @@ Object {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -282,10 +278,8 @@ Object {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -426,10 +420,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -574,10 +566,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -840,10 +830,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -1005,10 +993,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -1171,10 +1157,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -1339,10 +1323,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -1534,15 +1516,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -1995,10 +1986,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -2143,10 +2132,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -2419,15 +2406,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -2872,10 +2868,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -3037,10 +3031,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -3203,10 +3195,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -3371,10 +3361,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -3566,15 +3554,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -4027,10 +4024,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -4175,10 +4170,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -4435,7 +4428,8 @@ dist/
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
@@ -4637,15 +4631,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -5100,15 +5103,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -5553,10 +5565,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -5718,10 +5728,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -5884,10 +5892,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -6052,10 +6058,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -6247,15 +6251,25 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --config ./ui5-mock.yaml --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -6774,10 +6788,8 @@ Object {
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -6851,10 +6863,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -6999,10 +7009,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -7275,15 +7283,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -7738,15 +7755,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -8191,10 +8217,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -8356,10 +8380,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -8522,10 +8544,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -8690,10 +8710,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -8869,7 +8887,8 @@ dist/
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
@@ -9180,10 +9199,8 @@ Object {
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -9293,10 +9310,8 @@ Object {
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -9706,10 +9721,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -9854,10 +9867,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -10114,7 +10125,8 @@ dist/
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
@@ -10316,15 +10328,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -10779,15 +10800,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -11232,10 +11262,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -11397,10 +11425,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -11563,10 +11589,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -11731,10 +11755,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -11926,15 +11948,25 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --config ./ui5-mock.yaml --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -12464,10 +12496,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -12612,10 +12642,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -12888,15 +12916,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -13351,15 +13388,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -13814,15 +13860,25 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --config ./ui5-mock.yaml --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -14344,10 +14400,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -14509,10 +14563,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -14675,10 +14727,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -14843,10 +14893,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -15022,7 +15070,8 @@ dist/
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
@@ -15222,10 +15271,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"ui5 serve --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"ui5 serve --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -15370,10 +15417,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -15630,7 +15675,8 @@ dist/
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
@@ -15832,15 +15878,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -16295,15 +16350,24 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -16758,15 +16822,25 @@ dist/
         \\"adaptation-project\\"
     ],
     \\"dependencies\\": {},
+    \\"overrides\\": {
+        \\"@sap-ux/axios-extension\\": \\"1.25.35\\"
+    },
     \\"devDependencies\\": {
         \\"@sap/ux-ui5-tooling\\": \\"1\\",
         \\"@ui5/task-adaptation\\": \\"^1.3.0\\",
-        \\"@ui5/cli\\": \\"^4.0.33\\"
+        \\"@ui5/cli\\": \\"^4.0.33\\",
+        \\"@babel/eslint-parser\\": \\"7.14.7\\",
+        \\"@sap-ux/eslint-plugin-fiori-tools\\": \\"^0.4.0\\",
+        \\"eslint\\": \\"8.57.0\\",
+        \\"eslint-plugin-fiori-custom\\": \\"2.6.7\\",
+        \\"@sap-ux/ui5-middleware-fe-mockserver\\": \\"^2.4.13\\"
     },
     \\"scripts\\": {
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\"
+        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
+        \\"int-test\\": \\"fiori run --config ./ui5-mock.yaml --open \\\\\\"test/integration/opaTests.qunit.html\\\\\\"\\",
+        \\"lint\\": \\"eslint ./ --no-error-on-unmatched-pattern\\"
     }
 }
 ",
@@ -17288,10 +17362,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -17453,10 +17525,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -17619,10 +17689,8 @@ dist/
         \\"build\\": \\"ui5 build --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
@@ -17787,10 +17855,8 @@ dist/
         \\"build\\": \\"ui5 build --exclude-task generateFlexChangesBundle generateComponentPreload minify --clean-dest\\",
         \\"start\\": \\"fiori run --open /test/flp.html#app-preview\\",
         \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
-        \\"start-editor\\": \\"fiori run --open /test/adaptation-editor.html\\",
         \\"deploy\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml\\",
         \\"undeploy\\": \\"npm run build && fiori undeploy --config ui5-deploy.yaml\\",
-        \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
         \\"deploy-test\\": \\"npm run build && fiori deploy --config ui5-deploy.yaml --testMode true\\"
     }
 }
