@@ -43,25 +43,23 @@ export function mergeTestConfigDefaults(config: TestConfig, utils?: MiddlewareUt
 
     if (testPathPrefix) {
         // remove leading /test from defaults if sandboxPathPrefix is set
+        defaults.path = adjustPathForSandbox(defaults.path, testPathPrefix);
+        defaults.init = adjustPathForSandbox(defaults.init, testPathPrefix);
         defaults.pattern = adjustPathForSandbox(defaults.pattern, testPathPrefix);
-        for (const prop of ['path', 'init'] as const) {
-            defaults[prop] = adjustPathForSandbox(defaults[prop], testPathPrefix);
-        }
     }
 
     const merged: CompleteTestConfig = { ...defaults, ...config, isCustomInit };
 
     if (testPathPrefix) {
         // Prepend testPathPrefix
-        for (const prop of ['path', 'init', 'pattern'] as const) {
-            merged[prop] = posix.join(testPathPrefix, merged[prop]);
-        }
+        merged.path = posix.join(testPathPrefix, merged.path);
+        merged.init = posix.join(testPathPrefix, merged.init);
+        merged.pattern = posix.join(testPathPrefix, merged.pattern);
     }
 
     // Ensure path and init start with leading slash when no prefix exists
-    for (const prop of ['path', 'init'] as const) {
-        merged[prop] = posix.join('/', merged[prop]);
-    }
+    merged.path = posix.join('/', merged.path);
+    merged.init = posix.join('/', merged.init);
 
     return merged;
 }

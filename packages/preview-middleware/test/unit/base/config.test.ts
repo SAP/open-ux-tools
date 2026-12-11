@@ -50,6 +50,16 @@ describe('config', () => {
             const flpConfig = getFlpConfigWithDefaults({ path, intent }, mockUtils);
             expect(flpConfig).toMatchObject({ path, intent });
         });
+        test('component type: user path already containing namespace prefix is not double-prefixed', () => {
+            const componentUtils = {
+                getProject() {
+                    return { getType: () => 'component', getNamespace: () => 'my/ns' };
+                }
+            } as unknown as MiddlewareUtils;
+            const path = '/test-resources/my/ns/custom.html';
+            const flpConfig = getFlpConfigWithDefaults({ path }, componentUtils);
+            expect(flpConfig.path).toBe('/test-resources/my/ns/custom.html');
+        });
         test('useNewSandbox defaults to false when not set', () => {
             expect(getFlpConfigWithDefaults({}).useNewSandbox).toBe(false);
         });

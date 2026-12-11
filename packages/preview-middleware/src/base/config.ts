@@ -266,9 +266,13 @@ function getUI5Libs(manifest: Partial<Manifest>): string {
 export function getFlpConfigWithDefaults(config: Partial<FlpConfig> = {}, utils?: MiddlewareUtils): FlpConfig {
     const sandboxPathPrefix = getTestResourcesPathPrefix(utils);
     const defaultPath = adjustPathForSandbox(DEFAULT_PATH, sandboxPathPrefix);
+    const resolvedPath = config.path ?? defaultPath;
 
     return {
-        path: posix.join(sandboxPathPrefix ?? '/', config.path ?? defaultPath),
+        path:
+            sandboxPathPrefix && resolvedPath.startsWith(sandboxPathPrefix)
+                ? resolvedPath
+                : posix.join(sandboxPathPrefix ?? '/', resolvedPath),
         intent: config.intent ?? DEFAULT_INTENT,
         apps: config.apps ?? [],
         libs: config.libs,
@@ -768,23 +772,22 @@ function generateTestRunners(
 
     for (const test of configs) {
         const testConfig = mergeTestConfigDefaults(test);
+        let templateFile: string;
         if (['QUnit', 'OPA5'].includes(test.framework)) {
-            const testTemplate = readFileSync(join(TEMPLATE_PATH, 'test/qunit.ejs'), 'utf-8');
-            const testTemplateConfig = createTestTemplateConfig(
-                testConfig,
-                manifest['sap.app'].id,
-                flpTemplConfig.ui5.theme
-            );
-            fs.write(join(basePath, testConfig.path), render(testTemplate, testTemplateConfig)); //NOSONAR
+            templateFile = join(TEMPLATE_PATH, 'test/qunit.ejs');
         } else if (test.framework === 'Testsuite') {
-            const testTemplate = readFileSync(join(TEMPLATE_PATH, 'test/testsuite.qunit.ejs'), 'utf-8');
-            const testTemplateConfig = createTestTemplateConfig(
-                testConfig,
-                manifest['sap.app'].id,
-                flpTemplConfig.ui5.theme
-            );
-            fs.write(join(basePath, testConfig.path), render(testTemplate, testTemplateConfig)); //NOSONAR
+            templateFile = join(TEMPLATE_PATH, 'test/testsuite.qunit.ejs');
+        } else {
+            continue;
         }
+        const testTemplate = readFileSync(templateFile, 'utf-8');
+        const testTemplateConfig = createTestTemplateConfig(
+            testConfig,
+            manifest['sap.app'].id,
+            flpTemplConfig.ui5.theme
+        );
+        // testTemplate is loaded from a fixed path on disk, not from user input — S7790 is a false positive
+        fs.write(join(basePath, testConfig.path), render(testTemplate, testTemplateConfig)); //NOSONAR
     }
 }
 
