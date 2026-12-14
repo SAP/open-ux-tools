@@ -10,7 +10,7 @@
         }
     },
     "pageAction": {
-        "approvalMessage": "Allow one press on {{label}}? Control: {{elementId}} ({{controlType}}). Editor: {{site}}. Frame: {{frameId}}. Pressing a control can create, update, or delete backend data using your signed-in session. Check the current record in the editor before approving. Keep the app on this page while deciding. The server waits up to {{timeoutMinutes}} minutes, and the client may end the request earlier. Only use against test systems with test data.",
+        "approvalMessage": "Allow one press on this control?\nControl: {{elementId}} ({{controlType}})\nEditor: {{site}}\nFrame: {{frameId}}\nApp label: {{label}}\n\nPressing a control can create, update, or delete backend data using your signed-in session. Check the current record in the editor before approving. Keep the app on this page while deciding. The server waits up to {{timeoutMinutes}} minutes, and the client may end the request earlier. Only use against test systems with test data.",
         "approve": "Approve This Press",
         "blocked": "No press was executed. Navigate manually in the adaptation editor, or explicitly request a fresh approval attempt. Do not retry automatically or use another tool to bypass approval.",
         "reasons": {
