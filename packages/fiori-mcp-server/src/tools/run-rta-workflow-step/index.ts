@@ -124,13 +124,14 @@ async function executeApprovedPageAction(
     if (!target) {
         return blockedPageAction('target_missing');
     }
-    const targetSnapshot = JSON.stringify(target);
+    // Snapshot only the identity shown in the approval form, not live descendant content.
+    const targetSnapshot = { id: target.id, type: target.type, label: target.label };
     try {
         const approval = await context.approvePageAction({
             ...page,
             elementId,
-            controlType: target.type,
-            label: target.label
+            controlType: targetSnapshot.type,
+            label: targetSnapshot.label
         });
         if (context.signal?.aborted) {
             return blockedPageAction('canceled');
@@ -141,13 +142,18 @@ async function executeApprovedPageAction(
     } catch {
         return blockedPageAction('error');
     }
-    // Recheck owned relay sessions and the visible target after the approval wait.
+    // Best-effort recheck of session ownership and target identity after approval.
+    // This is separate from execution and does not lock the app or its bound data.
     requireSite(page.site);
     const currentTarget = (await describeUi(activeTransport, page, elementId)).find((node) => node.id === elementId);
     if (context.signal?.aborted) {
         return blockedPageAction('canceled');
     }
-    if (JSON.stringify(currentTarget) !== targetSnapshot) {
+    if (
+        currentTarget?.id !== targetSnapshot.id ||
+        currentTarget.type !== targetSnapshot.type ||
+        currentTarget.label !== targetSnapshot.label
+    ) {
         return blockedPageAction('target_changed');
     }
     const ufaResult = await executeUfaAction(activeTransport, page, 'press', elementId);

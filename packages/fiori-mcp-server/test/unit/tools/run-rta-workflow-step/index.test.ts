@@ -449,9 +449,64 @@ describe('runRtaWorkflowStep dispatcher', () => {
             expect(mockExecuteUfaAction).not.toHaveBeenCalled();
         });
 
-        test('does not press when the target changes while awaiting approval', async () => {
-            mockDescribeUi.mockResolvedValueOnce([target]).mockResolvedValueOnce([{ ...target, label: 'Submit' }]);
-            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({ isSuccess: false });
+        test.each([
+            { currentTarget: [{ ...target, id: 'replacement' }] },
+            { currentTarget: [{ ...target, type: 'sap.m.Link' }] },
+            { currentTarget: [{ ...target, label: 'Submit' }] },
+            { currentTarget: [] }
+        ])('does not press when the target identity changes or disappears: %j', async ({ currentTarget }) => {
+            mockDescribeUi.mockResolvedValueOnce([target]).mockResolvedValueOnce(currentTarget);
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({
+                isSuccess: false,
+                approvalStatus: 'target_changed'
+            });
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+        });
+
+        test('allows an approved container press when only descendant content changes', async () => {
+            const container = { ...target, type: 'sap.m.Toolbar', label: 'Actions' };
+            mockDescribeUi
+                .mockResolvedValueOnce([
+                    { ...container, children: [{ id: 'counter', type: 'sap.m.Text', label: '1 item' }] }
+                ])
+                .mockResolvedValueOnce([
+                    {
+                        ...container,
+                        children: [
+                            { id: 'counter', type: 'sap.m.Text', label: '2 items' },
+                            { id: 'refresh', type: 'sap.m.Button', label: 'Refresh' }
+                        ]
+                    }
+                ]);
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toEqual({
+                isSuccess: true,
+                result: null
+            });
+            expect(mockExecuteUfaAction).toHaveBeenCalledTimes(1);
+        });
+
+        test('does not treat a different property order as a target change', async () => {
+            mockDescribeUi
+                .mockResolvedValueOnce([target])
+                .mockResolvedValueOnce([{ label: target.label, type: target.type, id: target.id }]);
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toEqual({
+                isSuccess: true,
+                result: null
+            });
+            expect(mockExecuteUfaAction).toHaveBeenCalledTimes(1);
+        });
+
+        test('keeps a snapshot of the target identity while approval is pending', async () => {
+            const mutableTarget = { ...target };
+            mockDescribeUi.mockResolvedValue([mutableTarget]);
+            approvePageAction.mockImplementation(async () => {
+                mutableTarget.label = 'Submit';
+                return 'approved';
+            });
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({
+                isSuccess: false,
+                approvalStatus: 'target_changed'
+            });
             expect(mockExecuteUfaAction).not.toHaveBeenCalled();
         });
 
