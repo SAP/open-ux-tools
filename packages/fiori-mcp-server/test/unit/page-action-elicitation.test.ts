@@ -4,13 +4,13 @@ import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import {
     ElicitRequestSchema,
-    LATEST_PROTOCOL_VERSION,
     SUPPORTED_PROTOCOL_VERSIONS,
     type ClientCapabilities,
     type ElicitResult,
+    type Result,
     type JSONRPCMessage
 } from '@modelcontextprotocol/sdk/types.js';
-import { TELEMETRY_MCP_SERVER_INITIALIZED } from '../../src/constant.js';
+import { TELEMETRY_MCP_SERVER_INITIALIZED, TELEMETRY_MCP_LIST_TOOLS } from '../../src/constant.js';
 import type { FrontendActionTransport } from '../../src/tools/run-rta-workflow-step/browser/types.js';
 
 // Keep the SDK Server, Client, and transports real; mock only application I/O and telemetry.
@@ -77,9 +77,9 @@ describe('MCP page-action approval handshake', () => {
 
     test.each([
         ...SUPPORTED_PROTOCOL_VERSIONS.map((version) => [version, version]),
-        ['1999-01-01', LATEST_PROTOCOL_VERSION],
-        ['9999-01-01', LATEST_PROTOCOL_VERSION]
-    ])('preserves initialization data with SDK protocol negotiation for %s', async (requested, negotiated) => {
+        ['1999-01-01', '2024-11-05'],
+        ['9999-01-01', '2024-11-05']
+    ])('preserves the initialization contract and telemetry timing for %s', async (requested, negotiated) => {
         const onSpy = jest.spyOn(process, 'on').mockReturnValue(process);
         const functionalityServer = new FioriFunctionalityServer();
         onSpy.mockRestore();
@@ -101,7 +101,8 @@ describe('MCP page-action approval handshake', () => {
                     capabilities: { elicitation: { form: {} } }
                 }
             });
-            expect(await response).toMatchObject({
+            expect(await response).toEqual({
+                jsonrpc: '2.0',
                 id: 1,
                 result: {
                     protocolVersion: negotiated,
@@ -112,12 +113,25 @@ describe('MCP page-action approval handshake', () => {
             });
             expect(server.getClientCapabilities()).toEqual({ elicitation: { form: {} } });
             expect(server.getClientVersion()).toEqual({ name: 'approval-test', version: '1.0.0' });
-            expect(sendTelemetry).not.toHaveBeenCalled();
-            await clientTransport.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
             expect(sendTelemetry).toHaveBeenCalledWith(TELEMETRY_MCP_SERVER_INITIALIZED, {
                 mcpClientName: 'approval-test',
                 mcpClientVersion: '1.0.0'
             });
+
+            // Client identity must be available even before notifications/initialized.
+            const toolsResponse = new Promise<JSONRPCMessage>((resolve) => {
+                clientTransport.onmessage = resolve;
+            });
+            await clientTransport.send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+            expect(await toolsResponse).toMatchObject({ id: 2, result: { tools: [] } });
+            expect(sendTelemetry).toHaveBeenCalledWith(TELEMETRY_MCP_LIST_TOOLS, {
+                mcpClientName: 'approval-test',
+                mcpClientVersion: '1.0.0'
+            });
+
+            sendTelemetry.mockClear();
+            await clientTransport.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+            expect(sendTelemetry).not.toHaveBeenCalled();
         } finally {
             await clientTransport.close();
             await server.close();
@@ -192,49 +206,118 @@ describe('MCP page-action approval handshake', () => {
         }
     );
 
-    test.each<[ClientCapabilities, ElicitResult, boolean]>([
-        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: true } }, true],
-        [{ elicitation: {} }, { action: 'accept', content: { approve: true } }, true],
-        [{ elicitation: { form: {} } }, { action: 'decline' }, false],
-        [{ elicitation: { form: {} } }, { action: 'cancel' }, false],
-        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: false } }, false],
-        [{ elicitation: { url: {} } }, { action: 'accept', content: { approve: true } }, false],
-        [{}, { action: 'accept', content: { approve: true } }, false]
-    ])('negotiates %j and handles %j without an unauthorized press', async (capabilities, response, permitted) => {
+    test('cancels pending approval with the tool call and ignores a late acceptance', async () => {
         const onSpy = jest.spyOn(process, 'on').mockReturnValue(process);
         const functionalityServer = new FioriFunctionalityServer();
         onSpy.mockRestore();
-        // Connect the actual SDK server without starting the public stdio entry point.
         const server = Reflect.get(functionalityServer, 'server') as Server;
-        const client = new Client({ name: 'approval-test', version: '1.0.0' }, { capabilities });
-        const elicitation = jest.fn(async () => {
-            expect(callFrontendAction.mock.calls.some(([, name]) => name.endsWith('executeAction'))).toBe(false);
-            return response;
-        });
-        if (capabilities.elicitation) {
-            client.setRequestHandler(ElicitRequestSchema, elicitation);
-        }
+        const client = new Client(
+            { name: 'cancellation-test', version: '1.0.0' },
+            { capabilities: { elicitation: { form: {} } } }
+        );
+        let answer: ((response: ElicitResult) => void) | undefined;
+        client.setRequestHandler(
+            ElicitRequestSchema,
+            () =>
+                new Promise<ElicitResult>((resolve) => {
+                    answer = resolve;
+                })
+        );
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        const send = jest.spyOn(serverTransport, 'send');
         try {
             await server.connect(serverTransport);
             await client.connect(clientTransport);
-            const result = await client.callTool({
-                name: 'run_rta_workflow_step',
-                arguments: {
-                    step: 'execute_page_action',
-                    site: 'http://localhost:8080/test/adaptation-editor.html',
-                    payload: { actionName: 'press', elementId: 'delete' }
-                }
-            });
-            expect(result.isError).not.toBe(true);
-            expect(result.structuredContent).toMatchObject({ isSuccess: permitted });
-            expect(callFrontendAction.mock.calls.filter(([, name]) => name.endsWith('executeAction'))).toHaveLength(
-                permitted ? 1 : 0
+            jest.useFakeTimers();
+            const controller = new AbortController();
+            const pending = client.callTool(
+                {
+                    name: 'run_rta_workflow_step',
+                    arguments: {
+                        step: 'execute_page_action',
+                        site: 'http://localhost:8080/test/adaptation-editor.html',
+                        payload: { actionName: 'press', elementId: 'delete' }
+                    }
+                },
+                undefined,
+                { signal: controller.signal }
             );
-            expect(elicitation).toHaveBeenCalledTimes(server.getClientCapabilities()?.elicitation?.form ? 1 : 0);
+            await jest.advanceTimersByTimeAsync(0);
+            if (!answer) {
+                throw new Error('The client did not receive the approval form');
+            }
+            const rejection = expect(pending).rejects.toThrow('Canceled by user');
+            controller.abort(new Error('Canceled by user'));
+            await rejection;
+            await jest.advanceTimersByTimeAsync(0);
+            expect(send).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    method: 'notifications/cancelled',
+                    params: expect.objectContaining({ requestId: expect.any(Number) })
+                }),
+                expect.any(Object)
+            );
+            answer({ action: 'accept', content: { approve: true } });
+            await jest.advanceTimersByTimeAsync(0);
+            expect(callFrontendAction.mock.calls.some(([, name]) => name.endsWith('executeAction'))).toBe(false);
         } finally {
             await client.close();
             await server.close();
         }
     });
+
+    test.each<[ClientCapabilities, Result, boolean, number]>([
+        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: true } }, true, 1],
+        [{ elicitation: {} }, { action: 'accept', content: { approve: true } }, true, 1],
+        [{ elicitation: { form: {} } }, { action: 'decline' }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'cancel' }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: false } }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: 'true' } }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: 1 } }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'accept', content: {} }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'accept' }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'invalid', content: { approve: true } }, false, 1],
+        [{ elicitation: { form: {} } }, { action: 'accept', content: { approve: { value: true } } }, false, 1],
+        [{ elicitation: { url: {} } }, { action: 'accept', content: { approve: true } }, false, 0],
+        [{}, { action: 'accept', content: { approve: true } }, false, 0]
+    ])(
+        'negotiates %j and handles %j without an unauthorized press',
+        async (capabilities, response, permitted, requestCount) => {
+            const onSpy = jest.spyOn(process, 'on').mockReturnValue(process);
+            const functionalityServer = new FioriFunctionalityServer();
+            onSpy.mockRestore();
+            // Connect the actual SDK server without starting the public stdio entry point.
+            const server = Reflect.get(functionalityServer, 'server') as Server;
+            const client = new Client({ name: 'approval-test', version: '1.0.0' }, { capabilities });
+            const elicitation = jest.fn(async () => {
+                expect(callFrontendAction.mock.calls.some(([, name]) => name.endsWith('executeAction'))).toBe(false);
+                return response;
+            });
+            if (capabilities.elicitation) {
+                client.setRequestHandler(ElicitRequestSchema, elicitation);
+            }
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            try {
+                await server.connect(serverTransport);
+                await client.connect(clientTransport);
+                const result = await client.callTool({
+                    name: 'run_rta_workflow_step',
+                    arguments: {
+                        step: 'execute_page_action',
+                        site: 'http://localhost:8080/test/adaptation-editor.html',
+                        payload: { actionName: 'press', elementId: 'delete' }
+                    }
+                });
+                expect(result.isError).not.toBe(true);
+                expect(result.structuredContent).toMatchObject({ isSuccess: permitted });
+                expect(callFrontendAction.mock.calls.filter(([, name]) => name.endsWith('executeAction'))).toHaveLength(
+                    permitted ? 1 : 0
+                );
+                expect(elicitation).toHaveBeenCalledTimes(requestCount);
+            } finally {
+                await client.close();
+                await server.close();
+            }
+        }
+    );
 });
