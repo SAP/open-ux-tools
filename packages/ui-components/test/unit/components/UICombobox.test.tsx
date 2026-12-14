@@ -640,6 +640,28 @@ describe('<UIComboBox />', () => {
             const buttons = document.querySelectorAll(buttonSelector);
             expect(buttons[buttons.length - 1].getAttribute('title')).toBeNull();
         });
+
+        it('Custom title set via onRenderItem defaultRender is applied', () => {
+            const customTitle = 'custom-tooltip';
+            ({ container } = render(
+                <UIComboBox
+                    ref={comboboxRef}
+                    {...defaultProps}
+                    options={[{ key: '', text: '' }, ...JSON.parse(JSON.stringify(originalData))]}
+                    highlight={true}
+                    selectedKey=""
+                    onRenderItem={(option, defaultRender) => {
+                        if (option && !option.text) {
+                            return defaultRender?.({ ...option, title: customTitle }) ?? null;
+                        }
+                        return defaultRender?.(option) ?? null;
+                    }}
+                />
+            ));
+            openDropdown();
+            const buttons = document.querySelectorAll(buttonSelector);
+            expect(buttons[0].getAttribute('title')).toEqual(customTitle);
+        });
     });
 
     describe('Test "openMenuOnClick" property', () => {
