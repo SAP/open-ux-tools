@@ -437,7 +437,7 @@ export class UIComboBox extends React.Component<UIComboBoxProps, UIComboBoxState
         defaultRender?: (props?: IComboBoxOption) => JSX.Element | null
     ): JSX.Element | null => {
         if (this.props.onRenderItem) {
-            return this.props.onRenderItem(props, (modifiedProps) => this._onRenderItem(modifiedProps, defaultRender));
+            return this.props.onRenderItem(props, (modifiedProps = props) => this._onRenderItem(modifiedProps, defaultRender));
         }
         return this._onRenderItem(props, defaultRender);
     };
