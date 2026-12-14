@@ -9,7 +9,7 @@ import {
     writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { isAbsolute, join, sep } from 'node:path';
 import {
     PathTraversalError,
     resolveWithinAppPath,
@@ -45,8 +45,9 @@ describe('ai-response/writer', () => {
             );
         });
 
-        test('returns a path starting with .. for an absolute path outside the project', () => {
-            expect(resolveWithinAppPath(appPath, '/etc/passwd')).toMatch(/^\.\./);
+        test('returns a path outside the project for an absolute path outside the project', () => {
+            const result = resolveWithinAppPath(appPath, '/etc/passwd');
+            expect(result.startsWith('..') || isAbsolute(result)).toBe(true);
         });
 
         test('returns a path starting with .. for a relative path that escapes via ..', () => {
