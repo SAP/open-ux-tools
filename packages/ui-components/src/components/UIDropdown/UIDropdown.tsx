@@ -208,7 +208,9 @@ export class UIDropdown extends React.Component<UIDropdownProps, UIDropdownState
         defaultRender?: (props?: IDropdownOption) => JSX.Element | null
     ): JSX.Element | null => {
         if (this.props.onRenderItem) {
-            return this.props.onRenderItem(props, (modifiedProps = props) => this._onRenderItem(modifiedProps, defaultRender));
+            return this.props.onRenderItem(props, (modifiedProps = props) =>
+                this._onRenderItem(modifiedProps, defaultRender)
+            );
         }
         return this._onRenderItem(props, defaultRender);
     };
