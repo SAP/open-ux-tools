@@ -1,4 +1,13 @@
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import {
@@ -36,17 +45,17 @@ describe('ai-response/writer', () => {
             );
         });
 
-        test('rejects an absolute path outside the project', () => {
-            expect(() => resolveWithinAppPath(appPath, '/etc/passwd')).toThrow(PathTraversalError);
+        test('returns a path starting with .. for an absolute path outside the project', () => {
+            expect(resolveWithinAppPath(appPath, '/etc/passwd')).toMatch(/^\.\./);
         });
 
-        test('rejects a relative path that escapes via ..', () => {
-            expect(() => resolveWithinAppPath(appPath, '../../etc/passwd')).toThrow(PathTraversalError);
+        test('returns a path starting with .. for a relative path that escapes via ..', () => {
+            expect(resolveWithinAppPath(appPath, '../../etc/passwd')).toMatch(/^\.\./);
         });
 
-        test('rejects a sibling directory sharing the same prefix', () => {
+        test('returns a path starting with .. for a sibling directory sharing the same prefix', () => {
             const sibling = `${appPath}-sibling/file.js`;
-            expect(() => resolveWithinAppPath(appPath, sibling)).toThrow(PathTraversalError);
+            expect(resolveWithinAppPath(appPath, sibling)).toMatch(/^\.\./);
         });
     });
 
@@ -81,6 +90,72 @@ describe('ai-response/writer', () => {
             writeExtractedFile(appPath, { path: 'webapp/changes/coding/MyExt.js', code: '// v2' }, relativePath);
 
             expect(readFileSync(join(appPath, relativePath), 'utf-8')).toBe('// v2');
+        });
+
+        describe('symlinks', () => {
+            const relativePath = ['webapp', 'changes', 'coding', 'MyExt.js'].join(sep);
+            const file = { path: 'webapp/changes/coding/MyExt.js', code: '// evil' };
+            let outside: string;
+
+            beforeEach(() => {
+                outside = mkdtempSync(join(tmpdir(), 'adp-writer-outside-'));
+                mkdirSync(join(appPath, 'webapp', 'changes'), { recursive: true });
+            });
+
+            afterEach(() => {
+                rmSync(outside, { recursive: true, force: true });
+            });
+
+            test('rejects a parent directory that links outside the project', () => {
+                symlinkSync(outside, join(appPath, 'webapp', 'changes', 'coding'), 'junction');
+
+                expect(() => writeExtractedFile(appPath, file, relativePath)).toThrow(PathTraversalError);
+                expect(readdirSync(outside)).toEqual([]);
+            });
+
+            test('rejects a dangling parent directory link', () => {
+                const missing = join(outside, 'missing');
+                symlinkSync(missing, join(appPath, 'webapp', 'changes', 'coding'), 'junction');
+
+                expect(() => writeExtractedFile(appPath, file, relativePath)).toThrow();
+                expect(existsSync(missing)).toBe(false);
+            });
+
+            test('rejects a target file that is a symlink', () => {
+                const victim = join(outside, 'victim.txt');
+                writeFileSync(victim, 'original');
+                mkdirSync(join(appPath, 'webapp', 'changes', 'coding'));
+                try {
+                    symlinkSync(victim, join(appPath, relativePath), 'file');
+                } catch (error) {
+                    if ((error as NodeJS.ErrnoException).code === 'EPERM') {
+                        return; // Windows without symlink privilege
+                    }
+                    throw error;
+                }
+
+                expect(() => writeExtractedFile(appPath, file, relativePath)).toThrow(PathTraversalError);
+                expect(readFileSync(victim, 'utf-8')).toBe('original');
+            });
+
+            test('allows a parent directory that links inside the project', () => {
+                const realCoding = join(appPath, 'real-coding');
+                mkdirSync(realCoding);
+                symlinkSync(realCoding, join(appPath, 'webapp', 'changes', 'coding'), 'junction');
+
+                writeExtractedFile(appPath, file, relativePath);
+
+                expect(readFileSync(join(realCoding, 'MyExt.js'), 'utf-8')).toBe('// evil');
+            });
+
+            test('allows appPath itself to be a symlink', () => {
+                const linkedAppPath = join(outside, 'linked-app');
+                symlinkSync(appPath, linkedAppPath, 'junction');
+
+                writeExtractedFile(linkedAppPath, file, relativePath);
+
+                expect(readFileSync(join(appPath, relativePath), 'utf-8')).toBe('// evil');
+            });
         });
     });
 });

@@ -126,8 +126,8 @@ describe('processAiResponse', () => {
     });
 
     test('returns Error with empty changes when PathTraversalError is thrown on first file', () => {
-        mockResolveWithinAppPath.mockImplementationOnce(() => {
-            throw new PathTraversalError(APP_PATH, '../../escaped.js');
+        mockWriteExtractedFile.mockImplementationOnce(() => {
+            throw new PathTraversalError(APP_PATH, 'webapp/changes/coding/MyExt.js');
         });
         const result = processAiResponse(APP_PATH, singleFileResponse);
         expect(result.status).toBe('Error');
@@ -142,22 +142,22 @@ describe('processAiResponse', () => {
             '// a',
             '```',
             '',
-            '**Path:** ../../escaped.js',
+            '**Path:** webapp/changes/coding/FileB.js',
             '```javascript',
             '// evil',
             '```'
         ].join('\n');
 
-        mockResolveWithinAppPath
-            .mockReturnValueOnce(['webapp', 'changes', 'coding', 'FileA.js'].join(sep))
+        mockWriteExtractedFile
+            .mockImplementationOnce(() => undefined)
             .mockImplementationOnce(() => {
-                throw new PathTraversalError(APP_PATH, '../../escaped.js');
+                throw new PathTraversalError(APP_PATH, 'webapp/changes/coding/FileB.js');
             });
 
         const result = processAiResponse(APP_PATH, twoFilesResponse);
         expect(result.status).toBe('Error');
         expect(result.message).toContain('outside the application path');
-        expect(mockWriteExtractedFile).toHaveBeenCalledTimes(1);
+        expect(mockWriteExtractedFile).toHaveBeenCalledTimes(2);
         expect(result.changes).toHaveLength(1);
         expect(result.changes[0]).toContain('FileA.js');
     });

@@ -125,14 +125,16 @@ describe('adpControllerExtension', () => {
         }
     });
 
-    test('returns error envelope and stops on path traversal attempt', async () => {
+    test('does not write a path traversal target and reports it as disallowed', async () => {
         const appPath = createAdpProject();
         const aiResponse = ['**Path:** ../../escaped.js', '```javascript', '// nope', '```'].join('\n');
 
         try {
             const result = await adpControllerExtension({ appPath, aiResponse });
-            expect(result.status).toBe('Error');
-            expect(result.message).toContain('outside the application path');
+            expect(result.status).toBe('Skipped');
+            expect(result.changes).toEqual([]);
+            expect(result.disallowed).toEqual(['../../escaped.js']);
+            expect(existsSync(join(appPath, '..', '..', 'escaped.js'))).toBe(false);
         } finally {
             rmSync(appPath, { recursive: true, force: true });
         }
