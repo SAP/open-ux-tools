@@ -83,10 +83,11 @@ function blockedPageAction(
         approvalStatus === 'target_missing' || approvalStatus === 'target_changed'
             ? 'pageAction.reasons.'
             : 'approval.reasons.';
+    const reason = t(reasonPrefix + approvalStatus, { approvalTitle: t('pageAction.approve') });
     return {
         isSuccess: false,
         approvalStatus,
-        result: t(reasonPrefix + approvalStatus) + ' ' + t('pageAction.blocked')
+        result: reason + ' ' + t('pageAction.blocked')
     };
 }
 
