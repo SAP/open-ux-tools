@@ -368,7 +368,8 @@ describe('runRtaWorkflowStep dispatcher', () => {
             expect(mockExecuteUfaAction).not.toHaveBeenCalled();
         });
 
-        test('waits for approval of the exact target before pressing once', async () => {
+        test.each(['Delete', undefined, ''])('waits for approval before pressing once with label %p', async (label) => {
+            mockDescribeUi.mockResolvedValue([{ ...target, label }]);
             let accept: (value: ApprovalOutcome) => void = () => undefined;
             let requested: () => void = () => undefined;
             const requestStarted = new Promise<void>((resolve) => {
@@ -388,7 +389,7 @@ describe('runRtaWorkflowStep dispatcher', () => {
                 frameId: FRAME,
                 elementId: 'btn1',
                 controlType: 'sap.m.Button',
-                label: 'Delete'
+                label
             });
             accept('approved');
             await expect(pending).resolves.toEqual({ isSuccess: true, result: null });
@@ -429,6 +430,20 @@ describe('runRtaWorkflowStep dispatcher', () => {
             expect(mockExecuteUfaAction).not.toHaveBeenCalled();
         });
 
+        test.each([undefined, ''])(
+            'does not press an unlabeled control when approval is declined: %p',
+            async (label) => {
+                mockDescribeUi.mockResolvedValue([{ ...target, label }]);
+                approvePageAction.mockResolvedValue('declined');
+                await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({
+                    isSuccess: false,
+                    approvalStatus: 'declined'
+                });
+                expect(approvePageAction).toHaveBeenCalledTimes(1);
+                expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+            }
+        );
+
         test.each([
             { actionName: 'setValue', elementId: 'btn1' },
             { actionName: 'press' },
@@ -460,6 +475,21 @@ describe('runRtaWorkflowStep dispatcher', () => {
                 isSuccess: false,
                 approvalStatus: 'target_changed'
             });
+            expect(mockExecuteUfaAction).not.toHaveBeenCalled();
+        });
+
+        test.each([
+            { id: 'replacement', type: 'sap.m.Button' },
+            { id: 'btn1', type: 'sap.m.Link' }
+        ])('still rejects ID or type changes when both controls have no label: %j', async (currentTarget) => {
+            mockDescribeUi
+                .mockResolvedValueOnce([{ id: target.id, type: target.type }])
+                .mockResolvedValueOnce([currentTarget]);
+            await expect(runRtaWorkflowStep(input, { approvePageAction })).resolves.toMatchObject({
+                isSuccess: false,
+                approvalStatus: 'target_changed'
+            });
+            expect(approvePageAction).toHaveBeenCalledTimes(1);
             expect(mockExecuteUfaAction).not.toHaveBeenCalled();
         });
 

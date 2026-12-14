@@ -125,6 +125,7 @@ async function executeApprovedPageAction(
         return blockedPageAction('target_missing');
     }
     // Snapshot only the identity shown in the approval form, not live descendant content.
+    // Labels are optional, for example on table row navigation controls.
     const targetSnapshot = { id: target.id, type: target.type, label: target.label };
     try {
         const approval = await context.approvePageAction({
@@ -142,7 +143,8 @@ async function executeApprovedPageAction(
     } catch {
         return blockedPageAction('error');
     }
-    // Best-effort recheck of session ownership and target identity after approval.
+    // Best-effort recheck of session ownership and UI control identity after approval.
+    // A reused row control can keep the same ID, type, and label after its bound record changes.
     // This is separate from execution and does not lock the app or its bound data.
     requireSite(page.site);
     const currentTarget = (await describeUi(activeTransport, page, elementId)).find((node) => node.id === elementId);
