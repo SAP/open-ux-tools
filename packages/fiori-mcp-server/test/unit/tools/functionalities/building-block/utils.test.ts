@@ -88,22 +88,23 @@ describe('toDisplayName', () => {
 });
 
 describe('BB_TYPE_MIN_UI5_VERSION', () => {
-    test('only gates RichTextEditor(/ButtonGroups) and Page — no invented floors for other types', () => {
+    test('only gates RichTextEditor(/ButtonGroups), Page and TreeTable — no invented floors for other types', () => {
         expect(Object.keys(BB_TYPE_MIN_UI5_VERSION).sort()).toEqual(
-            ['page', 'rich-text-editor', 'rich-text-editor-button-groups'].sort()
+            ['page', 'rich-text-editor', 'rich-text-editor-button-groups', 'tree-table'].sort()
         );
         expect(BB_TYPE_MIN_UI5_VERSION['rich-text-editor']).toEqual({ minVersion: '1.117.0' });
         expect(BB_TYPE_MIN_UI5_VERSION['page']).toEqual({ minVersion: '1.136.0', fullLayoutVersion: '1.145.0' });
+        expect(BB_TYPE_MIN_UI5_VERSION['tree-table']).toEqual({ minVersion: '1.145.0' });
     });
 });
 
 describe('versionRequirementsNote', () => {
-    test('lists the real RTE and Page minimums from the writer constants', () => {
+    test('lists the real RTE, Page and TreeTable minimums from the writer constants', () => {
         expect(versionRequirementsNote).toContain(
             'Types requiring UI5 >= 1.117.0: RichTextEditor, RichTextEditorButtonGroups.'
         );
         expect(versionRequirementsNote).toContain('Types requiring UI5 >= 1.136.0: Page (basic).');
-        expect(versionRequirementsNote).toContain('Types requiring UI5 >= 1.145.0: Page (full layout).');
+        expect(versionRequirementsNote).toContain('Types requiring UI5 >= 1.145.0: Page (full layout), TreeTable.');
     });
 
     test('states the universal OData V4 requirement and that other types have no specific minimum', () => {

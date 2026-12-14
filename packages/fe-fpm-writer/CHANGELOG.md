@@ -1,5 +1,26 @@
 # @sap-ux/fe-fpm-writer
 
+## 1.6.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/fiori-annotation-api 1.1.12 → 1.1.13
+
+## 1.6.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Features
+
+- Add Tree Table building block support (`sap.fe.macros.TreeTable`). The new `PromptsType.TreeTable` / `BuildingBlockType.TreeTable` generates a `<macros:TreeTable>` control with a `hierarchyQualifier` for hierarchical OData V4 data, plus optional `header` and `filterBar` attributes like the Table building block. [[bd9235c](https://github.com/SAP/open-ux-tools/commit/bd9235cb20858408cd616a856267df313fab5498)]
+
 ## 1.5.5
 
 ### Patch Changes

@@ -1,5 +1,70 @@
 # @sap-ux/create
 
+## 1.6.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-12-10
+
+#### Features
+
+- add telemetry to the `migrate` command, aligned with the migration events of the IDE (`MIGRATION_BACKEND_LOAD`, `MIGRATION_SUCCESS`, `MIGRATION_FAILED`, `MIGRATION_COMPLETED`, with `source: 'CLI'`), and add the `telemetry enable|disable|status` command to manage the shared Fiori tools telemetry setting. [[0bfd3be](https://github.com/SAP/open-ux-tools/commit/0bfd3be80eb0cd31f0e4e655010c00683dfd7869)]
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-10
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.22 → 2.0.23
+- @sap-ux/inquirer-common 1.0.65 → 1.0.66
+- @sap-ux/abap-deploy-config-inquirer 2.0.71 → 2.0.72
+- @sap-ux/cap-config-writer 1.0.62 → 1.0.63
+- @sap-ux/flp-config-inquirer 1.0.89 → 1.0.90
+- @sap-ux/ui5-test-writer 1.19.33 → 1.19.34
+- @sap-ux/adp-tooling 1.4.5 → 1.4.6
+- @sap-ux/fiori-migration-writer 1.3.1 → 1.3.2
+- @sap-ux/preview-middleware 1.2.58 → 1.2.59
+- @sap-ux/app-config-writer 1.1.44 → 1.1.44
+
+## 1.5.43
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/fiori-migration-writer 1.3.0 → 1.3.1
+- @sap-ux/abap-deploy-config-writer 1.0.46 → 1.0.47
+- @sap-ux/adp-tooling 1.4.4 → 1.4.5
+- @sap-ux/app-config-writer 1.1.43 → 1.1.44
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/cap-config-writer 1.0.61 → 1.0.62
+- @sap-ux/flp-config-inquirer 1.0.88 → 1.0.89
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/mockserver-config-writer 1.0.31 → 1.0.32
+- @sap-ux/odata-service-writer 1.0.34 → 1.0.35
+- @sap-ux/preview-middleware 1.2.57 → 1.2.58
+- @sap-ux/project-input-validator 1.0.33 → 1.0.34
+- @sap-ux/system-access 1.0.27 → 1.0.27
+- @sap-ux/ui5-test-writer 1.19.32 → 1.19.33
+- @sap-ux/abap-deploy-config-inquirer 2.0.70 → 2.0.71
+
+## 1.5.42
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.56 → 1.2.57
+- @sap-ux/fiori-migration-writer 1.2.14 → 1.3.0
+- @sap-ux/app-config-writer 1.1.43 → 1.1.43
+- @sap-ux/ui5-test-writer 1.19.31 → 1.19.32
+
 ## 1.5.41
 
 ### Patch Changes

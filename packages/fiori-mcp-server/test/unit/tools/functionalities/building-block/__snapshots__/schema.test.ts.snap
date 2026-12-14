@@ -5,7 +5,7 @@ Object {
   "additionalProperties": false,
   "properties": Object {
     "aggregationPath": Object {
-      "description": "XPath to the aggregation element in the view XML where the building block will be inserted. For standalone types (FilterBar, Chart, Field, Form, Page, Table, RichTextEditor) use the parent container. For aggregation children (CustomColumn → Table, Action → Table, CustomFilterField → FilterBar, CustomFormField → Form, RichTextEditorButtonGroups → RichTextEditorWithMetadata) use the parent macro element.",
+      "description": "XPath to the aggregation element in the view XML where the building block will be inserted. For standalone types (FilterBar, Chart, Field, Form, Page, Table, TreeTable, RichTextEditor) use the parent container. For aggregation children (CustomColumn → Table, Action → Table, CustomFilterField → FilterBar, CustomFormField → Form, RichTextEditorButtonGroups → RichTextEditorWithMetadata) use the parent macro element.",
       "type": "string",
     },
     "buildingBlockData": Object {
@@ -16,6 +16,7 @@ Object {
           "description": "The building block type.",
           "enum": Array [
             "table",
+            "tree-table",
             "chart",
             "filter-bar",
             "field",
