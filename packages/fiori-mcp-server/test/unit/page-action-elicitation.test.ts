@@ -5,13 +5,17 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import {
     ElicitRequestSchema,
     LATEST_PROTOCOL_VERSION,
+    SUPPORTED_PROTOCOL_VERSIONS,
     type ClientCapabilities,
     type ElicitResult,
     type JSONRPCMessage
 } from '@modelcontextprotocol/sdk/types.js';
+import { TELEMETRY_MCP_SERVER_INITIALIZED } from '../../src/constant.js';
 import type { FrontendActionTransport } from '../../src/tools/run-rta-workflow-step/browser/types.js';
 
+// Keep the SDK Server, Client, and transports real; mock only application I/O and telemetry.
 const callFrontendAction = jest.fn<FrontendActionTransport['callFrontendAction']>();
+const sendTelemetry = jest.fn();
 jest.unstable_mockModule('../../src/tools/run-rta-workflow-step/browser/index.js', () => ({
     UFA_PREFIX: 'com.sap.ui.unified.frontend.actions.',
     isNeedsUserAction: () => false,
@@ -22,7 +26,7 @@ jest.unstable_mockModule('../../src/tools/run-rta-workflow-step/browser/index.js
     stopBrowser: jest.fn()
 }));
 jest.unstable_mockModule('../../src/telemetry/index.js', () => ({
-    TelemetryHelper: { markToolStartTime: jest.fn(), sendTelemetry: jest.fn() },
+    TelemetryHelper: { markToolStartTime: jest.fn(), sendTelemetry },
     unknownTool: 'unknown-tool'
 }));
 const { runRtaWorkflowStep } = await import('../../src/tools/run-rta-workflow-step/index.js');
@@ -56,6 +60,7 @@ describe('MCP page-action approval handshake', () => {
     const previousAdpTools = process.env.SAP_FIORI_MCP_ADP_TOOLS;
     beforeEach(() => {
         process.env.SAP_FIORI_MCP_ADP_TOOLS = 'true';
+        sendTelemetry.mockClear();
         callFrontendAction.mockReset().mockImplementation(async (_site, name) => ({
             isSuccess: true,
             payload: name.endsWith('describeUI') ? [{ id: 'delete', type: 'sap.m.Button', label: 'Delete' }] : null
@@ -71,8 +76,9 @@ describe('MCP page-action approval handshake', () => {
     });
 
     test.each([
-        ['2024-11-05', '2024-11-05'],
-        ['1999-01-01', LATEST_PROTOCOL_VERSION]
+        ...SUPPORTED_PROTOCOL_VERSIONS.map((version) => [version, version]),
+        ['1999-01-01', LATEST_PROTOCOL_VERSION],
+        ['9999-01-01', LATEST_PROTOCOL_VERSION]
     ])('preserves initialization data with SDK protocol negotiation for %s', async (requested, negotiated) => {
         const onSpy = jest.spyOn(process, 'on').mockReturnValue(process);
         const functionalityServer = new FioriFunctionalityServer();
@@ -106,6 +112,12 @@ describe('MCP page-action approval handshake', () => {
             });
             expect(server.getClientCapabilities()).toEqual({ elicitation: { form: {} } });
             expect(server.getClientVersion()).toEqual({ name: 'approval-test', version: '1.0.0' });
+            expect(sendTelemetry).not.toHaveBeenCalled();
+            await clientTransport.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+            expect(sendTelemetry).toHaveBeenCalledWith(TELEMETRY_MCP_SERVER_INITIALIZED, {
+                mcpClientName: 'approval-test',
+                mcpClientVersion: '1.0.0'
+            });
         } finally {
             await clientTransport.close();
             await server.close();
