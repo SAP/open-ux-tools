@@ -176,7 +176,8 @@ export function getDefaultUI5VersionChoice(
 
 /**
  * Normalizes one `source` element to the choice shape `@inquirer/core` expects. Bare values and choice
- * objects both gain a `name` label (falling back to the stringified value); a separator's consumer-facing
+ * objects both gain a `name` label (falling back to the stringified value); a choice's `short` and `disabled`
+ * are carried through, and a name-only choice takes its name as the value (as inquirer 8's `Choice` did); a separator's consumer-facing
  * `line` is mapped to the `separator` property the backing prompt renders from (native `search` prints
  * `` ` ${item.separator}` `` and `@inquirer/core`'s `Separator` stores its text on `this.separator`). Both
  * recognise the divider structurally via `Separator.isSeparator`, which tests only `choice.type === 'separator'`.
@@ -188,9 +189,21 @@ export function normalizeChoice<V>(item: SourceItem<V>): NormalizedChoice<V> {
     if (typeof item === 'object' && item !== null && 'type' in item && item.type === 'separator') {
         return { type: 'separator', separator: item.line };
     }
-    if (typeof item === 'object' && item !== null && 'value' in item) {
-        const choice = item as ChoiceOptions<V>;
-        return { value: choice.value as V, name: choice.name ?? String(choice.value) };
+    if (typeof item === 'object' && item !== null && ('value' in item || 'name' in item)) {
+        const { name, value, short, disabled } = item as ChoiceOptions<V>;
+        // Mirrors inquirer 8's `Choice`: a name-only choice uses its name as the value, and an empty name falls back to the value
+        const choiceValue = ('value' in item ? value : name) as V;
+        const choice: NormalizedChoice<V> = {
+            value: choiceValue,
+            name: name === undefined || name === '' ? String(choiceValue) : name
+        };
+        if (short !== undefined) {
+            choice.short = short;
+        }
+        if (disabled !== undefined) {
+            choice.disabled = disabled;
+        }
+        return choice;
     }
     // A bare value is expected to be a primitive here; only primitives get a meaningful `String()` label.
     const name = typeof item === 'object' && item !== null ? JSON.stringify(item) : String(item);

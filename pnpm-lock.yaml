@@ -2132,9 +2132,6 @@ importers:
       '@sap-ux/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@sap-ux/inquirer-common':
-        specifier: workspace:*
-        version: link:../inquirer-common
       '@sap-ux/logger':
         specifier: workspace:*
         version: link:../logger
@@ -2172,6 +2169,9 @@ importers:
       '@jest/globals':
         specifier: 30.5.2
         version: 30.5.2(supports-color@8.1.1)
+      '@sap-ux/inquirer-common':
+        specifier: workspace:*
+        version: link:../inquirer-common
       '@sap-ux/ui-prompting':
         specifier: workspace:*
         version: link:../ui-prompting

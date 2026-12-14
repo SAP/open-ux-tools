@@ -44,7 +44,9 @@ export type AutocompleteSource<A> = Partial<{
  * `@inquirer/core`'s `Separator` stores its text on `this.separator`); `normalizeChoice` maps a consumer
  * `line` to this `separator`.
  */
-export type NormalizedChoice<V> = { value: V; name?: string } | { type: 'separator'; separator?: string };
+export type NormalizedChoice<V> =
+    | { value: V; name?: string; short?: string; disabled?: boolean | string }
+    | { type: 'separator'; separator?: string };
 
 /**
  * An element a consumer `source` may return: a bare value, a choice object, or a separator. A separator is

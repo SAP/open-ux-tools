@@ -54,7 +54,7 @@ export function getParameterStringPrompt(): FLPConfigQuestion {
             return parameters ? JSON.stringify(parameters, null, 2) : '';
         },
         validate: (value: string): string | boolean => {
-            if (!value || typeof value !== 'string') {
+            if (!value) {
                 return true; // No additional parameters provided, skip validation
             }
             try {

@@ -165,6 +165,28 @@ describe('registerAutocompletePlugin - native search path', () => {
         expect(choices[2]).toStrictEqual({ value: 'svc-b', name: 'svc-b' });
     });
 
+    it('carries short and disabled through and mirrors inquirer 8 name/value fallbacks', async () => {
+        const search = jest.fn(async () => '');
+        const question = autocompleteQuestion({
+            source: jest.fn(async () => [
+                { name: 'Locked', value: 'locked', disabled: 'not available', short: 'L' },
+                { name: 'Off', value: 'off', disabled: true },
+                { name: 'name-only' },
+                { name: '', value: 'blank-name' }
+            ])
+        });
+
+        const { config } = await runRegistered(search, question, {});
+        const choices = (await config.source('')) as Array<Record<string, unknown>>;
+
+        expect(choices).toStrictEqual([
+            { value: 'locked', name: 'Locked', short: 'L', disabled: 'not available' },
+            { value: 'off', name: 'Off', disabled: true },
+            { value: 'name-only', name: 'name-only' },
+            { value: 'blank-name', name: 'blank-name' }
+        ]);
+    });
+
     it('labels an object value lacking value/type via JSON rather than [object Object]', async () => {
         const search = jest.fn(async () => '');
         const item = { id: 42 };
