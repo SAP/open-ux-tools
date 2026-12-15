@@ -163,6 +163,7 @@ describe('append evidence', () => {
         corpus: 'a'.repeat(64),
         baseline: { corpus: 'a'.repeat(64) },
         runs: 3,
+        batches: [10, 10, 7],
         services: 1,
         perService: [{ id: 'service', status: 'ok', addedRows: 10 }],
         findings: [{ check: 'batch-repeated', service: 'service', entitySet: 'Zos', column: 'Name', run: 1 }],
@@ -176,7 +177,8 @@ describe('append evidence', () => {
     it.each([
         ['no report', [], /no append report/u],
         ['another build', [passing], /another build/u, 'c'.repeat(64)],
-        ['two runs', [{ ...passing, runs: 2 }], /fewer than three/u],
+        ['two runs', [{ ...passing, runs: 2, batches: [10, 7] }], /fewer than three/u],
+        ['runs of one size', [{ ...passing, batches: [10, 10, 10] }], /the same number of rows/u],
         ['a failed service', [{ ...passing, perService: [{ id: 'service', status: 'error' }] }], /every service/u],
         [
             'a service that added no rows',

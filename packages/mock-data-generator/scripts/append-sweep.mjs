@@ -8,11 +8,12 @@
 // the reports listed in $MOCKGEN_APPEND_REPORTS.
 //
 // Usage:
-//   node scripts/append-sweep.mjs --corpus FILE --out DIR [--runs N] [--baseline REPORT] [--package ROOT]
+//   node scripts/append-sweep.mjs --corpus FILE --out DIR [--batches N,N,N] [--baseline REPORT] [--package ROOT]
 //
 //   --corpus   JSON array of { id, format: 'edmx'|'csn', path, alias?, data? }; data is a folder of <EntitySet>.json
 //              files the app ships. Corpus files list private services and stay outside the repository.
-//   --runs     chained runs per service, at least 3 (default 3).
+//   --batches  rows each chained run adds, at least three runs and two sizes (default 10,10,7): equal sizes show
+//              values that repeat the run before, another size shows rows the stand-ins of supplied rows misplace.
 //   --baseline the last release's append report on the same corpus: soft findings it lacks are regressions.
 //              Hard checks (rows already there changed, rows lost, an address outside its record's country) must
 //              find nothing either way.
@@ -27,30 +28,37 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
+    APPEND_BATCHES,
     APPEND_CHECKS_VERSION,
     APPEND_HARD_CHECKS,
     APPEND_REPORT_KIND,
+    appendBatchProblems,
     appendFindings,
     appendRegressions
 } from './append-checks.mjs';
 import { buildFingerprint } from './realism-evidence.mjs';
 
-const OPTIONS = { rowsPerEntity: 10, seed: 1, sftBudgetMs: 1, sftTimeoutMs: 30_000 };
+const OPTIONS = { seed: 1, sftBudgetMs: 1, sftTimeoutMs: 30_000 };
 
 const { values: args } = parseArgs({
     options: {
         corpus: { type: 'string', default: process.env.MOCKGEN_APPEND_CORPUS },
         out: { type: 'string' },
-        runs: { type: 'string', default: '3' },
+        batches: { type: 'string', default: APPEND_BATCHES.join(',') },
         baseline: { type: 'string' },
         package: { type: 'string', default: join(dirname(fileURLToPath(import.meta.url)), '..') }
     }
 });
-const runCount = Number(args.runs);
-if (!args.corpus || !args.out || !Number.isSafeInteger(runCount) || runCount < 3) {
-    console.error('Usage: append-sweep.mjs --corpus FILE --out DIR [--runs N>=3] [--package ROOT]');
+const batches = String(args.batches)
+    .split(',')
+    .map((count) => Number(count.trim()));
+if (!args.corpus || !args.out || appendBatchProblems(batches).length > 0) {
+    console.error(
+        `Usage: append-sweep.mjs --corpus FILE --out DIR [--batches N,N,N] [--baseline REPORT] [--package ROOT]\n${appendBatchProblems(batches).join('\n')}`
+    );
     process.exit(2);
 }
+const runCount = batches.length;
 
 const packageRoot = resolve(args.package);
 const distModule = (path) => import(pathToFileURL(join(packageRoot, 'dist', path)).href);
@@ -163,7 +171,7 @@ try {
                         targets: sets.map((name) => ({ name, kind: 'entity-set' })),
                         existingData: existingDataOf(existing)
                     },
-                    { mode: 'auto', ...OPTIONS }
+                    { mode: 'auto', ...OPTIONS, rowsPerEntity: batches[run] }
                 );
                 runs.push(result.resources);
                 existing = Object.fromEntries(sets.map((name) => [name, [...(result.resources[name] ?? [])]]));
@@ -195,8 +203,14 @@ let baseline;
 let regressions = [];
 if (args.baseline) {
     const previous = JSON.parse(readFileSync(resolve(args.baseline), 'utf8'));
-    if (previous.kind !== APPEND_REPORT_KIND || previous.corpus !== corpusHash || previous.runs !== runCount) {
-        throw new Error(`Baseline ${args.baseline} must be an append report on the same corpus with ${runCount} runs`);
+    if (
+        previous.kind !== APPEND_REPORT_KIND ||
+        previous.corpus !== corpusHash ||
+        JSON.stringify(previous.batches) !== JSON.stringify(batches)
+    ) {
+        throw new Error(
+            `Baseline ${args.baseline} must be an append report on the same corpus and batches (${batches})`
+        );
     }
     baseline = { packageVersion: previous.packageVersion, build: previous.build, corpus: previous.corpus };
     regressions = appendRegressions(findings, previous.findings);
@@ -210,6 +224,7 @@ const report = {
     corpus: corpusHash,
     ...(baseline ? { baseline } : {}),
     runs: runCount,
+    batches,
     services: perService.length,
     errors,
     perService,

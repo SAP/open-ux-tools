@@ -5,7 +5,36 @@
 
 /** The report kind and version an append report carries; the release gate accepts only this one. */
 export const APPEND_REPORT_KIND = 'mockgen-append-sweep';
-export const APPEND_CHECKS_VERSION = 2;
+export const APPEND_CHECKS_VERSION = 3;
+
+/**
+ * Rows each chained run of a qualifying sweep adds. Two equal batches show values that repeat the run before; a run of
+ * another size moves which generated rows stand in for the rows already there, which equal batches never exercise.
+ */
+export const APPEND_BATCHES = Object.freeze([10, 10, 7]);
+
+/**
+ * Why a list of batch sizes cannot qualify a sweep: fewer than three runs, a size that is not a positive integer, or
+ * every run of the same size.
+ *
+ * @param {ReadonlyArray<number>} batches rows per chained run
+ * @returns {string[]} the problems, none for a usable list
+ * @example
+ * appendBatchProblems([10, 10, 7]); // []
+ */
+export function appendBatchProblems(batches) {
+    const problems = [];
+    if (!Array.isArray(batches) || batches.length < 3) {
+        problems.push('fewer than three chained runs');
+    }
+    if (Array.isArray(batches) && batches.some((count) => !Number.isSafeInteger(count) || count <= 0)) {
+        problems.push('a batch that is not a positive number of rows');
+    }
+    if (Array.isArray(batches) && new Set(batches).size < 2) {
+        problems.push('every run adds the same number of rows');
+    }
+    return problems;
+}
 
 /** Checks that must find nothing: rows already there, rows lost, and an address outside its record's country. */
 export const APPEND_HARD_CHECKS = Object.freeze(['existing-changed', 'rows-lost', 'key-country']);
@@ -211,9 +240,7 @@ export function appendEvidenceProblems(reports, expected) {
         if (report.build !== expected.build) {
             problems.push(`${name}: made on another build`);
         }
-        if (!Number.isSafeInteger(report.runs) || report.runs < 3) {
-            problems.push(`${name}: fewer than three chained runs`);
-        }
+        problems.push(...appendBatchProblems(report.batches).map((problem) => `${name}: ${problem}`));
         const perService = Array.isArray(report.perService) ? report.perService : [];
         if (
             perService.length === 0 ||
