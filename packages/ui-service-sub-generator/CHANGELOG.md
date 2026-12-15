@@ -1,5 +1,14 @@
 # @sap-ux/ui-service-sub-generator
 
+## 1.0.78
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.66 → 1.1.0
+- @sap-ux/ui-service-inquirer 1.0.77 → 1.0.78
+
 ## 1.0.77
 
 ### Patch Changes
