@@ -1,5 +1,36 @@
 # @sap-ux/create
 
+## 1.6.0
+
+### Minor Changes
+
+#### Release Date
+
+2026-12-10
+
+#### Features
+
+- add telemetry to the `migrate` command, aligned with the migration events of the IDE (`MIGRATION_BACKEND_LOAD`, `MIGRATION_SUCCESS`, `MIGRATION_FAILED`, `MIGRATION_COMPLETED`, with `source: 'CLI'`), and add the `telemetry enable|disable|status` command to manage the shared Fiori tools telemetry setting. [[0bfd3be](https://github.com/SAP/open-ux-tools/commit/0bfd3be80eb0cd31f0e4e655010c00683dfd7869)]
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-10
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.22 → 2.0.23
+- @sap-ux/inquirer-common 1.0.65 → 1.0.66
+- @sap-ux/abap-deploy-config-inquirer 2.0.71 → 2.0.72
+- @sap-ux/cap-config-writer 1.0.62 → 1.0.63
+- @sap-ux/flp-config-inquirer 1.0.89 → 1.0.90
+- @sap-ux/ui5-test-writer 1.19.33 → 1.19.34
+- @sap-ux/adp-tooling 1.4.5 → 1.4.6
+- @sap-ux/fiori-migration-writer 1.3.1 → 1.3.2
+- @sap-ux/preview-middleware 1.2.58 → 1.2.59
+- @sap-ux/app-config-writer 1.1.44 → 1.1.44
+
 ## 1.5.43
 
 ### Patch Changes

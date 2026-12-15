@@ -1,5 +1,16 @@
 # @sap-ux/generator-adp
 
+## 1.3.11
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.22 → 2.0.23
+- @sap-ux/fiori-generator-shared 1.4.10 → 1.4.11
+- @sap-ux/inquirer-common 1.0.65 → 1.0.66
+- @sap-ux/adp-tooling 1.4.5 → 1.4.6
+
 ## 1.3.10
 
 ### Patch Changes
