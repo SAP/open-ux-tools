@@ -6,7 +6,7 @@ import { handleErrorMessage, getExtensionGenPromptOpts } from '@sap-ux/deploy-co
 import { getPrompts, promptNames } from '@sap-ux/flp-config-inquirer';
 import { generateInboundNavigationConfig } from '@sap-ux/app-config-writer';
 import { FileName, getWebappPath, getI18nPropertiesPaths } from '@sap-ux/project-access';
-import { createPropertiesI18nEntries } from '@sap-ux/i18n';
+import { createPropertiesI18nEntries, getPropertiesI18nBundle } from '@sap-ux/i18n';
 import { isInternalFeaturesSettingEnabled } from '@sap-ux/feature-toggle';
 import {
     sendTelemetry,
@@ -149,9 +149,12 @@ export default class extends Generator {
         }
 
         const silentOverwrite = this.options.overwrite;
+        const prefillTitle = await this._getPrefillTitle();
+        const promptOptions = getPromptOptions(this.promptOptions);
         let questions: Question[] = (await getPrompts(inbounds, {
             silentOverwrite,
-            ...getPromptOptions(this.promptOptions)
+            ...promptOptions,
+            ...(prefillTitle && { title: { ...promptOptions.title, default: prefillTitle } })
         })) as Question[];
 
         if (this.promptOptions) {
@@ -169,8 +172,8 @@ export default class extends Generator {
             process.exit(0); // only relevant for CLI
         }
 
-        if (answers.title === '') {
-            // '' (empty string) should be set as undefined
+        // '' (empty string) and an unchanged prefill are set as undefined, so the manifest falls back to `sap.app/title`
+        if (answers.title === '' || (prefillTitle && answers.title?.trim() === prefillTitle.trim())) {
             answers.title = undefined;
         }
 
@@ -180,6 +183,32 @@ export default class extends Generator {
         }
 
         Object.assign(this.answers, answers);
+    }
+
+    /**
+     * Determines the value to prefill the Title prompt with.
+     * Wizard (sub-generator): the application title passed by the caller, as the manifest does not exist yet.
+     * Standalone: `sap.app/title` of the existing manifest, resolved from i18n.properties if it is a `{{key}}` binding.
+     *
+     * @returns the title to prefill, or undefined if there is none
+     */
+    private async _getPrefillTitle(): Promise<string | undefined> {
+        if (!this.existingApp) {
+            return this.options.prefillTitle || undefined;
+        }
+        const title = this.manifest?.['sap.app']?.title;
+        const key = /^\{\{(.+)\}\}$/.exec(title ?? '')?.[1];
+        if (!key) {
+            return title || undefined;
+        }
+        try {
+            const { 'sap.app': i18nPath } = await getI18nPropertiesPaths(this.manifestPath, this.manifest as Manifest);
+            const bundle = await getPropertiesI18nBundle(i18nPath, this.fs);
+            return bundle[key]?.[0]?.value.value || undefined;
+        } catch {
+            // title cannot be resolved, do not prefill
+            return undefined;
+        }
     }
 
     public async writing(): Promise<void> {

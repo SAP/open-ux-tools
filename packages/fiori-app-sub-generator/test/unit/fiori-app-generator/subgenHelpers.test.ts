@@ -27,7 +27,8 @@ describe('Subgen (flp/deploy) are correctly composedWith', () => {
             appRootPath: join('/test/target/folder', 'testAppName'),
             appWizard: {},
             logWrapper: DefaultLogger,
-            vscode: {}
+            vscode: {},
+            prefillTitle: 'testAppName'
         });
 
         composeWithMock.mockClear();

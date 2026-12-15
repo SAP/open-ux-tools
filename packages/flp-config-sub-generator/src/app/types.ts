@@ -30,6 +30,12 @@ export interface FlpConfigOptions extends Generator.GeneratorOptions {
      */
     inboundConfig: Partial<ManifestNamespace.Inbound[string]>;
     /**
+     * Value to prefill the Title prompt with, e.g. the application title when the manifest does not exist yet.
+     * If the answer is left unchanged, no inbound title is written and the launchpad falls back to `sap.app/title`.
+     * Not used when `skipPrompt` is set.
+     */
+    prefillTitle?: string;
+    /**
      * Option to force the conflicter property of the yeoman environment (prevents additional prompt for overwriting files)
      */
     force?: boolean;

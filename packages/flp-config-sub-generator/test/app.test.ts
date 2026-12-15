@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 
 import type { PackageInfo } from '@sap-ux/nodejs-utils';
-import type { Manifest } from '@sap-ux/project-access';
+import type { Manifest, ManifestNamespace } from '@sap-ux/project-access';
 import type { FLPConfigAnswers } from '@sap-ux/flp-config-inquirer';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -23,6 +23,18 @@ const mockCreatePropertiesI18nEntries = jest
 jest.unstable_mockModule('@sap-ux/i18n', () => ({
     ...realI18n,
     createPropertiesI18nEntries: mockCreatePropertiesI18nEntries
+}));
+
+// Pre-import @sap-ux/flp-config-inquirer to capture the Title question the generator builds
+const realFlpInquirer = await import('@sap-ux/flp-config-inquirer');
+let capturedTitleQuestion: { default?: unknown } | undefined;
+jest.unstable_mockModule('@sap-ux/flp-config-inquirer', () => ({
+    ...realFlpInquirer,
+    getPrompts: jest.fn(async (...args: Parameters<typeof realFlpInquirer.getPrompts>) => {
+        const questions = await realFlpInquirer.getPrompts(...args);
+        capturedTitleQuestion = questions.find((question: { name?: string }) => question.name === 'title');
+        return questions;
+    })
 }));
 
 jest.unstable_mockModule('@sap-ux/nodejs-utils', () => ({
@@ -546,6 +558,161 @@ describe('flp-config generator', () => {
         expect(inbound).toBeDefined();
         expect(inbound.title).toBe('{{so1-action1.flpTitle}}');
         expect(inbound.subTitle).toBe('{{so1-action1.flpSubtitle}}');
+    });
+
+    describe('Title prefill', () => {
+        /**
+         * Runs the generator and returns the default of the Title prompt together with the written inbound.
+         * @param manifest - manifest content
+         * @param options - generator options
+         * @param answers - prompt answers
+         * @param additionalFiles - additional project files
+         * @returns the Title prompt default and the written inbound
+         */
+        async function runAndCaptureTitle(
+            manifest: object,
+            options: Record<string, unknown>,
+            answers: Partial<FLPConfigAnswers>,
+            additionalFiles?: Record<string, string>
+        ): Promise<{ titleDefault: unknown; inbound: ManifestNamespace.Inbound[string]; i18n: string }> {
+            const appDir = makeTempDir(JSON.stringify(manifest), additionalFiles);
+            capturedTitleQuestion = undefined;
+            await yeomanTest
+                .create(FLPConfigGenerator, { resolved: flpConfigGeneratorPath }, { cwd: appDir })
+                .withOptions(options)
+                .withPrompts({ semanticObject: 'so1', action: 'action1', ...answers })
+                .run();
+            const changedManifest: Manifest = JSON.parse(
+                fs.readFileSync(join(appDir, 'webapp/manifest.json')).toString()
+            );
+            const i18nPath = join(appDir, 'webapp/i18n/i18n.properties');
+            const titleDefault =
+                typeof capturedTitleQuestion?.default === 'function'
+                    ? capturedTitleQuestion.default({})
+                    : capturedTitleQuestion?.default;
+            return {
+                titleDefault,
+                inbound: get(changedManifest, crossNavigationPropertyPath).inbounds['so1-action1'],
+                i18n: fs.existsSync(i18nPath) ? fs.readFileSync(i18nPath).toString() : ''
+            };
+        }
+
+        function getManifest(): Manifest {
+            const manifest = JSON.parse(testFixture.getContents('project/webapp/manifest.json'));
+            set(manifest, inboundsPropertyPath, {});
+            return manifest;
+        }
+
+        const i18nFile = (): Record<string, string> => ({
+            'webapp/i18n/i18n.properties': testFixture.getContents('project/webapp/i18n/i18n.properties')
+        });
+
+        it('prefills with the passed `prefillTitle` and omits the title when it is left unchanged', async () => {
+            const { titleDefault, inbound, i18n } = await runAndCaptureTitle(
+                getManifest(),
+                { launchFlpConfigAsSubGenerator: true, prefillTitle: 'Wizard Title' },
+                { title: 'Wizard Title' },
+                i18nFile()
+            );
+
+            expect(titleDefault).toBe('Wizard Title');
+            expect(inbound).not.toHaveProperty('title');
+            expect(i18n).not.toContain('so1-action1.flpTitle');
+        });
+
+        it('writes the title when it was changed from the prefill', async () => {
+            const { inbound, i18n } = await runAndCaptureTitle(
+                getManifest(),
+                { launchFlpConfigAsSubGenerator: true, prefillTitle: 'Wizard Title' },
+                { title: 'Custom Title' },
+                i18nFile()
+            );
+
+            expect(inbound.title).toBe('{{so1-action1.flpTitle}}');
+            expect(i18n).toContain('so1-action1.flpTitle=Custom Title');
+        });
+
+        it('does not read the manifest to prefill in the wizard flow', async () => {
+            const manifest = getManifest();
+            set(manifest, [sapApp, 'title'], 'Title from manifest');
+            const { titleDefault } = await runAndCaptureTitle(
+                manifest,
+                { launchFlpConfigAsSubGenerator: true, prefillTitle: 'Wizard Title' },
+                { title: '' },
+                i18nFile()
+            );
+
+            expect(titleDefault).toBe('Wizard Title');
+        });
+
+        it('has no prefill in the wizard flow when `prefillTitle` is not passed', async () => {
+            const { titleDefault } = await runAndCaptureTitle(
+                getManifest(),
+                { launchFlpConfigAsSubGenerator: true },
+                { title: '' },
+                i18nFile()
+            );
+
+            expect(titleDefault).toBe('');
+        });
+
+        it('standalone: prefills with `sap.app/title` resolved from i18n.properties', async () => {
+            const { titleDefault, inbound } = await runAndCaptureTitle(
+                getManifest(),
+                {},
+                { title: 'App Gen App Title' },
+                i18nFile()
+            );
+
+            expect(titleDefault).toBe('App Gen App Title');
+            expect(inbound).not.toHaveProperty('title');
+        });
+
+        it('standalone: prefills with a plain `sap.app/title`', async () => {
+            const manifest = getManifest();
+            set(manifest, [sapApp, 'title'], 'Plain Title');
+            const { titleDefault } = await runAndCaptureTitle(manifest, {}, { title: '' }, i18nFile());
+
+            expect(titleDefault).toBe('Plain Title');
+        });
+
+        it('standalone: has no prefill when the `{{key}}` is not in i18n.properties', async () => {
+            const manifest = getManifest();
+            set(manifest, [sapApp, 'title'], '{{unknownKey}}');
+            const { titleDefault } = await runAndCaptureTitle(manifest, {}, { title: '' }, i18nFile());
+
+            expect(titleDefault).toBe('');
+        });
+
+        it('standalone: has no prefill when i18n.properties cannot be read', async () => {
+            const { titleDefault } = await runAndCaptureTitle(getManifest(), {}, { title: '' });
+
+            expect(titleDefault).toBe('');
+        });
+
+        it('ignores `prefillTitle` in the headless (skipPrompt) flow and writes the explicit title', async () => {
+            const appDir = makeTempDir(JSON.stringify(getManifest()), i18nFile());
+
+            await yeomanTest
+                .create(FLPConfigGenerator, { resolved: flpConfigGeneratorPath }, { cwd: appDir })
+                .withOptions({
+                    launchFlpConfigAsSubGenerator: true,
+                    skipPrompt: true,
+                    overwrite: true,
+                    prefillTitle: 'Ignored',
+                    inboundConfig: { semanticObject: 'so1', action: 'action1', title: 'Explicit Title' }
+                })
+                .run();
+
+            const changedManifest: Manifest = JSON.parse(
+                fs.readFileSync(join(appDir, 'webapp/manifest.json')).toString()
+            );
+            const inbound = get(changedManifest, crossNavigationPropertyPath).inbounds['so1-action1'];
+            expect(inbound.title).toBe('{{so1-action1.flpTitle}}');
+            expect(fs.readFileSync(join(appDir, 'webapp/i18n/i18n.properties')).toString()).toContain(
+                'so1-action1.flpTitle=Explicit Title'
+            );
+        });
     });
 
     it('adds flp-config, updates i18n file using bundle reference', async () => {

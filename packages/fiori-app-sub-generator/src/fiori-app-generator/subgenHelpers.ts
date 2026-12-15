@@ -107,6 +107,9 @@ export async function addFlpGen(
                 title
             }
         };
+    } else {
+        // The manifest does not exist yet, so the application title is passed to prefill the Title prompt
+        flpConfigOptions = { ...flpConfigOptions, prefillTitle: title };
     }
     await composeWith('@sap/fiori:flp-config', flpConfigOptions);
 }
