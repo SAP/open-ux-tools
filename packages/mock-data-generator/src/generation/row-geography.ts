@@ -29,6 +29,8 @@ interface PlaceField {
 interface PlaceGroup {
     country: SchemaProperty;
     places: ReadonlyArray<PlaceField>;
+    /** The key country of the record (`OwnerCountry` of an `OwnerAddress`), which a free country follows. */
+    keyCountry?: SchemaProperty;
 }
 
 /** The bank locations by upper-case country code and by upper-case city. */
@@ -87,7 +89,9 @@ function countryOf(
 /**
  * The country fields of an entity and the place fields each one anchors. A country field is planned with
  * the geography anchor role, or is named as a country code and has no other role; a place field is
- * planned with a geography leaf role.
+ * planned with a geography leaf role. A group's key country is another country field in the entity's key
+ * that shares a context word with the group's country or the entity (`OwnerCountry` of `OwnerAddress`): the
+ * country the record belongs to.
  *
  * @param entity the entity
  * @param classifications planned roles by `EntitySet.Property`
@@ -115,7 +119,13 @@ function placeGroups(
             places.set(country, [...(places.get(country) ?? []), { property, role }]);
         }
     }
-    return [...places].map(([country, fields]) => ({ country, places: fields }));
+    return [...places].map(([country, fields]) => {
+        const keyCountry = countries.find(
+            (candidate) =>
+                candidate !== country && candidate.isKey && sharedContext(country, candidate, entity.name) > 0
+        );
+        return { country, places: fields, ...(keyCountry ? { keyCountry } : {}) };
+    });
 }
 
 /** What anchoring the geography of rows reads. */
@@ -164,9 +174,19 @@ function write(anchoring: RowAnchoring, property: SchemaProperty, value: JsonVal
 }
 
 /**
+ * The location of a country value, when the location bank knows it.
+ *
+ * @param value the country value
+ * @returns the location, or undefined
+ */
+function locationOfCountry(value: JsonValue | undefined): Location | undefined {
+    return typeof value === 'string' ? locationIndex().byCountry.get(value.trim().toUpperCase()) : undefined;
+}
+
+/**
  * Anchor the place fields of one country field in one row. A free country follows a fixed place value
- * that names a location; every free place field is then drawn from the location of the row's country, or
- * left empty when no location knows that country.
+ * that names a location, else the record's key country when a location knows it; every free place field is
+ * then drawn from the location of the row's country, or left empty when no location knows that country.
  *
  * @param anchoring the row
  * @param group the country field and its place fields
@@ -178,15 +198,16 @@ function anchorGroup(anchoring: RowAnchoring, group: PlaceGroup): void {
             .filter(({ property }) => !writable(property))
             .map(({ property, role }) => locationNamedBy(role, row[property.name]))
             .find((location) => location !== undefined);
-        if (named) {
-            write(anchoring, group.country, named.country);
+        const anchor = named ?? (group.keyCountry && locationOfCountry(row[group.keyCountry.name]));
+        if (anchor) {
+            write(anchoring, group.country, anchor.country);
         }
     }
     const country = row[group.country.name];
     if (typeof country !== 'string' || country.trim() === '') {
         return;
     }
-    const location = locationIndex().byCountry.get(country.trim().toUpperCase());
+    const location = locationOfCountry(country);
     const context = location && {
         ...semanticRowContext(
             sha256Uint32(`${input.seed}:${entity.entitySetName}:${rowIndex}`),

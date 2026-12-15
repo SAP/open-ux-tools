@@ -300,6 +300,67 @@ describe('anchorRowGeography', () => {
     });
 });
 
+describe('anchorRowGeography on a record keyed by a country', () => {
+    // A record keyed by its country, with an address country of its own that generation set freely.
+    const graph = parseServiceMetadata(
+        service(
+            `<EntityType Name="ZoAddress"><Key><PropertyRef Name="ZoCountry"/><PropertyRef Name="ZoId"/></Key>
+<Property Name="ZoCountry" Type="Edm.String" MaxLength="3" Nullable="false"/>
+<Property Name="ZoId" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Country" Type="Edm.String" MaxLength="3"/>
+<Property Name="City" Type="Edm.String" MaxLength="40"/>
+<Property Name="PostalCode" Type="Edm.String" MaxLength="10"/>
+</EntityType>`,
+            '<EntitySet Name="ZoAddresses" EntityType="Demo.ZoAddress"/>',
+            ['ZoAddresses']
+        ).metadata
+    );
+    const classifications = plan('ZoAddresses', {
+        ZoCountry: 'country',
+        Country: 'country',
+        City: 'city',
+        PostalCode: 'postal_code'
+    });
+
+    it('places the address in the country the record is keyed by', () => {
+        // Given a generated row whose address country differs from its key country
+        const { resources } = anchorRowGeography({
+            graph,
+            resources: {
+                ZoAddresses: [{ ZoCountry: 'NO', ZoId: 1, Country: 'FR', City: 'Paris', PostalCode: '75001' }]
+            },
+            existingData: {},
+            classifications,
+            seed: 1
+        });
+
+        // Then the address country follows the key, and the place fields follow the address country
+        const [anchored] = resources.ZoAddresses;
+        expect(anchored.ZoCountry).toBe('NO');
+        expect(anchored.Country).toBe('NO');
+        expect(anchored.City).toBe(locationOf('NO')?.city);
+        expect(anchored.PostalCode).toBe(locationOf('NO')?.postalCode);
+    });
+
+    it('keeps the address country when no location knows the key country', () => {
+        // Given a key country outside the location bank
+        const { resources } = anchorRowGeography({
+            graph,
+            resources: {
+                ZoAddresses: [{ ZoCountry: 'BR', ZoId: 1, Country: 'FR', City: 'Paris', PostalCode: '75001' }]
+            },
+            existingData: {},
+            classifications,
+            seed: 1
+        });
+
+        // Then the address keeps a country whose places are known rather than losing them
+        const [anchored] = resources.ZoAddresses;
+        expect(anchored.Country).toBe('FR');
+        expect(anchored.City).toBe(locationOf('FR')?.city);
+    });
+});
+
 describe('geography and code texts together', () => {
     it('keeps a bank name the text of a bank key and in one bank with its BIC', async () => {
         // Given a bank entity whose name is the text of its bank key, with a country and a BIC
