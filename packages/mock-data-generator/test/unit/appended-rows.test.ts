@@ -506,12 +506,25 @@ describe('the order relationship planning tries parents in', () => {
     const added = ['N1', 'N2', 'N3', 'N4', 'N5', 'N6'].map((Pk) => ({ Pk }));
     const existingRows = supplied.map(({ Pk }, index) => ({ Ci: index, Pk }));
 
-    it('keeps the new parents in their planned order, which their children numbered per parent follow', () => {
+    it('keeps new parents that give a key part in their planned order, which their children numbered per parent follow', () => {
         // Given new parents next to supplied parents each referenced once
-        const { candidates } = indexedRelationshipDomain([...supplied, ...added], existingRows, supplied);
+        const { candidates } = indexedRelationshipDomain([...supplied, ...added], existingRows, supplied, true);
+        const { candidates: references } = indexedRelationshipDomain(
+            [...supplied, ...added],
+            existingRows,
+            supplied,
+            false
+        );
 
-        // Then the new parents come first, in the order planned
+        // Then the new parents come first: in the order planned when they give their children a key part, and in
+        // an order of their own when the children only reference them
         expect(candidates.slice(0, added.length)).toEqual(added);
+        expect(references.slice(0, added.length)).not.toEqual(added);
+        expect(
+            [...references.slice(0, added.length)].sort((left, right) =>
+                String(left.Pk).localeCompare(String(right.Pk))
+            )
+        ).toEqual(added);
     });
 
     it('takes the supplied parents equally referenced in an order of their own for each count of rows', () => {

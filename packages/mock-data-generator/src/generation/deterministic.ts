@@ -1383,12 +1383,14 @@ function compareDomains(left: IndexedRelationshipDomain, right: IndexedRelations
  * @param candidates - The references the parent rows offer.
  * @param existingRows - The rows of the source entity set already in the mock data folder.
  * @param suppliedCandidates - The references the caller's parent rows offer.
+ * @param assignsKey - Whether the relationship assigns a key part of the source rows.
  * @returns The indexed domain.
  */
 export function indexedRelationshipDomain(
     candidates: ReadonlyArray<Readonly<Record<string, JsonValue>>>,
     existingRows: ReadonlyArray<MockDataRow>,
-    suppliedCandidates: ReadonlyArray<Readonly<Record<string, JsonValue>>> = []
+    suppliedCandidates: ReadonlyArray<Readonly<Record<string, JsonValue>>> = [],
+    assignsKey = false
 ): IndexedRelationshipDomain {
     const propertyNames = Object.keys(candidates[0] ?? {}).sort(compareCodePoints);
     const referenceCounts = new Map<string, number>();
@@ -1401,12 +1403,12 @@ export function indexedRelationshipDomain(
     const supplied = new Set(suppliedCandidates.map((candidate) => assignmentSignature(candidate, propertyNames)));
     const isSupplied = (candidate: Readonly<Record<string, JsonValue>>): number =>
         supplied.has(assignmentSignature(candidate, propertyNames)) ? 1 : 0;
-    // The caller's parents equally referenced are tried in an order of their own for each count of rows already there:
-    // a set whose parents do not grow (a value help) has them all referenced once after a run, and in a fixed order
-    // every run that adds rows would reference them in the same order as the run before. New parents keep their
-    // planned order, which the keys of their children numbered per parent follow.
+    // Parents equally referenced are tried in an order of their own for each count of rows already there: a set whose
+    // parents do not grow (a value help) has them all referenced once after a run, and in a fixed order every run
+    // that adds rows would reference them in the same order as the run before. New parents that give their children
+    // a key part keep their planned order, which the keys of children numbered per parent follow.
     const tieOrder = (candidate: Readonly<Record<string, JsonValue>>): number =>
-        existingRows.length === 0 || isSupplied(candidate) === 0
+        existingRows.length === 0 || (assignsKey && isSupplied(candidate) === 0)
             ? 0
             : sha256Uint32(`${existingRows.length}:${assignmentSignature(candidate, propertyNames)}`);
     return {
@@ -2159,7 +2161,10 @@ function assignSourceRelationships(
             existingRows,
             suppliedParents.length > 0
                 ? relationshipAssignmentCandidates(relationship, suppliedParents, sourceEntity)
-                : []
+                : [],
+            relationship.mappings.some(({ sourceProperty }) =>
+                sourceEntity.properties.some(({ isKey, name }) => isKey && name === sourceProperty)
+            )
         );
     });
     const budget: RelationshipSearchBudget = { steps: 0, exhausted: false };
