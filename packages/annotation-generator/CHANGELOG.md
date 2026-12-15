@@ -1,5 +1,61 @@
 # @sap-ux/annotation-generator
 
+## 1.0.42
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/fiori-annotation-api 1.1.12 → 1.1.13
+
+## 1.0.41
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/fiori-annotation-api 1.1.11 → 1.1.12
+
+## 1.0.40
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-annotation-api 1.1.10 → 1.1.11
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/odata-annotation-core-types 1.0.5 → 1.0.6
+- @sap-ux/odata-entity-model 1.0.1 → 1.0.1
+
+## 1.0.39
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/fiori-annotation-api 1.1.9 → 1.1.10
+
+## 1.0.38
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/fiori-annotation-api 1.1.8 → 1.1.9
+
+## 1.0.37
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-annotation-api 1.1.7 → 1.1.8
+- @sap-ux/project-access 2.3.4 → 2.3.5
+
 ## 1.0.36
 
 ### Patch Changes

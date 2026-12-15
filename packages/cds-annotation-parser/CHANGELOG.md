@@ -1,5 +1,24 @@
 # @sap-ux/cds-annotation-parser
 
+## 1.1.4
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/text-document-utils 1.0.5 → 1.0.6
+- @sap-ux/odata-annotation-core 1.0.5 → 1.0.6
+- @sap-ux/odata-entity-model 1.0.1 → 1.0.1
+- @sap-ux/odata-vocabularies 1.1.5 → 1.1.6
+
+## 1.1.3
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-vocabularies 1.1.4 → 1.1.5
+
 ## 1.1.2
 
 ### Patch Changes

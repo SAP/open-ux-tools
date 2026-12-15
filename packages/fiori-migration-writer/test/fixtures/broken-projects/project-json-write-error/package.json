@@ -1,0 +1,5 @@
+{
+    "name": "project-json-write-error",
+    "version": "1.0.0",
+    "description": "Project to trigger project.json update error (line 319)"
+}

@@ -1,5 +1,79 @@
 # @sap-ux-private/adaptation-editor-tests
 
+## 1.0.39
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+
+## 1.0.38
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+
+## 1.0.37
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+
+## 1.0.36
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-01
+
+#### Dependency Updates
+
+- Align dotenv 18.0.10, sanitize-html 2.18.2, semver 7.8.6 across workspace [[1c198fc](https://github.com/SAP/open-ux-tools/commit/1c198fc7dbc6169e1101bf8c7552ae1008bc0c0e)]
+
+## 1.0.35
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.6 → 2.3.7
+
+## 1.0.34
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/ui5-info 1.0.8 → 1.0.9
+
+## 1.0.33
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-info 1.0.7 → 1.0.8
+- @sap-ux/project-access 2.3.4 → 2.3.5
+
+## 1.0.32
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade @playwright/test 1.60.0 → 1.65.1 to support Ubuntu 26.04 runners [[9dd7c8d](https://github.com/SAP/open-ux-tools/commit/9dd7c8da9094c7906c57198b58a394c366e758c5)]
+
+#### Workspace Updates
+
+- @sap-ux-private/playwright 1.0.8 → 1.0.9
+
 ## 1.0.31
 
 ### Patch Changes

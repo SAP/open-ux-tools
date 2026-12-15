@@ -1,5 +1,13 @@
 # @sap-ux/xml-odata-annotation-converter
 
+## 1.0.7
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-annotation-core 1.0.5 → 1.0.6
+
 ## 1.0.6
 
 ### Patch Changes

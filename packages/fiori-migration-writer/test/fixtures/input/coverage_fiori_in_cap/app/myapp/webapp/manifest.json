@@ -1,0 +1,6 @@
+{
+    "sap.app": {
+        "id": "myapp",
+        "type": "application"
+    }
+}

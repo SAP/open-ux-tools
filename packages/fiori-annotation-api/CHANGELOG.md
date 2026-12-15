@@ -1,5 +1,81 @@
 # @sap-ux/fiori-annotation-api
 
+## 1.1.13
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/cds-odata-annotation-converter 1.1.5 → 1.1.5
+
+## 1.1.12
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/cds-odata-annotation-converter 1.1.5 → 1.1.5
+
+## 1.1.11
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-04
+
+#### Dependency Updates
+
+- Upgrade @types/lodash 4.17.26→4.17.27, @types/react-redux 7.1.34→7.1.35, @types/estree 1.0.9→1.0.10, @types/folder-hash 4.0.4→4.0.5, vscode-languageserver-textdocument 1.0.15→1.0.16, vscode-languageserver-types 3.18.5→3.18.6 [[868a818](https://github.com/SAP/open-ux-tools/commit/868a8182f5e2315570dd4c861417c2bd3db13d35)]
+
+#### Workspace Updates
+
+- @sap-ux/text-document-utils 1.0.5 → 1.0.6
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/cds-annotation-parser 1.1.3 → 1.1.4
+- @sap-ux/cds-odata-annotation-converter 1.1.4 → 1.1.5
+- @sap-ux/odata-annotation-core 1.0.5 → 1.0.6
+- @sap-ux/odata-annotation-core-types 1.0.5 → 1.0.6
+- @sap-ux/xml-odata-annotation-converter 1.0.6 → 1.0.7
+- @sap-ux/odata-entity-model 1.0.1 → 1.0.1
+- @sap-ux/odata-vocabularies 1.1.5 → 1.1.6
+
+## 1.1.10
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/cds-odata-annotation-converter 1.1.4 → 1.1.4
+
+## 1.1.9
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/cds-odata-annotation-converter 1.1.4 → 1.1.4
+
+## 1.1.8
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade vscode-languageserver-textdocument 1.0.15 → 1.0.16 [[07a23e3](https://github.com/SAP/open-ux-tools/commit/07a23e3a07e4116e54ad78c5ee4eb8543595ac5a)]
+
+#### Workspace Updates
+
+- @sap-ux/odata-vocabularies 1.1.4 → 1.1.5
+- @sap-ux/project-access 2.3.4 → 2.3.5
+- @sap-ux/cds-annotation-parser 1.1.2 → 1.1.3
+- @sap-ux/cds-odata-annotation-converter 1.1.3 → 1.1.4
+- @sap-ux/xml-odata-annotation-converter 1.0.6 → 1.0.6
+
 ## 1.1.7
 
 ### Patch Changes

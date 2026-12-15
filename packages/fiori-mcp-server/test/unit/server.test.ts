@@ -47,6 +47,9 @@ const mockRunRtaWorkflowStep = jest.fn<any>();
 const mockReadODataMetadataAdp = jest.fn<any>();
 const mockDownloadBaseApp = jest.fn<() => Promise<object>>();
 const mockLookupUi5Documentation = jest.fn<any>();
+// Build the static tool list with ADP tools off, independent of the ambient env.
+const savedAdpTools = process.env.SAP_FIORI_MCP_ADP_TOOLS;
+delete process.env.SAP_FIORI_MCP_ADP_TOOLS;
 const actualTools = await import('../../src/tools/index.js');
 jest.unstable_mockModule('../../src/tools', () => ({
     ...actualTools,
@@ -73,6 +76,11 @@ const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
 const { FioriFunctionalityServer } = await import('../../src/server.js');
 const { TelemetryHelper, unknownTool } = await import('../../src/telemetry/index.js');
 const tools = await import('../../src/tools/index.js');
+if (savedAdpTools === undefined) {
+    delete process.env.SAP_FIORI_MCP_ADP_TOOLS;
+} else {
+    process.env.SAP_FIORI_MCP_ADP_TOOLS = savedAdpTools;
+}
 
 describe('FioriFunctionalityServer', () => {
     afterEach(() => {
@@ -644,6 +652,22 @@ describe('FioriFunctionalityServer', () => {
 
         describe('ADP tools (SAP_FIORI_MCP_ADP_TOOLS=true)', () => {
             let originalEnv: string | undefined;
+
+            test.each([
+                ['run_rta_workflow_step', mockRunRtaWorkflowStep],
+                ['read_odata_metadata_adp', mockReadODataMetadataAdp]
+            ] as const)('marks validation failures from %s as MCP tool errors', async (name, tool) => {
+                tool.mockRejectedValueOnce(new Error('Unsupported SAPUI5 version'));
+                new FioriFunctionalityServer();
+                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+
+                const result = await onRequestCB({ params: { name, arguments: { appPath: '/proj' } } });
+
+                expect(result).toEqual({
+                    isError: true,
+                    content: [{ type: 'text', text: 'Error: Unsupported SAPUI5 version' }]
+                });
+            });
 
             beforeEach(() => {
                 originalEnv = process.env.SAP_FIORI_MCP_ADP_TOOLS;
