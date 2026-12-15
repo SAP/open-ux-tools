@@ -1,5 +1,17 @@
 # @sap-ux/ui-components
 
+## 4.0.3
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-15
+
+#### Bug Fixes
+
+- Update Icons.tsx. Removed weird translate that somehow got into code. It moved the triangle to the left. [[6992b0f](https://github.com/SAP/open-ux-tools/commit/6992b0f54a8ac4714e7d493c3c6909b4d8501c92)]
+
 ## 4.0.2
 
 ### Patch Changes
