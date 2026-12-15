@@ -85,12 +85,13 @@ export function appendRowRegressions(candidate, baseline) {
 
 /**
  * Split regressions into those a maintainer reviewed and accepted, with the reason, and the rest. An acceptance names
- * the service, entity set and check, and optionally the column and run; it must give a reason, which the report keeps.
+ * the service, entity set, check and run, and the column of a repeat; it must give a reason, which the report keeps.
+ * It names one regression, so a later one in the same set stays open.
  *
  * @param {ReadonlyArray<{ check: string, service: string, entitySet: string, column?: string, run: number }>} regressions the regressions
- * @param {unknown} acceptances the parsed acceptance file: an array of `{ service, entitySet, check, column?, run?, reason }`
+ * @param {unknown} acceptances the parsed acceptance file: an array of `{ service, entitySet, check, column?, run, reason }`
  * @returns {{ accepted: object[], open: object[] }} the accepted regressions, each with its reason, and the others
- * @throws {TypeError} when the acceptances are not such an array, or one gives no reason
+ * @throws {TypeError} when the acceptances are not such an array, one gives no reason or run, or a repeat no column
  * @example
  * const { accepted, open } = acceptRegressions(regressions, JSON.parse(readFileSync('accepted.json', 'utf8')));
  */
@@ -102,11 +103,15 @@ export function acceptRegressions(regressions, acceptances) {
                 typeof entry?.service !== 'string' ||
                 typeof entry.entitySet !== 'string' ||
                 typeof entry.check !== 'string' ||
+                !Number.isInteger(entry.run) ||
+                (entry.check === 'batch-repeated' && typeof entry.column !== 'string') ||
                 typeof entry.reason !== 'string' ||
                 entry.reason.trim().length === 0
         )
     ) {
-        throw new TypeError('Acceptances must be an array of { service, entitySet, check, column?, run?, reason }');
+        throw new TypeError(
+            'Acceptances must be an array of { service, entitySet, check, column (of a repeat), run, reason }'
+        );
     }
     const accepted = [];
     const open = [];
@@ -116,8 +121,8 @@ export function acceptRegressions(regressions, acceptances) {
                 service === regression.service &&
                 entitySet === regression.entitySet &&
                 check === regression.check &&
-                (column === undefined || column === regression.column) &&
-                (run === undefined || run === regression.run)
+                (column ?? null) === (regression.column ?? null) &&
+                run === regression.run
         );
         if (entry) {
             accepted.push({ ...regression, reason: entry.reason });

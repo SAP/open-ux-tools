@@ -249,7 +249,10 @@ describe('append checks', () => {
         // Given two regressions, one of which an acceptance names
         const reduced = { check: 'rows-reduced', service: 's', entitySet: 'Zos', run: 1 };
         const repeated = { check: 'batch-repeated', service: 's', entitySet: 'Wis', column: 'Wn', run: 2 };
-        const acceptances = [{ service: 's', entitySet: 'Zos', check: 'rows-reduced', reason: 'reviewed' }];
+        const acceptances = [
+            { service: 's', entitySet: 'Zos', check: 'rows-reduced', run: 1, reason: 'reviewed' },
+            { service: 's', entitySet: 'Wis', check: 'batch-repeated', column: 'Wn', run: 1, reason: 'another run' }
+        ];
 
         // When they are split, then the named one is accepted with its reason and the other stays open
         expect(checks.acceptRegressions([reduced, repeated], acceptances)).toEqual({
@@ -258,10 +261,18 @@ describe('append checks', () => {
         });
     });
 
-    it('refuses an acceptance without a reason', () => {
-        expect(() =>
-            checks.acceptRegressions([], [{ service: 's', entitySet: 'Zos', check: 'rows-reduced', reason: ' ' }])
-        ).toThrow(TypeError);
+    it.each([
+        ['no reason', { service: 's', entitySet: 'Zos', check: 'rows-reduced', run: 1, reason: ' ' }],
+        ['no run', { service: 's', entitySet: 'Zos', check: 'rows-reduced', reason: 'reviewed' }],
+        [
+            'a repeat without its column',
+            { service: 's', entitySet: 'Zos', check: 'batch-repeated', run: 1, reason: 'r' }
+        ]
+    ])('refuses an acceptance with %s', (_name, acceptance) => {
+        expect(() => checks.acceptRegressions([], [acceptance])).toThrow(TypeError);
+    });
+
+    it('refuses acceptances that are not a list', () => {
         expect(() => checks.acceptRegressions([], {})).toThrow(TypeError);
     });
 
