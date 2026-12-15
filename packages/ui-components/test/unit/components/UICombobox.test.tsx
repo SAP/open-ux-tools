@@ -662,6 +662,23 @@ describe('<UIComboBox />', () => {
             const buttons = document.querySelectorAll(buttonSelector);
             expect(buttons[0].getAttribute('title')).toEqual(customTitle);
         });
+
+        it('onRenderItem defaultRender called without argument uses original props', () => {
+            ({ container } = render(
+                <UIComboBox
+                    ref={comboboxRef}
+                    {...defaultProps}
+                    options={JSON.parse(JSON.stringify(originalData))}
+                    highlight={true}
+                    onRenderItem={(_option, defaultRender) => {
+                        return defaultRender?.() ?? null;
+                    }}
+                />
+            ));
+            openDropdown();
+            const buttons = document.querySelectorAll(buttonSelector);
+            expect(buttons[0].getAttribute('title')).toEqual(originalData[0].text);
+        });
     });
 
     describe('Test "openMenuOnClick" property', () => {
