@@ -102,6 +102,36 @@ describe('Unit tests for navigation config generation', () => {
         expect(inbound).toMatchObject({ semanticObject: 'semanticObject1', action: 'action1' });
     });
 
+    test('overwrite clears only subTitle and keeps title when subTitle is not provided', async () => {
+        // existing inbound semanticObject1-action1 has title1/subtitle1
+        const appPathInbounds = join(fixturePath, '/ui5-app-inbounds');
+        const fs = await generateInboundNavigationConfig(
+            appPathInbounds,
+            { semanticObject: 'semanticObject1', action: 'action1', title: 'newTitle' },
+            true
+        );
+        const manifest = fs.readJSON(join(appPathInbounds, 'webapp', 'manifest.json')) as {
+            'sap.app': { crossNavigation: { inbounds: Record<string, Record<string, unknown>> } };
+        };
+        const inbound = manifest['sap.app'].crossNavigation.inbounds['semanticObject1-action1'];
+        expect(inbound).toHaveProperty('title', 'newTitle');
+        expect(inbound).not.toHaveProperty('subTitle');
+    });
+
+    test('new inbound without title does not write a title key', async () => {
+        const appPathNoInbounds = join(fixturePath, '/ui5-app-no-inbounds');
+        const fs = await generateInboundNavigationConfig(appPathNoInbounds, {
+            semanticObject: 'semanticObject1',
+            action: 'action1'
+        });
+        const manifest = fs.readJSON(join(appPathNoInbounds, 'webapp', 'manifest.json')) as {
+            'sap.app': { crossNavigation: { inbounds: Record<string, Record<string, unknown>> } };
+        };
+        const inbound = manifest['sap.app'].crossNavigation.inbounds['semanticObject1-action1'];
+        expect(inbound).not.toHaveProperty('title');
+        expect(inbound).not.toHaveProperty('subTitle');
+    });
+
     test('manifest not found', async () => {
         const appPathNoInbounds = join(fixturePath, '/not-existing-app');
         await expect(() =>

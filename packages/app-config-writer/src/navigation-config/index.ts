@@ -67,9 +67,7 @@ export async function generateInboundNavigationConfig(
     }
 
     // Write the full manifest (rather than `extendJSON`) so removed title/subTitle keys are not
-    // re-merged from the existing file content when overwriting. NOTE: `writeJSON` replaces the
-    // entire stored manifest with this in-memory snapshot, so this function must run last in any
-    // generator chain that mutates `manifest.json`; writes made after `readManifest` would be lost.
+    // re-merged from the existing file content when overwriting.
     Object.assign(manifest['sap.app'], { crossNavigation });
     fs.writeJSON(manifestPath, manifest);
     return fs;
