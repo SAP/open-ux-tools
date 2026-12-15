@@ -7,6 +7,7 @@ import { delimiter, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { assertPublicModelMetadata, expectedManifestIdentity } from './build-model-manifest.mjs';
+import { appendEvidenceProblems } from './append-checks.mjs';
 import { buildFingerprint, realismEvidenceProblems } from './realism-evidence.mjs';
 
 const MAXIMUM_PACKED_BYTES = 350 * 1024 * 1024;
@@ -170,6 +171,20 @@ try {
         if (realismProblems.length > 0) {
             throw new Error(
                 `A new release requires passing realism sweep reports in MOCKGEN_REALISM_REPORTS (run scripts/realism-sweep.mjs --baseline <last release report> --require-hard for each release profile): ${realismProblems.join('; ')}`
+            );
+        }
+        // Rows added next to rows already there (a second "add rows", an app's shipped rows) are checked by the
+        // append sweep, on the same private corpus; its reports are the evidence.
+        const appendProblems = appendEvidenceProblems(
+            (process.env.MOCKGEN_APPEND_REPORTS ?? '')
+                .split(delimiter)
+                .filter(Boolean)
+                .map((path) => JSON.parse(readFileSync(path, 'utf8'))),
+            { build: buildFingerprint(packageRoot) }
+        );
+        if (appendProblems.length > 0) {
+            throw new Error(
+                `A new release requires a passing append sweep report in MOCKGEN_APPEND_REPORTS (run scripts/append-sweep.mjs on the release corpus, with the apps' shipped data and the last release's report as --baseline): ${appendProblems.join('; ')}`
             );
         }
     }

@@ -1,0 +1,199 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const scriptUrl = pathToFileURL(resolve(process.cwd(), 'scripts', 'append-checks.mjs')).href;
+
+type Rows = Record<string, ReadonlyArray<Record<string, unknown>>>;
+interface Finding {
+    check: string;
+    entitySet: string;
+    run: number;
+    column?: string;
+}
+interface AppendChecks {
+    APPEND_REPORT_KIND: string;
+    APPEND_CHECKS_VERSION: number;
+    appendFindings(
+        graph: unknown,
+        runs: ReadonlyArray<Rows>,
+        context?: { shipped?: Rows; knownCountries?: ReadonlySet<string> }
+    ): Finding[];
+    appendEvidenceProblems(reports: ReadonlyArray<Record<string, unknown>>, expected: { build: string }): string[];
+    appendRegressions(candidate: ReadonlyArray<Finding>, baseline: ReadonlyArray<Finding>): Finding[];
+}
+
+const checks = (await import(scriptUrl)) as AppendChecks;
+
+/** A record keyed by a country and a number, with an address country and a name; names mean nothing. */
+const graph = {
+    entities: [
+        {
+            entitySetName: 'Zos',
+            properties: [
+                { name: 'ZoCountry', isKey: true, primitiveType: 'string' },
+                { name: 'ZoId', isKey: true, primitiveType: 'int' },
+                { name: 'Country', isKey: false, primitiveType: 'string' },
+                { name: 'Name', isKey: false, primitiveType: 'string' }
+            ]
+        }
+    ]
+};
+
+/**
+ * Rows of the record set.
+ * @param first the first number
+ * @param names the name of each row
+ * @param country the key and address country of each row
+ * @returns the rows
+ */
+function rows(first: number, names: ReadonlyArray<string>, country = 'DE'): Array<Record<string, unknown>> {
+    return names.map((name, index) => ({ ZoCountry: country, ZoId: first + index, Country: country, Name: name }));
+}
+
+describe('append checks', () => {
+    it('finds nothing when each run keeps the rows there and adds new values', () => {
+        // Given three runs, each adding three rows with names of their own
+        const first = rows(1, ['a', 'b', 'c']);
+        const second = [...first, ...rows(4, ['d', 'e', 'f'])];
+        const third = [...second, ...rows(7, ['g', 'h', 'i'])];
+
+        // When the runs are checked, then nothing is found
+        expect(checks.appendFindings(graph, [{ Zos: first }, { Zos: second }, { Zos: third }])).toEqual([]);
+    });
+
+    it('finds added rows that repeat the values the run before added', () => {
+        // Given a second run whose added rows repeat the first run's names in order
+        const first = rows(1, ['a', 'b', 'c']);
+        const second = [...first, ...rows(4, ['a', 'b', 'c'])];
+
+        // When the runs are checked
+        const findings = checks.appendFindings(graph, [{ Zos: first }, { Zos: second }, { Zos: second }]);
+
+        // Then the repeated column is found, and the key and a constant column are not
+        expect(findings).toContainEqual(
+            expect.objectContaining({ check: 'batch-repeated', entitySet: 'Zos', run: 1, column: 'Name' })
+        );
+        expect(findings.filter(({ column }) => column === 'Country')).toEqual([]);
+    });
+
+    it('does not count a column with fewer than three values as repeated', () => {
+        // Given a two-value column that repeats its pattern
+        const first = rows(1, ['a', 'b', 'a']);
+        const second = [...first, ...rows(4, ['a', 'b', 'a'])];
+        const third = [...second, ...rows(7, ['a', 'b', 'a'])];
+
+        // When the runs are checked, then nothing is found
+        expect(checks.appendFindings(graph, [{ Zos: first }, { Zos: second }, { Zos: third }])).toEqual([]);
+    });
+
+    it('finds rows already there that changed and sets that lost rows', () => {
+        // Given shipped rows the first run changes, and a second run that drops a row
+        const shipped = rows(1, ['a', 'b']);
+        const first = [{ ...shipped[0], Name: 'changed' }, shipped[1], ...rows(3, ['c', 'd', 'e'])];
+        const second = first.slice(0, 4);
+
+        // When the runs are checked
+        const findings = checks.appendFindings(graph, [{ Zos: first }, { Zos: second }, { Zos: second }], {
+            shipped: { Zos: shipped }
+        });
+
+        // Then both are found
+        expect(findings).toContainEqual(expect.objectContaining({ check: 'existing-changed', run: 0 }));
+        expect(findings).toContainEqual(expect.objectContaining({ check: 'rows-lost', run: 1 }));
+    });
+
+    it('finds an added address outside the country of its key, when the location bank knows that country', () => {
+        // Given added rows whose address country differs from the key country
+        const first = rows(1, ['a', 'b', 'c']).map((row) => ({ ...row, Country: 'FR' }));
+        const unknown = rows(1, ['a', 'b', 'c'], 'BR').map((row) => ({ ...row, Country: 'FR' }));
+
+        // When the runs are checked against a bank that knows DE but not BR
+        const known = new Set(['DE', 'FR']);
+        const found = checks.appendFindings(graph, [{ Zos: first }, { Zos: first }, { Zos: first }], {
+            knownCountries: known
+        });
+        const unchecked = checks.appendFindings(graph, [{ Zos: unknown }, { Zos: unknown }, { Zos: unknown }], {
+            knownCountries: known
+        });
+
+        // Then the known key country is held to, and the unknown one is not
+        expect(found).toContainEqual(expect.objectContaining({ check: 'key-country', column: 'Country', run: 0 }));
+        expect(unchecked).toEqual([]);
+    });
+
+    it('does not hold an address to the key country of another party', () => {
+        // Given usage rows keyed by the country of the record they belong to, with an address of their own
+        const usage = {
+            entities: [
+                {
+                    entitySetName: 'Wus',
+                    properties: [
+                        { name: 'ZoCountry', isKey: true, primitiveType: 'string' },
+                        { name: 'WuId', isKey: true, primitiveType: 'int' },
+                        { name: 'Country', isKey: false, primitiveType: 'string' }
+                    ]
+                }
+            ]
+        };
+        const added = [1, 2, 3].map((WuId) => ({ ZoCountry: 'DE', WuId, Country: 'FR' }));
+
+        // When the runs are checked, then the address is not held to the other party's country
+        const findings = checks.appendFindings(usage, [{ Wus: added }, { Wus: added }, { Wus: added }], {
+            knownCountries: new Set(['DE', 'FR'])
+        });
+        expect(findings.filter(({ check }) => check === 'key-country')).toEqual([]);
+    });
+
+    it('counts as regressions only the soft findings the baseline lacks', () => {
+        // Given a baseline repeat, a new repeat and a hard finding
+        const known = { check: 'batch-repeated', service: 's', entitySet: 'Zos', column: 'Name', run: 1 };
+        const added = { ...known, column: 'Other' };
+        const hard = { check: 'rows-lost', service: 's', entitySet: 'Zos', run: 1 };
+
+        // When the candidate is compared with the baseline, then only the new repeat is a regression
+        expect(checks.appendRegressions([known, added, hard], [known, hard])).toEqual([added]);
+    });
+});
+
+describe('append evidence', () => {
+    const passing = {
+        kind: checks.APPEND_REPORT_KIND,
+        checksVersion: checks.APPEND_CHECKS_VERSION,
+        build: 'b'.repeat(64),
+        corpus: 'a'.repeat(64),
+        baseline: { corpus: 'a'.repeat(64) },
+        runs: 3,
+        services: 1,
+        perService: [{ id: 'service', status: 'ok', addedRows: 10 }],
+        findings: [{ check: 'batch-repeated', service: 'service', entitySet: 'Zos', column: 'Name', run: 1 }],
+        regressions: []
+    };
+
+    it('accepts a report on the released build whose soft findings its baseline also has', () => {
+        expect(checks.appendEvidenceProblems([passing], { build: 'b'.repeat(64) })).toEqual([]);
+    });
+
+    it.each([
+        ['no report', [], /no append report/u],
+        ['another build', [passing], /another build/u, 'c'.repeat(64)],
+        ['two runs', [{ ...passing, runs: 2 }], /fewer than three/u],
+        ['a failed service', [{ ...passing, perService: [{ id: 'service', status: 'error' }] }], /every service/u],
+        [
+            'a service that added no rows',
+            [{ ...passing, perService: [{ id: 's', status: 'ok', addedRows: 0 }] }],
+            /every service/u
+        ],
+        ['no baseline', [{ ...passing, baseline: undefined }], /no baseline/u],
+        ['a baseline on another corpus', [{ ...passing, baseline: { corpus: 'c'.repeat(64) } }], /no baseline/u],
+        ['a hard finding', [{ ...passing, findings: [{ check: 'existing-changed' }] }], /1 hard append findings/u],
+        ['a key-country finding', [{ ...passing, findings: [{ check: 'key-country' }] }], /1 hard append findings/u],
+        [
+            'findings its baseline lacks',
+            [{ ...passing, regressions: [{ check: 'batch-repeated' }] }],
+            /1 append findings its baseline does not have/u
+        ],
+        ['another kind', [{ ...passing, kind: 'realism' }], /not an append report/u]
+    ] as const)('refuses %s', (_name, reports, problem, build = 'b'.repeat(64)) => {
+        expect(checks.appendEvidenceProblems(reports, { build }).join('; ')).toMatch(problem);
+    });
+});

@@ -1,0 +1,245 @@
+// Append checks: what must hold when rows are added to rows already there, as the Data Editor does on every
+// "add rows" after the first, and on apps that ship their own rows. The append sweep (append-sweep.mjs) runs a
+// corpus through chained runs, each next to everything the run before published, and these checks read the runs.
+// The release gate (check-package.mjs --release) reads the sweep's report through appendEvidenceProblems.
+
+/** The report kind and version an append report carries; the release gate accepts only this one. */
+export const APPEND_REPORT_KIND = 'mockgen-append-sweep';
+export const APPEND_CHECKS_VERSION = 2;
+
+/** Checks that must find nothing: rows already there, rows lost, and an address outside its record's country. */
+export const APPEND_HARD_CHECKS = Object.freeze(['existing-changed', 'rows-lost', 'key-country']);
+
+/**
+ * The findings of a candidate report that its baseline (the last release's report on the same corpus) does not have:
+ * a soft check may keep the findings it had, but not gain any.
+ *
+ * @param {ReadonlyArray<object>} candidate the candidate's findings
+ * @param {ReadonlyArray<object>} baseline the baseline's findings
+ * @returns {object[]} the candidate findings the baseline does not have
+ * @example
+ * const regressions = appendRegressions(report.findings, baseline.findings);
+ */
+export function appendRegressions(candidate, baseline) {
+    const identity = ({ service, entitySet, column, check, run }) =>
+        JSON.stringify([service, entitySet, column ?? null, check, run]);
+    const known = new Set(baseline.map(identity));
+    return candidate.filter((finding) => !APPEND_HARD_CHECKS.includes(finding.check) && !known.has(identity(finding)));
+}
+
+/**
+ * Fewest rows, and fewest distinct values among them, for a column's batch to count as repeated: a column with two
+ * values (a flag, a two-value code) repeats its pattern by chance.
+ */
+const MIN_REPEATED_VALUES = 3;
+
+/** Names of a record's own address country: the free country a key country must agree with. */
+const ADDRESS_COUNTRY = /^(?:address)?country(?:code)?$/iu;
+
+/**
+ * A value as comparable text; objects compare by content with sorted keys.
+ *
+ * @param {unknown} value the value
+ * @returns {string} the text
+ */
+function canonical(value) {
+    if (Array.isArray(value)) {
+        return `[${value.map(canonical).join(',')}]`;
+    }
+    if (value && typeof value === 'object') {
+        return `{${Object.keys(value)
+            .sort()
+            .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+            .join(',')}}`;
+    }
+    return JSON.stringify(value ?? null);
+}
+
+/**
+ * The rows each run added to an entity set: all rows of the first run, then the rows after those of the run before.
+ *
+ * @param {ReadonlyArray<Record<string, ReadonlyArray<object>>>} runs published rows per entity set, per run
+ * @param {string} entitySet the entity set
+ * @returns {object[][]} the added rows per run
+ */
+function addedBatches(runs, entitySet) {
+    return runs.map((run, index) =>
+        (run[entitySet] ?? []).slice(index === 0 ? 0 : (runs[index - 1][entitySet] ?? []).length)
+    );
+}
+
+/**
+ * The findings of chained runs over one service. Every run after the first was generated next to all rows the run
+ * before it published; the first run may itself have been generated next to rows the app ships.
+ *
+ * - `existing-changed`: a row that was already there is not published as it was.
+ * - `rows-lost`: a run publishes fewer rows of a set than were already there.
+ * - `batch-repeated`: a non-key column of the rows a run added holds the same values, in the same order, as the rows
+ *   the run before added (at least three rows and three distinct values).
+ * - `key-country`: a generated row's address country differs from the record's own key country (a key country
+ *   whose other words begin the entity's name), where the location bank knows that country.
+ *
+ * @param {object} graph schema graph of the service
+ * @param {ReadonlyArray<Record<string, ReadonlyArray<object>>>} runs published rows per entity set, per run
+ * @param {{ shipped?: Record<string, ReadonlyArray<object>>, knownCountries?: ReadonlySet<string> }} [context] rows
+ * the app ships, which the first run must keep, and the countries the location bank knows
+ * @returns {Array<{check: string, entitySet: string, run: number, column?: string, detail: string}>} the findings
+ * @example
+ * const findings = appendFindings(graph, [first, second, third], { knownCountries: new Set(['DE', 'FR']) });
+ */
+export function appendFindings(graph, runs, context = {}) {
+    const findings = [];
+    const knownCountries = context.knownCountries ?? new Set();
+    const before = [context.shipped ?? {}, ...runs.slice(0, -1)];
+    for (const entity of graph.entities.filter(({ containedBy }) => !containedBy)) {
+        const set = entity.entitySetName;
+        runs.forEach((run, index) => {
+            const earlier = before[index][set] ?? [];
+            const rows = run[set] ?? [];
+            if (rows.length < earlier.length) {
+                findings.push({
+                    check: 'rows-lost',
+                    entitySet: set,
+                    run: index,
+                    detail: `${rows.length} rows published, ${earlier.length} were there`
+                });
+            }
+            const changed = earlier.findIndex((row, position) => canonical(row) !== canonical(rows[position]));
+            if (changed >= 0) {
+                findings.push({
+                    check: 'existing-changed',
+                    entitySet: set,
+                    run: index,
+                    detail: `row ${changed} was not published as it was`
+                });
+            }
+        });
+        const keys = new Set(entity.properties.filter(({ isKey }) => isKey).map(({ name }) => name));
+        const batches = addedBatches(runs, set);
+        const shippedCount = (context.shipped?.[set] ?? []).length;
+        // The first run's added rows follow the shipped rows.
+        batches[0] = batches[0].slice(shippedCount);
+        for (let index = 1; index < batches.length; index++) {
+            const previous = batches[index - 1];
+            const current = batches[index];
+            const count = Math.min(previous.length, current.length);
+            if (count < MIN_REPEATED_VALUES) {
+                continue;
+            }
+            for (const property of entity.properties.filter(({ name }) => !keys.has(name))) {
+                const previousValues = previous.slice(0, count).map((row) => canonical(row[property.name]));
+                const currentValues = current.slice(0, count).map((row) => canonical(row[property.name]));
+                if (
+                    new Set(previousValues).size >= MIN_REPEATED_VALUES &&
+                    previousValues.every((value, position) => value === currentValues[position])
+                ) {
+                    findings.push({
+                        check: 'batch-repeated',
+                        entitySet: set,
+                        run: index,
+                        column: property.name,
+                        detail: `the ${count} added rows repeat the values the run before added`
+                    });
+                }
+            }
+        }
+        // The record's own country: a key country whose other words name the entity (`OwnerCountry` of an
+        // `OwnerAddress`). A key country of another party (the owner a usage row points to) says nothing about
+        // where the row's own address lies.
+        const entityName = (entity.name ?? set).toLowerCase();
+        const keyCountries = entity.properties.filter(({ isKey, name, primitiveType }) => {
+            const owner = /^(.+?)country$/iu.exec(name)?.[1]?.toLowerCase();
+            return isKey && primitiveType === 'string' && owner !== undefined && entityName.startsWith(owner);
+        });
+        const addressCountries = entity.properties.filter(
+            ({ isKey, name, primitiveType }) => !isKey && primitiveType === 'string' && ADDRESS_COUNTRY.test(name)
+        );
+        if (keyCountries.length !== 1 || addressCountries.length === 0) {
+            continue;
+        }
+        const [keyCountry] = keyCountries;
+        batches.forEach((batch, index) => {
+            for (const address of addressCountries) {
+                const mismatched = batch.filter((row) => {
+                    const key = row[keyCountry.name];
+                    const value = row[address.name];
+                    return (
+                        typeof key === 'string' &&
+                        knownCountries.has(key) &&
+                        typeof value === 'string' &&
+                        value !== '' &&
+                        value !== key
+                    );
+                });
+                if (mismatched.length > 0) {
+                    findings.push({
+                        check: 'key-country',
+                        entitySet: set,
+                        run: index,
+                        column: address.name,
+                        detail: `${mismatched.length} added rows lie outside their ${keyCountry.name}`
+                    });
+                }
+            }
+        });
+    }
+    return findings;
+}
+
+/**
+ * The reasons a set of append reports does not qualify a build for release: a report on this build, with this
+ * version of the checks, that generated every service of its corpus at least three times in a row against a
+ * baseline on the same corpus, with no service failing, no hard-check finding and no finding its baseline lacks.
+ *
+ * @param {ReadonlyArray<object>} reports parsed append-report.json files
+ * @param {{ build: string }} expected the released build
+ * @returns {string[]} the reasons, empty when the reports qualify the build
+ * @example
+ * const problems = appendEvidenceProblems(reports, { build: buildFingerprint(root) });
+ */
+export function appendEvidenceProblems(reports, expected) {
+    if (reports.length === 0) {
+        return ['no append report'];
+    }
+    const problems = [];
+    for (const [index, report] of reports.entries()) {
+        const name = `append report ${index + 1}`;
+        if (report?.kind !== APPEND_REPORT_KIND || report.checksVersion !== APPEND_CHECKS_VERSION) {
+            problems.push(`${name}: not an append report of checks version ${APPEND_CHECKS_VERSION}`);
+            continue;
+        }
+        if (report.build !== expected.build) {
+            problems.push(`${name}: made on another build`);
+        }
+        if (!Number.isSafeInteger(report.runs) || report.runs < 3) {
+            problems.push(`${name}: fewer than three chained runs`);
+        }
+        const perService = Array.isArray(report.perService) ? report.perService : [];
+        if (
+            perService.length === 0 ||
+            perService.length !== report.services ||
+            perService.some((service) => service?.status !== 'ok' || !(service.addedRows > 0))
+        ) {
+            problems.push(`${name}: not every service generated and added rows`);
+        }
+        if (
+            !report.baseline ||
+            report.baseline.corpus !== report.corpus ||
+            !/^[a-f0-9]{64}$/u.test(report.corpus ?? '')
+        ) {
+            problems.push(`${name}: no baseline on the same corpus`);
+        }
+        const hard = Array.isArray(report.findings)
+            ? report.findings.filter(({ check }) => APPEND_HARD_CHECKS.includes(check))
+            : undefined;
+        if (!hard || hard.length > 0) {
+            problems.push(`${name}: ${hard?.length ?? 'unknown'} hard append findings`);
+        }
+        if (!Array.isArray(report.regressions) || report.regressions.length > 0) {
+            problems.push(
+                `${name}: ${report.regressions?.length ?? 'unknown'} append findings its baseline does not have`
+            );
+        }
+    }
+    return problems;
+}
