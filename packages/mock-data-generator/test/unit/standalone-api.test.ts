@@ -184,11 +184,12 @@ describe('standalone MockGen API', () => {
             const options = { mode: 'deterministic', seed: 1, rowsPerEntity: 1 } as const;
             const result = await generator.generateService(request, options);
 
-            // Then the supplied rows are published as written, the new row references an existing category, and
+            // Then the supplied rows are published as written, the new row references the new category, and
             // the relationships are reported unresolved
+            expect(result.resources.Categories).toEqual([{ ID: 101 }, { ID: 1 }]);
             expect(result.resources.Books).toEqual([
                 { ID: 1, CategoryID: 999 },
-                { ID: 2, CategoryID: 101 }
+                { ID: 2, CategoryID: 1 }
             ]);
             expect(result.diagnostics).toContainEqual(
                 expect.objectContaining({ code: 'SUPPLIED_REFERENCE_UNRESOLVED', target: 'Books.category' })

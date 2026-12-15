@@ -1,5 +1,5 @@
 import { generateServiceForTesting } from '../../src/index.js';
-import { generationRelationships } from '../../src/generation/deterministic.js';
+import { generationRelationships, relationshipSearchStarts } from '../../src/generation/deterministic.js';
 import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
 import type { ExistingMockData, MockDataRow, MockDataServiceRequest } from '../../src/types.js';
 
@@ -109,6 +109,63 @@ describe('rows added to the rows of an earlier run', () => {
             }
         }
     }, 60_000);
+
+    it('reference the records the same run added', async () => {
+        // Given three runs, each next to everything the run before it published
+        const first = await run({});
+        const second = await run(first);
+        const third = await run(second);
+
+        // Then the notes each run adds reference the records that run added, not the records an earlier run added
+        const record = (row: MockDataRow): string => `${String(row.ZoCountry)}/${String(row.ZoId)}`;
+        for (const [before, after] of [
+            [first, second],
+            [second, third]
+        ] as const) {
+            const addedRecords = new Set(after.Zos.slice(before.Zos.length).map(record));
+            const addedNotes = after.ZoNotes.slice(before.ZoNotes.length).filter((row) => row.ZoId != null);
+            expect(addedNotes.length).toBeGreaterThan(0);
+            expect(addedNotes.map(record).filter((reference) => !addedRecords.has(reference))).toEqual([]);
+        }
+    }, 60_000);
+});
+
+describe('relationship search starts', () => {
+    const entity = {
+        name: 'Wc',
+        entitySetName: 'Wcs',
+        properties: [
+            { name: 'Wid', isKey: true, nullable: false, primitiveType: 'string' },
+            { name: 'Wk', isKey: false, nullable: true, primitiveType: 'string' }
+        ]
+    } as unknown as Parameters<typeof relationshipSearchStarts>[0];
+    const toParent = [{ mappings: [{ sourceProperty: 'Wk', targetProperty: 'Wk' }] }] as unknown as Parameters<
+        typeof relationshipSearchStarts
+    >[1];
+    const rows = ['c1', 'c2', 'c3', 'c4'].map((Wid) => ({ Wid }));
+
+    it('lets the rows that repeat a supplied key search after the rows that are published', () => {
+        // Given rows whose first two keys are the caller's
+        const existing = [{ Wid: 'c1' }, { Wid: 'c2' }];
+
+        // When their search starts are chosen, then the published rows start at the first candidates
+        expect(relationshipSearchStarts(entity, toParent, existing, rows)).toEqual([2, 3, 0, 1]);
+    });
+
+    it('keeps each row at its own index without supplied keys among them', () => {
+        expect(relationshipSearchStarts(entity, toParent, [{ Wid: 'other' }], rows)).toEqual([0, 1, 2, 3]);
+        expect(relationshipSearchStarts(entity, toParent, [], rows)).toEqual([0, 1, 2, 3]);
+    });
+
+    it('keeps each row at its own index when a relationship assigns part of the key', () => {
+        // Given a key a relationship assigns, so whether a row repeats a supplied key is not known yet
+        const keyedByParent = [
+            { mappings: [{ sourceProperty: 'Wid', targetProperty: 'Wk' }] }
+        ] as unknown as Parameters<typeof relationshipSearchStarts>[1];
+
+        // When their search starts are chosen, then each row keeps its index
+        expect(relationshipSearchStarts(entity, keyedByParent, [{ Wid: 'c1' }], rows)).toEqual([0, 1, 2, 3]);
+    });
 });
 
 describe('relationships generation assigns', () => {
