@@ -114,7 +114,7 @@ async function executeApprovedPageAction(
     ) {
         throw new Error('execute_page_action accepts only actionName: "press" and a required elementId.');
     }
-    if (context.signal?.aborted) {
+    if (context.signal.aborted) {
         return blockedPageAction('canceled');
     }
     if (!context.approvePageAction) {
@@ -134,7 +134,7 @@ async function executeApprovedPageAction(
             controlType: targetSnapshot.type,
             label: targetSnapshot.label
         });
-        if (context.signal?.aborted) {
+        if (context.signal.aborted) {
             return blockedPageAction('canceled');
         }
         if (approval !== 'approved') {
@@ -148,7 +148,7 @@ async function executeApprovedPageAction(
     // This is separate from execution and does not lock the app or its bound data.
     requireSite(page.site);
     const currentTarget = (await describeUi(activeTransport, page, elementId)).find((node) => node.id === elementId);
-    if (context.signal?.aborted) {
+    if (context.signal.aborted) {
         return blockedPageAction('canceled');
     }
     if (
@@ -285,7 +285,7 @@ async function dispatchStep(
  */
 export async function runRtaWorkflowStep(
     input: RunRtaWorkflowStepInput,
-    context: RtaWorkflowContext = {}
+    context: RtaWorkflowContext
 ): Promise<RunRtaWorkflowStepResult> {
     try {
         return await dispatchStep(input, context);

@@ -40,8 +40,8 @@ export interface PageActionApprovalRequest {
 
 /** Server-owned context. Never accepted as part of the tool arguments. */
 export interface RtaWorkflowContext {
-    approvePageAction?: (request: PageActionApprovalRequest) => Promise<ApprovalOutcome>;
-    signal?: AbortSignal;
+    approvePageAction: (request: PageActionApprovalRequest) => Promise<ApprovalOutcome>;
+    signal: AbortSignal;
 }
 
 /**

@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals';
 import type { EditorSession } from '../../../../src/adaptation-editor/editor-session.js';
 import type { FrontendActionTransport } from '../../../../src/tools/run-rta-workflow-step/browser/types.js';
+import type { RtaWorkflowContext } from '../../../../src/tools/run-rta-workflow-step/types.js';
 import type * as rta from '../../../../src/tools/run-rta-workflow-step/rta/index.js';
 
 const SITE = 'https://editor-workspaces-test.eu10.applicationstudio.cloud.sap/test/adaptation-editor.html';
@@ -67,8 +68,14 @@ if (savedForceAutoOpen === undefined) {
 }
 
 describe('runRtaWorkflowStep HTTP dispatcher', () => {
+    let context: RtaWorkflowContext;
+
     beforeEach(() => {
         jest.resetAllMocks();
+        context = {
+            approvePageAction: async () => 'unsupported',
+            signal: new AbortController().signal
+        };
         mockHttpTransport.disconnectSite.mockResolvedValue(undefined);
         mockHttpTransport.reloadPage.mockResolvedValue(undefined);
         mockHttpTransport.stopEditor.mockResolvedValue(true);
@@ -86,7 +93,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
     test.each([SITE, LOCAL_SITE])(
         'starts RTA only for the exact registered URL %s using the HTTP transport',
         async (site) => {
-            await expect(runRtaWorkflowStep({ step: 'start', site, frameId: FRAME })).resolves.toEqual({
+            await expect(runRtaWorkflowStep({ step: 'start', site, frameId: FRAME }, context)).resolves.toEqual({
                 site,
                 frameId: FRAME,
                 rtaStarted: true
@@ -104,7 +111,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
 
     test('validates the exact session on subsequent steps and defaults the frameId', async () => {
         mockGetOverlays.mockResolvedValue({ overlays: [], actionsCatalog: {} });
-        await expect(runRtaWorkflowStep({ step: 'get_overlays', site: SITE })).resolves.toEqual({
+        await expect(runRtaWorkflowStep({ step: 'get_overlays', site: SITE }, context)).resolves.toEqual({
             overlays: [],
             actionsCatalog: {}
         });
@@ -121,7 +128,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
         'http://localhost:49152/test/adaptation-editor.html',
         'https://attacker.example.com/test/adaptation-editor.html'
     ])('rejects an unregistered URL %s without dispatching', async (site) => {
-        await expect(runRtaWorkflowStep({ step: 'start', site })).rejects.toThrow('Unknown editor session');
+        await expect(runRtaWorkflowStep({ step: 'start', site }, context)).rejects.toThrow('Unknown editor session');
         expect(mockRequireEditorSession).toHaveBeenCalledWith(site);
         expect(mockHttpTransport.disconnectSite).not.toHaveBeenCalled();
         expect(mockStartRta).not.toHaveBeenCalled();
@@ -131,7 +138,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
     test.each(['stop', 'restart', 'get_overlays'] as const)(
         'rejects an unknown session for %s before side effects',
         async (step) => {
-            await expect(runRtaWorkflowStep({ step, site: `${SITE}?unknown` })).rejects.toThrow(
+            await expect(runRtaWorkflowStep({ step, site: `${SITE}?unknown` }, context)).rejects.toThrow(
                 'Unknown editor session'
             );
             expect(mockHttpTransport.disconnectSite).not.toHaveBeenCalled();
@@ -152,7 +159,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
         async (stopped, browserCloseRequested) => {
             mockHttpTransport.stopEditor.mockResolvedValueOnce(stopped);
             mockHttpTransport.requestEditorClose.mockResolvedValueOnce(browserCloseRequested);
-            const result = await runRtaWorkflowStep({ step: 'stop', site: SITE });
+            const result = await runRtaWorkflowStep({ step: 'stop', site: SITE }, context);
             expect(result).toEqual({
                 stopped,
                 editorServerStopped: stopped,
@@ -185,12 +192,12 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
 
     test('a failed stop can be retried explicitly on the same registered session', async () => {
         mockHttpTransport.stopEditor.mockResolvedValueOnce(false);
-        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE })).resolves.toMatchObject({
+        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE }, context)).resolves.toMatchObject({
             stopped: false,
             editorServerStopped: false
         });
         expect(mockHttpTransport.stopEditor).toHaveBeenCalledTimes(1);
-        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE })).resolves.toMatchObject({
+        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE }, context)).resolves.toMatchObject({
             stopped: true,
             editorServerStopped: true
         });
@@ -204,17 +211,19 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
             });
             return false;
         });
-        const result = await runRtaWorkflowStep({ step: 'stop', site: SITE });
+        const result = await runRtaWorkflowStep({ step: 'stop', site: SITE }, context);
         expect(result).toMatchObject({ stopped: false, editorServerStopped: false });
         expect(result).toHaveProperty('message', expect.stringContaining('session is no longer registered'));
         expect(result).toHaveProperty('message', expect.stringContaining('report cleanup as incomplete'));
-        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE })).rejects.toThrow('Unknown editor session');
+        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE }, context)).rejects.toThrow(
+            'Unknown editor session'
+        );
         expect(mockHttpTransport.stopEditor).toHaveBeenCalledTimes(1);
     });
 
     test('stops the server even when the browser does not acknowledge closure', async () => {
         mockHttpTransport.requestEditorClose.mockResolvedValue(false);
-        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE })).resolves.toMatchObject({
+        await expect(runRtaWorkflowStep({ step: 'stop', site: SITE }, context)).resolves.toMatchObject({
             editorServerStopped: true,
             browserCloseRequested: false
         });
@@ -229,7 +238,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
                     finishClose = resolve;
                 })
         );
-        const pending = runRtaWorkflowStep({ step: 'stop', site: SITE });
+        const pending = runRtaWorkflowStep({ step: 'stop', site: SITE }, context);
         await Promise.resolve();
         expect(mockHttpTransport.requestEditorClose).toHaveBeenCalledWith(SITE);
         expect(mockHttpTransport.stopEditor).not.toHaveBeenCalled();
@@ -244,7 +253,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
                 finishReload = resolve;
             })
         );
-        const result = runRtaWorkflowStep({ step: 'restart', site: SITE, frameId: 'custom-frame' });
+        const result = runRtaWorkflowStep({ step: 'restart', site: SITE, frameId: 'custom-frame' }, context);
         await Promise.resolve();
         expect(mockHttpTransport.reloadPage).toHaveBeenCalledWith(SITE);
         expect(mockStartRta).not.toHaveBeenCalled();
@@ -262,7 +271,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
     test('restart surfaces readiness failure without starting RTA', async () => {
         const error = new Error('Reloaded editor did not become ready');
         mockHttpTransport.reloadPage.mockRejectedValueOnce(error);
-        await expect(runRtaWorkflowStep({ step: 'restart', site: SITE })).rejects.toBe(error);
+        await expect(runRtaWorkflowStep({ step: 'restart', site: SITE }, context)).rejects.toBe(error);
         expect(mockHttpTransport.reloadPage).toHaveBeenCalledTimes(1);
         expect(mockStartRta).not.toHaveBeenCalled();
     });
@@ -271,20 +280,24 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
         const uiTree = [{ id: 'root', type: 'sap.m.Page' }];
         mockDescribeUi.mockResolvedValue(uiTree);
         await expect(
-            runRtaWorkflowStep({ step: 'describe_ui', site: SITE, payload: { rootElementId: 'root' } })
+            runRtaWorkflowStep({ step: 'describe_ui', site: SITE, payload: { rootElementId: 'root' } }, context)
         ).resolves.toEqual({ uiTree });
         expect(mockRequireEditorSession).toHaveBeenCalledWith(SITE);
         expect(mockDescribeUi).toHaveBeenCalledWith(mockHttpTransport, { site: SITE, frameId: FRAME }, 'root');
     });
 
-    test('execute_page_action cannot bypass approval through the HTTP transport', async () => {
+    test('execute_page_action is blocked when approval is unsupported through the HTTP transport', async () => {
+        mockDescribeUi.mockResolvedValue([{ id: 'btn-1', type: 'sap.m.Button', label: 'Go' }]);
         await expect(
-            runRtaWorkflowStep({
-                step: 'execute_page_action',
-                site: SITE,
-                payload: { actionName: 'press', elementId: 'btn-1' }
-            })
-        ).resolves.toMatchObject({ isSuccess: false });
+            runRtaWorkflowStep(
+                {
+                    step: 'execute_page_action',
+                    site: SITE,
+                    payload: { actionName: 'press', elementId: 'btn-1' }
+                },
+                context
+            )
+        ).resolves.toMatchObject({ isSuccess: false, approvalStatus: 'unsupported' });
         expect(mockExecuteUfaAction).not.toHaveBeenCalled();
     });
 
@@ -298,7 +311,7 @@ describe('runRtaWorkflowStep HTTP dispatcher', () => {
                     site: SITE,
                     payload: { actionName: 'press', elementId: 'btn-1' }
                 },
-                { approvePageAction: async () => 'approved' }
+                { ...context, approvePageAction: async () => 'approved' }
             )
         ).resolves.toEqual({ isSuccess: true, result: null });
         expect(mockExecuteUfaAction).toHaveBeenCalledWith(
