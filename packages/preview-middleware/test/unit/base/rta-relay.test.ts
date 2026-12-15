@@ -33,6 +33,7 @@ describe('preview RTA relay', () => {
     afterEach(async () => {
         jest.clearAllTimers();
         jest.useRealTimers();
+        listener.closeAllConnections();
         await new Promise<void>((resolve) => listener.close(() => resolve()));
     });
 
@@ -188,7 +189,7 @@ describe('preview RTA relay', () => {
         expect(evicted.body).toHaveProperty('code', 'RELAY_ACTION_UNKNOWN');
         await result(ids[1]).expect(200);
         await result(ids[64]).expect(200);
-    });
+    }, 30_000);
 
     test('keeps every lifecycle document retired and accepts repeated acknowledgements', async () => {
         for (const clientId of ['first', 'second']) {

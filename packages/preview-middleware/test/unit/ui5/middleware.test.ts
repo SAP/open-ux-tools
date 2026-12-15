@@ -205,4 +205,9 @@ describe('ui5/middleware', () => {
         expect(router.getAppPages).toBeDefined();
         expect(router.getAppPages?.()).toEqual(['/test/flp.html#app-preview']);
     });
+
+    afterAll(() => {
+        nock.cleanAll();
+        nock.restore();
+    });
 });
