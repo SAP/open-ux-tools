@@ -692,7 +692,11 @@ async function generateRowFields(
     const store = options.completionStore;
     context.signal.throwIfAborted();
     call.attempts += 1;
-    const request = rowGenerationInput(call, fields, rowSeed(input.seed, input.entityName, rowIndex, chunkKey));
+    const request = rowGenerationInput(
+        call,
+        fields,
+        rowSeed(input.seed, input.entityName, (input.firstRowIndex ?? 0) + rowIndex, chunkKey)
+    );
     const key = store ? completionKey(options.fingerprint, request, request.seed) : undefined;
     const completion =
         (key === undefined ? undefined : store?.get(key)) ??
@@ -725,7 +729,7 @@ async function generateRowsTogether(
     }
     context.signal.throwIfAborted();
     const seeds = Array.from({ length: input.rowCount }, (_unused, rowIndex) =>
-        rowSeed(input.seed, input.entityName, rowIndex, chunkKey)
+        rowSeed(input.seed, input.entityName, (input.firstRowIndex ?? 0) + rowIndex, chunkKey)
     );
     call.attempts += input.rowCount;
     const request = rowGenerationInput(call, fields, seeds[0] ?? input.seed);
@@ -861,6 +865,9 @@ async function generateRows(
         throw new TypeError('SFT request budget must be positive');
     }
     assertFieldsPerPrompt(input.maxFieldsPerPrompt);
+    if (input.firstRowIndex !== undefined && (!Number.isSafeInteger(input.firstRowIndex) || input.firstRowIndex < 0)) {
+        throw new TypeError('SFT first row index must be a non-negative integer');
+    }
     const maxFieldsPerPrompt = input.maxFieldsPerPrompt ?? settings.maxFieldsPerPrompt;
     const context = abortContext(signal, Math.min(budgetMs, requestBudgetMs));
     const fieldChunks = chunkFields(input.fields, maxFieldsPerPrompt, input.coupledFieldGroups ?? []);

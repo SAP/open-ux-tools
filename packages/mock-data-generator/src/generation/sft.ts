@@ -33,7 +33,7 @@ import {
 } from '../limits.js';
 import { descriptiveKeyNames } from './key-identity.js';
 import { referencedValueLinks } from './referenced-values.js';
-import { generatedRowFlags } from './authored.js';
+import { authoredRows, generatedRowFlags } from './authored.js';
 import { contributorFillsUnreadably } from './rows.js';
 import { semanticValueIsValid } from './semantic-plan.js';
 import { cellText, errorMessage } from '../guards.js';
@@ -1428,7 +1428,9 @@ async function requestSftCandidates(
             budgetMs: attemptBudgetMs,
             ...(options.sftFieldsPerCall === undefined ? {} : { maxFieldsPerPrompt: options.sftFieldsPerCall }),
             rowCount: attempt.modelRowCount,
-            seed: (options.seed ?? 1) % Number.MAX_SAFE_INTEGER
+            seed: (options.seed ?? 1) % Number.MAX_SAFE_INTEGER,
+            // The generated rows follow the caller's rows; their seeds continue after them.
+            firstRowIndex: authoredRows(request.existingData?.[attempt.resourceName]).length
         }),
         signal,
         // The outer bound only catches a generator that ignores its own budget.

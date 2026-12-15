@@ -53,6 +53,40 @@ function numbered(calls: Array<{ entity: string; rows: number }>): SftGenerator 
 }
 
 describe('fine-tuned row policy', () => {
+    it('tells the model where the generated rows start, after the rows already in the entity set', async () => {
+        // Given two memos already in the entity set and none in the other
+        const firstRows: Record<string, number | undefined> = {};
+        const sft: SftGenerator = {
+            fingerprint: 'first-row',
+            generate: async (input) => {
+                firstRows[input.entityName] = input.firstRowIndex;
+                return { rows: Array.from({ length: input.rowCount }, () => ({})) };
+            }
+        };
+        const memos = [
+            { ID: 1, Remark: 'Kept one', Owner: 'Owner one' },
+            { ID: 2, Remark: 'Kept two', Owner: 'Owner two' }
+        ];
+
+        // When rows are generated next to them
+        await generateServiceForTesting(
+            {
+                ...request,
+                existingData: {
+                    Memos: {
+                        contributor: { present: false },
+                        initialRows: { source: 'json', present: true, rows: memos }
+                    }
+                }
+            },
+            { seed: 3, rowsPerEntity: 3 },
+            { sft, candidateVerifier: { fingerprint: 'accepts', verifyBatch: async (pairs) => pairs.map(() => true) } }
+        );
+
+        // Then the model's rows for memos start after the two existing ones, and those for tickets at the start
+        expect(firstRows).toEqual({ Memo: 2, Ticket: 0 });
+    });
+
     it('asks the model for the configured rows and fills the others from its values, coupled fields together', async () => {
         const calls: Array<{ entity: string; rows: number }> = [];
         const result = await generateServiceForTesting(

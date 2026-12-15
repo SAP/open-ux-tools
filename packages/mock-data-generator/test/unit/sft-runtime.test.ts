@@ -256,6 +256,49 @@ describe('SFT row generator', () => {
         expect(new Set(generate.mock.calls.map(([request]) => request.seed)).size).toBe(3);
     });
 
+    test('continues the row seeds after the rows already in the entity set', async () => {
+        // Given a generator that records the seed of every row it is asked for
+        const generate = jest
+            .fn<ReturnType<ConstrainedTextGenerator['generate']>, Parameters<ConstrainedTextGenerator['generate']>>()
+            .mockResolvedValue('{"OpaqueTitle":"A","Rating":1}');
+        const generator = createRowGenerator({
+            promptTemplate: SHIPPED_PROMPT_TEMPLATE,
+            fingerprint: 'sft-model-sha256',
+            textGenerator: { generate },
+            sampling: { temperature: 0.6, topP: 0.9, repetitionPenalty: 1.15 }
+        });
+        const seeds = async (request: SftGenerationInput): Promise<number[]> => {
+            generate.mockClear();
+            await generator.generate(request, new AbortController().signal);
+            return generate.mock.calls.map(([call]) => call.seed);
+        };
+
+        // When four rows are asked for, and then two rows after two rows already there
+        const fromStart = await seeds({ ...input, rowCount: 4 });
+        const appended = await seeds({ ...input, rowCount: 2, firstRowIndex: 2 });
+
+        // Then the appended rows take the seeds of rows 3 and 4, not those of the rows already there
+        expect(new Set(fromStart).size).toBe(4);
+        expect(appended).toEqual(fromStart.slice(2));
+    });
+
+    test('rejects a first row index that is not a non-negative integer', async () => {
+        // Given a generator
+        const generator = createRowGenerator({
+            promptTemplate: SHIPPED_PROMPT_TEMPLATE,
+            fingerprint: 'sft-model-sha256',
+            textGenerator: { generate: jest.fn() },
+            sampling: { temperature: 0.6, topP: 0.9, repetitionPenalty: 1.15 }
+        });
+
+        // When the first row index is negative or fractional, then the request is refused
+        for (const firstRowIndex of [-1, 1.5]) {
+            await expect(generator.generate({ ...input, firstRowIndex }, new AbortController().signal)).rejects.toThrow(
+                'SFT first row index must be a non-negative integer'
+            );
+        }
+    });
+
     test('asks for the fields per call a request sets instead of the generator default', async () => {
         // Given a generator that takes four fields per call by default
         const generate = jest.fn(async ({ grammar }: Parameters<ConstrainedTextGenerator['generate']>[0]) =>

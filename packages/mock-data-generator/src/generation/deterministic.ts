@@ -1840,7 +1840,8 @@ type RelationshipsBySource = Map<string, SchemaGraph['relationships'][number][]>
  * @param target - The requested resource.
  * @param entity - Its entity.
  * @param ordinals - Key ordinal of a row, by key property name.
- * @param rowIndex - The row position.
+ * @param rowIndex - The row position among the generated rows; it plans the keys.
+ * @param position - The row's position in its entity set, after the rows already there; it draws the other values.
  * @returns The row.
  */
 function initialRow(
@@ -1848,16 +1849,17 @@ function initialRow(
     target: MockDataTarget,
     entity: SchemaEntity,
     ordinals: ReadonlyMap<string, (rowIndex: number) => number>,
-    rowIndex: number
+    rowIndex: number,
+    position: number
 ): Record<string, JsonValue> {
     const { options, classifications, conceptBank, generationProfiles, valueTiers } = context;
     const seed = options.seed ?? 1;
     const rowContext = semanticRowContext(
-        sha256Uint32(`${seed}:${entity.entitySetName}:${rowIndex}`),
+        sha256Uint32(`${seed}:${entity.entitySetName}:${position}`),
         options.sampleDataset,
         options.syntheticScenario?.ibanCountry,
         context.dateWindow,
-        entityRowDraw(seed, entity.entitySetName, rowIndex)
+        entityRowDraw(seed, entity.entitySetName, position)
     );
     const textsOfCodes = textOfCodeProperties(context.graph, entity);
     const readByOthers = columnsReadByOthers(context.graph, entity);
@@ -1866,7 +1868,7 @@ function initialRow(
             const decision = classifications.get(semanticPropertyKey(entity.entitySetName, property.name));
             const bank =
                 decision?.source === 'concept' && decision.concept ? conceptBank?.(decision.concept.id) : undefined;
-            const fromConcept = bank ? conceptValue(bank, entity, property, rowIndex, seed) : undefined;
+            const fromConcept = bank ? conceptValue(bank, entity, property, position, seed) : undefined;
             // The text of a code takes a concept value only when it holds a word, not a bare code (`0004`).
             const fits =
                 fromConcept !== undefined &&
@@ -1878,7 +1880,7 @@ function initialRow(
             }
             const profile = property.isKey ? keyProfile(entity, property, generationProfiles) : undefined;
             const sourced = sourcedValueFor(
-                { entity, property, rowIndex, seed },
+                { entity, property, rowIndex: position, seed },
                 profile
                     ? keyRole(entity, property, profile, classifications)
                     : routedRole(classifications.get(semanticPropertyKey(entity.entitySetName, property.name))),
@@ -1887,7 +1889,7 @@ function initialRow(
                 profile
             );
             recordValueTier(valueTiers, target.name, property.name, sourced.tier);
-            return [property.name, readableValue(property, sourced.value, rowIndex, readByOthers.get(property.name))];
+            return [property.name, readableValue(property, sourced.value, position, readByOthers.get(property.name))];
         })
     );
 }
@@ -1934,8 +1936,11 @@ function generateTargetRows(
         );
     }
     const reconciledProperties = new Set<string>();
+    // Values are drawn at positions after the rows already in the set. The rows an earlier run added took the
+    // positions before, so a run that adds to them draws new values rather than the same ones again.
+    const firstPosition = authoredRows(context.existingData[target.name]).length;
     const rows = Array.from({ length: rowCount }, (_unused, rowIndex) =>
-        initialRow(context, target, entity, plannedKeys.ordinals, rowIndex)
+        initialRow(context, target, entity, plannedKeys.ordinals, rowIndex, firstPosition + rowIndex)
     );
     const coherentRows = applySemanticCoherence(
         entity,

@@ -304,6 +304,11 @@ export interface SftGenerationInput {
     rowCount: number;
     seed: number;
     /**
+     * Where the first requested row stands in its entity set: after the rows already there. Row seeds continue from
+     * it, so rows added to earlier ones do not repeat the rows an earlier run wrote; 0 when absent.
+     */
+    firstRowIndex?: number;
+    /**
      * Fields that must be proposed in one call and accepted together (a generated code with its
      * text, a linked text with its code). The remaining fields may be split across calls.
      */
