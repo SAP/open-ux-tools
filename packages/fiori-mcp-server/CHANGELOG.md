@@ -1,5 +1,19 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.16
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-15
+
+#### Bug Fixes
+
+- Require explicit approval through an MCP form before each adaptation editor page press and reject unsupported page actions.
+
+    Page presses are blocked when approval is unavailable, declined, canceled, or times out, or when the target changes while approval is pending. Late approval cannot resume a canceled or expired action. Existing MCP initialization and protocol-version negotiation remain unchanged. [[081f82b](https://github.com/SAP/open-ux-tools/commit/081f82b3f0f90b2b37a0526d7052a51002e61970)]
+
 ## 1.18.15
 
 ### Patch Changes
