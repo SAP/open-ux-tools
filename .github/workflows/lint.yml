@@ -9,8 +9,13 @@ on:
   pull_request:
     branches:
       - main
+
 jobs:
   run-linters:
+    # Serialize runs for the same Renovate PR to avoid competing pushes.
+    concurrency:
+      group: renovate-pr-bot-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     # Skip this job on forks since it requires secrets and push permissions
     if: github.event.pull_request.head.repo.full_name == github.repository
     strategy:
@@ -68,6 +73,7 @@ jobs:
           git add pnpm-lock.yaml
           if git commit -m "Linting auto fix commit" -a --no-verify; then
             CHANGED_FILES=$(git diff-tree --no-commit-id --name-only -r HEAD)
+            git pull --rebase origin ${{ github.event.pull_request.head.ref }} || git pull --rebase origin ${{ github.ref }}
             if ! git push; then
               echo "::error::Failed to push lint fixes to remote repository. The commit was created locally but could not be pushed."
               echo "::error::Files that could not be committed: $CHANGED_FILES"

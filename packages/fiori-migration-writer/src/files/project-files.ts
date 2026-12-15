@@ -18,9 +18,9 @@ import {
     generateToolsId,
     getLibraryTemplatesMap
 } from '../utils/common.js';
+import { MigrationErrorCode } from '../utils/error-codes.js';
 import { ui5VersionRequestInfo } from '@sap-ux/ui5-info';
 import { applyTemplates } from '../template/template-helpers.js';
-import { getCurrentEditor, createMemFsEditor } from '../utils/fs-adapter.js';
 import type {
     ImportProjectInfo,
     Message,
@@ -34,20 +34,19 @@ import type {
 /**
  * Copy adaptation (extension) project files from templates
  *
+ * @param fs - mem-fs-editor instance for file operations
  * @param projectInfo - Project import information
  * @param snapshotUrl - URL for UI5 snapshot version
- * @param fs - mem-fs-editor instance for file operations
  * @returns Result object with fs editor, success status and messages
  */
 export async function copyAdaptationFiles(
+    fs: Editor,
     projectInfo: ImportProjectInfo,
-    snapshotUrl: string,
-    fs: Editor | undefined
+    snapshotUrl?: string
 ): Promise<{ fs: Editor; result: boolean; messages: Message[] }> {
     const messages: Message[] = [];
     const { moduleName, moduleDescription, ui5Version, appTitle, rootPath, destination } = projectInfo;
     let result: boolean;
-    let updatedFs: Editor;
 
     try {
         const projectUI5Version = getUI5Version(ui5Version || ''); // Defaults to '' if latest
@@ -89,39 +88,37 @@ export async function copyAdaptationFiles(
             }
         };
 
-        updatedFs = await migrate(rootPath, adpConfig);
-        // NOTE: Caller is responsible for committing changes
+        // Write into the shared editor; caller commits the changes.
+        await migrate(rootPath, adpConfig, fs);
         result = messages.length === 0;
     } catch (e) {
         messages.length = 0; // Reset
         messages.push({
             type: 'ERROR',
-            description: `Error copying adaptation files: ${determineMessage(e)}`
+            description: `Error copying adaptation files: ${determineMessage(e)}`,
+            code: MigrationErrorCode.COPY_FILES_FAILED
         });
         result = false;
-        updatedFs = fs || (await import('../utils/fs-adapter.js')).createMemFsEditor();
     }
-    return { fs: updatedFs, result, messages };
+    return { fs, result, messages };
 }
 
 /**
  * Copy library project files from templates
  *
+ * @param fs - mem-fs editor
  * @param projectInfo - Project import information
  * @returns Result object with fs editor, success status and messages
  */
 export async function copyLibraryFiles(
+    fs: Editor,
     projectInfo: ImportProjectInfo
 ): Promise<{ fs: Editor; result: boolean; messages: Message[] }> {
     const messages: Message[] = [];
     const { moduleName, rootPath } = projectInfo;
     let result: boolean;
-    let fs: Editor;
 
     try {
-        // Get fs from context or create new one
-        fs = getCurrentEditor() || createMemFsEditor();
-
         const deps = { ...devDependencies };
         delete deps.rimraf;
         const packageJson: Partial<PackageJsonMigrate> = {
@@ -145,17 +142,18 @@ export async function copyLibraryFiles(
         };
         // Perform migration for Reuse Library
         // 1. Create app settings (package.json)
-        await applyTemplates(getLibraryTemplatesMap(), templateData, rootPath, TemplateFileName.LibrarySettings);
+        await applyTemplates(fs, getLibraryTemplatesMap(), templateData, rootPath, TemplateFileName.LibrarySettings);
 
         //2. Create ui5.yaml
         const ui5YamlTemplate = readFile(
+            fs,
             join(templatesDirPath, TemplateFileName.LibrarySettings, TemplateFileName.UI5Yaml)
         );
 
         const ui5YamlContent = render(ui5YamlTemplate, templateData.ui5Yaml, { escape: escapeXML });
         const ui5YamlJson = parse(ui5YamlContent);
 
-        updateFile(join(rootPath, TemplateFileName.UI5Yaml), stringify(ui5YamlJson));
+        updateFile(fs, join(rootPath, TemplateFileName.UI5Yaml), stringify(ui5YamlJson));
         result = messages.length === 0;
     } catch (e) {
         messages.length = 0; // Reset
@@ -164,10 +162,10 @@ export async function copyLibraryFiles(
         // Error details are captured in the message below - no need to log to console in production
         messages.push({
             type: 'ERROR',
-            description: `Error copying library files: ${errorDetail}`
+            description: `Error copying library files: ${errorDetail}`,
+            code: MigrationErrorCode.COPY_FILES_FAILED
         });
         result = false;
-        fs = createMemFsEditor();
     }
     return { fs, result, messages };
 }

@@ -1,13 +1,11 @@
 import { FioriElementsVersion, FileName } from './project-spec-types.js';
-import { determineMessage, readFile, updateFile } from './utils/index.js';
-import { createMemFsEditor, getCurrentEditor, runWithEditor, exists } from './utils/fs-adapter.js';
-import { commitFileSystemChanges } from './files/file-system.js';
+import { determineMessage, readFile, updateFile, fileExists } from './utils/index.js';
+import { createMemFsEditor, loadProjectIntoEditor } from './utils/fs-adapter.js';
 import { ui5VersionRequestInfo } from '@sap-ux/ui5-info';
 import { getAppProgrammingLanguage } from '@sap-ux/project-access';
 import { enableTypescript, ui5TSSupport } from '@sap-ux/ui5-application-writer';
 import { UI5Config } from '@sap-ux/ui5-config';
-import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 // Migration-specific functions
 import {
@@ -22,7 +20,7 @@ import {
 } from './migration-process/index.js';
 
 // File operations
-import { copyAdaptationFiles, copyLibraryFiles } from './files/index.js';
+import { copyAdaptationFiles, copyLibraryFiles, commitFileSystemChanges } from './files/index.js';
 
 // Template functions
 import { assembleTemplateData } from './template/index.js';
@@ -38,6 +36,7 @@ import { MigrationTypes } from './utils/constants.js';
 import type { Editor } from 'mem-fs-editor';
 import { hasStore } from './types/mem-fs-types.js';
 import { i18nText, initI18n } from './i18n.js';
+import { MigrationErrorCode, getNodeErrorCode } from './utils/error-codes.js';
 
 /**
  * Configuration options for the migrate method
@@ -48,7 +47,7 @@ export interface MigrateOptions {
     /** Base URI for backend services */
     baseUri: string;
     /** URL for UI5 snapshot version */
-    ui5SnapshotUrl: string;
+    ui5SnapshotUrl?: string;
     /** Optional partial project information */
     importProjectInfo?: Partial<ImportProjectInfo>;
     /** Optional VS Code context */
@@ -68,49 +67,11 @@ export class ProjectMigrator {
      * @param options - Migration options object
      * @returns Promise with fs editor, migration result, and messages
      */
-    // Backward-compatible overload with positional parameters
-    public static async migrate( // NOSONAR - Overload for backward compatibility; use options object signature instead
-        projectRoot: string,
-        baseUri?: string,
-        ui5SnapshotUrl?: string,
-        importProjectInfo?: ImportProjectInfo,
-        vscode?: any,
-        internalToggle?: boolean,
-        fs?: Editor,
-        strict?: boolean
-    ): Promise<{ fs: Editor; result: boolean; messages: Message[] }>;
-
-    // New preferred signature with options object
-    public static async migrate(options: MigrateOptions): Promise<{ fs: Editor; result: boolean; messages: Message[] }>;
-
-    // Implementation
     public static async migrate(
-        // NOSONAR - Implementation must support both overload signatures
-        projectRootOrOptions: string | MigrateOptions,
-        baseUri?: string,
-        ui5SnapshotUrl?: string,
-        importProjectInfo?: ImportProjectInfo,
-        vscode?: any,
-        internalToggle?: boolean,
-        fs?: Editor,
-        strict?: boolean
+        options: MigrateOptions
     ): Promise<{ fs: Editor; result: boolean; messages: Message[] }> {
-        // Convert old signature to options object if called with positional parameters
-        const options: MigrateOptions =
-            typeof projectRootOrOptions === 'string'
-                ? {
-                      projectRoot: projectRootOrOptions,
-                      baseUri: baseUri ?? '',
-                      ui5SnapshotUrl: ui5SnapshotUrl ?? '',
-                      importProjectInfo,
-                      vscode,
-                      internalToggle,
-                      fs,
-                      strict
-                  }
-                : projectRootOrOptions;
         const {
-            projectRoot,
+            projectRoot: projectRootInput,
             baseUri: baseUriOpt,
             ui5SnapshotUrl: ui5SnapshotUrlOpt,
             importProjectInfo: importProjectInfoOpt,
@@ -120,101 +81,74 @@ export class ProjectMigrator {
             strict: strictOpt = false
         } = options;
 
+        // Resolve relative paths to absolute to avoid issues with path traversal
+        const projectRoot = resolve(projectRootInput);
+
         // Create a new isolated editor instance for this migration if not provided
         // This enables concurrent migrations without shared state corruption
         const ownsEditor = !fsOpt;
         const editor = fsOpt ?? createMemFsEditor();
         await initI18n();
 
-        // Run migration within editor context so all functions have access to it
-        const migrationResult = await runWithEditor(editor, async () => {
-            let messages: Message[] = [];
-            let result = false;
+        let messages: Message[] = [];
+        let result = false;
 
-            try {
-                // Load or fetch project information
-                const { projectInfo, messages: projectInfoMessages } = await loadOrFetchProjectInfo(
-                    projectRoot,
-                    importProjectInfoOpt
-                );
-                messages = messages.concat(projectInfoMessages);
+        try {
+            // Load the project tree into mem-fs so existence checks see untracked files
+            // on disk and migration writes never silently overwrite them.
+            await this.loadProject(editor, projectRoot);
 
-                projectInfo.baseUri = baseUriOpt;
+            // Load or fetch project information
+            const { projectInfo, messages: projectInfoMessages } = await loadOrFetchProjectInfo(
+                projectRoot,
+                importProjectInfoOpt,
+                editor
+            );
+            messages = messages.concat(projectInfoMessages);
 
-                // Resolve UI5 versions for migration
-                const ui5Versions = await resolveUI5VersionsForMigration(projectInfo, ui5SnapshotUrlOpt);
-                projectInfo.localUI5Version = ui5Versions?.[0]?.version;
-                if (/^(snapshot(-untested)?)?$/i.test(projectInfo.ui5Version?.trim() ?? '')) {
-                    projectInfo.ui5Version = projectInfo.localUI5Version ?? '';
-                }
+            // Ensure projectInfo.rootPath uses the resolved absolute path
+            // This is critical when importProjectInfo is provided with a relative rootPath
+            projectInfo.rootPath = projectRoot;
+            projectInfo.baseUri = baseUriOpt;
 
-                // Validate project is suitable for migration (not a Fiori app in CAP project)
-                await validateProjectForMigration(projectRoot);
+            // Resolve UI5 versions for migration
+            const ui5Versions = await resolveUI5VersionsForMigration(projectInfo, ui5SnapshotUrlOpt);
+            projectInfo.localUI5Version = ui5Versions?.[0]?.version;
+            // ui5Version left as-is from project/neo-app data
 
-                if (
-                    projectInfo &&
-                    (projectInfo.isSAPApp ||
-                        projectInfo.FEVersion === FioriElementsVersion.v2 ||
-                        projectInfo.FEVersion === FioriElementsVersion.v4 ||
-                        projectInfo.type === MigrationTypes.projectExtension) &&
-                    checkForErrors(messages)
-                ) {
-                    // V2 is supported (checkForErrors returns true if no ERROR-level messages)
-                    const { messages: copyMessages, result: isSuccess } = await this.copyCommonFiles(
-                        projectInfo,
-                        vscodeOpt,
-                        ui5SnapshotUrlOpt,
-                        internalToggleOpt,
-                        strictOpt
-                    );
-                    messages = messages.concat(copyMessages);
-                    result = isSuccess;
-                } else if (projectInfo.type === MigrationTypes.library) {
-                    const {
-                        fs: updatedFs,
-                        messages: copyMessages,
-                        result: isSuccess
-                    } = await this.copyLibraryFiles(projectInfo);
-                    messages = messages.concat(copyMessages);
-                    result = isSuccess;
-                    // Update editor to the one returned from copyLibraryFiles
-                    return { fs: updatedFs, result, messages };
-                } else if (projectInfo.uiAdaptation) {
-                    const {
-                        fs: updatedFs,
-                        messages: copyMessages,
-                        result: isSuccess
-                    } = await this.copyAdaptationFiles(projectInfo, ui5SnapshotUrlOpt);
-                    messages = messages.concat(copyMessages);
-                    result = isSuccess;
-                    // Update editor to the one returned from copyAdaptationFiles
-                    return { fs: updatedFs, result, messages };
-                } else {
-                    messages.push({ type: 'ERROR', description: i18nText('ERROR_FAILED_TO_GET_PROJECT_INFO') });
-                }
-            } catch (e) {
-                const error = e instanceof Error ? e : new Error(String(e));
-                const useMessage =
-                    typeof e === 'object' && e !== null && 'useMessage' in e ? Boolean(e.useMessage) : false;
-                messages.push({
-                    type: 'ERROR',
-                    description: `Error during migration: ${determineMessage(error, undefined, useMessage)}`
-                });
-            }
+            // Validate project is suitable for migration (not a Fiori app in CAP project)
+            await validateProjectForMigration(editor, projectRoot);
 
-            // Return fs editor for caller to commit
-            // This matches the pattern used by other open-ux-tools writers
-            return { fs: editor, result, messages };
-        });
+            const dispatch = await this.runMigrationForProjectInfo(editor, projectInfo, messages, {
+                vscode: vscodeOpt,
+                ui5SnapshotUrl: ui5SnapshotUrlOpt,
+                internalToggle: internalToggleOpt,
+                strict: strictOpt
+            });
+            messages = dispatch.messages;
+            result = dispatch.result;
+        } catch (e) {
+            const error = e instanceof Error ? e : new Error(String(e));
+            const useMessage = typeof e === 'object' && e !== null && 'useMessage' in e ? Boolean(e.useMessage) : false;
+            messages.push({
+                type: 'ERROR',
+                description: `Error during migration: ${determineMessage(error, undefined, useMessage)}`,
+                code: getNodeErrorCode(error) ?? MigrationErrorCode.MIGRATION_FAILED
+            });
+        }
 
+        const migrationResult = { fs: editor, result, messages };
+
+        // Commit only when we own the editor; otherwise the caller commits (matches other writers).
         if (ownsEditor && migrationResult.result) {
             try {
-                await commitFileSystemChanges(migrationResult.fs);
+                await this.commitChanges(migrationResult.fs);
             } catch (error) {
                 migrationResult.result = false;
                 migrationResult.messages.push({
                     type: 'ERROR',
-                    description: `Error committing migration: ${error instanceof Error ? error.message : String(error)}`
+                    description: `Error committing migration: ${error instanceof Error ? error.message : String(error)}`,
+                    code: getNodeErrorCode(error) ?? MigrationErrorCode.COMMIT_FAILED
                 });
             }
         }
@@ -223,9 +157,92 @@ export class ProjectMigrator {
     }
 
     /**
+     * Load the project tree from disk into the mem-fs editor.
+     *
+     * Thin seam over {@link loadProjectIntoEditor} so the initial load can be overridden in tests
+     * (e.g. to simulate an unreadable project) without a spy on module exports.
+     *
+     * @param editor - the mem-fs editor to populate
+     * @param projectRoot - absolute path of the project to load
+     */
+    protected static async loadProject(editor: Editor, projectRoot: string): Promise<void> {
+        await loadProjectIntoEditor(editor, projectRoot);
+    }
+
+    /**
+     * Commit the staged mem-fs changes to disk.
+     *
+     * Thin seam over {@link commitFileSystemChanges} so the commit step can be overridden in
+     * tests (e.g. to simulate a filesystem failure) without a spy on module exports.
+     *
+     * @param fs - the mem-fs editor whose changes should be persisted
+     */
+    protected static async commitChanges(fs: Editor): Promise<void> {
+        await commitFileSystemChanges(fs);
+    }
+
+    /**
+     * Run the migration for the resolved project info, dispatching by project type.
+     *
+     * @param editor
+     * @param projectInfo
+     * @param messages
+     * @param opts
+     * @param opts.vscode
+     * @param opts.ui5SnapshotUrl
+     * @param opts.internalToggle
+     * @param opts.strict
+     */
+    private static async runMigrationForProjectInfo(
+        editor: Editor,
+        projectInfo: ImportProjectInfo,
+        messages: Message[],
+        opts: { vscode: any; ui5SnapshotUrl?: string; internalToggle: boolean; strict: boolean }
+    ): Promise<{ result: boolean; messages: Message[] }> {
+        const isSupportedApp =
+            projectInfo.isSAPApp ||
+            projectInfo.FEVersion === FioriElementsVersion.v2 ||
+            projectInfo.FEVersion === FioriElementsVersion.v4 ||
+            projectInfo.type === MigrationTypes.projectExtension;
+
+        if (isSupportedApp && checkForErrors(messages)) {
+            const { messages: copyMessages, result } = await this.copyCommonFiles(
+                editor,
+                projectInfo,
+                opts.vscode,
+                opts.ui5SnapshotUrl,
+                opts.internalToggle,
+                opts.strict
+            );
+            return { result, messages: messages.concat(copyMessages) };
+        }
+        if (projectInfo.type === MigrationTypes.library) {
+            const { messages: copyMessages, result } = await this.copyLibraryFiles(editor, projectInfo);
+            return { result, messages: messages.concat(copyMessages) };
+        }
+        if (projectInfo.uiAdaptation) {
+            const { messages: copyMessages, result } = await this.copyAdaptationFiles(
+                editor,
+                projectInfo,
+                opts.ui5SnapshotUrl
+            );
+            return { result, messages: messages.concat(copyMessages) };
+        }
+        return {
+            result: false,
+            messages: messages.concat({
+                type: 'ERROR',
+                description: i18nText('ERROR_FAILED_TO_GET_PROJECT_INFO'),
+                code: MigrationErrorCode.PROJECT_INFO_FAILED
+            })
+        };
+    }
+
+    /**
      * Copy files from templates into the project
      * Orchestrates the migration process through distinct phases
      *
+     * @param fs - mem-fs editor
      * @param projectInfo - Project information
      * @param vscode - VS Code context
      * @param ui5SnapshotUrl - UI5 snapshot URL
@@ -234,9 +251,10 @@ export class ProjectMigrator {
      * @returns Migration result with status and messages
      */
     private static async copyCommonFiles(
+        fs: Editor,
         projectInfo: ImportProjectInfo,
         vscode: any,
-        ui5SnapshotUrl: string,
+        ui5SnapshotUrl?: string,
         internalToggle: boolean = false,
         strict: boolean = false
     ): Promise<{ result: boolean; messages: Message[] }> {
@@ -245,17 +263,18 @@ export class ProjectMigrator {
 
         try {
             // Detect TypeScript project
-            const isTypeScriptApp = await ProjectMigrator.detectTypeScriptApp(rootPath, projectInfo.webappPath);
+            const isTypeScriptApp = await ProjectMigrator.detectTypeScriptApp(fs, rootPath, projectInfo.webappPath);
 
             // Prepare configuration data
-            const configData = await prepareConfigurationData(projectInfo, projectInfo.ui5Version, isTypeScriptApp);
+            const configData = await prepareConfigurationData(fs, projectInfo, projectInfo.ui5Version, isTypeScriptApp);
 
             // Phase 1: Setup project structure
-            const { webappPath, keepIndex } = await setupProjectStructure(projectInfo, rootPath);
+            const { webappPath, keepIndex } = await setupProjectStructure(fs, projectInfo, rootPath);
             projectInfo.webappPath = webappPath;
 
             // Phase 2: Assemble template data
             const templateContext = await assembleTemplateData({
+                fs,
                 projectInfo,
                 rootPath,
                 projectData: configData.projectData,
@@ -306,6 +325,7 @@ export class ProjectMigrator {
             // Phase 3: Generate app settings
             const sourceTemplateType = determineSourceTemplateType(projectInfo, MigrationTypes);
             await generateAppSettings({
+                fs,
                 rootPath,
                 templateData: templateContext.templateData,
                 destination,
@@ -321,6 +341,7 @@ export class ProjectMigrator {
 
             // Phase 4: Apply all templates
             await applyAllTemplates({
+                fs,
                 projectInfo,
                 rootPath,
                 templateData: templateContext.templateData,
@@ -335,6 +356,7 @@ export class ProjectMigrator {
 
             // Phase 5: Post-processing
             await postProcessMigration({
+                fs,
                 projectInfo,
                 rootPath,
                 manifestJSON: templateContext.manifestJSON,
@@ -348,7 +370,7 @@ export class ProjectMigrator {
 
             // Phase 6: TypeScript setup (if TypeScript app detected)
             if (isTypeScriptApp) {
-                const tsMessages = await ProjectMigrator.setupTypeScript(rootPath);
+                const tsMessages = await ProjectMigrator.setupTypeScript(fs, rootPath);
                 messages.push(...tsMessages);
             }
 
@@ -356,7 +378,14 @@ export class ProjectMigrator {
         } catch (e) {
             return {
                 result: false,
-                messages: [...messages, { type: 'ERROR', description: createMigrationErrorMessage(e) }]
+                messages: [
+                    ...messages,
+                    {
+                        type: 'ERROR',
+                        description: createMigrationErrorMessage(e),
+                        code: getNodeErrorCode(e) ?? MigrationErrorCode.MIGRATION_FAILED
+                    }
+                ]
             };
         }
     }
@@ -364,25 +393,29 @@ export class ProjectMigrator {
     /**
      * Copy files from templates into the project
      *
+     * @param fs - mem-fs editor
      * @param projectInfo
      * @param snapshotUrl
      */
     private static async copyAdaptationFiles(
+        fs: Editor,
         projectInfo: ImportProjectInfo,
-        snapshotUrl: string
+        snapshotUrl?: string
     ): Promise<{ fs: Editor; result: boolean; messages: Message[] }> {
-        return copyAdaptationFiles(projectInfo, snapshotUrl, undefined);
+        return copyAdaptationFiles(fs, projectInfo, snapshotUrl);
     }
 
     /**
      * Copy files from templates into the project
      *
+     * @param fs
      * @param projectInfo
      */
     private static async copyLibraryFiles(
+        fs: Editor,
         projectInfo: ImportProjectInfo
     ): Promise<{ fs: Editor; result: boolean; messages: Message[] }> {
-        return copyLibraryFiles(projectInfo);
+        return copyLibraryFiles(fs, projectInfo);
     }
 
     /**
@@ -390,17 +423,19 @@ export class ProjectMigrator {
      * Generates tsconfig.json and TypeScript devDependencies via {@link enableTypescript},
      * then patches ui5-local.yaml and ui5-mock.yaml with the transpile middleware and task.
      *
+     * @param fs - The mem-fs editor.
      * @param rootPath - The project root path.
      * @returns Messages to surface to the user after setup.
      */
-    private static async setupTypeScript(rootPath: string): Promise<Message[]> {
+    private static async setupTypeScript(fs: Editor, rootPath: string): Promise<Message[]> {
         const messages: Message[] = [];
         try {
-            await enableTypescript(rootPath, getCurrentEditor());
+            await enableTypescript(rootPath, fs);
         } catch (err) {
             messages.push({
                 type: 'ERROR',
-                description: `Error enabling TypeScript: ${err instanceof Error ? err.message : String(err)}`
+                description: `Error enabling TypeScript: ${err instanceof Error ? err.message : String(err)}`,
+                code: getNodeErrorCode(err) ?? MigrationErrorCode.TYPESCRIPT_SETUP_FAILED
             });
             return messages;
         }
@@ -408,15 +443,13 @@ export class ProjectMigrator {
         for (const yamlName of [FileName.UI5LocalYaml, FileName.UI5MockYaml]) {
             const yamlPath = join(rootPath, yamlName);
 
-            if (await exists(yamlPath)) {
-                // NOSONAR - Only 2 files, acceptable sequential check
-                // readFile and updateFile are sync mem-fs operations
-                const yamlContent = readFile(yamlPath);
+            if (fileExists(fs, yamlPath)) {
+                const yamlContent = readFile(fs, yamlPath);
 
                 const yamlConfig = await UI5Config.newInstance(yamlContent); // NOSONAR - Sequential YAML parsing required
                 yamlConfig.addCustomMiddleware([ui5TSSupport.middleware]);
                 yamlConfig.addCustomTasks([ui5TSSupport.task]);
-                updateFile(yamlPath, yamlConfig.toString());
+                updateFile(fs, yamlPath, yamlConfig.toString());
             }
         }
         messages.push({
@@ -432,11 +465,12 @@ export class ProjectMigrator {
      * Falls back to scanning the webapp folder for .ts files directly, since after a download from ABAP
      * the project will not yet have a tsconfig.json — it is added as part of the migration itself.
      *
+     * @param fs - The mem-fs editor.
      * @param rootPath - The project root path.
      * @param webappPath - The relative path to the webapp folder.
      * @returns True if the project contains TypeScript source files.
      */
-    private static async detectTypeScriptApp(rootPath: string, webappPath: string): Promise<boolean> {
+    private static async detectTypeScriptApp(fs: Editor, rootPath: string, webappPath: string): Promise<boolean> {
         const webappFullPath = join(rootPath, webappPath);
 
         // Try getAppProgrammingLanguage first (needs tsconfig.json and package.json)
@@ -452,43 +486,35 @@ export class ProjectMigrator {
             return true;
         }
 
-        return ProjectMigrator.webappHasTypeScriptFile(webappFullPath);
+        return ProjectMigrator.webappHasTypeScriptFile(fs, webappFullPath);
     }
 
     /**
      * Scans the webapp folder for a TypeScript source file (.ts, excluding .d.ts).
-     * During migration the downloaded files live in the uncommitted mem-fs editor, so when an
-     * editor with a store is in context the mem-fs store is scanned; otherwise the real disk is read.
+     * The migration tree is loaded into the mem-fs store, so the staged files are scanned.
      *
+     * @param fs - The mem-fs editor.
      * @param webappFullPath - Absolute path to the webapp folder.
      * @returns True if a non-declaration .ts file is present under the webapp folder.
      */
-    private static async webappHasTypeScriptFile(webappFullPath: string): Promise<boolean> {
+    private static webappHasTypeScriptFile(fs: Editor, webappFullPath: string): boolean {
         const isTypeScriptFile = (filePath: string): boolean => filePath.endsWith('.ts') && !filePath.endsWith('.d.ts');
 
-        const editor = getCurrentEditor();
-        if (editor && hasStore(editor)) {
-            // mem-fs mode: scan staged files under the webapp folder (paths use forward slashes)
-            const normalizedPrefix = webappFullPath.replaceAll('\\', '/').replace(/\/?$/, '/');
-            let found = false;
-            editor.store.each((file) => {
-                if (file.state === 'deleted') {
-                    return;
-                }
-                const normalizedFilePath = file.path.replaceAll('\\', '/');
-                if (normalizedFilePath.startsWith(normalizedPrefix) && isTypeScriptFile(normalizedFilePath)) {
-                    found = true;
-                }
-            });
-            return found;
-        }
-
-        // No editor context: scan the real filesystem
-        if (!(await exists(webappFullPath))) {
+        if (!hasStore(fs)) {
             return false;
         }
-        return (await readdir(webappFullPath, { recursive: true })).some(
-            (f) => typeof f === 'string' && isTypeScriptFile(f)
-        );
+        // Scan staged files under the webapp folder (paths use forward slashes)
+        const normalizedPrefix = webappFullPath.replaceAll('\\', '/').replace(/\/?$/, '/');
+        let found = false;
+        fs.store.each((file) => {
+            if (file.state === 'deleted') {
+                return;
+            }
+            const normalizedFilePath = file.path.replaceAll('\\', '/');
+            if (normalizedFilePath.startsWith(normalizedPrefix) && isTypeScriptFile(normalizedFilePath)) {
+                found = true;
+            }
+        });
+        return found;
     }
 }

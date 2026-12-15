@@ -1,9 +1,5 @@
-import fs from 'node:fs';
-
-import type { ToolsLogger } from '@sap-ux/logger';
-import { getMtaServices, isMtaProject } from '@sap-ux/adp-tooling';
 import type { CfConfig, SystemLookup } from '@sap-ux/adp-tooling';
-import { validateEmptyString, validateNamespaceAdp, validateProjectName } from '@sap-ux/project-input-validator';
+import { validateNamespaceAdp, validateProjectName } from '@sap-ux/project-input-validator';
 
 import { t } from '../../../utils/i18n.js';
 import { isString } from '../../../utils/type-guards.js';
@@ -112,54 +108,13 @@ export async function validateEnvironment(
 }
 
 /**
- * Validates the project path.
+ * Throws the error message of a failed validator result; does nothing when the result is `true`.
  *
- * @param {string} projectPath - The path to the project.
- * @param {ToolsLogger} logger - The logger.
- * @returns {Promise<string | boolean>} Returns true if the project path is valid, otherwise returns an error message.
+ * @param {string | boolean} result - The validator result to assert.
+ * @throws {Error} When the result is an error message string.
  */
-export async function validateProjectPath(projectPath: string, logger: ToolsLogger): Promise<string | boolean> {
-    const validationResult = validateEmptyString(projectPath);
-    if (typeof validationResult === 'string') {
-        return validationResult;
+export function assertValidationPassed(result: string | boolean): void {
+    if (isString(result)) {
+        throw new Error(result);
     }
-
-    if (!fs.existsSync(projectPath)) {
-        return t('error.projectDoesNotExist');
-    }
-
-    if (!isMtaProject(projectPath)) {
-        return t('error.projectDoesNotExistMta');
-    }
-
-    try {
-        const services = await getMtaServices(projectPath, logger);
-        if (services.length < 1) {
-            return t('error.noAdaptableBusinessServiceFoundInMta');
-        }
-    } catch (e) {
-        logger?.error(`Failed to get MTA services: ${e.message}`);
-        return t('error.noAdaptableBusinessServiceFoundInMta');
-    }
-
-    return true;
-}
-
-/**
- * Validate business solution name.
- *
- * @param {string} value - Value to validate.
- * @returns {string | boolean} Validation result.
- */
-export function validateBusinessSolutionName(value: string): string | boolean {
-    const validationResult = validateEmptyString(value);
-    if (typeof validationResult === 'string') {
-        return validationResult;
-    }
-
-    if (/^[a-z0-9][a-z0-9._-]*$/.test(value)) {
-        return true;
-    }
-
-    return t('error.businessSolutionNameInvalid');
 }

@@ -1,6 +1,8 @@
 import { i18nText } from '../i18n.js';
-import type { BackendConfig, Message, NeoappDestination, TemplateData } from '../types.js';
+import type { FioriToolsProxyConfigBackend } from '@sap-ux/ui5-config';
+import type { Message, NeoappDestination, TemplateData } from '../types.js';
 import { getMessageType } from '../utils/validation-severity.js';
+import { MigrationErrorCode } from '../utils/error-codes.js';
 
 /**
  * Updates YAML backends by removing default /sap backend if no datasource exists
@@ -29,7 +31,7 @@ export function updateYamlBackends(proxyConfigInput: any, templateData: Template
     );
     // only add a backend for the service path if no matching backends exist
     if (matchingBackends?.length === 0) {
-        proxyConfig?.backend?.forEach((backendObj: BackendConfig) => {
+        proxyConfig?.backend?.forEach((backendObj: FioriToolsProxyConfigBackend) => {
             if (
                 backendObj?.path === '/sap' &&
                 templateData.service?.servicePath &&
@@ -58,30 +60,34 @@ export function updateYamlBackends(proxyConfigInput: any, templateData: Template
  */
 export function updateNeoYamlBackends(
     neoappDestinations: NeoappDestination[],
-    proxyBackend: BackendConfig[],
+    proxyBackend: FioriToolsProxyConfigBackend[],
     templateData: TemplateData,
     messages: Message[],
     destination: string | undefined,
     firstNeoAppDestination?: string,
     strict: boolean = false
-): BackendConfig[] {
-    let backendRoutes: BackendConfig[] = [];
+): FioriToolsProxyConfigBackend[] {
+    let backendRoutes: FioriToolsProxyConfigBackend[] = [];
     let noBackendURL = false;
+    // Note: MIGRATION_NO_BACKEND_URL semantically means "no backend URL configured",
+    // but we use MISSING_ODATA_SERVICE code as it's the closest match in the enum.
+    // This groups similar backend configuration issues together in telemetry.
     const noUrlMessage: Message = {
         type: getMessageType('WARNING', strict, true),
         description: i18nText('MIGRATION_NO_BACKEND_URL'),
         messageUrl:
-            'https://help.sap.com/docs/SAP_FIORI_tools/17d50220bcd848aa854c9c182d65b699/70d41f3ee29d453a90efab3ce025d450.html'
+            'https://help.sap.com/docs/SAP_FIORI_tools/17d50220bcd848aa854c9c182d65b699/70d41f3ee29d453a90efab3ce025d450.html',
+        code: MigrationErrorCode.MISSING_ODATA_SERVICE
     };
     neoappDestinations?.forEach((neoappDestination: NeoappDestination) => {
-        const backend: BackendConfig = {
+        const backend: FioriToolsProxyConfigBackend = {
             path: neoappDestination.path,
             destination: neoappDestination.name,
             url: ''
         };
         if (destination === backend.destination || firstNeoAppDestination === backend.destination) {
             //destination from the webview
-            backend.url = templateData.ui5Yaml?.proxyHost;
+            backend.url = templateData.ui5Yaml?.proxyHost ?? '';
             backend.destination = templateData.ui5Yaml?.destination;
             if (templateData.ui5Yaml?.client !== '') {
                 backend.client = templateData.ui5Yaml?.client;

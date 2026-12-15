@@ -114,12 +114,17 @@ export const LookupUi5DocumentationOutputSchema = zod
     })
     .catchall(zod.unknown());
 
-export const ODataMetadataEntrySchema = zod.object({
+const oDataMetadataEntryCommon = {
     id: zod.string(),
     url: zod.string(),
-    metadata: zod.string(),
     model: zod.record(zod.string(), zod.unknown()).optional()
-});
+};
+
+export const ODataMetadataEntrySchema = zod.union([
+    zod.object({ ...oDataMetadataEntryCommon, metadata: zod.string() }),
+    zod.object({ ...oDataMetadataEntryCommon, metadataFile: zod.string(), sizeBytes: zod.number() }),
+    zod.object({ ...oDataMetadataEntryCommon, error: zod.string() })
+]);
 
 export const ReadODataMetadataOutputSchema = zod.object({
     entries: zod.array(ODataMetadataEntrySchema)
@@ -134,9 +139,17 @@ export const OpenAdaptationEditorOutputSchema = zod.object({
 });
 
 export const GenerateAdaptationProjectOutputSchema = zod.object({
-    status: zod.string(),
+    status: zod.enum(['Success', 'InputRequired', 'Error']),
     message: zod.string(),
-    projectPath: zod.string().optional()
+    phase: zod
+        .enum(['validation', 'generation'])
+        .optional()
+        .describe('Error phase: before creation or during the generator command.'),
+    projectPath: zod.string().optional().describe('Absolute path to the generated adaptation application root.'),
+    mtaRoot: zod.string().optional().describe('Cloud Foundry only. Absolute path to the containing MTA project.'),
+    missingFields: zod.array(zod.string()).optional(),
+    choices: zod.record(zod.string(), zod.array(zod.object({ value: zod.string(), label: zod.string() }))).optional(),
+    issues: zod.array(zod.object({ field: zod.string(), code: zod.string(), message: zod.string() })).optional()
 });
 
 export const AdpControllerExtensionOutputSchema = zod.object({
@@ -144,6 +157,11 @@ export const AdpControllerExtensionOutputSchema = zod.object({
     message: zod.string(),
     appPath: zod.string(),
     changes: zod.array(zod.string())
+});
+export const DownloadAppResourcesOutputSchema = zod.object({
+    status: zod.string(),
+    message: zod.string(),
+    appPath: zod.string()
 });
 
 export const ExecuteFunctionalityOutputSchema = zod.object({

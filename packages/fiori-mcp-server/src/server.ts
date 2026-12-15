@@ -27,7 +27,8 @@ import {
     readODataMetadataAdp,
     lookupUi5Documentation,
     tools,
-    adpToolNames
+    adpToolNames,
+    downloadBaseApp
 } from './tools/index.js';
 import { stopBrowser } from './tools/run-rta-workflow-step/browser/index.js';
 import { TelemetryHelper, unknownTool, type TelemetryData } from './telemetry/index.js';
@@ -43,11 +44,13 @@ import type {
     OpenAdaptationEditorInput,
     AdpControllerExtensionInput,
     RunRtaWorkflowStepInput,
-    ReadODataMetadataInput,
-    LookupUi5DocumentationInput
+    DownloadAppResourcesInput,
+    LookupUi5DocumentationInput,
+    ReadODataMetadataInput
 } from './types/index.js';
 import type { GeneratorConfigOData, GeneratorConfigCAP } from './tools/schemas/index.js';
 import { logger } from './utils/logger.js';
+import { stopEditorSessions } from './adaptation-editor/editor-session.js';
 
 type ToolArgs =
     | DocSearchInput
@@ -63,11 +66,19 @@ type ToolArgs =
     | AdpControllerExtensionInput
     | RunRtaWorkflowStepInput
     | ReadODataMetadataInput
+    | DownloadAppResourcesInput
     | LookupUi5DocumentationInput
     | Record<string, unknown>;
 
 const FALLBACK_PROTOCOL_VERSION = '2024-11-05';
 
+/**
+ * Picks a protocol version to report back: the requested one if supported, else
+ * the fallback, else the newest supported version.
+ *
+ * @param requested Protocol version the client asked for.
+ * @returns The negotiated protocol version.
+ */
 function negotiateProtocolVersion(requested: string): string {
     if (SUPPORTED_PROTOCOL_VERSIONS.includes(requested)) {
         return requested;
@@ -127,6 +138,7 @@ export class FioriFunctionalityServer {
     private setupErrorHandling(): void {
         this.server.onerror = (error): void => logger.error(`[MCP Error] ${error}`);
         const shutdown = async (): Promise<void> => {
+            await stopEditorSessions();
             await stopBrowser();
             await this.server.close();
             process.exit(0);
@@ -315,6 +327,9 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
                     case 'read_odata_metadata_adp':
                         result = await readODataMetadataAdp(args as ReadODataMetadataInput);
                         break;
+                    case 'download_base_app_adp':
+                        result = await downloadBaseApp(args as DownloadAppResourcesInput);
+                        break;
                     case 'lookup_ui5_documentation':
                         result = await lookupUi5Documentation(args as LookupUi5DocumentationInput);
                         break;
@@ -342,6 +357,7 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
                 logger.debug(error);
                 const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
                 return {
+                    isError: true,
                     content: [
                         {
                             type: 'text',

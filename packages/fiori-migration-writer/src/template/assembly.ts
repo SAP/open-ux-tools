@@ -4,6 +4,7 @@
 import { FileName } from '../project-spec-types.js';
 import type { PackageJsonMigrate, TemplateData, Ui5Yaml, TemplateAssemblyContext } from '../types.js';
 import { readManifest, MigrationError, devDependencies, ui5Dependencies, v4MockServerDep } from '../utils/index.js';
+import { MigrationErrorCode, getNodeErrorCode } from '../utils/error-codes.js';
 import { buildUrlParam, disableCacheParam } from '../utils/common.js';
 import { prepareFlpConfiguration } from '../config/flp/intent.js';
 import { generatePackageJsonConfig } from '../config/package-json.js';
@@ -33,6 +34,7 @@ export interface AssembledTemplateData {
  */
 export async function assembleTemplateData(context: TemplateAssemblyContext): Promise<AssembledTemplateData> {
     const {
+        fs,
         projectInfo,
         rootPath,
         projectData,
@@ -64,10 +66,7 @@ export async function assembleTemplateData(context: TemplateAssemblyContext): Pr
     const testFlpSandboxHtml = 'test/flpSandbox.html';
 
     // Prepare FLP sandbox configuration and intents
-    const { flpSandboxAvailable, appIntent, appMockIntent } = await prepareFlpConfiguration(
-        projectInfo,
-        semanticObject
-    );
+    const { flpSandboxAvailable, appIntent, appMockIntent } = prepareFlpConfiguration(fs, projectInfo, semanticObject);
 
     // Generate URL parameters for different scenarios
     const urlParam = buildUrlParam(sapClientParam, disableCacheParam);
@@ -81,9 +80,14 @@ export async function assembleTemplateData(context: TemplateAssemblyContext): Pr
     // Read manifest.json
     let manifestJSON;
     try {
-        manifestJSON = await readManifest(rootPath, projectInfo.webappPath, projectInfo.uiAdaptation);
+        manifestJSON = await readManifest(rootPath, projectInfo.webappPath, projectInfo.uiAdaptation, fs);
     } catch (e) {
-        throw new MigrationError(e, FileName.Manifest);
+        throw new MigrationError(
+            e,
+            FileName.Manifest,
+            false,
+            getNodeErrorCode(e) ?? MigrationErrorCode.MANIFEST_PARSE_ERROR
+        );
     }
 
     // Check if project has datasource (affects mock and local config inclusion)
@@ -94,7 +98,7 @@ export async function assembleTemplateData(context: TemplateAssemblyContext): Pr
         ...devDependencies
     };
 
-    const packageJson: PackageJsonMigrate = await generatePackageJsonConfig({
+    const packageJson: PackageJsonMigrate = generatePackageJsonConfig(fs, {
         projectInfo,
         moduleName,
         moduleDescription,

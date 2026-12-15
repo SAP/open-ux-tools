@@ -92,10 +92,10 @@ jobs:
                         C:\Users\runneradmin\AppData\Local\ms-playwright
                       ${{ runner.os != 'Windows' }}:
                         ~/.cache/ms-playwright
-                  key: playwright-browsers-chromium-os-${{ matrix.os }}-node-version-${{ matrix.node-version }}
+                  key: playwright-browsers-chromium-${{ hashFiles('packages/playwright/package.json') }}-${{ matrix.os }}-node-version-${{ matrix.node-version }}
             - name: Install playwright chromium browsers
               if: steps.cache-playwright-browsers.outputs.cache-hit != 'true'
-              run: npx playwright install chromium
+              run: cd packages/playwright && pnpm exec playwright install chromium
             - name: Run integration tests
               run: pnpm run test:integration
               env:
@@ -250,6 +250,13 @@ jobs:
               uses: jacobtomlinson/gha-find-replace@2ff30f644d2e0078fc028beb9193f5ff0dcad39e # v3
               with:
                   include: packages/sap-systems-ext/src/utils/telemetryHelper.ts
+                  find: 'ApplicationInsightsInstrumentationKeyPLACEH0LDER'
+                  replace: ${{ secrets.INSTRUMENTATION_KEY }}
+                  regex: false
+            - name: Set instrumentation key in create
+              uses: jacobtomlinson/gha-find-replace@2ff30f644d2e0078fc028beb9193f5ff0dcad39e # v3
+              with:
+                  include: packages/create/src/cli/migrate/telemetry.ts
                   find: 'ApplicationInsightsInstrumentationKeyPLACEH0LDER'
                   replace: ${{ secrets.INSTRUMENTATION_KEY }}
                   regex: false

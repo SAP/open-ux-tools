@@ -1,5 +1,213 @@
 # @sap-ux/ui5-library-reference-sub-generator
 
+## 1.0.67
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.22 → 2.0.23
+- @sap-ux/fiori-generator-shared 1.4.10 → 1.4.11
+- @sap-ux/ui5-library-reference-inquirer 1.0.66 → 1.0.67
+
+## 1.0.66
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+- @sap-ux/telemetry 2.0.21 → 2.0.22
+- @sap-ux/ui5-library-reference-inquirer 1.0.65 → 1.0.66
+- @sap-ux/ui5-library-reference-writer 1.0.31 → 1.0.32
+
+## 1.0.65
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/ui5-library-reference-inquirer 1.0.64 → 1.0.65
+
+## 1.0.64
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/telemetry 2.0.20 → 2.0.21
+- @sap-ux/ui5-library-reference-writer 1.0.30 → 1.0.31
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/ui5-library-reference-inquirer 1.0.63 → 1.0.64
+
+## 1.0.63
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/telemetry 2.0.19 → 2.0.20
+- @sap-ux/ui5-library-reference-inquirer 1.0.62 → 1.0.63
+- @sap-ux/ui5-library-reference-writer 1.0.29 → 1.0.30
+
+## 1.0.62
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/ui5-library-reference-inquirer 1.0.61 → 1.0.62
+
+## 1.0.61
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/telemetry 2.0.18 → 2.0.19
+- @sap-ux/ui5-library-reference-inquirer 1.0.60 → 1.0.61
+
+## 1.0.60
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/telemetry 2.0.17 → 2.0.18
+- @sap-ux/ui5-library-reference-inquirer 1.0.59 → 1.0.60
+- @sap-ux/ui5-library-reference-writer 1.0.28 → 1.0.29
+
+## 1.0.59
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+- @sap-ux/ui5-library-reference-inquirer 1.0.58 → 1.0.59
+
+## 1.0.58
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/telemetry 2.0.16 → 2.0.17
+- @sap-ux/ui5-library-reference-inquirer 1.0.57 → 1.0.58
+- @sap-ux/ui5-library-reference-writer 1.0.27 → 1.0.28
+
+## 1.0.57
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.15 → 2.0.16
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/project-access 2.3.4 → 2.3.5
+- @sap-ux/ui5-library-reference-inquirer 1.0.56 → 1.0.57
+- @sap-ux/ui5-library-reference-writer 1.0.26 → 1.0.27
+
+## 1.0.56
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+- @sap-ux/ui5-library-reference-inquirer 1.0.55 → 1.0.56
+
+## 1.0.55
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.27 → 1.3.0
+- @sap-ux/ui5-library-reference-inquirer 1.0.54 → 1.0.55
+
+## 1.0.54
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.26 → 1.2.27
+- @sap-ux/ui5-library-reference-inquirer 1.0.53 → 1.0.54
+
+## 1.0.53
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.14 → 2.0.15
+- @sap-ux/fiori-generator-shared 1.2.25 → 1.2.26
+- @sap-ux/ui5-library-reference-inquirer 1.0.52 → 1.0.53
+- @sap-ux/project-access 2.3.3 → 2.3.4
+- @sap-ux/ui5-library-reference-writer 1.0.25 → 1.0.26
+
+## 1.0.52
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Upgrade i18next 26.3.6 → 26.5.11 [[d5e9708](https://github.com/SAP/open-ux-tools/commit/d5e9708d60338e575b72fa2dcd64af87120270ef)]
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.24 → 1.2.25
+- @sap-ux/ui5-library-reference-inquirer 1.0.51 → 1.0.52
+- @sap-ux/telemetry 2.0.13 → 2.0.14
+- @sap-ux/project-access 2.3.2 → 2.3.3
+- @sap-ux/ui5-library-reference-writer 1.0.24 → 1.0.25
+
+## 1.0.51
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.1 → 2.3.2
+- @sap-ux/fiori-generator-shared 1.2.23 → 1.2.24
+- @sap-ux/telemetry 2.0.12 → 2.0.13
+- @sap-ux/ui5-library-reference-inquirer 1.0.50 → 1.0.51
+- @sap-ux/ui5-library-reference-writer 1.0.23 → 1.0.24
+
+## 1.0.50
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.2.22 → 1.2.23
+- @sap-ux/telemetry 2.0.11 → 2.0.12
+- @sap-ux/ui5-library-reference-inquirer 1.0.49 → 1.0.50
+
+## 1.0.49
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/telemetry 2.0.10 → 2.0.11
+- @sap-ux/fiori-generator-shared 1.2.21 → 1.2.22
+- @sap-ux/ui5-library-reference-inquirer 1.0.48 → 1.0.49
+- @sap-ux/project-access 2.3.0 → 2.3.1
+- @sap-ux/ui5-library-reference-writer 1.0.22 → 1.0.23
+
 ## 1.0.48
 
 ### Patch Changes

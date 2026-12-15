@@ -305,7 +305,7 @@ builder:
 `;
 
 exports[`CF Writer Generate deployment config for CAP project Add destination instance to a HTML5 app inside a CAP project 2`] = `
-"_schema-version: \\"3.1\\"
+"_schema-version: '3.1'
 ID: cappapp
 version: 1.0.0
 description: A simple CAP project.

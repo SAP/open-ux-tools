@@ -7,6 +7,7 @@ export * from './abap/index.js';
 export * from './factory.js';
 export * from './proxy.js';
 export * from './auth/index.js';
+export * from './auth/reentrance-ticket/on-prem.js';
 export * from './abap/message.js';
 export { ServiceType } from './abap/catalog/base.js';
 export { AxiosError, AxiosRequestConfig, isAxiosError };

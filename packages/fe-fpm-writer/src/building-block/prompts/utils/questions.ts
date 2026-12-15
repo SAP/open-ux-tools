@@ -73,7 +73,11 @@ export function getAnnotationPathQualifierPrompt(
                   const bindingContext: { type: BindingContextType; isCollection?: boolean } = bindingContextType
                       ? {
                             type: bindingContextType,
-                            isCollection: answers.buildingBlockData.buildingBlockType === BuildingBlockType.Table
+                            // Table and Tree Table are both collection-based (their LineItem must come
+                            // from a to-many path), so restrict qualifier choices to collection-valued paths.
+                            isCollection: [BuildingBlockType.Table, BuildingBlockType.TreeTable].includes(
+                                answers.buildingBlockData.buildingBlockType
+                            )
                         }
                       : { type: 'absolute' };
                   const choices = transformChoices(

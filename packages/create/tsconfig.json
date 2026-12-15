@@ -32,6 +32,12 @@
       "path": "../cap-config-writer"
     },
     {
+      "path": "../feature-toggle"
+    },
+    {
+      "path": "../fiori-migration-writer"
+    },
+    {
       "path": "../flp-config-inquirer"
     },
     {
@@ -63,6 +69,9 @@
     },
     {
       "path": "../system-access"
+    },
+    {
+      "path": "../telemetry"
     },
     {
       "path": "../ui5-config"

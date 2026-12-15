@@ -1,4 +1,3 @@
-// eslint-disable-next-line sonarjs/no-implicit-dependencies
 import type { ReaderCollection } from '@ui5/fs';
 import { create as createStorage } from 'mem-fs';
 import { create } from 'mem-fs-editor';
@@ -16,7 +15,7 @@ import { createRequire } from 'node:module';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-// eslint-disable-next-line sonarjs/no-implicit-dependencies
+
 import type { MiddlewareUtils } from '@ui5/server';
 import {
     getWebappPath,
@@ -82,6 +81,7 @@ import { readFileSync } from 'node:fs';
 import { getIntegrationCard } from './utils/cards.js';
 import { createPropertiesI18nEntries } from '@sap-ux/i18n';
 import { AdaptationProjectType, type AbapServiceProvider } from '@sap-ux/axios-extension';
+import { addRtaRelayApis } from './rta-relay.js';
 
 const DEFAULT_LIVERELOAD_PORT = 35729;
 
@@ -131,6 +131,7 @@ type RtaDeveloperModeTemplateConfig = {
  */
 export class FlpSandbox {
     private adp?: AdpPreview;
+    private rtaRelay?: ReturnType<typeof addRtaRelayApis>;
     private manifest: Manifest;
     protected onChangeRequest: OnChangeRequestHandler | undefined;
     protected templateConfig: TemplateConfig;
@@ -204,6 +205,9 @@ export class FlpSandbox {
             this.logger
         );
         this.adp = adp;
+        if (adp) {
+            this.rtaRelay ??= addRtaRelayApis(this.router, process.env.SAP_FIORI_MCP_ADP_RELAY_TOKEN ?? '');
+        }
         this.manifest = manifest;
 
         await addApp(
@@ -454,10 +458,14 @@ export class FlpSandbox {
             res.redirect(302, `${redirectUrl.pathname}${redirectUrl.search}`);
             return;
         }
+        const rtaRelayTag = this.rtaRelay?.clientTag(req['ui5-patched-router']?.baseUrl ?? req.baseUrl) ?? '';
         const html = (await this.generateSandboxForEditor(req, rta, editor)).replace(
             '</body>',
-            `</body>\n<!-- livereload disabled for editor </body>-->`
+            `${rtaRelayTag}</body>\n<!-- livereload disabled for editor </body>-->`
         );
+        if (this.rtaRelay) {
+            res.set('Cache-Control', 'no-store');
+        }
         this.sendResponse(res, 'text/html', 200, html);
     }
 
@@ -783,16 +791,16 @@ export class FlpSandbox {
      * @returns the template for the sandbox HTML file
      */
     private async getSandboxTemplate(ui5Version: Ui5Version): Promise<string> {
-        this.logger.info(
-            `Using sandbox template for UI5 version: ${ui5Version.major}.${ui5Version.minor}.${ui5Version.patch}${
-                ui5Version.label ? `-${ui5Version.label}` : ''
-            }.`
-        );
         const qualifies = qualifiesForNewSandbox(ui5Version);
         const legacyConfigPresent = qualifies
             ? await this.hasLegacySandboxConfig(ui5Version, this.templateConfig.baseUrl)
             : false;
         const useNewSandbox = qualifies && this.flpConfig.useNewSandbox === true && !legacyConfigPresent;
+        this.logger.info(
+            `Using ${useNewSandbox ? 'new' : 'legacy'} sandbox template for UI5 version: ${ui5Version.major}.${ui5Version.minor}.${ui5Version.patch}${
+                ui5Version.label ? `-${ui5Version.label}` : ''
+            }.`
+        );
         if (qualifies && !useNewSandbox && !this.flpConfig.enhancedHomePage) {
             this.logger.info('New FLP Sandbox disabled in configuration.');
         }
