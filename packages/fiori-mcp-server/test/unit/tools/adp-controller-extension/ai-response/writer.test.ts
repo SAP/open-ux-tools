@@ -1,161 +1,198 @@
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readdirSync,
-    readFileSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { isAbsolute, join, sep } from 'node:path';
-import {
-    PathTraversalError,
-    resolveWithinAppPath,
-    writeExtractedFile
-} from '../../../../../src/tools/adp-controller-extension/ai-response/writer.js';
+import { jest } from '@jest/globals';
+import { isAbsolute, join, resolve, sep } from 'node:path';
+
+const mockLstatSync = jest.fn<(path: string) => { isSymbolicLink(): boolean }>();
+const mockRealpathSync = jest.fn<(path: string) => string>();
+const mockMkdirSync = jest.fn<(path: string, options: { recursive: boolean }) => void>();
+const mockWriteFileSync = jest.fn<(path: string, data: string, encoding: string) => void>();
+jest.unstable_mockModule('node:fs', () => ({
+    lstatSync: mockLstatSync,
+    realpathSync: mockRealpathSync,
+    mkdirSync: mockMkdirSync,
+    writeFileSync: mockWriteFileSync
+}));
+
+jest.unstable_mockModule('../../../../../src/utils/logger.js', () => ({
+    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }
+}));
+
+const { PathTraversalError, resolveWithinAppPath, writeExtractedFile } =
+    await import('../../../../../src/tools/adp-controller-extension/ai-response/writer.js');
+
+const APP_PATH = resolve(sep, 'project');
+const OUTSIDE = resolve(sep, 'outside');
+const inApp = (...parts: string[]): string => join(APP_PATH, ...parts);
+
+/**
+ * Fake filesystem state for one test.
+ * - `existing`: paths that have a directory entry
+ * - `links`: directory links (path → real target); also applied to everything below the link
+ * - `dangling`: links whose target does not exist
+ * - `fileLinks`: paths that are symlinks to files
+ */
+interface FakeFs {
+    existing?: string[];
+    links?: Record<string, string>;
+    dangling?: string[];
+    fileLinks?: string[];
+}
+
+const enoent = (path: string): Error => Object.assign(new Error(`ENOENT: ${path}`), { code: 'ENOENT' });
+
+function setupFs({ existing = [], links = {}, dangling = [], fileLinks = [] }: FakeFs): void {
+    const present = new Set([...existing, ...Object.keys(links), ...dangling, ...fileLinks]);
+    mockLstatSync.mockImplementation((path) => {
+        if (!present.has(path)) {
+            throw enoent(path);
+        }
+        return { isSymbolicLink: () => fileLinks.includes(path) || path in links || dangling.includes(path) };
+    });
+    mockRealpathSync.mockImplementation((path) => {
+        if (dangling.includes(path)) {
+            throw enoent(path);
+        }
+        const link = Object.keys(links).find((l) => path === l || path.startsWith(l + sep));
+        return link ? links[link] + path.slice(link.length) : path;
+    });
+}
 
 describe('ai-response/writer', () => {
-    let appPath: string;
-
     beforeEach(() => {
-        appPath = mkdtempSync(join(tmpdir(), 'adp-writer-'));
-    });
-
-    afterEach(() => {
-        rmSync(appPath, { recursive: true, force: true });
+        jest.clearAllMocks();
     });
 
     describe('resolveWithinAppPath', () => {
         test('accepts a relative path inside the project', () => {
-            expect(resolveWithinAppPath(appPath, 'webapp/changes/coding/A.js')).toBe(
+            expect(resolveWithinAppPath(APP_PATH, 'webapp/changes/coding/A.js')).toBe(
                 ['webapp', 'changes', 'coding', 'A.js'].join(sep)
             );
         });
 
         test('accepts an absolute path inside the project', () => {
-            const inside = join(appPath, 'webapp', 'changes', 'coding', 'A.js');
-            expect(resolveWithinAppPath(appPath, inside)).toBe(['webapp', 'changes', 'coding', 'A.js'].join(sep));
+            const inside = inApp('webapp', 'changes', 'coding', 'A.js');
+            expect(resolveWithinAppPath(APP_PATH, inside)).toBe(['webapp', 'changes', 'coding', 'A.js'].join(sep));
         });
 
         test('normalises backslashes', () => {
-            expect(resolveWithinAppPath(appPath, 'webapp\\changes\\coding\\A.js')).toBe(
+            expect(resolveWithinAppPath(APP_PATH, 'webapp\\changes\\coding\\A.js')).toBe(
                 ['webapp', 'changes', 'coding', 'A.js'].join(sep)
             );
         });
 
         test('returns a path outside the project for an absolute path outside the project', () => {
-            const result = resolveWithinAppPath(appPath, '/etc/passwd');
+            const result = resolveWithinAppPath(APP_PATH, '/etc/passwd');
             expect(result.startsWith('..') || isAbsolute(result)).toBe(true);
         });
 
         test('returns a path starting with .. for a relative path that escapes via ..', () => {
-            expect(resolveWithinAppPath(appPath, '../../etc/passwd')).toMatch(/^\.\./);
+            expect(resolveWithinAppPath(APP_PATH, '../../etc/passwd')).toMatch(/^\.\./);
         });
 
         test('returns a path starting with .. for a sibling directory sharing the same prefix', () => {
-            const sibling = `${appPath}-sibling/file.js`;
-            expect(resolveWithinAppPath(appPath, sibling)).toMatch(/^\.\./);
+            const sibling = `${APP_PATH}-sibling/file.js`;
+            expect(resolveWithinAppPath(APP_PATH, sibling)).toMatch(/^\.\./);
         });
     });
 
     describe('writeExtractedFile', () => {
-        test('writes a file at the given relative path and creates parent directories', () => {
-            const relativePath = ['webapp', 'changes', 'coding', 'MyExt.js'].join(sep);
+        const relativePath = ['webapp', 'changes', 'coding', 'MyExt.js'].join(sep);
+        const fullPath = inApp('webapp', 'changes', 'coding', 'MyExt.js');
+        const file = { path: 'webapp/changes/coding/MyExt.js', code: '// hello' };
 
-            writeExtractedFile(appPath, { path: 'webapp/changes/coding/MyExt.js', code: '// hello' }, relativePath);
+        test('creates parent directories and writes the file', () => {
+            setupFs({ existing: [APP_PATH] });
 
-            const writtenPath = join(appPath, 'webapp', 'changes', 'coding', 'MyExt.js');
-            expect(existsSync(writtenPath)).toBe(true);
-            expect(readFileSync(writtenPath, 'utf-8')).toBe('// hello');
+            writeExtractedFile(APP_PATH, file, relativePath);
+
+            expect(mockMkdirSync).toHaveBeenCalledWith(inApp('webapp', 'changes', 'coding'), { recursive: true });
+            expect(mockWriteFileSync).toHaveBeenCalledWith(fullPath, '// hello', 'utf-8');
         });
 
         test('writes to the relative path, not to file.path', () => {
-            const relativePath = ['webapp', 'changes', 'fragments', 'Resolved.fragment.xml'].join(sep);
+            setupFs({ existing: [APP_PATH] });
+            const resolved = ['webapp', 'changes', 'fragments', 'Resolved.fragment.xml'].join(sep);
 
             writeExtractedFile(
-                appPath,
+                APP_PATH,
                 { path: './webapp/changes/fragments/Raw.fragment.xml', code: '<x/>' },
-                relativePath
+                resolved
             );
 
-            expect(existsSync(join(appPath, 'webapp', 'changes', 'fragments', 'Resolved.fragment.xml'))).toBe(true);
-            expect(existsSync(join(appPath, 'webapp', 'changes', 'fragments', 'Raw.fragment.xml'))).toBe(false);
+            expect(mockWriteFileSync).toHaveBeenCalledWith(
+                inApp('webapp', 'changes', 'fragments', 'Resolved.fragment.xml'),
+                '<x/>',
+                'utf-8'
+            );
         });
 
-        test('overwrites an existing file', () => {
-            const relativePath = ['webapp', 'changes', 'coding', 'MyExt.js'].join(sep);
-            writeExtractedFile(appPath, { path: 'webapp/changes/coding/MyExt.js', code: '// v1' }, relativePath);
+        test('writes when the target already exists as a regular file', () => {
+            setupFs({
+                existing: [
+                    APP_PATH,
+                    inApp('webapp'),
+                    inApp('webapp', 'changes'),
+                    inApp('webapp', 'changes', 'coding'),
+                    fullPath
+                ]
+            });
 
-            writeExtractedFile(appPath, { path: 'webapp/changes/coding/MyExt.js', code: '// v2' }, relativePath);
+            writeExtractedFile(APP_PATH, file, relativePath);
 
-            expect(readFileSync(join(appPath, relativePath), 'utf-8')).toBe('// v2');
+            expect(mockWriteFileSync).toHaveBeenCalledWith(fullPath, '// hello', 'utf-8');
+        });
+
+        test('checks the realpath of the nearest existing parent directory', () => {
+            setupFs({ existing: [APP_PATH, inApp('webapp')] });
+
+            writeExtractedFile(APP_PATH, file, relativePath);
+
+            expect(mockRealpathSync).toHaveBeenCalledWith(APP_PATH);
+            expect(mockRealpathSync).toHaveBeenCalledWith(inApp('webapp'));
         });
 
         describe('symlinks', () => {
-            const relativePath = ['webapp', 'changes', 'coding', 'MyExt.js'].join(sep);
-            const file = { path: 'webapp/changes/coding/MyExt.js', code: '// not allowed' };
-            let outside: string;
-
-            beforeEach(() => {
-                outside = mkdtempSync(join(tmpdir(), 'adp-writer-outside-'));
-                mkdirSync(join(appPath, 'webapp', 'changes'), { recursive: true });
-            });
-
-            afterEach(() => {
-                rmSync(outside, { recursive: true, force: true });
-            });
+            const projectDirs = [APP_PATH, inApp('webapp'), inApp('webapp', 'changes')];
+            const coding = inApp('webapp', 'changes', 'coding');
 
             test('rejects a parent directory that links outside the project', () => {
-                symlinkSync(outside, join(appPath, 'webapp', 'changes', 'coding'), 'junction');
+                setupFs({ existing: projectDirs, links: { [coding]: OUTSIDE } });
 
-                expect(() => writeExtractedFile(appPath, file, relativePath)).toThrow(PathTraversalError);
-                expect(readdirSync(outside)).toEqual([]);
+                expect(() => writeExtractedFile(APP_PATH, file, relativePath)).toThrow(PathTraversalError);
+                expect(mockMkdirSync).not.toHaveBeenCalled();
+                expect(mockWriteFileSync).not.toHaveBeenCalled();
             });
 
             test('rejects a dangling parent directory link', () => {
-                const missing = join(outside, 'missing');
-                symlinkSync(missing, join(appPath, 'webapp', 'changes', 'coding'), 'junction');
+                setupFs({ existing: projectDirs, dangling: [coding] });
 
-                expect(() => writeExtractedFile(appPath, file, relativePath)).toThrow();
-                expect(existsSync(missing)).toBe(false);
+                expect(() => writeExtractedFile(APP_PATH, file, relativePath)).toThrow('ENOENT');
+                expect(mockMkdirSync).not.toHaveBeenCalled();
+                expect(mockWriteFileSync).not.toHaveBeenCalled();
             });
 
             test('rejects a target file that is a symlink', () => {
-                const victim = join(outside, 'victim.txt');
-                writeFileSync(victim, 'original');
-                mkdirSync(join(appPath, 'webapp', 'changes', 'coding'));
-                try {
-                    symlinkSync(victim, join(appPath, relativePath), 'file');
-                } catch (error) {
-                    if ((error as NodeJS.ErrnoException).code === 'EPERM') {
-                        return; // Windows without symlink privilege
-                    }
-                    throw error;
-                }
+                setupFs({ existing: [...projectDirs, coding], fileLinks: [fullPath] });
 
-                expect(() => writeExtractedFile(appPath, file, relativePath)).toThrow(PathTraversalError);
-                expect(readFileSync(victim, 'utf-8')).toBe('original');
+                expect(() => writeExtractedFile(APP_PATH, file, relativePath)).toThrow(PathTraversalError);
+                expect(mockMkdirSync).not.toHaveBeenCalled();
+                expect(mockWriteFileSync).not.toHaveBeenCalled();
             });
 
             test('allows a parent directory that links inside the project', () => {
-                const realCoding = join(appPath, 'real-coding');
-                mkdirSync(realCoding);
-                symlinkSync(realCoding, join(appPath, 'webapp', 'changes', 'coding'), 'junction');
+                setupFs({ existing: projectDirs, links: { [coding]: inApp('real-coding') } });
 
-                writeExtractedFile(appPath, file, relativePath);
+                writeExtractedFile(APP_PATH, file, relativePath);
 
-                expect(readFileSync(join(realCoding, 'MyExt.js'), 'utf-8')).toBe('// not allowed');
+                expect(mockWriteFileSync).toHaveBeenCalledWith(fullPath, '// hello', 'utf-8');
             });
 
             test('allows appPath itself to be a symlink', () => {
-                const linkedAppPath = join(outside, 'linked-app');
-                symlinkSync(appPath, linkedAppPath, 'junction');
+                const realProject = resolve(sep, 'real', 'project');
+                setupFs({ existing: projectDirs, links: { [APP_PATH]: realProject } });
 
-                writeExtractedFile(linkedAppPath, file, relativePath);
+                writeExtractedFile(APP_PATH, file, relativePath);
 
-                expect(readFileSync(join(appPath, relativePath), 'utf-8')).toBe('// not allowed');
+                expect(mockWriteFileSync).toHaveBeenCalledWith(fullPath, '// hello', 'utf-8');
             });
         });
     });
