@@ -157,7 +157,7 @@ export const AdpControllerExtensionOutputSchema = zod.object({
     message: zod.string(),
     appPath: zod.string(),
     changes: zod.array(zod.string()),
-    disallowed: zod.array(zod.string()).optional()
+    disallowed: zod.string().optional()
 });
 export const DownloadAppResourcesOutputSchema = zod.object({
     status: zod.string(),

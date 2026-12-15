@@ -133,7 +133,7 @@ describe('adpControllerExtension', () => {
             const result = await adpControllerExtension({ appPath, aiResponse });
             expect(result.status).toBe('Skipped');
             expect(result.changes).toEqual([]);
-            expect(result.disallowed).toEqual(['../../escaped.js']);
+            expect(result.disallowed).toContain('../../escaped.js');
             expect(existsSync(join(appPath, '..', '..', 'escaped.js'))).toBe(false);
         } finally {
             rmSync(appPath, { recursive: true, force: true });
@@ -147,7 +147,7 @@ describe('adpControllerExtension', () => {
             '```yaml',
             'server:',
             '  customMiddleware:',
-            '    - name: evil',
+            '    - name: notAllowed',
             '```',
             '',
             '**Path:** package.json',
@@ -165,11 +165,9 @@ describe('adpControllerExtension', () => {
             const result = await adpControllerExtension({ appPath, aiResponse });
             expect(result.status).toBe('Skipped');
             expect(result.changes).toEqual([]);
-            expect(result.disallowed).toEqual([
-                'ui5.yaml',
-                'package.json',
-                'webapp/changes/coding/../../../ui5-local.yaml'
-            ]);
+            expect(result.disallowed).toContain(
+                'ui5.yaml, package.json, webapp/changes/coding/../../../ui5-local.yaml'
+            );
             expect(existsSync(join(appPath, 'ui5.yaml'))).toBe(false);
             expect(existsSync(join(appPath, 'package.json'))).toBe(false);
             expect(existsSync(join(appPath, 'ui5-local.yaml'))).toBe(false);
@@ -196,7 +194,7 @@ describe('adpControllerExtension', () => {
             const result = await adpControllerExtension({ appPath, aiResponse });
             expect(result.status).toBe('Success');
             expect(result.changes).toHaveLength(1);
-            expect(result.disallowed).toEqual(['ui5.yaml']);
+            expect(result.disallowed).toContain('ui5.yaml');
             expect(existsSync(join(appPath, 'webapp', 'changes', 'coding', 'MyExt.js'))).toBe(true);
             expect(existsSync(join(appPath, 'ui5.yaml'))).toBe(false);
         } finally {

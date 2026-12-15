@@ -27,6 +27,9 @@ const APP_PATH = '/tmp/adp-app';
 
 const singleFileResponse = ['**Path:** webapp/changes/coding/MyExt.js', '```javascript', '// ext', '```'].join('\n');
 
+const disallowedMessage = (...files: string[]): string =>
+    `These files were not written because only webapp/changes/coding/<name>.js|ts and webapp/changes/fragments/<name>.fragment.xml are allowed: ${files.join(', ')}`;
+
 describe('processAiResponse', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -39,7 +42,7 @@ describe('processAiResponse', () => {
         const result = processAiResponse(APP_PATH, singleFileResponse);
         expect(result.status).toBe('Success');
         expect(result.changes).toEqual([`Created ${['webapp', 'changes', 'coding', 'MyExt.js'].join(sep)}`]);
-        expect(result.disallowed).toEqual([]);
+        expect(result.disallowed).toBeUndefined();
         expect(result.appPath).toBe(APP_PATH);
     });
 
@@ -74,7 +77,7 @@ describe('processAiResponse', () => {
         expect(mockWriteExtractedFile).not.toHaveBeenCalled();
         expect(result.status).toBe('Skipped');
         expect(result.changes).toEqual([]);
-        expect(result.disallowed).toEqual([target]);
+        expect(result.disallowed).toBe(disallowedMessage(target));
     });
 
     test('writes allowed files and reports disallowed ones in a mixed response', () => {
@@ -103,20 +106,23 @@ describe('processAiResponse', () => {
             `Created ${['webapp', 'changes', 'coding', 'MyExt.js'].join(sep)}`,
             `Created ${['webapp', 'changes', 'fragments', 'MyFragment.fragment.xml'].join(sep)}`
         ]);
-        expect(result.disallowed).toEqual(['ui5.yaml']);
+        expect(result.disallowed).toBe(disallowedMessage('ui5.yaml'));
     });
 
     test('checks the resolved path, not the raw path', () => {
         // Raw path looks allowed, but resolves to the project root.
-        mockResolveWithinAppPath.mockReturnValueOnce('evil.js');
-        const response = ['**Path:** webapp/changes/coding/../../../evil.js', '```javascript', '// x', '```'].join(
-            '\n'
-        );
+        mockResolveWithinAppPath.mockReturnValueOnce('notAllowed.js');
+        const response = [
+            '**Path:** webapp/changes/coding/../../../notAllowed.js',
+            '```javascript',
+            '// x',
+            '```'
+        ].join('\n');
 
         const result = processAiResponse(APP_PATH, response);
 
         expect(mockWriteExtractedFile).not.toHaveBeenCalled();
-        expect(result.disallowed).toEqual(['webapp/changes/coding/../../../evil.js']);
+        expect(result.disallowed).toBe(disallowedMessage('webapp/changes/coding/../../../notAllowed.js'));
     });
 
     test('returns Skipped when aiResponse contains no extractable files', () => {
@@ -144,7 +150,7 @@ describe('processAiResponse', () => {
             '',
             '**Path:** webapp/changes/coding/FileB.js',
             '```javascript',
-            '// evil',
+            '// not allowed',
             '```'
         ].join('\n');
 

@@ -95,7 +95,7 @@ describe('ai-response/writer', () => {
 
         describe('symlinks', () => {
             const relativePath = ['webapp', 'changes', 'coding', 'MyExt.js'].join(sep);
-            const file = { path: 'webapp/changes/coding/MyExt.js', code: '// evil' };
+            const file = { path: 'webapp/changes/coding/MyExt.js', code: '// not allowed' };
             let outside: string;
 
             beforeEach(() => {
@@ -146,7 +146,7 @@ describe('ai-response/writer', () => {
 
                 writeExtractedFile(appPath, file, relativePath);
 
-                expect(readFileSync(join(realCoding, 'MyExt.js'), 'utf-8')).toBe('// evil');
+                expect(readFileSync(join(realCoding, 'MyExt.js'), 'utf-8')).toBe('// not allowed');
             });
 
             test('allows appPath itself to be a symlink', () => {
@@ -155,7 +155,7 @@ describe('ai-response/writer', () => {
 
                 writeExtractedFile(linkedAppPath, file, relativePath);
 
-                expect(readFileSync(join(appPath, relativePath), 'utf-8')).toBe('// evil');
+                expect(readFileSync(join(appPath, relativePath), 'utf-8')).toBe('// not allowed');
             });
         });
     });

@@ -154,7 +154,7 @@ describe('ai-response/parser', () => {
         });
 
         test('rejects unresolved traversal segments', () => {
-            expect(isAllowedTarget(toNative('webapp/changes/coding/../../../evil.js'))).toBe(false);
+            expect(isAllowedTarget(toNative('webapp/changes/coding/../../../notAllowed.js'))).toBe(false);
         });
 
         test('accepts native separators on the current platform', () => {
