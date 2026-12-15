@@ -525,7 +525,15 @@ export function generationRelationships(graph: SchemaGraph): ReadonlyArray<Schem
         };
     });
     const selected = new Map<string, SchemaRelationship>();
-    for (const relationship of oriented) {
+    // A reference of a set to itself that maps every property onto the same property (a `_Parent` constrained on
+    // the row's own key) resolves to the row itself; assigning it would overwrite the row's key with another row's.
+    const identities = oriented.filter(
+        ({ fromEntitySet, toEntitySet, mappings }) =>
+            fromEntitySet === toEntitySet &&
+            mappings.length > 0 &&
+            mappings.every(({ sourceProperty, targetProperty }) => sourceProperty === targetProperty)
+    );
+    for (const relationship of oriented.filter((candidate) => !identities.includes(candidate))) {
         const signature = relationshipSignature(relationship);
         const current = selected.get(signature);
         if (!current || (current.provenance === 'inferred' && relationship.provenance !== 'inferred')) {

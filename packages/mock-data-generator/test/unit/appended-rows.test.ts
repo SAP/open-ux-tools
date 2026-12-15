@@ -1,4 +1,6 @@
 import { generateServiceForTesting } from '../../src/index.js';
+import { generationRelationships } from '../../src/generation/deterministic.js';
+import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
 import type { ExistingMockData, MockDataRow, MockDataServiceRequest } from '../../src/types.js';
 
 /**
@@ -107,4 +109,45 @@ describe('rows added to the rows of an earlier run', () => {
             }
         }
     }, 60_000);
+});
+
+describe('relationships generation assigns', () => {
+    it('leaves out a reference of a set to itself that maps its own key onto itself', () => {
+        // Given items keyed by their order and number, whose `_Parent` maps that key onto itself
+        const content = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"><edmx:DataServices>
+<Schema Namespace="Qw" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+<EntityContainer Name="C">
+<EntitySet Name="Wos" EntityType="Qw.Wo"/>
+<EntitySet Name="Wis" EntityType="Qw.Wi"><NavigationPropertyBinding Path="_Wo" Target="Wos"/><NavigationPropertyBinding Path="_Parent" Target="Wis"/><NavigationPropertyBinding Path="_Prior" Target="Wis"/></EntitySet>
+</EntityContainer>
+<EntityType Name="Wo"><Key><PropertyRef Name="Wk"/></Key><Property Name="Wk" Type="Edm.String" MaxLength="10" Nullable="false"/></EntityType>
+<EntityType Name="Wi"><Key><PropertyRef Name="Wk"/><PropertyRef Name="Wn"/></Key>
+<Property Name="Wk" Type="Edm.String" MaxLength="10" Nullable="false"/><Property Name="Wn" Type="Edm.String" MaxLength="5" Nullable="false"/>
+<Property Name="Wp" Type="Edm.String" MaxLength="5"/>
+<NavigationProperty Name="_Wo" Type="Qw.Wo" Nullable="false"><ReferentialConstraint Property="Wk" ReferencedProperty="Wk"/></NavigationProperty>
+<NavigationProperty Name="_Parent" Type="Qw.Wi"><ReferentialConstraint Property="Wk" ReferencedProperty="Wk"/><ReferentialConstraint Property="Wn" ReferencedProperty="Wn"/></NavigationProperty>
+<NavigationProperty Name="_Prior" Type="Qw.Wi"><ReferentialConstraint Property="Wk" ReferencedProperty="Wk"/><ReferentialConstraint Property="Wp" ReferencedProperty="Wn"/></NavigationProperty>
+</EntityType>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+        const graph = parseServiceMetadata({ format: 'edmx', content }, { urlPath: '/self', odataVersion: '4.0' });
+
+        // When the relationships generation assigns are chosen
+        const assigned = generationRelationships(graph).map(({ fromEntitySet, toEntitySet, mappings }) => ({
+            fromEntitySet,
+            toEntitySet,
+            mappings: mappings.map(({ sourceProperty, targetProperty }) => `${sourceProperty}>${targetProperty}`)
+        }));
+
+        // Then the reference to the row itself is left out, and the order and a real self-reference are kept
+        expect(assigned).not.toContainEqual({ fromEntitySet: 'Wis', toEntitySet: 'Wis', mappings: ['Wk>Wk', 'Wn>Wn'] });
+        expect(assigned).toContainEqual({ fromEntitySet: 'Wis', toEntitySet: 'Wos', mappings: ['Wk>Wk'] });
+        expect(assigned).toContainEqual(
+            expect.objectContaining({
+                fromEntitySet: 'Wis',
+                toEntitySet: 'Wis',
+                mappings: expect.arrayContaining(['Wp>Wn'])
+            })
+        );
+    });
 });
