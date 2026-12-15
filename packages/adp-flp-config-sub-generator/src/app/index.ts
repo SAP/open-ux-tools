@@ -1,5 +1,4 @@
 import type { FlpConfigOptions } from './types.js';
-import type { Question } from 'inquirer';
 import Generator from 'yeoman-generator';
 import type { PromptQuestions } from 'yeoman-generator';
 import { join, basename } from 'node:path';
@@ -163,7 +162,7 @@ export default class AdpFlpConfigGenerator extends Generator<Record<string, unkn
             this._setupReplacePage();
         }
 
-        const prompts: Question<FLPConfigAnswers>[] = await getPrompts(
+        const prompts = await getPrompts(
             this.inbounds,
             getAdpFlpConfigPromptOptions(
                 this.tileSettingsAnswers as TileSettingsAnswers,
@@ -458,7 +457,7 @@ export default class AdpFlpConfigGenerator extends Generator<Record<string, unkn
     /**
      * Prompts the user for tile actions and returns the answers.
      *
-     * @returns {Promise<(TileSettingsAnswers & FLPConfigAnswers) | undefined>} The answers from the tile actions prompt, or undefined.
+     * @returns {Promise<TileSettingsAnswers | undefined>} The answers from the tile actions prompt, or undefined.
      */
     private async _promptTileActions(): Promise<TileSettingsAnswers | undefined> {
         if (!this.inbounds) {

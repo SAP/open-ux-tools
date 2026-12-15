@@ -119,6 +119,7 @@ export async function getPrompts(
             !isCli
         );
         let appList: AppIndex = [];
+        let appChoices: { name: string; value: AppInfo }[] = [];
         const appSelectionPrompts: Partial<object[]> = [
             {
                 when: async (answers: RepoAppDownloadAnswers): Promise<boolean> => {
@@ -131,19 +132,22 @@ export async function getPrompts(
                             quickDeployedAppConfig?.appId,
                             downloadType
                         );
+                        appChoices = formatAppChoices(appList);
                     }
                     return !!systemQuestions.answers.connectedSystem?.serviceProvider;
                 },
                 type: 'list',
                 name: PromptNames.selectedApp,
-                default: (): number | undefined => (quickDeployedAppConfig?.appId ? 0 : undefined),
+                // `select` matches the default against choice values by identity, so it must reuse the same
+                // object held in `appChoices` rather than a freshly formatted one.
+                default: (): AppInfo | undefined => (quickDeployedAppConfig?.appId ? appChoices[0]?.value : undefined),
                 guiOptions: {
                     mandatory: !!appList.length,
                     breadcrumb: t('prompts.appSelection.breadcrumb'),
                     applyDefaultWhenDirty: true
                 },
                 message: t('prompts.appSelection.message'),
-                choices: (): { name: string; value: AppInfo }[] => (appList.length ? formatAppChoices(appList) : []),
+                choices: (): { name: string; value: AppInfo }[] => appChoices,
                 validate: async (answers: AppInfo): Promise<boolean | IValidationLink | string> => {
                     return await validateAppSelection(
                         answers,
@@ -155,7 +159,7 @@ export async function getPrompts(
                 }
             }
         ];
-        // Only for CLI use as `list` prompt validation does not run on CLI unless autocomplete plugin is used
+        // Only for CLI use as `select` prompt validation does not run on CLI unless the native search arm is used
         if (isCli) {
             appSelectionPrompts?.push(getCliValidatePrompts(appList, quickDeployedAppConfig, appWizard, downloadType));
         }

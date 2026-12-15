@@ -1,5 +1,21 @@
 # @sap-ux/preview-middleware
 
+## 1.2.60
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui-components [[6992b0f](https://github.com/SAP/open-ux-tools/commit/6992b0f54a8ac4714e7d493c3c6909b4d8501c92)]
+
+## 1.2.59
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.5 → 1.4.6
+
 ## 1.2.58
 
 ### Patch Changes

@@ -1,7 +1,7 @@
 {
     "name": "@sap-ux/deploy-config-sub-generator",
     "description": "Main generator for configuring ABAP or Cloud Foundry deployment configuration",
-    "version": "1.0.108",
+    "version": "1.0.109",
     "repository": {
         "type": "git",
         "url": "https://github.com/SAP/open-ux-tools.git",
@@ -51,7 +51,6 @@
     "devDependencies": {
         "@jest/globals": "30.5.2",
         "@types/fs-extra": "11.0.4",
-        "@types/inquirer": "8.2.6",
         "@types/js-yaml": "4.0.9",
         "@sap-ux/abap-deploy-config-inquirer": "workspace:*",
         "@sap-ux/cf-deploy-config-inquirer": "workspace:*",

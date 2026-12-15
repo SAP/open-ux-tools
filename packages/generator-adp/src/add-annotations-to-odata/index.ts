@@ -1,6 +1,5 @@
 import { MessageType } from '@sap-devx/yeoman-ui-types';
 import type { PromptQuestions } from 'yeoman-generator';
-
 import {
     ChangeType,
     generateChange,

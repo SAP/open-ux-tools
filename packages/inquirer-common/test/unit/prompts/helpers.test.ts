@@ -7,6 +7,7 @@ import {
     extendAdditionalMessages,
     extendValidate,
     extendWithOptions,
+    getPromptModule,
     withCondition
 } from '../../../src/prompts/helpers.js';
 import type { PromptDefaultValue, YUIQuestion } from '../../../src/types.js';
@@ -291,6 +292,25 @@ describe('prompt helpers', () => {
         expect(descriptionQuestionDefault({ name: '1234' })).toEqual('1234 description');
     });
 
+    test('extendWithOptions, `default` override applies to a typeless question', () => {
+        // CLI-only hooks carry `name`/`when` but no `type`; the default override must still apply
+        const promptName = 'typelessPrompt';
+        const question = {
+            name: promptName,
+            when: () => true
+        } as unknown as YUIQuestion;
+
+        const promptOptions: Record<string, CommonPromptOptions & PromptDefaultValue<string | boolean>> = {
+            [promptName]: {
+                default: 'overridden default'
+            }
+        };
+
+        const extQuestions = extendWithOptions([question], promptOptions);
+        const extended = extQuestions.find((q) => q.name === promptName);
+        expect(extended?.default).toEqual('overridden default');
+    });
+
     test('extendWithOptions: `additionaMessages` options specified', () => {
         const promptNameA = 'promptA';
         // Additional messages
@@ -394,5 +414,46 @@ describe('prompt helpers', () => {
         `);
         additionalMessages = extQuestions.find((question) => question.name === 'A')?.additionalMessages as Function;
         expect(additionalMessages('testName')).toEqual(testNameAddMsg);
+    });
+
+    describe('getPromptModule', () => {
+        const promptModule = { registerPrompt: jest.fn() };
+
+        it('returns undefined when no adapter is provided', () => {
+            expect(getPromptModule(undefined)).toBeUndefined();
+        });
+
+        it('returns undefined when the adapter exposes no prompt module', () => {
+            expect(getPromptModule({ prompt: jest.fn() })).toBeUndefined();
+        });
+
+        it('returns the prompt module when present directly on the adapter', () => {
+            expect(getPromptModule({ promptModule })).toBe(promptModule);
+        });
+
+        it('unwraps the prompt module from a QueuedAdapter `actualAdapter`', () => {
+            expect(getPromptModule({ actualAdapter: { promptModule } })).toBe(promptModule);
+        });
+
+        it('falls back to `adapter.prompt` when it is itself a registrable prompt module', () => {
+            const adapterPrompt = Object.assign(jest.fn(), { registerPrompt: jest.fn() });
+            expect(getPromptModule({ prompt: adapterPrompt })).toBe(adapterPrompt);
+        });
+
+        it('prefers `actualAdapter` over `adapter.prompt`', () => {
+            const adapterPrompt = Object.assign(jest.fn(), { registerPrompt: jest.fn() });
+            expect(getPromptModule({ prompt: adapterPrompt, actualAdapter: { promptModule } })).toBe(promptModule);
+        });
+
+        it('ignores `adapter.prompt` when it exposes no `registerPrompt`', () => {
+            expect(getPromptModule({ prompt: jest.fn() })).toBeUndefined();
+        });
+
+        it('prefers the adapter`s own prompt module over `actualAdapter`', () => {
+            const actualPromptModule = { registerPrompt: jest.fn() };
+            expect(getPromptModule({ promptModule, actualAdapter: { promptModule: actualPromptModule } })).toBe(
+                promptModule
+            );
+        });
     });
 });

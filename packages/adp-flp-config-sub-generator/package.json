@@ -1,7 +1,7 @@
 {
     "name": "@sap-ux/adp-flp-config-sub-generator",
     "description": "Generator for adding FLP configuration to an Adaptation Project",
-    "version": "1.0.89",
+    "version": "1.0.90",
     "repository": {
         "type": "git",
         "url": "https://github.com/SAP/open-ux-tools.git",
@@ -50,7 +50,6 @@
         "@jest/globals": "30.5.2",
         "@jest/types": "30.5.1",
         "@types/fs-extra": "11.0.4",
-        "@types/inquirer": "8.2.6",
         "@types/vscode": "1.110.0",
         "@vscode-logging/logger": "2.0.10",
         "fs-extra": "11.4.1",

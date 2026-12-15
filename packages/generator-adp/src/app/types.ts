@@ -2,7 +2,7 @@ import type { BaseOptions } from 'yeoman-generator';
 import type { AppWizard, Prompts as YeomanUiSteps } from '@sap-devx/yeoman-ui-types';
 import type { IVSCodeExtLogger, LogLevel } from '@vscode-logging/logger';
 
-import type { YUIQuestion } from '@sap-ux/inquirer-common';
+import type { YUIQuestionBase, YUIQuestion } from '@sap-ux/inquirer-common';
 import type { Manifest } from '@sap-ux/project-access';
 import type { LogWrapper, TelemetryData } from '@sap-ux/fiori-generator-shared';
 import type { AdaptationDescriptor, AdaptationProjectType, KeyUserChangeContent } from '@sap-ux/axios-extension';
@@ -65,7 +65,7 @@ export enum configPromptNames {
 /**
  * The question type specific to configuration prompts.
  */
-export type ConfigQuestion = YUIQuestion<ConfigAnswers>;
+export type ConfigQuestion = YUIQuestion<ConfigAnswers> | YUIQuestionBase<ConfigAnswers>;
 
 /**
  * Options for individual prompts.
@@ -150,7 +150,7 @@ export enum attributePromptNames {
     importKeyUserChanges = 'importKeyUserChanges'
 }
 
-export type AttributesQuestion = YUIQuestion<AttributesAnswers>;
+export type AttributesQuestion = YUIQuestion<AttributesAnswers> | YUIQuestionBase<AttributesAnswers>;
 
 export interface ProjectNamePromptOptions {
     hide?: boolean;
@@ -207,7 +207,7 @@ export type AttributePromptOptions = Partial<{
     [attributePromptNames.importKeyUserChanges]: ImportKeyUserChangesPromptOptions;
 }>;
 
-export type KeyUserImportQuestion = YUIQuestion<KeyUserImportAnswers>;
+export type KeyUserImportQuestion = YUIQuestion<KeyUserImportAnswers> | YUIQuestionBase<KeyUserImportAnswers>;
 
 /**
  * Enumeration of prompt names used in the key-user import.

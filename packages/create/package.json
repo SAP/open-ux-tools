@@ -1,7 +1,7 @@
 {
     "name": "@sap-ux/create",
     "description": "SAP Fiori tools module to add or remove features",
-    "version": "1.5.43",
+    "version": "1.6.1",
     "repository": {
         "type": "git",
         "url": "https://github.com/SAP/open-ux-tools.git",
@@ -72,7 +72,6 @@
         "@jest/globals": "30.5.2",
         "@sap-ux/inquirer-common": "workspace:*",
         "@sap-ux/store": "workspace:*",
-        "@types/inquirer": "8.2.6",
         "@types/prompts": "2.4.9"
     }
 }

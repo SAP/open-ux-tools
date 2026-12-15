@@ -1,5 +1,13 @@
 # @sap-ux/telemetry
 
+## 2.0.23
+
+### Patch Changes
+
+#### Bug Fixes
+
+- extract SAP_UX_FIORI_TOOLS_DISABLE_TELEMETRY check into exported helper isTelemetryDisabledByEnv for reuse across consumers. [[0bfd3be](https://github.com/SAP/open-ux-tools/commit/0bfd3be80eb0cd31f0e4e655010c00683dfd7869)]
+
 ## 2.0.22
 
 ### Patch Changes

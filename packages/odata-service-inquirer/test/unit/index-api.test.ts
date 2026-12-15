@@ -167,20 +167,26 @@ describe('API tests', () => {
 
         const result = await prompt(mockAdapter as unknown as InquirerAdapter, promptOptions);
 
-        expect(mockAdapter.promptModule?.registerPrompt).toHaveBeenCalledWith('autocomplete', expect.any(Function));
+        // inquirer 13's `search` arm is built-in; no plugin is registered
+        expect(mockAdapter.promptModule?.registerPrompt).not.toHaveBeenCalled();
         expect(result).toEqual({ ...userAnswers, metadata: 'some metadata' });
     });
 
-    test('prompt - capProject autocomplete registration', async () => {
-        mockAdapter.prompt.mockResolvedValue({} as any);
-        mockGetQuestions.mockResolvedValueOnce([]);
+    test('prompt - registers the list alias on `adapter.prompt` when the adapter has no promptModule', async () => {
+        const registerPrompt = jest.fn();
+        const selectPrompt = jest.fn();
+        const adapterNoModule = {
+            prompt: Object.assign(jest.fn().mockResolvedValue({}), {
+                registerPrompt,
+                prompts: { select: selectPrompt }
+            })
+        };
+        mockGetQuestions.mockResolvedValueOnce([{ name: 'test', type: 'list' }]);
         PromptState.odataService = {};
 
-        await prompt(mockAdapter as unknown as InquirerAdapter, {
-            capProject: { capSearchPaths: ['/test'], useAutoComplete: true }
-        });
+        await prompt(adapterNoModule as unknown as InquirerAdapter);
 
-        expect(mockAdapter.promptModule?.registerPrompt).toHaveBeenCalledWith('autocomplete', expect.any(Function));
+        expect(registerPrompt).toHaveBeenCalledWith('list', selectPrompt);
     });
 
     test('prompt - no autocomplete when disabled or missing promptModule', async () => {
