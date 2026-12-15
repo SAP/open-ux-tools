@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { generateServiceForTesting } from '../../src/index.js';
-import { generationRelationships, relationshipSearchStarts } from '../../src/generation/deterministic.js';
+import {
+    generationRelationships,
+    indexedRelationshipDomain,
+    keyPartsAtPosition,
+    relationshipSearchStarts
+} from '../../src/generation/deterministic.js';
+import type { SchemaEntity, SchemaGraph, SchemaRelationship } from '../../src/schema/graph.js';
 import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
 import type { ExistingMockData, MockDataRow, MockDataServiceRequest } from '../../src/types.js';
 
@@ -372,5 +378,224 @@ describe('relationships generation assigns', () => {
                 mappings: expect.arrayContaining(['Wp>Wn'])
             })
         );
+    });
+});
+
+/**
+ * Generate a service several times, each run next to the rows the run before published, as the Data Editor does
+ * when rows are added to the same files again.
+ * @param content the service metadata
+ * @param targets the entity sets generated
+ * @param supplied the rows the app ships, by set
+ * @param sizes the rows each run adds
+ * @returns the published rows by set, per run
+ */
+async function addRuns(
+    content: string,
+    targets: ReadonlyArray<string>,
+    supplied: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
+    sizes: ReadonlyArray<number>
+): Promise<ReadonlyArray<Readonly<Record<string, ReadonlyArray<MockDataRow>>>>> {
+    const runs: Array<Readonly<Record<string, ReadonlyArray<MockDataRow>>>> = [];
+    let existing = supplied;
+    for (const rowsPerEntity of sizes) {
+        const existingData: Record<string, ExistingMockData> = Object.fromEntries(
+            Object.entries(existing).map(([name, rows]) => [
+                name,
+                { contributor: { present: false }, initialRows: { source: 'json', present: true, rows: [...rows] } }
+            ])
+        );
+        const result = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content },
+                service: { urlPath: '/runs', odataVersion: '4.0' },
+                targets: targets.map((name) => ({ name, kind: 'entity-set' as const })),
+                existingData
+            },
+            { seed: 1, rowsPerEntity }
+        );
+        runs.push(result.resources);
+        existing = { ...existing, ...result.resources };
+    }
+    return runs;
+}
+
+describe('rows added under the new parents of a run', () => {
+    it('take key parts of their own that the run before did not take', async () => {
+        // Given parents, and children keyed by their parent and an identifier of their own
+        const content = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"><edmx:DataServices>
+<Schema Namespace="Qk" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+<EntityContainer Name="C"><EntitySet Name="Kps" EntityType="Qk.Kp"/>
+<EntitySet Name="Kcs" EntityType="Qk.Kc"><NavigationPropertyBinding Path="toKp" Target="Kps"/></EntitySet></EntityContainer>
+<EntityType Name="Kp"><Key><PropertyRef Name="Kk"/></Key><Property Name="Kk" Type="Edm.String" MaxLength="10" Nullable="false"/></EntityType>
+<EntityType Name="Kc"><Key><PropertyRef Name="Kk"/><PropertyRef Name="Kci"/></Key>
+<Property Name="Kk" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<Property Name="Kci" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<NavigationProperty Name="toKp" Type="Qk.Kp" Nullable="false"><ReferentialConstraint Property="Kk" ReferencedProperty="Kk"/></NavigationProperty>
+</EntityType>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+
+        // When three runs of different sizes add parents and children
+        const runs = await addRuns(content, ['Kps', 'Kcs'], {}, [10, 7, 7]);
+
+        // Then every child is kept, and no run's children repeat the own key parts of the run before
+        const children = runs.map(({ Kcs }) => Kcs);
+        expect(children.map((rows) => rows.length)).toEqual([10, 17, 24]);
+        const batches = children.map((rows, index) =>
+            rows.slice(index === 0 ? 0 : children[index - 1].length).map(({ Kci }) => String(Kci))
+        );
+        expect(batches[1].filter((value) => batches[0].includes(value))).toEqual([]);
+        expect(batches[2].filter((value) => batches[1].includes(value) || batches[0].includes(value))).toEqual([]);
+    }, 60_000);
+
+    it('reference the items of the new parents that the run added, down to the lines of their plans', async () => {
+        // Given supplied orders and items, plans that reference an item and its order, and lines of a plan
+        const content = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"><edmx:DataServices>
+<Schema Namespace="Qn" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+<EntityContainer Name="C"><EntitySet Name="Nos" EntityType="Qn.No"/>
+<EntitySet Name="Nis" EntityType="Qn.Ni"><NavigationPropertyBinding Path="toNo" Target="Nos"/></EntitySet>
+<EntitySet Name="Nps" EntityType="Qn.Np"><NavigationPropertyBinding Path="toNo" Target="Nos"/><NavigationPropertyBinding Path="toNi" Target="Nis"/></EntitySet>
+<EntitySet Name="Nqs" EntityType="Qn.Nq"><NavigationPropertyBinding Path="toNp" Target="Nps"/><NavigationPropertyBinding Path="toNo" Target="Nos"/><NavigationPropertyBinding Path="toNi" Target="Nis"/></EntitySet></EntityContainer>
+<EntityType Name="No"><Key><PropertyRef Name="Nk"/></Key><Property Name="Nk" Type="Edm.String" MaxLength="10" Nullable="false"/></EntityType>
+<EntityType Name="Ni"><Key><PropertyRef Name="Nk"/><PropertyRef Name="Nn"/></Key>
+<Property Name="Nk" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<Property Name="Nn" Type="Edm.String" MaxLength="5" Nullable="false"/>
+<NavigationProperty Name="toNo" Type="Qn.No" Nullable="false"><ReferentialConstraint Property="Nk" ReferencedProperty="Nk"/></NavigationProperty>
+</EntityType>
+<EntityType Name="Np"><Key><PropertyRef Name="Npp"/><PropertyRef Name="Nk"/><PropertyRef Name="Nn"/></Key>
+<Property Name="Npp" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<Property Name="Nk" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<Property Name="Nn" Type="Edm.String" MaxLength="5" Nullable="false"/>
+<NavigationProperty Name="toNo" Type="Qn.No" Nullable="false"><ReferentialConstraint Property="Nk" ReferencedProperty="Nk"/></NavigationProperty>
+<NavigationProperty Name="toNi" Type="Qn.Ni" Nullable="false"><ReferentialConstraint Property="Nk" ReferencedProperty="Nk"/><ReferentialConstraint Property="Nn" ReferencedProperty="Nn"/></NavigationProperty>
+</EntityType>
+<EntityType Name="Nq"><Key><PropertyRef Name="Npp"/><PropertyRef Name="Nk"/><PropertyRef Name="Nn"/><PropertyRef Name="Nqn"/></Key>
+<Property Name="Npp" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<Property Name="Nk" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<Property Name="Nn" Type="Edm.String" MaxLength="5" Nullable="false"/>
+<Property Name="Nqn" Type="Edm.String" MaxLength="6" Nullable="false"/>
+<NavigationProperty Name="toNp" Type="Qn.Np" Nullable="false"><ReferentialConstraint Property="Npp" ReferencedProperty="Npp"/><ReferentialConstraint Property="Nk" ReferencedProperty="Nk"/><ReferentialConstraint Property="Nn" ReferencedProperty="Nn"/></NavigationProperty>
+<NavigationProperty Name="toNo" Type="Qn.No" Nullable="false"><ReferentialConstraint Property="Nk" ReferencedProperty="Nk"/></NavigationProperty>
+<NavigationProperty Name="toNi" Type="Qn.Ni" Nullable="false"><ReferentialConstraint Property="Nk" ReferencedProperty="Nk"/><ReferentialConstraint Property="Nn" ReferencedProperty="Nn"/></NavigationProperty>
+</EntityType>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+        const orders = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
+        const supplied = {
+            Nos: orders.map((Nk) => ({ Nk })),
+            Nis: [...orders, 'A1', 'A2', 'A3'].map((Nk, index) => ({
+                Nk,
+                Nn: index < orders.length ? '00010' : '00020'
+            }))
+        };
+
+        // When a run adds orders, items, plans and plan lines
+        const [added] = await addRuns(content, ['Nos', 'Nis', 'Nps', 'Nqs'], supplied, [10]);
+
+        // Then every plan and plan line the run asks for is kept, and each references an item that exists
+        const items = new Set(added.Nis.map(({ Nk, Nn }) => `${String(Nk)}/${String(Nn)}`));
+        expect(added.Nps).toHaveLength(10);
+        expect(added.Nqs).toHaveLength(10);
+        expect(added.Nps.filter(({ Nk, Nn }) => !items.has(`${String(Nk)}/${String(Nn)}`))).toEqual([]);
+    }, 60_000);
+});
+
+describe('the order relationship planning tries parents in', () => {
+    const supplied = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'].map((Pk) => ({ Pk }));
+    const added = ['N1', 'N2', 'N3', 'N4', 'N5', 'N6'].map((Pk) => ({ Pk }));
+    const existingRows = supplied.map(({ Pk }, index) => ({ Ci: index, Pk }));
+
+    it('keeps the new parents in their planned order, which their children numbered per parent follow', () => {
+        // Given new parents next to supplied parents each referenced once
+        const { candidates } = indexedRelationshipDomain([...supplied, ...added], existingRows, supplied);
+
+        // Then the new parents come first, in the order planned
+        expect(candidates.slice(0, added.length)).toEqual(added);
+    });
+
+    it('takes the supplied parents equally referenced in an order of their own for each count of rows', () => {
+        // Given supplied parents each referenced once, then each referenced once more by another run's rows
+        const first = indexedRelationshipDomain(supplied, existingRows, supplied).candidates;
+        const second = indexedRelationshipDomain(
+            supplied,
+            [...existingRows, ...existingRows.map((row) => ({ ...row, Ci: row.Ci + supplied.length }))],
+            supplied
+        ).candidates;
+
+        // Then both orders hold every parent, and they differ
+        expect([...first].sort((left, right) => String(left.Pk).localeCompare(String(right.Pk)))).toEqual(supplied);
+        expect(second).not.toEqual(first);
+    });
+});
+
+describe('the key parts rows added to earlier rows draw at their position', () => {
+    /**
+     * An entity of string keys and properties.
+     * @param entitySetName the entity set
+     * @param keys the key parts
+     * @returns the entity
+     */
+    function entity(entitySetName: string, keys: ReadonlyArray<string>): SchemaEntity {
+        return {
+            name: entitySetName,
+            entitySetName,
+            properties: keys.map((name) => ({ name, primitiveType: 'string', nullable: false, isKey: true }))
+        };
+    }
+
+    /**
+     * A relationship that maps each property onto the same name.
+     * @param fromEntitySet the set that takes the values
+     * @param toEntitySet the set that offers them
+     * @param names the mapped properties
+     * @param targetCardinality how many rows the reference reaches
+     * @returns the relationship
+     */
+    function reference(
+        fromEntitySet: string,
+        toEntitySet: string,
+        names: ReadonlyArray<string>,
+        targetCardinality: SchemaRelationship['targetCardinality'] = 'one'
+    ): SchemaRelationship {
+        return {
+            name: `${fromEntitySet}_${toEntitySet}`,
+            fromEntitySet,
+            toEntitySet,
+            provenance: 'explicit',
+            targetCardinality,
+            mappings: names.map((name) => ({ sourceProperty: name, targetProperty: name }))
+        };
+    }
+
+    const banks = entity('Ubs', ['Ub']);
+    const contacts = entity('Ucs', ['Ub', 'Uc', 'Ud']);
+    const graphOf = (...relationships: SchemaRelationship[]): SchemaGraph => ({
+        namespace: 'Qu',
+        entities: [banks, contacts, entity('Uls', ['Ub', 'Uc', 'Ul'])],
+        relationships
+    });
+
+    it('moves the key parts of a child of its own, but not those it takes from its parent or others reference', () => {
+        // Given contacts under a bank, whose contact number lines reference
+        const graph = graphOf(reference('Ucs', 'Ubs', ['Ub']), reference('Uls', 'Ucs', ['Ub', 'Uc']));
+
+        // Then only the part no reference maps moves
+        expect([...keyPartsAtPosition(graph, contacts)]).toEqual(['Ud']);
+    });
+
+    it('moves none of a set that takes no key part from a parent', () => {
+        expect([...keyPartsAtPosition(graphOf(), contacts)]).toEqual([]);
+        expect([...keyPartsAtPosition(graphOf(reference('Ucs', 'Ubs', ['Ub'])), banks)]).toEqual([]);
+    });
+
+    it('moves none of a set whose key part a reference to many rows maps, from the set or to it', () => {
+        // Given contacts whose key comes through a reference to many banks, and contacts lines take through one
+        const fromSet = graphOf(reference('Ucs', 'Ubs', ['Ub'], 'many'));
+        const toSet = graphOf(reference('Ucs', 'Ubs', ['Ub']), reference('Uls', 'Ucs', ['Ub', 'Uc'], 'many'));
+
+        // Then no key part moves: which set is the parent was not stated
+        expect([...keyPartsAtPosition(fromSet, contacts)]).toEqual([]);
+        expect([...keyPartsAtPosition(toSet, contacts)]).toEqual([]);
     });
 });

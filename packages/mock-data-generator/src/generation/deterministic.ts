@@ -1316,7 +1316,7 @@ function sameJsonValue(left: JsonValue, right: JsonValue): boolean {
     return Object.is(left, right) || JSON.stringify(left) === JSON.stringify(right);
 }
 
-interface IndexedRelationshipDomain {
+export interface IndexedRelationshipDomain {
     candidates: ReadonlyArray<Readonly<Record<string, JsonValue>>>;
     propertyNames: ReadonlyArray<string>;
     indexes: Map<string, ReadonlyMap<string, ReadonlyArray<Readonly<Record<string, JsonValue>>>>>;
@@ -1385,7 +1385,7 @@ function compareDomains(left: IndexedRelationshipDomain, right: IndexedRelations
  * @param suppliedCandidates - The references the caller's parent rows offer.
  * @returns The indexed domain.
  */
-function indexedRelationshipDomain(
+export function indexedRelationshipDomain(
     candidates: ReadonlyArray<Readonly<Record<string, JsonValue>>>,
     existingRows: ReadonlyArray<MockDataRow>,
     suppliedCandidates: ReadonlyArray<Readonly<Record<string, JsonValue>>> = []
@@ -1401,11 +1401,12 @@ function indexedRelationshipDomain(
     const supplied = new Set(suppliedCandidates.map((candidate) => assignmentSignature(candidate, propertyNames)));
     const isSupplied = (candidate: Readonly<Record<string, JsonValue>>): number =>
         supplied.has(assignmentSignature(candidate, propertyNames)) ? 1 : 0;
-    // Parents equally referenced are tried in an order of their own for each count of rows already there: a set
-    // whose parents do not grow (a value help) has them all referenced once after a run, and in a fixed order every
-    // run that adds rows would reference them in the same order as the run before.
+    // The caller's parents equally referenced are tried in an order of their own for each count of rows already there:
+    // a set whose parents do not grow (a value help) has them all referenced once after a run, and in a fixed order
+    // every run that adds rows would reference them in the same order as the run before. New parents keep their
+    // planned order, which the keys of their children numbered per parent follow.
     const tieOrder = (candidate: Readonly<Record<string, JsonValue>>): number =>
-        existingRows.length === 0
+        existingRows.length === 0 || isSupplied(candidate) === 0
             ? 0
             : sha256Uint32(`${existingRows.length}:${assignmentSignature(candidate, propertyNames)}`);
     return {
@@ -1859,6 +1860,49 @@ type MutableResources = Record<string, Array<Record<string, JsonValue>>>;
 type RelationshipsBySource = Map<string, SchemaGraph['relationships'][number][]>;
 
 /**
+ * The key parts of a set drawn at the row's position after the caller's rows rather than at the row index.
+ *
+ * A set whose key no relationship assigns draws its whole key itself; its first rows stand in for the caller's rows
+ * (see `appendedRowCount`) and must repeat their keys to be left out when published, so none moves. Nor does any
+ * when a reference to many rows maps a key part, from the set or to it: its orientation was inferred, and the set is
+ * not plainly a child of the rows it takes the part from, nor only a parent of the rows that take its parts. A set
+ * whose key takes a part from its parent publishes the rows that take the new parents first (see
+ * `relationshipSearchStarts`). The parts it takes stay aligned with the parent's planned keys, and so do parts another set references, whose
+ * references are planned against them. Its other own parts move: they continue across runs as they do within one,
+ * rather than repeat the earlier run's own key parts (and their texts) under the new parents.
+ *
+ * @param graph - Service schema.
+ * @param entity - The entity.
+ * @returns The names of the key parts drawn at the position.
+ */
+export function keyPartsAtPosition(graph: SchemaGraph, entity: SchemaEntity): ReadonlySet<string> {
+    const relationships = generationRelationships(graph);
+    const fromSet = relationships.filter(({ fromEntitySet }) => fromEntitySet === entity.entitySetName);
+    const assigned = new Set(fromSet.flatMap(({ mappings }) => mappings.map(({ sourceProperty }) => sourceProperty)));
+    const referenced = new Set(
+        relationships
+            .filter(({ toEntitySet }) => toEntitySet === entity.entitySetName)
+            .flatMap(({ mappings }) => mappings.map(({ targetProperty }) => targetProperty))
+    );
+    const keys = entity.properties.filter(({ isKey }) => isKey);
+    const isKey = (name: string): boolean => keys.some((key) => key.name === name);
+    const toMany = relationships.some(
+        ({ fromEntitySet, toEntitySet, targetCardinality, mappings }) =>
+            targetCardinality !== 'one' &&
+            targetCardinality !== 'zero-or-one' &&
+            mappings.some(
+                ({ sourceProperty, targetProperty }) =>
+                    (fromEntitySet === entity.entitySetName && isKey(sourceProperty)) ||
+                    (toEntitySet === entity.entitySetName && isKey(targetProperty))
+            )
+    );
+    if (toMany || !keys.some(({ name }) => assigned.has(name))) {
+        return new Set();
+    }
+    return new Set(keys.filter(({ name }) => !assigned.has(name) && !referenced.has(name)).map(({ name }) => name));
+}
+
+/**
  * Generate the first value of every property of one row: a concept bank value when its concept routes
  * the property, otherwise the routed, sourced or typed value.
  *
@@ -1866,8 +1910,9 @@ type RelationshipsBySource = Map<string, SchemaGraph['relationships'][number][]>
  * @param target - The requested resource.
  * @param entity - Its entity.
  * @param ordinals - Key ordinal of a row, by key property name.
- * @param rowIndex - The row position among the generated rows; it plans the keys.
+ * @param rowIndex - The row position among the generated rows.
  * @param position - The row's position in its entity set, after the rows already there; it draws the other values.
+ * @param keyIndexOf - Where a key property is drawn and its planned ordinal read (see `keyPartsAtPosition`).
  * @returns The row.
  */
 function initialRow(
@@ -1876,7 +1921,8 @@ function initialRow(
     entity: SchemaEntity,
     ordinals: ReadonlyMap<string, (rowIndex: number) => number>,
     rowIndex: number,
-    position: number
+    position: number,
+    keyIndexOf: (propertyName: string) => number
 ): Record<string, JsonValue> {
     const { options, classifications, conceptBank, generationProfiles, valueTiers } = context;
     const seed = options.seed ?? 1;
@@ -1888,11 +1934,10 @@ function initialRow(
             context.dateWindow,
             entityRowDraw(seed, entity.entitySetName, index)
         );
-    // Keys are drawn at the row's index: the first rows stand in for the caller's rows (see `appendedRowCount`) and
-    // must repeat their keys to be left out when published. Other values are drawn at the row's position after the
-    // caller's rows, so rows added to an earlier run's rows do not repeat that run's values.
+    // Values are drawn at the row's position after the caller's rows, so rows added to an earlier run's rows do not
+    // repeat that run's values. Keys are drawn where `keyIndexOf` says.
     const valueContext = contextAt(position);
-    const keyContext = position === rowIndex ? valueContext : contextAt(rowIndex);
+    const keyContext = rowIndex === position ? valueContext : contextAt(rowIndex);
     const textsOfCodes = textOfCodeProperties(context.graph, entity);
     const readByOthers = columnsReadByOthers(context.graph, entity);
     return Object.fromEntries(
@@ -1900,7 +1945,7 @@ function initialRow(
             const decision = classifications.get(semanticPropertyKey(entity.entitySetName, property.name));
             const bank =
                 decision?.source === 'concept' && decision.concept ? conceptBank?.(decision.concept.id) : undefined;
-            const drawAt = property.isKey ? rowIndex : position;
+            const drawAt = property.isKey ? keyIndexOf(property.name) : position;
             const fromConcept = bank ? conceptValue(bank, entity, property, drawAt, seed) : undefined;
             // The text of a code takes a concept value only when it holds a word, not a bare code (`0004`).
             const fits =
@@ -1917,8 +1962,8 @@ function initialRow(
                 profile
                     ? keyRole(entity, property, profile, classifications)
                     : routedRole(classifications.get(semanticPropertyKey(entity.entitySetName, property.name))),
-                property.isKey ? keyContext : valueContext,
-                ordinals.get(property.name)?.(rowIndex),
+                property.isKey && drawAt === rowIndex ? keyContext : valueContext,
+                ordinals.get(property.name)?.(drawAt),
                 profile
             );
             recordValueTier(valueTiers, target.name, property.name, sourced.tier);
@@ -1972,8 +2017,21 @@ function generateTargetRows(
     // Values are drawn at positions after the rows already in the set. The rows an earlier run added took the
     // positions before, so a run that adds to them draws new values rather than the same ones again.
     const firstPosition = authoredRows(context.existingData[target.name]).length;
+    const atPosition = keyPartsAtPosition(context.graph, entity);
+    const keyIndexOf =
+        (rowIndex: number) =>
+        (propertyName: string): number =>
+            atPosition.has(propertyName) ? firstPosition + rowIndex : rowIndex;
     const rows = Array.from({ length: rowCount }, (_unused, rowIndex) =>
-        initialRow(context, target, entity, plannedKeys.ordinals, rowIndex, firstPosition + rowIndex)
+        initialRow(
+            context,
+            target,
+            entity,
+            plannedKeys.ordinals,
+            rowIndex,
+            firstPosition + rowIndex,
+            keyIndexOf(rowIndex)
+        )
     );
     const coherentRows = applySemanticCoherence(
         entity,
