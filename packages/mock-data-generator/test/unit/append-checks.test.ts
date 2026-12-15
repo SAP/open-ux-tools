@@ -144,6 +144,35 @@ describe('append checks', () => {
         expect(findings.filter(({ check }) => check === 'key-country')).toEqual([]);
     });
 
+    it('does not count the text of a key part numbered per parent, which repeats with it', () => {
+        // Given items numbered 10, 20, 30 within each new order, with a text per number, and a note that repeats
+        const items = {
+            entities: [
+                {
+                    entitySetName: 'Wis',
+                    properties: [
+                        { name: 'Wk', isKey: true, primitiveType: 'string' },
+                        { name: 'Wn', isKey: true, primitiveType: 'string' },
+                        { name: 'WnText', isKey: false, primitiveType: 'string' },
+                        { name: 'Note', isKey: false, primitiveType: 'string' }
+                    ]
+                }
+            ]
+        };
+        const batch = (order: string): Array<Record<string, unknown>> =>
+            ['10', '20', '30'].map((Wn, index) => ({ Wk: order, Wn, WnText: `Item ${Wn}`, Note: `n${index}` }));
+        const first = batch('K1');
+        const second = [...first, ...batch('K2')];
+        const third = [...second, ...batch('K3')];
+
+        // When the runs are checked
+        const findings = checks.appendFindings(items, [{ Wis: first }, { Wis: second }, { Wis: third }]);
+
+        // Then the text of the item number is not found, and the note, which no key part decides, is
+        expect(findings.filter(({ column }) => column === 'WnText')).toEqual([]);
+        expect(findings).toContainEqual(expect.objectContaining({ check: 'batch-repeated', column: 'Note', run: 1 }));
+    });
+
     it('counts as regressions only the soft findings the baseline lacks', () => {
         // Given a baseline repeat, a new repeat and a hard finding
         const known = { check: 'batch-repeated', service: 's', entitySet: 'Zos', column: 'Name', run: 1 };

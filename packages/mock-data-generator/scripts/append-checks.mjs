@@ -5,7 +5,7 @@
 
 /** The report kind and version an append report carries; the release gate accepts only this one. */
 export const APPEND_REPORT_KIND = 'mockgen-append-sweep';
-export const APPEND_CHECKS_VERSION = 3;
+export const APPEND_CHECKS_VERSION = 4;
 
 /**
  * Rows each chained run of a qualifying sweep adds. Two equal batches show values that repeat the run before; a run of
@@ -98,6 +98,52 @@ function addedBatches(runs, entitySet) {
 }
 
 /**
+ * The key part a column is the text of: the key whose text annotation names the column, or whose name the column
+ * extends with a text suffix (`ItemText` of `Item`).
+ *
+ * @param {{ properties: ReadonlyArray<{ name: string, isKey?: boolean, links?: { text?: string } }> }} entity the entity
+ * @param {string} column the column
+ * @returns {string | undefined} the key part, if any
+ */
+function textedKey(entity, column) {
+    const keys = entity.properties.filter(({ isKey }) => isKey);
+    return (
+        keys.find(({ links }) => links?.text === column) ??
+        keys.find(({ name }) => new RegExp(`^${name}_?(?:Text|Name|Desc|Description)$`, 'u').test(column))
+    )?.name;
+}
+
+/**
+ * Whether a column is the text of a key part that repeats the batch before, one text per value: a key part numbered
+ * per parent (items 10, 20, 30 of each new order) repeats by design, and so does its text.
+ *
+ * @param {object} entity the entity
+ * @param {ReadonlyArray<object>} previous the compared rows of the previous batch
+ * @param {ReadonlyArray<object>} current the compared rows of the current batch, as many as of the previous
+ * @param {string} column the column
+ * @returns {boolean} true when the column is such a text
+ */
+function followsRepeatedKey(entity, previous, current, column) {
+    const key = textedKey(entity, column);
+    if (key === undefined) {
+        return false;
+    }
+    if (!previous.every((row, position) => canonical(row[key]) === canonical(current[position][key]))) {
+        return false;
+    }
+    const textOf = new Map();
+    return [...previous, ...current].every((row) => {
+        const code = canonical(row[key]);
+        const text = canonical(row[column]);
+        if (textOf.has(code) && textOf.get(code) !== text) {
+            return false;
+        }
+        textOf.set(code, text);
+        return true;
+    });
+}
+
+/**
  * The findings of chained runs over one service. Every run after the first was generated next to all rows the run
  * before it published; the first run may itself have been generated next to rows the app ships.
  *
@@ -160,7 +206,8 @@ export function appendFindings(graph, runs, context = {}) {
                 const currentValues = current.slice(0, count).map((row) => canonical(row[property.name]));
                 if (
                     new Set(previousValues).size >= MIN_REPEATED_VALUES &&
-                    previousValues.every((value, position) => value === currentValues[position])
+                    previousValues.every((value, position) => value === currentValues[position]) &&
+                    !followsRepeatedKey(entity, previous.slice(0, count), current.slice(0, count), property.name)
                 ) {
                     findings.push({
                         check: 'batch-repeated',
