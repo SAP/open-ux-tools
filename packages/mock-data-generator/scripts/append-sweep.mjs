@@ -34,7 +34,9 @@ import {
     APPEND_REPORT_KIND,
     appendBatchProblems,
     appendFindings,
-    appendRegressions
+    acceptRegressions,
+    appendRegressions,
+    appendRowRegressions
 } from './append-checks.mjs';
 import { buildFingerprint } from './realism-evidence.mjs';
 
@@ -46,6 +48,7 @@ const { values: args } = parseArgs({
         out: { type: 'string' },
         batches: { type: 'string', default: APPEND_BATCHES.join(',') },
         baseline: { type: 'string' },
+        accept: { type: 'string' },
         package: { type: 'string', default: join(dirname(fileURLToPath(import.meta.url)), '..') }
     }
 });
@@ -54,7 +57,7 @@ const batches = String(args.batches)
     .map((count) => Number(count.trim()));
 if (!args.corpus || !args.out || appendBatchProblems(batches).length > 0) {
     console.error(
-        `Usage: append-sweep.mjs --corpus FILE --out DIR [--batches N,N,N] [--baseline REPORT] [--package ROOT]\n${appendBatchProblems(batches).join('\n')}`
+        `Usage: append-sweep.mjs --corpus FILE --out DIR [--batches N,N,N] [--baseline REPORT] [--accept FILE] [--package ROOT]\n${appendBatchProblems(batches).join('\n')}`
     );
     process.exit(2);
 }
@@ -184,6 +187,7 @@ try {
                 shippedSets: Object.keys(shipped).length,
                 rowsPerRun: runs.map(rowsOf),
                 addedRows: rowsOf(runs.at(-1)) - rowsOf(runs.at(-2)),
+                setRows: runs.map((run) => Object.fromEntries(sets.map((name) => [name, run[name]?.length ?? 0]))),
                 findings: serviceFindings.length
             });
             findings.push(...serviceFindings.map((finding) => ({ service: service.id, ...finding })));
@@ -201,19 +205,30 @@ const errors = perService.filter(({ status }) => status !== 'ok').length;
 const corpusHash = createHash('sha256').update(corpusEntries.sort().join('\n')).digest('hex');
 let baseline;
 let regressions = [];
+let accepted = [];
 if (args.baseline) {
     const previous = JSON.parse(readFileSync(resolve(args.baseline), 'utf8'));
     if (
         previous.kind !== APPEND_REPORT_KIND ||
+        previous.checksVersion !== APPEND_CHECKS_VERSION ||
         previous.corpus !== corpusHash ||
         JSON.stringify(previous.batches) !== JSON.stringify(batches)
     ) {
         throw new Error(
-            `Baseline ${args.baseline} must be an append report on the same corpus and batches (${batches})`
+            `Baseline ${args.baseline} must be an append report of checks version ${APPEND_CHECKS_VERSION} on the same corpus and batches (${batches}); run this sweep with --package on the baseline package first`
         );
     }
     baseline = { packageVersion: previous.packageVersion, build: previous.build, corpus: previous.corpus };
-    regressions = appendRegressions(findings, previous.findings);
+    regressions = [
+        ...appendRegressions(findings, previous.findings),
+        ...appendRowRegressions(perService, previous.perService ?? [])
+    ];
+    if (args.accept) {
+        ({ accepted, open: regressions } = acceptRegressions(
+            regressions,
+            JSON.parse(readFileSync(resolve(args.accept), 'utf8'))
+        ));
+    }
 }
 const hardFindings = findings.filter(({ check }) => APPEND_HARD_CHECKS.includes(check));
 const report = {
@@ -229,17 +244,21 @@ const report = {
     errors,
     perService,
     findings,
-    regressions
+    regressions,
+    accepted
 };
 writeFileSync(join(out, 'append-report.json'), `${JSON.stringify(report, null, 2)}\n`);
 const byCheck = Object.entries(
     findings.reduce((counts, { check }) => ({ ...counts, [check]: (counts[check] ?? 0) + 1 }), {})
 );
 console.log(
-    `${perService.length} services, ${errors} errors, ${hardFindings.length} hard findings, ${regressions.length} regressions against the baseline, ${findings.length} findings${
+    `${perService.length} services, ${errors} errors, ${hardFindings.length} hard findings, ${regressions.length} regressions against the baseline (${accepted.length} more accepted), ${findings.length} findings${
         byCheck.length > 0 ? ` (${byCheck.map(([check, count]) => `${check} ${count}`).join(', ')})` : ''
     }.`
 );
+for (const { check, service, entitySet, column, run, reason } of accepted) {
+    console.log(`  accepted ${check} ${service} ${entitySet}${column ? `.${column}` : ''} run ${run}: ${reason}`);
+}
 for (const finding of [...hardFindings, ...regressions].slice(0, 60)) {
     console.log(
         `  ${finding.check} ${finding.service} ${finding.entitySet}${finding.column ? `.${finding.column}` : ''} run ${finding.run}: ${finding.detail}`

@@ -5,7 +5,7 @@
 
 /** The report kind and version an append report carries; the release gate accepts only this one. */
 export const APPEND_REPORT_KIND = 'mockgen-append-sweep';
-export const APPEND_CHECKS_VERSION = 4;
+export const APPEND_CHECKS_VERSION = 5;
 
 /**
  * Rows each chained run of a qualifying sweep adds. Two equal batches show values that repeat the run before; a run of
@@ -57,6 +57,78 @@ export function appendRegressions(candidate, baseline) {
 }
 
 /**
+ * The entity sets that published fewer rows in a run than in the baseline's same run: a fix that empties a set (the
+ * children of a parent it no longer matches) leaves no finding of its own to compare.
+ *
+ * @param {ReadonlyArray<{ id: string, setRows?: ReadonlyArray<Record<string, number>> }>} candidate the services of the report checked
+ * @param {ReadonlyArray<{ id: string, setRows?: ReadonlyArray<Record<string, number>> }>} baseline the services of the baseline report
+ * @returns {Array<{check: 'rows-reduced', service: string, entitySet: string, run: number, detail: string}>} the regressions
+ * @example
+ * const reduced = appendRowRegressions(report.perService, baseline.perService);
+ */
+export function appendRowRegressions(candidate, baseline) {
+    const baselineRows = new Map(baseline.map(({ id, setRows }) => [id, setRows ?? []]));
+    return candidate.flatMap(({ id, setRows }) =>
+        (setRows ?? []).flatMap((rows, run) =>
+            Object.entries(baselineRows.get(id)?.[run] ?? {})
+                .filter(([entitySet, count]) => (rows[entitySet] ?? 0) < count)
+                .map(([entitySet, count]) => ({
+                    check: 'rows-reduced',
+                    service: id,
+                    entitySet,
+                    run,
+                    detail: `${rows[entitySet] ?? 0} rows published, the baseline published ${count}`
+                }))
+        )
+    );
+}
+
+/**
+ * Split regressions into those a maintainer reviewed and accepted, with the reason, and the rest. An acceptance names
+ * the service, entity set and check, and optionally the column and run; it must give a reason, which the report keeps.
+ *
+ * @param {ReadonlyArray<{ check: string, service: string, entitySet: string, column?: string, run: number }>} regressions the regressions
+ * @param {unknown} acceptances the parsed acceptance file: an array of `{ service, entitySet, check, column?, run?, reason }`
+ * @returns {{ accepted: object[], open: object[] }} the accepted regressions, each with its reason, and the others
+ * @throws {TypeError} when the acceptances are not such an array, or one gives no reason
+ * @example
+ * const { accepted, open } = acceptRegressions(regressions, JSON.parse(readFileSync('accepted.json', 'utf8')));
+ */
+export function acceptRegressions(regressions, acceptances) {
+    if (
+        !Array.isArray(acceptances) ||
+        acceptances.some(
+            (entry) =>
+                typeof entry?.service !== 'string' ||
+                typeof entry.entitySet !== 'string' ||
+                typeof entry.check !== 'string' ||
+                typeof entry.reason !== 'string' ||
+                entry.reason.trim().length === 0
+        )
+    ) {
+        throw new TypeError('Acceptances must be an array of { service, entitySet, check, column?, run?, reason }');
+    }
+    const accepted = [];
+    const open = [];
+    for (const regression of regressions) {
+        const entry = acceptances.find(
+            ({ service, entitySet, check, column, run }) =>
+                service === regression.service &&
+                entitySet === regression.entitySet &&
+                check === regression.check &&
+                (column === undefined || column === regression.column) &&
+                (run === undefined || run === regression.run)
+        );
+        if (entry) {
+            accepted.push({ ...regression, reason: entry.reason });
+        } else {
+            open.push(regression);
+        }
+    }
+    return { accepted, open };
+}
+
+/**
  * Fewest rows, and fewest distinct values among them, for a column's batch to count as repeated: a column with two
  * values (a flag, a two-value code) repeats its pattern by chance.
  */
@@ -95,6 +167,29 @@ function addedBatches(runs, entitySet) {
     return runs.map((run, index) =>
         (run[entitySet] ?? []).slice(index === 0 ? 0 : (runs[index - 1][entitySet] ?? []).length)
     );
+}
+
+/**
+ * The key parts of an entity set that its rows take from a parent: those a relationship maps from the set, and those
+ * an inferred relationship to the set maps (the generator may orient it the other way).
+ *
+ * @param {{ relationships?: ReadonlyArray<{ fromEntitySet: string, toEntitySet: string, provenance?: string, mappings: ReadonlyArray<{ sourceProperty: string, targetProperty: string }> }> }} graph the service schema
+ * @param {string} entitySet the entity set
+ * @returns {Set<string>} the property names
+ */
+function parentKeyParts(graph, entitySet) {
+    const names = new Set();
+    for (const { fromEntitySet, toEntitySet, provenance, mappings } of graph.relationships ?? []) {
+        for (const { sourceProperty, targetProperty } of mappings) {
+            if (fromEntitySet === entitySet) {
+                names.add(sourceProperty);
+            }
+            if (toEntitySet === entitySet && provenance === 'inferred') {
+                names.add(targetProperty);
+            }
+        }
+    }
+    return names;
 }
 
 /**
@@ -189,7 +284,10 @@ export function appendFindings(graph, runs, context = {}) {
                 });
             }
         });
-        const keys = new Set(entity.properties.filter(({ isKey }) => isKey).map(({ name }) => name));
+        // A key part the rows take from a parent repeats when the new rows take the parents the rows before took; a
+        // key part of the set's own (a contact person under a bank) repeating would show the earlier rows again.
+        const fromParents = parentKeyParts(graph, set);
+        const compared = entity.properties.filter(({ isKey, name }) => !isKey || !fromParents.has(name));
         const batches = addedBatches(runs, set);
         const shippedCount = (context.shipped?.[set] ?? []).length;
         // The first run's added rows follow the shipped rows.
@@ -201,7 +299,7 @@ export function appendFindings(graph, runs, context = {}) {
             if (count < MIN_REPEATED_VALUES) {
                 continue;
             }
-            for (const property of entity.properties.filter(({ name }) => !keys.has(name))) {
+            for (const property of compared) {
                 const previousValues = previous.slice(0, count).map((row) => canonical(row[property.name]));
                 const currentValues = current.slice(0, count).map((row) => canonical(row[property.name]));
                 if (
@@ -292,7 +390,9 @@ export function appendEvidenceProblems(reports, expected) {
         if (
             perService.length === 0 ||
             perService.length !== report.services ||
-            perService.some((service) => service?.status !== 'ok' || !(service.addedRows > 0))
+            perService.some(
+                (service) => service?.status !== 'ok' || !(service.addedRows > 0) || !Array.isArray(service.setRows)
+            )
         ) {
             problems.push(`${name}: not every service generated and added rows`);
         }
@@ -308,6 +408,13 @@ export function appendEvidenceProblems(reports, expected) {
             : undefined;
         if (!hard || hard.length > 0) {
             problems.push(`${name}: ${hard?.length ?? 'unknown'} hard append findings`);
+        }
+        if (
+            report.accepted !== undefined &&
+            (!Array.isArray(report.accepted) ||
+                report.accepted.some(({ reason }) => typeof reason !== 'string' || reason.trim().length === 0))
+        ) {
+            problems.push(`${name}: an accepted regression gives no reason`);
         }
         if (!Array.isArray(report.regressions) || report.regressions.length > 0) {
             problems.push(

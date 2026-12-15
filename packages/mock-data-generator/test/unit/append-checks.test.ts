@@ -20,6 +20,14 @@ interface AppendChecks {
     ): Finding[];
     appendEvidenceProblems(reports: ReadonlyArray<Record<string, unknown>>, expected: { build: string }): string[];
     appendRegressions(candidate: ReadonlyArray<Finding>, baseline: ReadonlyArray<Finding>): Finding[];
+    appendRowRegressions(
+        candidate: ReadonlyArray<{ id: string; setRows?: ReadonlyArray<Record<string, number>> }>,
+        baseline: ReadonlyArray<{ id: string; setRows?: ReadonlyArray<Record<string, number>> }>
+    ): Array<Finding & { service: string }>;
+    acceptRegressions(
+        regressions: ReadonlyArray<Finding & { service: string }>,
+        acceptances: unknown
+    ): { accepted: Array<Finding & { reason: string }>; open: Finding[] };
 }
 
 const checks = (await import(scriptUrl)) as AppendChecks;
@@ -173,6 +181,90 @@ describe('append checks', () => {
         expect(findings).toContainEqual(expect.objectContaining({ check: 'batch-repeated', column: 'Note', run: 1 }));
     });
 
+    it('finds a repeating key part of the set itself, and not one the rows take from a parent', () => {
+        // Given contacts keyed by their bank and a contact number, and two runs that add contacts under new banks
+        // with the numbers the run before took
+        const contacts = {
+            entities: [
+                {
+                    entitySetName: 'Vcs',
+                    properties: [
+                        { name: 'Vb', isKey: true, primitiveType: 'string' },
+                        { name: 'Vc', isKey: true, primitiveType: 'string' }
+                    ]
+                },
+                { entitySetName: 'Vbs', properties: [{ name: 'Vb', isKey: true, primitiveType: 'string' }] }
+            ],
+            relationships: [
+                {
+                    fromEntitySet: 'Vcs',
+                    toEntitySet: 'Vbs',
+                    provenance: 'explicit',
+                    mappings: [{ sourceProperty: 'Vb', targetProperty: 'Vb' }]
+                }
+            ]
+        };
+        const batch = (bank: string): Array<Record<string, unknown>> =>
+            ['C1', 'C2', 'C3'].map((Vc, index) => ({ Vb: `${bank}${index}`, Vc }));
+        const first = batch('B');
+        const second = [...first, ...batch('D')];
+
+        // When the runs are checked
+        const findings = checks.appendFindings(contacts, [{ Vcs: first }, { Vcs: second }]);
+
+        // Then the contact number is found, and the bank, which the rows take from their parent, is not
+        expect(findings).toEqual([
+            expect.objectContaining({ check: 'batch-repeated', entitySet: 'Vcs', column: 'Vc', run: 1 })
+        ]);
+    });
+
+    it('counts as regressions the sets that published fewer rows than in the baseline', () => {
+        // Given a set that published ten rows in each baseline run and none in the candidate's second
+        const baseline = [
+            {
+                id: 's',
+                setRows: [
+                    { Zos: 10, Wis: 4 },
+                    { Zos: 20, Wis: 8 }
+                ]
+            }
+        ];
+        const candidate = [
+            {
+                id: 's',
+                setRows: [
+                    { Zos: 10, Wis: 5 },
+                    { Zos: 10, Wis: 8 }
+                ]
+            }
+        ];
+
+        // When the candidate is compared with the baseline, then only the set with fewer rows is a regression
+        expect(checks.appendRowRegressions(candidate, baseline)).toEqual([
+            expect.objectContaining({ check: 'rows-reduced', service: 's', entitySet: 'Zos', run: 1 })
+        ]);
+    });
+
+    it('keeps apart, with its reason, a regression a maintainer accepted', () => {
+        // Given two regressions, one of which an acceptance names
+        const reduced = { check: 'rows-reduced', service: 's', entitySet: 'Zos', run: 1 };
+        const repeated = { check: 'batch-repeated', service: 's', entitySet: 'Wis', column: 'Wn', run: 2 };
+        const acceptances = [{ service: 's', entitySet: 'Zos', check: 'rows-reduced', reason: 'reviewed' }];
+
+        // When they are split, then the named one is accepted with its reason and the other stays open
+        expect(checks.acceptRegressions([reduced, repeated], acceptances)).toEqual({
+            accepted: [{ ...reduced, reason: 'reviewed' }],
+            open: [repeated]
+        });
+    });
+
+    it('refuses an acceptance without a reason', () => {
+        expect(() =>
+            checks.acceptRegressions([], [{ service: 's', entitySet: 'Zos', check: 'rows-reduced', reason: ' ' }])
+        ).toThrow(TypeError);
+        expect(() => checks.acceptRegressions([], {})).toThrow(TypeError);
+    });
+
     it('counts as regressions only the soft findings the baseline lacks', () => {
         // Given a baseline repeat, a new repeat and a hard finding
         const known = { check: 'batch-repeated', service: 's', entitySet: 'Zos', column: 'Name', run: 1 };
@@ -194,7 +286,7 @@ describe('append evidence', () => {
         runs: 3,
         batches: [10, 10, 7],
         services: 1,
-        perService: [{ id: 'service', status: 'ok', addedRows: 10 }],
+        perService: [{ id: 'service', status: 'ok', addedRows: 10, setRows: [{ Zos: 10 }] }],
         findings: [{ check: 'batch-repeated', service: 'service', entitySet: 'Zos', column: 'Name', run: 1 }],
         regressions: []
     };
@@ -214,6 +306,11 @@ describe('append evidence', () => {
             [{ ...passing, perService: [{ id: 's', status: 'ok', addedRows: 0 }] }],
             /every service/u
         ],
+        [
+            'a service without rows per set',
+            [{ ...passing, perService: [{ id: 's', status: 'ok', addedRows: 10 }] }],
+            /every service/u
+        ],
         ['no baseline', [{ ...passing, baseline: undefined }], /no baseline/u],
         ['a baseline on another corpus', [{ ...passing, baseline: { corpus: 'c'.repeat(64) } }], /no baseline/u],
         ['a hard finding', [{ ...passing, findings: [{ check: 'existing-changed' }] }], /1 hard append findings/u],
@@ -222,6 +319,11 @@ describe('append evidence', () => {
             'findings its baseline lacks',
             [{ ...passing, regressions: [{ check: 'batch-repeated' }] }],
             /1 append findings its baseline does not have/u
+        ],
+        [
+            'an accepted regression without a reason',
+            [{ ...passing, accepted: [{ check: 'rows-reduced', reason: '' }] }],
+            /gives no reason/u
         ],
         ['another kind', [{ ...passing, kind: 'realism' }], /not an append report/u]
     ] as const)('refuses %s', (_name, reports, problem, build = 'b'.repeat(64)) => {
