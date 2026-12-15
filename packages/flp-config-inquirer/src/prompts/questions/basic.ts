@@ -82,7 +82,7 @@ export function getActionPrompt(
             }
             return answers?.inboundId?.action ? `${answers?.inboundId?.action}_New` : '';
         },
-        filter: (val: string): string => val?.trim() ?? '',
+        filter: (val: string): string => val?.trim(),
         validate: (val, answers: FLPConfigAnswers): string | boolean => {
             const textValidation = validateText(val, isCLI, 60, ['_']);
             if (textValidation !== true) {
