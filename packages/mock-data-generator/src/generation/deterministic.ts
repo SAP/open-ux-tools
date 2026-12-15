@@ -1862,13 +1862,19 @@ function initialRow(
 ): Record<string, JsonValue> {
     const { options, classifications, conceptBank, generationProfiles, valueTiers } = context;
     const seed = options.seed ?? 1;
-    const rowContext = semanticRowContext(
-        sha256Uint32(`${seed}:${entity.entitySetName}:${position}`),
-        options.sampleDataset,
-        options.syntheticScenario?.ibanCountry,
-        context.dateWindow,
-        entityRowDraw(seed, entity.entitySetName, position)
-    );
+    const contextAt = (index: number): SemanticRowContext =>
+        semanticRowContext(
+            sha256Uint32(`${seed}:${entity.entitySetName}:${index}`),
+            options.sampleDataset,
+            options.syntheticScenario?.ibanCountry,
+            context.dateWindow,
+            entityRowDraw(seed, entity.entitySetName, index)
+        );
+    // Keys are drawn at the row's index: the first rows stand in for the caller's rows (see `appendedRowCount`) and
+    // must repeat their keys to be left out when published. Other values are drawn at the row's position after the
+    // caller's rows, so rows added to an earlier run's rows do not repeat that run's values.
+    const valueContext = contextAt(position);
+    const keyContext = position === rowIndex ? valueContext : contextAt(rowIndex);
     const textsOfCodes = textOfCodeProperties(context.graph, entity);
     const readByOthers = columnsReadByOthers(context.graph, entity);
     return Object.fromEntries(
@@ -1876,7 +1882,8 @@ function initialRow(
             const decision = classifications.get(semanticPropertyKey(entity.entitySetName, property.name));
             const bank =
                 decision?.source === 'concept' && decision.concept ? conceptBank?.(decision.concept.id) : undefined;
-            const fromConcept = bank ? conceptValue(bank, entity, property, position, seed) : undefined;
+            const drawAt = property.isKey ? rowIndex : position;
+            const fromConcept = bank ? conceptValue(bank, entity, property, drawAt, seed) : undefined;
             // The text of a code takes a concept value only when it holds a word, not a bare code (`0004`).
             const fits =
                 fromConcept !== undefined &&
@@ -1888,16 +1895,16 @@ function initialRow(
             }
             const profile = property.isKey ? keyProfile(entity, property, generationProfiles) : undefined;
             const sourced = sourcedValueFor(
-                { entity, property, rowIndex: position, seed },
+                { entity, property, rowIndex: drawAt, seed },
                 profile
                     ? keyRole(entity, property, profile, classifications)
                     : routedRole(classifications.get(semanticPropertyKey(entity.entitySetName, property.name))),
-                rowContext,
+                property.isKey ? keyContext : valueContext,
                 ordinals.get(property.name)?.(rowIndex),
                 profile
             );
             recordValueTier(valueTiers, target.name, property.name, sourced.tier);
-            return [property.name, readableValue(property, sourced.value, position, readByOthers.get(property.name))];
+            return [property.name, readableValue(property, sourced.value, drawAt, readByOthers.get(property.name))];
         })
     );
 }

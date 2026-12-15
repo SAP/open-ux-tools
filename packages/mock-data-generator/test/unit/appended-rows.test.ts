@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { generateServiceForTesting } from '../../src/index.js';
 import { generationRelationships, relationshipSearchStarts } from '../../src/generation/deterministic.js';
 import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
@@ -126,6 +127,51 @@ describe('rows added to the rows of an earlier run', () => {
             const addedNotes = after.ZoNotes.slice(before.ZoNotes.length).filter((row) => row.ZoId != null);
             expect(addedNotes.length).toBeGreaterThan(0);
             expect(addedNotes.map(record).filter((reference) => !addedRecords.has(reference))).toEqual([]);
+        }
+    }, 60_000);
+});
+
+describe('rows added to sets that reference rows of their own set', () => {
+    it('keep every reference resolvable when a run adds fewer rows than the one before', async () => {
+        // Given hierarchies whose rows may or must reference a parent row of the same set
+        const content = readFileSync(new URL('fixtures/hierarchy-synthetic.metadata.xml', import.meta.url), 'utf8');
+        const names = ['Xas', 'Xbs', 'Xcs', 'Xvs'];
+        const { createMockDataGenerator } = await import('../../src/public.js');
+        const generator = await createMockDataGenerator({ executionMode: 'data-editor' });
+        const generate = async (
+            existing: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
+            count: number
+        ): Promise<Readonly<Record<string, ReadonlyArray<MockDataRow>>>> =>
+            (
+                await generator.generateService(
+                    {
+                        metadata: { format: 'edmx', content },
+                        service: { urlPath: '/hierarchy', odataVersion: '4.0' },
+                        targets: names.map((name) => ({ name, kind: 'entity-set' as const })),
+                        existingData: Object.fromEntries(
+                            Object.entries(existing).map(([name, rows]) => [
+                                name,
+                                {
+                                    contributor: { present: false },
+                                    initialRows: { source: 'json', present: true, rows: [...rows] }
+                                }
+                            ])
+                        )
+                    },
+                    { mode: 'deterministic', seed: 1, rowsPerEntity: count }
+                )
+            ).resources;
+
+        // When a run adds ten rows and the next two add seven each
+        const first = await generate({}, 10);
+        const second = await generate(first, 7);
+        const third = await generate(second, 7);
+
+        // Then each run keeps the rows there and adds its rows after them
+        for (const name of ['Xas', 'Xbs', 'Xcs']) {
+            expect(second[name].slice(0, first[name].length)).toEqual(first[name]);
+            expect(third[name].slice(0, second[name].length)).toEqual(second[name]);
+            expect(third[name].length).toBe(24);
         }
     }, 60_000);
 });
