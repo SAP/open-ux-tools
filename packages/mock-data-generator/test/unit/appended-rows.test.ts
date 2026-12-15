@@ -176,6 +176,126 @@ describe('rows added to sets that reference rows of their own set', () => {
     }, 60_000);
 });
 
+describe('rows added next to parents that do not grow', () => {
+    it('reference the parents in another order than the run before', async () => {
+        // Given five supplied parents that are not generated, and children that reference them
+        const content = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"><edmx:DataServices>
+<Schema Namespace="Qt" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+<EntityContainer Name="C"><EntitySet Name="Tps" EntityType="Qt.Tp"/>
+<EntitySet Name="Tcs" EntityType="Qt.Tc"><NavigationPropertyBinding Path="toTp" Target="Tps"/></EntitySet></EntityContainer>
+<EntityType Name="Tp"><Key><PropertyRef Name="Tk"/></Key><Property Name="Tk" Type="Edm.String" MaxLength="4" Nullable="false"/></EntityType>
+<EntityType Name="Tc"><Key><PropertyRef Name="Ti"/></Key><Property Name="Ti" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<Property Name="Tk" Type="Edm.String" MaxLength="4" Nullable="false"/>
+<NavigationProperty Name="toTp" Type="Qt.Tp" Nullable="false"><ReferentialConstraint Property="Tk" ReferencedProperty="Tk"/></NavigationProperty>
+</EntityType>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+        const parents = ['P1', 'P2', 'P3', 'P4', 'P5'].map((Tk) => ({ Tk }));
+        const generate = async (children: ReadonlyArray<MockDataRow>): Promise<ReadonlyArray<MockDataRow>> =>
+            (
+                await generateServiceForTesting(
+                    {
+                        metadata: { format: 'edmx', content },
+                        service: { urlPath: '/fixed', odataVersion: '4.0' },
+                        targets: [{ name: 'Tcs', kind: 'entity-set' }],
+                        existingData: {
+                            Tps: {
+                                contributor: { present: false },
+                                initialRows: { source: 'json', present: true, rows: parents }
+                            },
+                            ...(children.length > 0
+                                ? {
+                                      Tcs: {
+                                          contributor: { present: false },
+                                          initialRows: { source: 'json', present: true, rows: [...children] }
+                                      }
+                                  }
+                                : {})
+                        }
+                    },
+                    { seed: 1, rowsPerEntity: 5 }
+                )
+            ).resources.Tcs;
+
+        // When three runs add five children each
+        const first = await generate([]);
+        const second = await generate(first);
+        const third = await generate(second);
+
+        // Then each run references every parent once, in an order the run before did not take
+        const batches = [first, second.slice(first.length), third.slice(second.length)].map((rows) =>
+            rows.map(({ Tk }) => String(Tk))
+        );
+        for (const batch of batches) {
+            expect([...batch].sort()).toEqual(['P1', 'P2', 'P3', 'P4', 'P5']);
+        }
+        expect(batches[1]).not.toEqual(batches[0]);
+        expect(batches[2]).not.toEqual(batches[1]);
+    }, 60_000);
+});
+
+describe('rows added next to a value help the caller supplied', () => {
+    it('take its codes in another order than the run before', async () => {
+        // Given five supplied codes of a value help that owner rows pick a code from
+        const content = `<?xml version="1.0"?>
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices>
+<Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Qh">
+<EntityType Name="Hv"><Key><PropertyRef Name="Hc"/></Key><Property Name="Hc" Type="Edm.String" Nullable="false" MaxLength="2"/></EntityType>
+<EntityType Name="Ho"><Key><PropertyRef Name="Hi"/></Key><Property Name="Hi" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Hcode" Type="Edm.String" Nullable="false" MaxLength="2">
+<Annotation Term="com.sap.vocabularies.Common.v1.ValueList"><Record>
+<PropertyValue Property="CollectionPath" String="Hvs"/>
+<PropertyValue Property="Parameters"><Collection>
+<Record Type="com.sap.vocabularies.Common.v1.ValueListParameterInOut"><PropertyValue Property="LocalDataProperty" PropertyPath="Hcode"/><PropertyValue Property="ValueListProperty" String="Hc"/></Record>
+</Collection></PropertyValue></Record></Annotation>
+</Property>
+</EntityType>
+<EntityContainer Name="C"><EntitySet Name="Hvs" EntityType="Qh.Hv"/><EntitySet Name="Hos" EntityType="Qh.Ho"/></EntityContainer>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+        const codes = ['H1', 'H2', 'H3', 'H4', 'H5'].map((Hc) => ({ Hc }));
+        const generate = async (owners: ReadonlyArray<MockDataRow>): Promise<ReadonlyArray<MockDataRow>> =>
+            (
+                await generateServiceForTesting(
+                    {
+                        metadata: { format: 'edmx', content },
+                        service: { urlPath: '/codes', odataVersion: '4.0' },
+                        targets: [{ name: 'Hos', kind: 'entity-set' }],
+                        existingData: {
+                            Hvs: {
+                                contributor: { present: false },
+                                initialRows: { source: 'json', present: true, rows: codes }
+                            },
+                            ...(owners.length > 0
+                                ? {
+                                      Hos: {
+                                          contributor: { present: false },
+                                          initialRows: { source: 'json', present: true, rows: [...owners] }
+                                      }
+                                  }
+                                : {})
+                        }
+                    },
+                    { seed: 1, rowsPerEntity: 5 }
+                )
+            ).resources.Hos;
+
+        // When three runs add five owner rows each
+        const first = await generate([]);
+        const second = await generate(first);
+        const third = await generate(second);
+
+        // Then each run takes every code once, in an order the run before did not take
+        const batches = [first, second.slice(first.length), third.slice(second.length)].map((rows) =>
+            rows.map(({ Hcode }) => String(Hcode))
+        );
+        for (const batch of batches) {
+            expect([...batch].sort()).toEqual(['H1', 'H2', 'H3', 'H4', 'H5']);
+        }
+        expect(batches[1]).not.toEqual(batches[0]);
+        expect(batches[2]).not.toEqual(batches[1]);
+    }, 60_000);
+});
+
 describe('relationship search starts', () => {
     const entity = {
         name: 'Wc',

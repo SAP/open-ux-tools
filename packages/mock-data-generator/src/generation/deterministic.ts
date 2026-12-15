@@ -14,7 +14,13 @@ import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaRelationship } fr
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRoleKeyCardinality } from '../semantics/role-registry.js';
 import { authoredRows, completeValueListDomains, publishedRows, suppliedRowSlots } from './authored.js';
-import { entityRowDraw, semanticRowContext, semanticValue, type SemanticRowContext } from '../semantics/value-banks.js';
+import {
+    cyclicIndex,
+    entityRowDraw,
+    semanticRowContext,
+    semanticValue,
+    type SemanticRowContext
+} from '../semantics/value-banks.js';
 import { applySemanticCoherence } from './coherence.js';
 import { conceptValue } from './concept-values.js';
 import { propertyValueIsValid } from './constraints.js';
@@ -905,7 +911,11 @@ function sourcedValueFor(
     }
     if (property.enumValues && property.enumValues.length > 0) {
         return {
-            value: property.enumValues[rowIndex % property.enumValues.length],
+            // Each pass over the values takes another order, so rows added to an earlier run's rows do not take
+            // the values in the order that run took them.
+            value: property.enumValues[
+                cyclicIndex(rowIndex, property.enumValues.length, `${seed}:${entity.entitySetName}:${property.name}`)
+            ],
             tier: VALUE_TIER.declared
         };
     }
@@ -1391,11 +1401,19 @@ function indexedRelationshipDomain(
     const supplied = new Set(suppliedCandidates.map((candidate) => assignmentSignature(candidate, propertyNames)));
     const isSupplied = (candidate: Readonly<Record<string, JsonValue>>): number =>
         supplied.has(assignmentSignature(candidate, propertyNames)) ? 1 : 0;
+    // Parents equally referenced are tried in an order of their own for each count of rows already there: a set
+    // whose parents do not grow (a value help) has them all referenced once after a run, and in a fixed order every
+    // run that adds rows would reference them in the same order as the run before.
+    const tieOrder = (candidate: Readonly<Record<string, JsonValue>>): number =>
+        existingRows.length === 0
+            ? 0
+            : sha256Uint32(`${existingRows.length}:${assignmentSignature(candidate, propertyNames)}`);
     return {
         candidates: [...candidates].sort(
             (left, right) =>
                 isSupplied(left) - isSupplied(right) ||
                 references(left) - references(right) ||
+                tieOrder(left) - tieOrder(right) ||
                 compareCodePoints(assignmentSignature(left, propertyNames), assignmentSignature(right, propertyNames))
         ),
         propertyNames,

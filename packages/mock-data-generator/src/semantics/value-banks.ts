@@ -412,6 +412,48 @@ function shuffled(size: number, seed: number): ReadonlyArray<number> {
 }
 
 /**
+ * The index the row at a position takes in a pool of a given size. Each pass over the pool visits every index once;
+ * the first pass reads the pool in order, and each later pass in an order of its own, fixed by the salt and the pass.
+ * Rows that wrap around the pool thus do not repeat the pass before in the same order, which they would whenever a
+ * run adds as many rows as the pool holds (or a multiple of it) to the rows an earlier run added.
+ *
+ * @param position the row's position, from 0
+ * @param size the pool size
+ * @param salt names the pool, so pools of one size follow different orders
+ * @returns the index in the pool, 0 for an empty pool
+ * @example
+ * cyclicIndex(3, 10, 'Owners:Codes'); // 3, the first pass is in order
+ */
+export function cyclicIndex(position: number, size: number, salt: string): number {
+    if (size <= 1) {
+        return 0;
+    }
+    const index = ((position % size) + size) % size;
+    const pass = Math.floor(position / size);
+    return pass <= 0 ? index : passOrder(`${salt}:${pass}`, size)[index];
+}
+
+/**
+ * The order of one pass over a pool, cached by pass and size.
+ *
+ * @param key names the pool and pass
+ * @param size the pool size
+ * @returns the shuffled positions
+ */
+function passOrder(key: string, size: number): ReadonlyArray<number> {
+    const cacheKey = `${key}:${size}`;
+    let order = shuffledPositions.get(cacheKey);
+    if (order === undefined) {
+        if (shuffledPositions.size >= SHUFFLED_POSITIONS_LIMIT) {
+            shuffledPositions.clear();
+        }
+        order = shuffled(size, sha256Uint32(cacheKey));
+        shuffledPositions.set(cacheKey, order);
+    }
+    return order;
+}
+
+/**
  * The sample a row takes from a bank: a shuffle of the bank, fixed per scope and column, read at the row's
  * position. Rows of one scope take distinct samples until the bank is used up, and only then repeat; the bank's own
  * order does not show.

@@ -613,12 +613,11 @@ describe('semantic-v2 arbitration', () => {
             { seed: 79, rowsPerEntity: 4 }
         );
 
-        expect(result.resources.Products.map((row) => [row.CountryCode, row.CountryName])).toEqual([
-            ['DE', 'Deutschland'],
-            ['IE', 'Ireland'],
-            ['DE', 'Deutschland'],
-            ['IE', 'Ireland']
-        ]);
+        // Each row holds a code with its own text, and the rows use the domain's codes evenly; each pass over the
+        // domain may take its own order.
+        const pairs = result.resources.Products.map((row) => `${String(row.CountryCode)}:${String(row.CountryName)}`);
+        expect([...pairs].sort()).toEqual(['DE:Deutschland', 'DE:Deutschland', 'IE:Ireland', 'IE:Ireland']);
+        expect(new Set(pairs.slice(0, 2))).toEqual(new Set(['DE:Deutschland', 'IE:Ireland']));
     });
 
     it('honors an explicit cross-border banking scenario without country-based bank selection', async () => {
