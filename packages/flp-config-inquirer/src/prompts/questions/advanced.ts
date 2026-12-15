@@ -49,7 +49,7 @@ export function getParameterStringPrompt(): FLPConfigQuestion {
         type: 'editor',
         name: promptNames.additionalParameters,
         message: t('prompts.additionalParameters'),
-        default: (answers: FLPConfigAnswers): string => {
+        default: (answers: Partial<FLPConfigAnswers>): string => {
             const parameters = answers?.inboundId?.signature?.parameters;
             return parameters ? JSON.stringify(parameters, null, 2) : '';
         },
@@ -104,7 +104,7 @@ export function getIconPrompt(options?: IconPromptOptions): FLPConfigQuestion {
             breadcrumb: true
         },
         message: t('prompts.icon'),
-        default: (answers: FLPConfigAnswers): string => {
+        default: (answers: Partial<FLPConfigAnswers>): string => {
             if (options?.default) {
                 return options.default;
             }
