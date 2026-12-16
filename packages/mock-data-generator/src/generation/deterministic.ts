@@ -539,7 +539,37 @@ export function generationRelationships(graph: SchemaGraph): ReadonlyArray<Schem
             mappings.length > 0 &&
             mappings.every(({ sourceProperty, targetProperty }) => sourceProperty === targetProperty)
     );
-    for (const relationship of oriented.filter((candidate) => !identities.includes(candidate))) {
+    // An inferred reference to many rows that maps a key part of its source but not the target's whole key is the
+    // parent's view of its children (`to_Items`): a parent does not take its identity from one of its children, whose
+    // own reference to the parent assigns the shared key instead. A parent's non-key column that picks its children
+    // stays, and declared references keep their constraints.
+    const coversTargetKey = ({ toEntitySet, mappings }: SchemaRelationship): boolean => {
+        const targetKeys =
+            entities
+                .get(toEntitySet)
+                ?.properties.filter(({ isKey, name }) => isKey && !DRAFT_KEY_PROPERTY_NAMES.has(name.toLowerCase())) ??
+            [];
+        return (
+            targetKeys.length > 0 &&
+            targetKeys.every(({ name }) => mappings.some(({ targetProperty }) => targetProperty === name))
+        );
+    };
+    const mapsSourceKey = ({ fromEntitySet, mappings }: SchemaRelationship): boolean =>
+        entities
+            .get(fromEntitySet)
+            ?.properties.some(
+                ({ isKey, name }) => isKey && mappings.some(({ sourceProperty }) => sourceProperty === name)
+            ) ?? false;
+    const childViews = oriented.filter(
+        (relationship) =>
+            relationship.provenance === 'inferred' &&
+            relationship.targetCardinality === 'many' &&
+            mapsSourceKey(relationship) &&
+            !coversTargetKey(relationship)
+    );
+    for (const relationship of oriented.filter(
+        (candidate) => !identities.includes(candidate) && !childViews.includes(candidate)
+    )) {
         const signature = relationshipSignature(relationship);
         const current = selected.get(signature);
         if (!current || (current.provenance === 'inferred' && relationship.provenance !== 'inferred')) {

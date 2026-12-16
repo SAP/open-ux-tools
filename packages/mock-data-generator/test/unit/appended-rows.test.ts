@@ -612,3 +612,77 @@ describe('the key parts rows added to earlier rows draw at their position', () =
         expect([...keyPartsAtPosition(toSet, contacts)]).toEqual([]);
     });
 });
+
+describe('the parent view of its children', () => {
+    /**
+     * An entity of string properties, the first `keyCount` of them keys.
+     * @param entitySetName the entity set
+     * @param names the properties
+     * @param keyCount how many of them, from the first, are keys
+     * @returns the entity
+     */
+    function entity(entitySetName: string, names: ReadonlyArray<string>, keyCount: number): SchemaEntity {
+        return {
+            name: entitySetName,
+            entitySetName,
+            properties: names.map((name, index) => ({
+                name,
+                primitiveType: 'string',
+                nullable: false,
+                isKey: index < keyCount
+            }))
+        };
+    }
+
+    /**
+     * An inferred relationship that maps each property onto the same name.
+     * @param fromEntitySet the set that takes the values
+     * @param toEntitySet the set that offers them
+     * @param names the mapped properties
+     * @param targetCardinality how many rows the reference reaches
+     * @returns the relationship
+     */
+    function inferred(
+        fromEntitySet: string,
+        toEntitySet: string,
+        names: ReadonlyArray<string>,
+        targetCardinality: SchemaRelationship['targetCardinality']
+    ): SchemaRelationship {
+        return {
+            name: `${fromEntitySet}_${toEntitySet}`,
+            fromEntitySet,
+            toEntitySet,
+            provenance: 'inferred',
+            targetCardinality,
+            mappings: names.map((name) => ({ sourceProperty: name, targetProperty: name }))
+        };
+    }
+
+    const signatures = (graph: SchemaGraph): string[] =>
+        generationRelationships(graph).map(({ fromEntitySet, toEntitySet }) => `${fromEntitySet}>${toEntitySet}`);
+
+    it('does not give an order the key of one of its items, which take it from the order instead', () => {
+        // Given orders listing items by the order number, and items referencing their order, with draft keys
+        // the draft-key names do not cover
+        const graph: SchemaGraph = {
+            namespace: 'Qy',
+            entities: [entity('Yos', ['Yo', 'Yod'], 2), entity('Yis', ['Yo', 'Yi', 'Yid', 'Yod'], 3)],
+            relationships: [inferred('Yos', 'Yis', ['Yo'], 'many'), inferred('Yis', 'Yos', ['Yo', 'Yod'], 'many')]
+        };
+
+        // Then the items reference their order, and the order takes nothing from its items
+        expect(signatures(graph)).toEqual(['Yis>Yos']);
+    });
+
+    it('keeps a parent column that is not a key picking a child, and a reference that maps the whole key', () => {
+        // Given parents whose own columns name a child's key parts, and children listing a whole-key target
+        const graph: SchemaGraph = {
+            namespace: 'Qy',
+            entities: [entity('Yps', ['Yp', 'Ym'], 1), entity('Ycs', ['Ym', 'Yz'], 2), entity('Yts', ['Ym'], 1)],
+            relationships: [inferred('Yps', 'Ycs', ['Ym'], 'many'), inferred('Ycs', 'Yts', ['Ym'], 'many')]
+        };
+
+        // Then both stay
+        expect(signatures(graph).sort()).toEqual(['Ycs>Yts', 'Yps>Ycs']);
+    });
+});
