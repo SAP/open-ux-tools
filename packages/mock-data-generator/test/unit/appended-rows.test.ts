@@ -10,7 +10,8 @@ import {
 } from '../../src/generation/deterministic.js';
 import type { SchemaEntity, SchemaGraph, SchemaRelationship } from '../../src/schema/graph.js';
 import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
-import type { ExistingMockData, MockDataRow, MockDataServiceRequest } from '../../src/types.js';
+import { roleSamples } from '../../src/semantics/bank-store.js';
+import type { ExistingMockData, MockDataRow, MockDataServiceRequest, SemanticClassification } from '../../src/types.js';
 
 /**
  * A service whose names mean nothing: a record keyed by a country and a number, an address keyed by the same pair
@@ -789,6 +790,28 @@ describe('the key plan', () => {
         expect(new Set(orders).size).toBe(3);
         blocks.forEach((block) =>
             expect([...block.map(([first]) => first)].sort((a, b) => a - b)).toEqual(range(0, 10))
+        );
+    });
+
+    it('bounds a key drawn from the packaged samples of its role by their number', () => {
+        // Given a set keyed by a language column wide enough for any code, routed to the language role
+        const entity: SchemaEntity = {
+            name: 'Ls',
+            entitySetName: 'Ls',
+            properties: [
+                { name: 'Ll', primitiveType: 'string', nullable: false, isKey: true, maxLength: 14, annotations: [] }
+            ]
+        };
+        const classifications = new Map([
+            ['Ls.Ll', { role: 'language', confidence: 1, source: 'metadata' } as SemanticClassification]
+        ]);
+
+        // Then it plans as many rows as there are packaged languages, each with its own ordinal
+        const plan = keyPlan(entity, 1_000, new Map(), classifications, new Set(), 1);
+        const languages = roleSamples('language') ?? [];
+        expect(plan.rowCount).toBe(languages.length);
+        expect(new Set(range(0, plan.rowCount).map((row) => plan.ordinals.get('Ll')?.(row))).size).toBe(
+            languages.length
         );
     });
 

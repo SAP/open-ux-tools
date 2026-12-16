@@ -5,7 +5,7 @@ import { sha256Uint32 } from '../../src/hash.js';
 import { packagedBanks, roleSamples } from '../../src/semantics/bank-store.js';
 import { generateServiceForTesting } from '../../src/index.js';
 import type { SchemaProperty } from '../../src/schema/graph.js';
-import { entityRowDraw, semanticRowContext, semanticValue } from '../../src/semantics/value-banks.js';
+import { entityRowDraw, sampleDomainSize, semanticRowContext, semanticValue } from '../../src/semantics/value-banks.js';
 
 const metadata =
     `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
@@ -316,5 +316,26 @@ describe('samples within one entity set', () => {
                 }
             }
         }
+    });
+});
+
+describe('the sample domain of a role', () => {
+    it('counts the packaged samples of a catalog role that fit the column', () => {
+        // Given the packaged languages, each two letters long
+        const languages = roleSamples('language') ?? [];
+
+        // Then a column that holds them has as many values, and one too short for them has no sample domain
+        expect(sampleDomainSize('language', { maxLength: 14 })).toBe(languages.length);
+        expect(sampleDomainSize('language', { maxLength: 1 })).toBeUndefined();
+    });
+
+    it("counts a host dataset's samples of a role, and none for a role that does not draw samples", () => {
+        // Given a host dataset with three samples of a role
+        const dataset = { ...packagedBanks().defaultSampleDataset, roleSamples: { comment: ['Qa', 'Qb', 'Qc'] } };
+
+        // Then the role has three values, and a role without samples has no sample domain
+        expect(sampleDomainSize('comment', {}, dataset)).toBe(3);
+        expect(sampleDomainSize('comment', {})).toBeUndefined();
+        expect(sampleDomainSize(undefined, {})).toBeUndefined();
     });
 });

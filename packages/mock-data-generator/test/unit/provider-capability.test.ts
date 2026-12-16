@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 
-import { providerCapableRoles, semanticRowContext, semanticValue } from '../../src/semantics/value-banks.js';
+import {
+    CATALOG_SAMPLE_ROLES,
+    providerCapableRoles,
+    semanticRowContext,
+    semanticValue
+} from '../../src/semantics/value-banks.js';
 import { packagedBanks } from '../../src/semantics/bank-store.js';
 import { packagedRoleRegistry } from '../../src/semantics/role-registry.js';
 import { semanticRules } from '../../src/semantics/rule-store.js';
@@ -24,8 +29,12 @@ describe('provider capability', () => {
     });
 
     it('lists exactly the roles the value banks answer for', () => {
-        // Given the switch labels and the numeric roles of the value-bank ranges
-        const answered = new Set([...caseLabels(), ...packagedBanks().numericRoleRanges.keys()]);
+        // Given the switch labels, the catalog roles and the numeric roles of the value-bank ranges
+        const answered = new Set([
+            ...caseLabels(),
+            ...CATALOG_SAMPLE_ROLES,
+            ...packagedBanks().numericRoleRanges.keys()
+        ]);
         // Then the capable roles are exactly those
         expect([...providerCapableRoles()].sort()).toEqual([...answered].sort());
     });

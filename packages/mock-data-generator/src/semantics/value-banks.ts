@@ -41,7 +41,6 @@ const SWITCH_PROVIDER_ROLES = [
     'dimension_exponent',
     'document_id',
     'document_item',
-    'duration_unit',
     'email',
     'employee_id',
     'end_date',
@@ -51,10 +50,7 @@ const SWITCH_PROVIDER_ROLES = [
     'guid_text',
     'iban',
     'indicator',
-    'language',
-    'length_unit',
     'long_text',
-    'manufacturer',
     'material_no',
     'measurement_dimension',
     'mobile_phone',
@@ -67,7 +63,6 @@ const SWITCH_PROVIDER_ROLES = [
     'person_last_name',
     'phone',
     'postal_code',
-    'pressure_unit',
     'product_name',
     'purchase_order_no',
     'region',
@@ -79,7 +74,6 @@ const SWITCH_PROVIDER_ROLES = [
     'source_name',
     'start_date',
     'street_address',
-    'temperature_unit',
     'time',
     'timezone',
     'unique_item_identifier',
@@ -90,10 +84,23 @@ const SWITCH_PROVIDER_ROLES = [
     'year'
 ];
 
-// Roles `semanticValue` can produce a value for: the switch roles and the value banks' numeric roles. Accepting
-// another role would claim coverage the generator cannot deliver; the cell would fall through to the typed floor.
+/** The roles whose values are the packaged samples of the role, taken by position (see `catalogSample`). */
+export const CATALOG_SAMPLE_ROLES: ReadonlySet<string> = new Set([
+    'language',
+    'manufacturer',
+    'temperature_unit',
+    'pressure_unit',
+    'duration_unit',
+    'length_unit'
+]);
+
+// Roles `semanticValue` can produce a value for: the switch roles, the catalog roles and the value banks' numeric
+// roles. Accepting another role would claim coverage the generator cannot deliver; the cell would fall through to
+// the typed floor.
 export const providerCapableRoles: () => ReadonlySet<string> = lazy(() =>
-    Object.freeze(new Set([...SWITCH_PROVIDER_ROLES, ...packagedBanks().numericRoleRanges.keys()]))
+    Object.freeze(
+        new Set([...SWITCH_PROVIDER_ROLES, ...CATALOG_SAMPLE_ROLES, ...packagedBanks().numericRoleRanges.keys()])
+    )
 );
 
 export const SEMANTIC_CATALOG_VERSION = 'synthetic-providers-v2' as const;
@@ -288,6 +295,35 @@ function utcOffsetName(timeZone: string): string {
 function catalogSample(role: string, index: number): string | undefined {
     const samples = roleSamples(role);
     return samples?.length ? samples[index % samples.length] : undefined;
+}
+
+/**
+ * How many distinct values a role writes into a column when its values are samples taken by position: the host
+ * dataset's samples of the role, else the packaged samples of a catalog role. Consecutive positions take every
+ * sample once before any repeats, so a key drawn from them has that many values. Undefined for any other role, or
+ * when a sample does not fit the column (a value that does not fit gives way to a typed value).
+ *
+ * @param role the routed role
+ * @param property the column
+ * @param dataset the sample dataset in effect
+ * @returns the number of samples, or undefined
+ * @example sampleDomainSize('language', { maxLength: 2 }, dataset) // the number of packaged languages
+ */
+export function sampleDomainSize(
+    role: string | undefined,
+    property: Pick<SchemaProperty, 'maxLength'>,
+    dataset: SyntheticSampleDataset = packagedBanks().defaultSampleDataset
+): number | undefined {
+    if (role === undefined) {
+        return undefined;
+    }
+    const hostSamples = dataset.roleSamples?.[role];
+    const packagedSamples = CATALOG_SAMPLE_ROLES.has(role) ? roleSamples(role) : undefined;
+    const samples = hostSamples?.length ? hostSamples : packagedSamples;
+    if (!samples?.length || !samples.every((sample) => fits(sample, property.maxLength))) {
+        return undefined;
+    }
+    return new Set(samples).size === samples.length ? samples.length : undefined;
 }
 
 /**
@@ -722,18 +758,11 @@ function descriptiveValue(
             return rowIndex % 2 === 0 ? '' : 'X';
         case 'measurement_dimension':
             return packagedBanks().measurementDimensions[hash % packagedBanks().measurementDimensions.length];
-        case 'language':
-        case 'manufacturer':
-            return catalogSample(role, hash);
         case 'timezone':
             // A zone name that does not fit gives way to the same place's UTC offset, never another place's zone.
             return property.maxLength !== undefined && property.maxLength < context.location.timeZone.length
                 ? completeString([utcOffsetName(context.location.timeZone)], property.maxLength)
                 : context.location.timeZone;
-        case 'temperature_unit':
-            return catalogSample(role, hash);
-        case 'pressure_unit':
-            return catalogSample(role, hash);
         default:
             return undefined;
     }
@@ -805,10 +834,6 @@ function bankOrDocumentValue(
             return fixedDigits(hash, Math.min(property.maxLength ?? 10, 10));
         case 'document_item':
             return String((rowIndex + 1) * 10).padStart(Math.min(property.maxLength ?? 6, 6), '0');
-        case 'duration_unit':
-            return catalogSample(role, hash);
-        case 'length_unit':
-            return catalogSample(role, hash);
         default:
             return undefined;
     }
@@ -834,6 +859,9 @@ function stringRoleValue(
     const samples = context.dataset.roleSamples?.[role];
     if (samples?.length) {
         return samples[hash % samples.length];
+    }
+    if (CATALOG_SAMPLE_ROLES.has(role)) {
+        return catalogSample(role, hash);
     }
     // The groups answer disjoint roles, so at most one of them has a value for the role.
     return (

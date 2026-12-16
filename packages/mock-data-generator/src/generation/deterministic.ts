@@ -7,6 +7,7 @@ import type {
     MockDataRow,
     MockDataTarget,
     SemanticClassification,
+    SyntheticSampleDataset,
     ValueTier
 } from '../types.js';
 import { VALUE_TIER } from '../types.js';
@@ -17,6 +18,7 @@ import { authoredRows, completeValueListDomains, publishedRows, suppliedRowSlots
 import {
     cyclicIndex,
     entityRowDraw,
+    sampleDomainSize,
     semanticRowContext,
     semanticValue,
     type SemanticRowContext
@@ -1109,6 +1111,23 @@ function binaryKeyCardinality(maxLength: number): number {
 }
 
 /**
+ * How many distinct values the provider of a key's routed role writes into it: the role's declared key domain, else
+ * the samples it takes by position.
+ *
+ * @param role the key's routed role
+ * @param property the key, or the shared profile of keys generated together
+ * @param sampleDataset the sample dataset in effect
+ * @returns the number of values, or undefined when the role does not bound the key
+ */
+function roleKeyCardinality(
+    role: string | undefined,
+    property: SchemaProperty,
+    sampleDataset: SyntheticSampleDataset | undefined
+): number | undefined {
+    return semanticRoleKeyCardinality(role, property) ?? sampleDomainSize(role, property, sampleDataset);
+}
+
+/**
  * The greatest common divisor of two non-negative integers.
  *
  * @param left one integer
@@ -1154,6 +1173,7 @@ function coprimeMultiplier(atLeast: number, modulus: number): number {
  * @param classifications planned semantic roles by `EntitySet.Property`
  * @param descriptiveKeys keys that describe rather than identify and so get no ordinal
  * @param seed the generation seed, which fixes the order of each block
+ * @param sampleDataset the sample dataset in effect, whose role samples bound the keys drawn from them
  * @returns the row count and the ordinal of each key by row index
  */
 export function keyPlan(
@@ -1162,7 +1182,8 @@ export function keyPlan(
     profiles: ReadonlyMap<string, KeyGenerationProfile>,
     classifications: ReadonlyMap<string, SemanticClassification>,
     descriptiveKeys: ReadonlySet<string>,
-    seed: number
+    seed: number,
+    sampleDataset?: SyntheticSampleDataset
 ): { rowCount: number; ordinals: ReadonlyMap<string, (rowIndex: number) => number> } {
     // Descriptive keys get no ordinal, as another key tells rows apart; a descriptive string keeps one so no key
     // cell is empty when no role names it.
@@ -1188,7 +1209,11 @@ export function keyPlan(
         cardinality:
             (activeDraftValue(entity, property) !== undefined ? 1 : undefined) ??
             (!profile.property.enumValues
-                ? semanticRoleKeyCardinality(keyRole(entity, property, profile, classifications), profile.property)
+                ? roleKeyCardinality(
+                      keyRole(entity, property, profile, classifications),
+                      profile.property,
+                      sampleDataset
+                  )
                 : undefined) ??
             finiteKeyCardinality(profile.property)
     }));
@@ -2102,7 +2127,8 @@ function generateTargetRows(
         context.generationProfiles,
         context.classifications,
         descriptiveKeyNames(context.graph, entity),
-        options.seed ?? 1
+        options.seed ?? 1,
+        options.sampleDataset
     );
     // Independent contained keys identify rows within a parent. The placement pass checks those tuples
     // after assigning parents, so a finite key domain can be reused across different parents.
