@@ -1,5 +1,17 @@
 # @sap-ux/ui5-test-writer
 
+## 1.19.36
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-15
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.60 → 1.2.61
+
 ## 1.19.35
 
 ### Patch Changes
