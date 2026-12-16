@@ -1203,9 +1203,11 @@ export function keyPlan(
           )
         : requestedRows;
     // Each block of the first finite key is read in an order of its own: a permutation of the row index within the
-    // block, so every row index keeps a distinct planned index.
+    // block, so every row index keeps a distinct planned index. The order depends on the seed and the block size
+    // only, so sets whose keys a relationship aligns (a child that references two parents keyed alike) plan the
+    // same key tuples, as they would without the permutation.
     const blockSize = finiteCardinalities.find((cardinality) => cardinality > 1);
-    const salt = `${seed}:${entity.entitySetName}:key-blocks`;
+    const salt = `${seed}:key-blocks`;
     const plannedIndex = (rowIndex: number): number =>
         blockSize === undefined ? rowIndex : rowIndex - (rowIndex % blockSize) + cyclicIndex(rowIndex, blockSize, salt);
     let stride = 1;
@@ -1807,7 +1809,10 @@ function appendedRowCount(
  * draw the ordinals the earlier run drew. A stand-in that repeats a supplied key is left out when published (see
  * `publishedRows`); one that no longer repeats it, because a key part now takes its values from rows the earlier run
  * wrote, is left out too, behind the new rows, instead of being published with the earlier run's own key parts.
- * Without supplied rows every row draws its key at its own index.
+ * Without supplied rows every row draws its key at its own index. The caller passes no stand-ins for a set whose key
+ * a relationship assigns in part: its first rows take the new parents (see `relationshipSearchStarts`) and are the
+ * rows it publishes, its own parts move with `keyPartsAtPosition`, and its keys stay aligned with the sets keyed
+ * alike that a child references together with it.
  *
  * @param rowCount - The rows generated.
  * @param standIns - How many of them stand in for supplied rows.
@@ -2122,7 +2127,14 @@ function generateTargetRows(
     // positions before, so a run that adds to them draws new values rather than the same ones again.
     const firstPosition = authoredRows(context.existingData[target.name]).length;
     const atPosition = keyPartsAtPosition(context.graph, entity);
-    const keyIndex = appendedKeyIndex(rowCount, standIns);
+    const keyIsAssigned = generationRelationships(context.graph).some(
+        ({ fromEntitySet, mappings }) =>
+            fromEntitySet === entity.entitySetName &&
+            mappings.some(({ sourceProperty }) =>
+                entity.properties.some(({ isKey, name }) => isKey && name === sourceProperty)
+            )
+    );
+    const keyIndex = appendedKeyIndex(rowCount, keyIsAssigned ? 0 : standIns);
     const keyIndexOf =
         (rowIndex: number) =>
         (propertyName: string): number =>
@@ -2223,15 +2235,17 @@ export function relationshipSearchStarts(
 }
 
 /**
- * Assign the foreign keys of one source resource from the current target rows, keeping key tuples unique.
- * Reports a bounded search that stopped early and rows that no assignment could keep.
+ * Assign the foreign keys of one source resource from the current target rows, keeping key tuples unique. Every
+ * pass assigns all of the source rows before any assignment, so a row an earlier pass could not keep, while its
+ * parents were still being assigned, is kept once they are. Reports a bounded search that stopped early and rows
+ * that no assignment could keep.
  *
  * @param context - The generation context.
  * @param sourceEntity - The source entity.
  * @param relationships - Its generation relationships.
  * @param resources - The current rows by entity set.
  * @param baseRows - The source rows before any assignment.
- * @param addDiagnostic - Reports a diagnostic once per code and target.
+ * @param addDiagnostic - Reports a diagnostic of this assignment.
  * @returns The rows that received a complete, unique assignment.
  */
 function assignSourceRelationships(
@@ -2243,7 +2257,6 @@ function assignSourceRelationships(
     addDiagnostic: (diagnostic: MockDataGeneratorDiagnostic) => void
 ): Array<Record<string, JsonValue>> {
     const sourceName = sourceEntity.entitySetName;
-    const sourceRows = resources[sourceName] ?? [];
     const existingRows = authoredRows(context.existingData[sourceName]);
     const domains = relationships.map((relationship) => {
         const suppliedParents = authoredRows(context.existingData[relationship.toEntitySet]);
@@ -2268,7 +2281,7 @@ function assignSourceRelationships(
     const uniqueKeys = keys.length > 0;
     const seenKeys = new Set<string>();
     const searchOrder = relationshipSearchOrder(domains);
-    const candidateRows = baseRows.slice(0, sourceRows.length);
+    const candidateRows = baseRows;
     const searchStarts = relationshipSearchStarts(sourceEntity, relationships, existingRows, candidateRows);
     const resolvedRows = candidateRows.flatMap((baseRow, rowIndex) => {
         const start = searchStarts[rowIndex];
@@ -2298,7 +2311,7 @@ function assignSourceRelationships(
             target: sourceName
         });
     }
-    if (resolvedRows.length < sourceRows.length) {
+    if (resolvedRows.length < candidateRows.length) {
         const missingReferenceDomain = domains.some(({ candidates }) => candidates.length === 0);
         addDiagnostic({
             code: missingReferenceDomain
@@ -2306,8 +2319,8 @@ function assignSourceRelationships(
                 : 'ROW_COUNT_REDUCED_UNSATISFIABLE_RELATIONSHIP_CONSTRAINTS',
             severity: 'warning',
             message: missingReferenceDomain
-                ? `A required parent domain is empty; retained ${resolvedRows.length} of ${sourceRows.length} rows.`
-                : `Relationship and key constraints retained ${resolvedRows.length} of ${sourceRows.length} rows.`,
+                ? `A required parent domain is empty; retained ${resolvedRows.length} of ${candidateRows.length} rows.`
+                : `Relationship and key constraints retained ${resolvedRows.length} of ${candidateRows.length} rows.`,
             target: sourceName
         });
     }
@@ -2390,14 +2403,8 @@ function assignRelationships(
     const baseResources = Object.fromEntries(
         Object.entries(resources).map(([name, rows]) => [name, rows.map((row) => ({ ...row }))])
     );
-    const diagnosticKeys = new Set(diagnostics.map(({ code, target }) => `${code}:${target ?? ''}`));
-    const addDiagnostic = (diagnostic: MockDataGeneratorDiagnostic): void => {
-        const key = `${diagnostic.code}:${diagnostic.target ?? ''}`;
-        if (!diagnosticKeys.has(key)) {
-            diagnosticKeys.add(key);
-            diagnostics.push(Object.freeze(diagnostic));
-        }
-    };
+    // Only the last assignment of each source reports: an earlier pass ran before its parents settled.
+    const latestDiagnostics = new Map<string, MockDataGeneratorDiagnostic[]>();
     const sourceNames = [...relationshipsBySource.keys()].sort(compareCodePoints);
     const maximumPasses = Math.max(1, sourceNames.length + 1);
     for (let pass = 0; pass < maximumPasses; pass += 1) {
@@ -2405,16 +2412,18 @@ function assignRelationships(
         for (const sourceName of sourceNames) {
             const sourceRows = resources[sourceName] ?? [];
             const sourceEntity = context.entities.get(sourceName);
-            if (!sourceEntity || sourceRows.length === 0) {
+            if (!sourceEntity || (baseResources[sourceName] ?? []).length === 0) {
                 continue;
             }
+            const reported: MockDataGeneratorDiagnostic[] = [];
+            latestDiagnostics.set(sourceName, reported);
             const resolvedRows = assignSourceRelationships(
                 context,
                 sourceEntity,
                 relationshipsBySource.get(sourceName) ?? [],
                 resources,
                 baseResources[sourceName] ?? [],
-                addDiagnostic
+                (diagnostic) => reported.push(diagnostic)
             );
             if (JSON.stringify(resolvedRows) !== JSON.stringify(sourceRows)) {
                 resources[sourceName] = resolvedRows;
@@ -2423,6 +2432,14 @@ function assignRelationships(
         }
         if (!changed) {
             break;
+        }
+    }
+    const diagnosticKeys = new Set(diagnostics.map(({ code, target }) => `${code}:${target ?? ''}`));
+    for (const diagnostic of [...latestDiagnostics.values()].flat()) {
+        const key = `${diagnostic.code}:${diagnostic.target ?? ''}`;
+        if (!diagnosticKeys.has(key)) {
+            diagnosticKeys.add(key);
+            diagnostics.push(Object.freeze(diagnostic));
         }
     }
 }

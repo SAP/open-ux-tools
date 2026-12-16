@@ -802,3 +802,47 @@ describe('the key plan', () => {
         expect([...next].filter((value) => first.has(value))).toEqual([]);
     });
 });
+
+describe('a child of two parents keyed alike', () => {
+    it('keeps its rows when the parents take their keys from their own parents only in a later pass', async () => {
+        // Given orders, versions of the orders and items of the orders with supplied rows, item nodes of the
+        // versions, and requests that reference an item and its node, assigned before either takes its order
+        const content = `<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"><edmx:DataServices>
+<Schema Namespace="Qt" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+<EntityType Name="Tp"><Key><PropertyRef Name="To"/></Key><Property Name="To" Type="Edm.String" MaxLength="10" Nullable="false"/></EntityType>
+<EntityType Name="Tv"><Key><PropertyRef Name="To"/></Key><Property Name="To" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<NavigationProperty Name="toTp" Type="Qt.Tp" Nullable="false"><ReferentialConstraint Property="To" ReferencedProperty="To"/></NavigationProperty></EntityType>
+<EntityType Name="Ti"><Key><PropertyRef Name="To"/><PropertyRef Name="Tn"/></Key>
+<Property Name="To" Type="Edm.String" MaxLength="10" Nullable="false"/><Property Name="Tn" Type="Edm.String" MaxLength="5" Nullable="false"/>
+<NavigationProperty Name="toTp" Type="Qt.Tp" Nullable="false"><ReferentialConstraint Property="To" ReferencedProperty="To"/></NavigationProperty></EntityType>
+<EntityType Name="Th"><Key><PropertyRef Name="To"/><PropertyRef Name="Tn"/></Key>
+<Property Name="To" Type="Edm.String" MaxLength="10" Nullable="false"/><Property Name="Tn" Type="Edm.String" MaxLength="5" Nullable="false"/>
+<NavigationProperty Name="toTv" Type="Qt.Tv" Nullable="false"><ReferentialConstraint Property="To" ReferencedProperty="To"/></NavigationProperty></EntityType>
+<EntityType Name="Ta"><Key><PropertyRef Name="To"/><PropertyRef Name="Tn"/><PropertyRef Name="Tr"/></Key>
+<Property Name="To" Type="Edm.String" MaxLength="10" Nullable="false"/><Property Name="Tn" Type="Edm.String" MaxLength="5" Nullable="false"/>
+<Property Name="Tr" Type="Edm.String" MaxLength="10" Nullable="false"/>
+<NavigationProperty Name="toTi" Type="Qt.Ti" Nullable="false"><ReferentialConstraint Property="To" ReferencedProperty="To"/><ReferentialConstraint Property="Tn" ReferencedProperty="Tn"/></NavigationProperty>
+<NavigationProperty Name="toTh" Type="Qt.Th" Nullable="false"><ReferentialConstraint Property="To" ReferencedProperty="To"/><ReferentialConstraint Property="Tn" ReferencedProperty="Tn"/></NavigationProperty></EntityType>
+<EntityContainer Name="C"><EntitySet Name="Tps" EntityType="Qt.Tp"/><EntitySet Name="Tvs" EntityType="Qt.Tv"><NavigationPropertyBinding Path="toTp" Target="Tps"/></EntitySet>
+<EntitySet Name="Tis" EntityType="Qt.Ti"><NavigationPropertyBinding Path="toTp" Target="Tps"/></EntitySet>
+<EntitySet Name="Ths" EntityType="Qt.Th"><NavigationPropertyBinding Path="toTv" Target="Tvs"/></EntitySet>
+<EntitySet Name="Tas" EntityType="Qt.Ta"><NavigationPropertyBinding Path="toTi" Target="Tis"/><NavigationPropertyBinding Path="toTh" Target="Ths"/></EntitySet>
+</EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`;
+        const supplied = {
+            Tps: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map((To) => ({ To })),
+            Tvs: ['P1', 'P2', 'P3', 'P4'].map((To) => ({ To })),
+            Tis: ['10', '20', '30'].map((Tn) => ({ To: 'P1', Tn }))
+        };
+
+        // When a run adds ten rows to each set
+        const [run] = await addRuns(content, ['Tps', 'Tvs', 'Tis', 'Ths', 'Tas'], supplied, [10]);
+
+        // Then the requests keep their ten rows, each referencing an item and a node of the same order
+        expect(run.Tas).toHaveLength(10);
+        const pairs = (rows: ReadonlyArray<MockDataRow>): Set<string> =>
+            new Set(rows.map(({ To, Tn }) => `${To}/${Tn}`));
+        const [items, nodes] = [pairs(run.Tis), pairs(run.Ths)];
+        expect(run.Tas.filter(({ To, Tn }) => !items.has(`${To}/${Tn}`) || !nodes.has(`${To}/${Tn}`))).toEqual([]);
+    }, 60_000);
+});
