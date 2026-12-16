@@ -41,8 +41,7 @@
         "@sap-ux/logger": "workspace:*",
         "@sap-ux/odata-service-inquirer": "workspace:*",
         "@sap-ux/telemetry": "workspace:*",
-        "i18next": "26.5.11",
-        "yeoman-generator": "8.2.2"
+        "i18next": "26.5.11"
     },
     "devDependencies": {
         "@jest/globals": "30.5.2",

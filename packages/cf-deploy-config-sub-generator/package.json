@@ -41,7 +41,6 @@
         "@sap-ux/inquirer-common": "workspace:*",
         "@sap-ux/project-access": "workspace:*",
         "i18next": "26.5.11",
-        "yeoman-generator": "8.2.2",
         "which": "6.0.1"
     },
     "devDependencies": {
@@ -53,6 +52,7 @@
         "mem-fs-editor": "12.1.0",
         "rimraf": "6.1.3",
         "yeoman-environment": "6.1.0",
+        "yeoman-generator": "8.2.2",
         "yeoman-test": "11.8.2",
         "@types/which": "3.0.4"
     },
