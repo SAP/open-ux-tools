@@ -37,7 +37,7 @@ export function activeDraftValue(entity: SchemaEntity, property: SchemaProperty)
     const name = property.name.toLowerCase();
     const value: JsonValue | undefined =
         ACTIVE_ROW_DRAFT_FLAGS[name] ??
-        (name === DRAFT_UUID_PROPERTY_NAME && property.isKey ? INITIAL_DRAFT_UUID : undefined) ??
+        (name.endsWith(DRAFT_UUID_PROPERTY_NAME) && property.isKey ? INITIAL_DRAFT_UUID : undefined) ??
         (name === DRAFT_ADMINISTRATIVE_DATA_KEY_NAME && property.nullable ? null : undefined);
     return value !== undefined && (value === null || propertyValueIsValid(property, value)) ? value : undefined;
 }

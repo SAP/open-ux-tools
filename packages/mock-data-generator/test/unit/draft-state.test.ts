@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { activeDraftValue, isDraftEnabled } from '../../src/generation/draft-state.js';
 import { assessRealism, REALISM_CHECK } from '../../src/quality/realism.js';
 import { parseEdmx } from '../../src/schema/edmx.js';
+import type { SchemaEntity, SchemaProperty } from '../../src/schema/graph.js';
 
 const FIXTURES = fileURLToPath(new URL('./fixtures', import.meta.url));
 const graph = parseEdmx(readFileSync(join(FIXTURES, 'draft-composition.metadata.xml'), 'utf8'));
@@ -24,6 +25,30 @@ describe('the draft state of a mock data row', () => {
         expect(value('HasDraftEntity')).toBe(false);
         expect(value('DraftAdministrativeData_DraftUUID')).toBeNull();
         expect(value('Qn')).toBeUndefined();
+    });
+
+    it("holds the initial draft UUID in a node's own draft key, and generates a business UUID key", () => {
+        // Given a draft-enabled node keyed by its number, its node-named draft UUID and a business UUID
+        const guid = (name: string): SchemaProperty => ({
+            name,
+            primitiveType: 'guid',
+            nullable: false,
+            isKey: true,
+            annotations: []
+        });
+        const node: SchemaEntity = {
+            name: 'Qo',
+            entitySetName: 'Qos',
+            properties: [
+                { name: 'IsActiveEntity', primitiveType: 'bool', nullable: false, isKey: false, annotations: [] },
+                guid('QoDraftUUID'),
+                guid('QoUUID')
+            ]
+        };
+
+        // Then the draft key of an active row is the initial UUID, and the business key is left to generation
+        expect(activeDraftValue(node, guid('QoDraftUUID'))).toBe('00000000-0000-0000-0000-000000000000');
+        expect(activeDraftValue(node, guid('QoUUID'))).toBeUndefined();
     });
 
     it('leaves the draft administration data itself alone', () => {

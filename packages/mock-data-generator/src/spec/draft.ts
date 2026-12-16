@@ -33,7 +33,10 @@ export const DRAFT_STATE_PROPERTY_NAMES = Object.freeze({
     activeUuid: 'activeuuid'
 } as const);
 
-/** The draft administration key of a draft-enabled row (OData V2 draft), normalized. */
+/**
+ * The draft administration key of a draft-enabled row (OData V2 draft), normalized. A key named for its node
+ * (`<Node>DraftUUID`, as the draft model of the ABAP programming model generates it) ends with it.
+ */
 export const DRAFT_UUID_PROPERTY_NAME = 'draftuuid';
 
 /** The foreign key to the draft administration data that CAP adds to a draft-enabled entity, normalized. */
