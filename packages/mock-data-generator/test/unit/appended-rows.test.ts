@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { generateServiceForTesting } from '../../src/index.js';
 import {
+    appendedKeyIndex,
     generationRelationships,
     indexedRelationshipDomain,
+    keyPlan,
     keyPartsAtPosition,
     relationshipSearchStarts
 } from '../../src/generation/deterministic.js';
@@ -684,5 +686,119 @@ describe('the parent view of its children', () => {
 
         // Then both stay
         expect(signatures(graph).sort()).toEqual(['Ycs>Yts', 'Yps>Ycs']);
+    });
+});
+
+describe('rows added to a set whose key takes its values from a value help', () => {
+    it('take key parts of their own that the run before did not take', async () => {
+        // Given a set keyed by a code from a value help keyed by more than the code, and two parts of its own,
+        // generated together with the value help, so the second run binds the code to the codes the first run wrote
+        // to the value help, which the first run did not draw from
+        const content = `<?xml version="1.0"?>
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices>
+<Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Qw">
+<EntityType Name="Wv"><Key><PropertyRef Name="Wc"/><PropertyRef Name="Wl"/></Key><Property Name="Wc" Type="Edm.String" Nullable="false" MaxLength="10"/><Property Name="Wl" Type="Edm.String" Nullable="false" MaxLength="2"/></EntityType>
+<EntityType Name="Wo"><Key><PropertyRef Name="Wc"/><PropertyRef Name="Wa"/><PropertyRef Name="Wb"/></Key>
+<Property Name="Wc" Type="Edm.String" Nullable="false" MaxLength="10">
+<Annotation Term="com.sap.vocabularies.Common.v1.ValueList"><Record>
+<PropertyValue Property="CollectionPath" String="Wvs"/>
+<PropertyValue Property="Parameters"><Collection>
+<Record Type="com.sap.vocabularies.Common.v1.ValueListParameterInOut"><PropertyValue Property="LocalDataProperty" PropertyPath="Wc"/><PropertyValue Property="ValueListProperty" String="Wc"/></Record>
+</Collection></PropertyValue></Record></Annotation>
+</Property>
+<Property Name="Wa" Type="Edm.String" Nullable="false" MaxLength="10"/>
+<Property Name="Wb" Type="Edm.String" Nullable="false" MaxLength="10"/>
+</EntityType>
+<EntityContainer Name="C"><EntitySet Name="Wvs" EntityType="Qw.Wv"/><EntitySet Name="Wos" EntityType="Qw.Wo"/></EntityContainer>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+
+        // When three runs add ten rows each
+        const runs = await addRuns(content, ['Wvs', 'Wos'], {}, [10, 10, 10]);
+
+        // Then every run adds its rows, and no run's rows take the own key parts of the rows before them
+        const added = runs.map((resources, index) => resources.Wos.slice(index === 0 ? 0 : runs[index - 1].Wos.length));
+        expect(added.map((rows) => rows.length)).toEqual([10, 10, 10]);
+        for (const part of ['Wa', 'Wb']) {
+            const taken = new Set<unknown>();
+            for (const rows of added) {
+                const values = rows.map((row) => row[part]);
+                expect(values.filter((value) => taken.has(value))).toEqual([]);
+                values.forEach((value) => taken.add(value));
+            }
+        }
+    }, 60_000);
+});
+
+describe('the key index of rows added to supplied rows', () => {
+    it('gives the new rows the indexes after the supplied ones, and the stand-ins the indexes before', () => {
+        // Given five rows, three of which stand in for supplied rows
+        const keyIndex = appendedKeyIndex(5, 3);
+
+        // Then the two new rows come first, and every index is taken once
+        expect([0, 1, 2, 3, 4].map(keyIndex)).toEqual([3, 4, 0, 1, 2]);
+    });
+
+    it('keeps each row at its own index without stand-ins, or when only stand-ins fit', () => {
+        expect([0, 1, 2].map(appendedKeyIndex(3, 0))).toEqual([0, 1, 2]);
+        expect([0, 1, 2].map(appendedKeyIndex(3, 5))).toEqual([0, 1, 2]);
+    });
+});
+
+describe('the key plan', () => {
+    /**
+     * An entity keyed by integer parts of the given value ranges, each from 1.
+     * @param sizes how many values each key part takes
+     * @returns the entity
+     */
+    function entityKeyedBy(sizes: ReadonlyArray<number>): SchemaEntity {
+        return {
+            name: 'Zs',
+            entitySetName: 'Zs',
+            properties: sizes.map((size, index) => ({
+                name: `Z${index}`,
+                primitiveType: 'int',
+                nullable: false,
+                isKey: true,
+                numericMinimum: 1,
+                numericMaximum: size
+            }))
+        };
+    }
+
+    const tuples = (sizes: ReadonlyArray<number>, rows: ReadonlyArray<number>): number[][] => {
+        const plan = keyPlan(entityKeyedBy(sizes), 1_000, new Map(), new Map(), new Set(), 1);
+        return rows.map((row) => sizes.map((_size, index) => plan.ordinals.get(`Z${index}`)?.(row) ?? -1));
+    };
+    const range = (from: number, to: number): number[] => Array.from({ length: to - from }, (_unused, i) => from + i);
+
+    it('gives every row of the capacity a key of its own', () => {
+        // Given key parts of 4, 6 and 9 values, which share factors
+        const keys = tuples([4, 6, 9], range(0, 4 * 6 * 9)).map((tuple) => tuple.join());
+
+        // Then all 216 rows take distinct keys
+        expect(new Set(keys).size).toBe(216);
+    });
+
+    it('keeps the first block in order, and takes each later block of the first part in an order of its own', () => {
+        // Given a first key part of ten values
+        const blocks = [0, 10, 20].map((from) => tuples([10, 1000], range(from, from + 10)));
+
+        // Then the first block counts up, and each block takes the ten values in another order
+        expect(blocks[0].map(([first]) => first)).toEqual(range(0, 10));
+        const orders = blocks.map((block) => block.map(([first]) => first).join());
+        expect(new Set(orders).size).toBe(3);
+        blocks.forEach((block) =>
+            expect([...block.map(([first]) => first)].sort((a, b) => a - b)).toEqual(range(0, 10))
+        );
+    });
+
+    it('steps a later part by a whole block, so the next block takes none of its values again', () => {
+        // Given a first key part of ten values and a second of a thousand
+        const second = (from: number): Set<number> =>
+            new Set(tuples([10, 1000], range(from, from + 10)).map(([, value]) => value));
+
+        // Then consecutive blocks share no value of the second part
+        const [first, next] = [second(0), second(10)];
+        expect([...next].filter((value) => first.has(value))).toEqual([]);
     });
 });

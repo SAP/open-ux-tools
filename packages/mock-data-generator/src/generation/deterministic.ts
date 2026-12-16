@@ -1109,8 +1109,43 @@ function binaryKeyCardinality(maxLength: number): number {
 }
 
 /**
- * Plan the keys of an entity: how many rows can have distinct keys, and the ordinal each key takes per row. A key's
- * ordinal cycles within its cardinality, offset by the strides of the other keys, so key tuples stay unique; the row
+ * The greatest common divisor of two non-negative integers.
+ *
+ * @param left one integer
+ * @param right the other
+ * @returns their greatest common divisor
+ */
+function greatestCommonDivisor(left: number, right: number): number {
+    let [a, b] = [left, right];
+    while (b !== 0) {
+        [a, b] = [b, a % b];
+    }
+    return a;
+}
+
+/**
+ * The smallest multiplier of at least a given size that is coprime to a modulus, so multiplying by it permutes the
+ * residues of the modulus.
+ *
+ * @param atLeast the smallest multiplier wanted
+ * @param modulus the modulus
+ * @returns the multiplier
+ */
+function coprimeMultiplier(atLeast: number, modulus: number): number {
+    let multiplier = Math.max(1, atLeast);
+    while (greatestCommonDivisor(multiplier, modulus) !== 1) {
+        multiplier += 1;
+    }
+    return multiplier;
+}
+
+/**
+ * Plan the keys of an entity: how many rows can have distinct keys, and the ordinal each key takes per row. The
+ * ordinals form a mixed-radix numbering of the row index: the first finite key cycles through its cardinality, and
+ * each later one steps once per block of the keys before it, offset by the row's place in that block, so key tuples
+ * stay unique. Each block of the first key takes its values in an order of its own (the first block in order), and
+ * a later key steps by at least its block size rather than by one, so rows added after an earlier run's rows neither
+ * take the first key's values in the order that run took them nor shift the later keys' values by one; the row
  * count is capped at the capacity of every key together.
  *
  * @param entity the entity
@@ -1118,14 +1153,16 @@ function binaryKeyCardinality(maxLength: number): number {
  * @param profiles key generation profiles by property reference
  * @param classifications planned semantic roles by `EntitySet.Property`
  * @param descriptiveKeys keys that describe rather than identify and so get no ordinal
+ * @param seed the generation seed, which fixes the order of each block
  * @returns the row count and the ordinal of each key by row index
  */
-function keyPlan(
+export function keyPlan(
     entity: SchemaEntity,
     requestedRows: number,
     profiles: ReadonlyMap<string, KeyGenerationProfile>,
     classifications: ReadonlyMap<string, SemanticClassification>,
-    descriptiveKeys: ReadonlySet<string>
+    descriptiveKeys: ReadonlySet<string>,
+    seed: number
 ): { rowCount: number; ordinals: ReadonlyMap<string, (rowIndex: number) => number> } {
     // Descriptive keys get no ordinal, as another key tells rows apart; a descriptive string keeps one so no key
     // cell is empty when no role names it.
@@ -1165,20 +1202,28 @@ function keyPlan(
               1
           )
         : requestedRows;
+    // Each block of the first finite key is read in an order of its own: a permutation of the row index within the
+    // block, so every row index keeps a distinct planned index.
+    const blockSize = finiteCardinalities.find((cardinality) => cardinality > 1);
+    const salt = `${seed}:${entity.entitySetName}:key-blocks`;
+    const plannedIndex = (rowIndex: number): number =>
+        blockSize === undefined ? rowIndex : rowIndex - (rowIndex % blockSize) + cyclicIndex(rowIndex, blockSize, salt);
     let stride = 1;
     const ordinals = new Map<string, (rowIndex: number) => number>();
     for (const { property, cardinality } of cardinalities) {
         if (cardinality !== undefined && cardinality > 0) {
             const currentStride = stride;
-            // A triangular mixed-radix permutation spreads small samples across all dimensions; the lower digits
-            // set the offset, so every digit stays recoverable and tuples stay unique.
-            ordinals.set(
-                property.name,
-                (rowIndex) => (Math.floor(rowIndex / currentStride) + (rowIndex % currentStride)) % cardinality
-            );
+            // A mixed-radix permutation that spreads small samples across all dimensions: the lower digits set the
+            // offset and the block steps by a multiplier coprime to the cardinality, so every digit stays
+            // recoverable and tuples stay unique.
+            const step = coprimeMultiplier(Math.min(currentStride, cardinality), cardinality);
+            ordinals.set(property.name, (rowIndex) => {
+                const index = plannedIndex(rowIndex);
+                return (Math.floor(index / currentStride) * step + (index % currentStride)) % cardinality;
+            });
             stride *= cardinality;
         } else if (cardinality === undefined) {
-            ordinals.set(property.name, (rowIndex) => rowIndex);
+            ordinals.set(property.name, plannedIndex);
         }
     }
     return { rowCount: Math.min(requestedRows, capacity), ordinals };
@@ -1729,17 +1774,17 @@ function rowCount(target: MockDataTarget, entity: SchemaEntity, options: MockDat
  * @param context - The generation context.
  * @param target - The requested resource.
  * @param entity - Its entity.
- * @returns The number of rows to generate.
+ * @returns The number of rows to generate, and how many of them stand in for the supplied rows.
  */
 function appendedRowCount(
     context: DeterministicGenerationContext,
     target: MockDataTarget,
     entity: SchemaEntity
-): number {
+): { rows: number; standIns: number } {
     const requested = rowCount(target, entity, context.options);
     const supplied = authoredRows(context.existingData[target.name]).length;
     if (target.kind === 'singleton' || supplied === 0 || completeValueListDomains(context.graph).has(target.name)) {
-        return requested;
+        return { rows: requested, standIns: 0 };
     }
     if (supplied + requested > MAX_ROWS_PER_ENTITY) {
         context.diagnostics.push(
@@ -1751,9 +1796,27 @@ function appendedRowCount(
             })
         );
     }
-    // The supplied keys take one generated row each, and the new rows follow them.
-    const slots = suppliedRowSlots(entity, authoredRows(context.existingData[target.name]));
-    return slots + Math.max(0, Math.min(requested, MAX_ROWS_PER_ENTITY - supplied));
+    // The supplied keys take one generated row each, after the new rows (see `appendedKeyIndex`).
+    const standIns = suppliedRowSlots(entity, authoredRows(context.existingData[target.name]));
+    return { rows: standIns + Math.max(0, Math.min(requested, MAX_ROWS_PER_ENTITY - supplied)), standIns };
+}
+
+/**
+ * Where the key of each generated row is drawn when rows are added to supplied ones: the new rows come first and draw
+ * the key ordinals after the supplied rows' ordinals, and the rows that stand in for the supplied ones follow and
+ * draw the ordinals the earlier run drew. A stand-in that repeats a supplied key is left out when published (see
+ * `publishedRows`); one that no longer repeats it, because a key part now takes its values from rows the earlier run
+ * wrote, is left out too, behind the new rows, instead of being published with the earlier run's own key parts.
+ * Without supplied rows every row draws its key at its own index.
+ *
+ * @param rowCount - The rows generated.
+ * @param standIns - How many of them stand in for supplied rows.
+ * @returns The key index of each row index; a permutation of the row indexes.
+ * @example appendedKeyIndex(5, 3) maps the rows 0..4 to the key indexes 3, 4, 0, 1, 2
+ */
+export function appendedKeyIndex(rowCount: number, standIns: number): (rowIndex: number) => number {
+    const added = Math.max(0, rowCount - standIns);
+    return (rowIndex) => (rowIndex < added ? standIns + rowIndex : rowIndex - added);
 }
 
 /**
@@ -1942,7 +2005,6 @@ export function keyPartsAtPosition(graph: SchemaGraph, entity: SchemaEntity): Re
  * @param target - The requested resource.
  * @param entity - Its entity.
  * @param ordinals - Key ordinal of a row, by key property name.
- * @param rowIndex - The row position among the generated rows.
  * @param position - The row's position in its entity set, after the rows already there; it draws the other values.
  * @param keyIndexOf - Where a key property is drawn and its planned ordinal read (see `keyPartsAtPosition`).
  * @returns The row.
@@ -1952,7 +2014,6 @@ function initialRow(
     target: MockDataTarget,
     entity: SchemaEntity,
     ordinals: ReadonlyMap<string, (rowIndex: number) => number>,
-    rowIndex: number,
     position: number,
     keyIndexOf: (propertyName: string) => number
 ): Record<string, JsonValue> {
@@ -1969,7 +2030,17 @@ function initialRow(
     // Values are drawn at the row's position after the caller's rows, so rows added to an earlier run's rows do not
     // repeat that run's values. Keys are drawn where `keyIndexOf` says.
     const valueContext = contextAt(position);
-    const keyContext = rowIndex === position ? valueContext : contextAt(rowIndex);
+    // A key is drawn in the context of the index it is drawn at, so a stand-in repeats the supplied row's key.
+    const keyContexts = new Map<number, SemanticRowContext>([[position, valueContext]]);
+    const keyContextAt = (index: number): SemanticRowContext => {
+        const known = keyContexts.get(index);
+        if (known) {
+            return known;
+        }
+        const drawn = contextAt(index);
+        keyContexts.set(index, drawn);
+        return drawn;
+    };
     const textsOfCodes = textOfCodeProperties(context.graph, entity);
     const readByOthers = columnsReadByOthers(context.graph, entity);
     return Object.fromEntries(
@@ -1994,7 +2065,7 @@ function initialRow(
                 profile
                     ? keyRole(entity, property, profile, classifications)
                     : routedRole(classifications.get(semanticPropertyKey(entity.entitySetName, property.name))),
-                property.isKey && drawAt === rowIndex ? keyContext : valueContext,
+                property.isKey ? keyContextAt(drawAt) : valueContext,
                 ordinals.get(property.name)?.(drawAt),
                 profile
             );
@@ -2019,13 +2090,14 @@ function generateTargetRows(
     entity: SchemaEntity
 ): Array<Record<string, JsonValue>> {
     const { options, diagnostics, valueTiers } = context;
-    const requestedRows = appendedRowCount(context, target, entity);
+    const { rows: requestedRows, standIns } = appendedRowCount(context, target, entity);
     const plannedKeys = keyPlan(
         entity,
         requestedRows,
         context.generationProfiles,
         context.classifications,
-        descriptiveKeyNames(context.graph, entity)
+        descriptiveKeyNames(context.graph, entity),
+        options.seed ?? 1
     );
     // Independent contained keys identify rows within a parent. The placement pass checks those tuples
     // after assigning parents, so a finite key domain can be reused across different parents.
@@ -2050,20 +2122,13 @@ function generateTargetRows(
     // positions before, so a run that adds to them draws new values rather than the same ones again.
     const firstPosition = authoredRows(context.existingData[target.name]).length;
     const atPosition = keyPartsAtPosition(context.graph, entity);
+    const keyIndex = appendedKeyIndex(rowCount, standIns);
     const keyIndexOf =
         (rowIndex: number) =>
         (propertyName: string): number =>
-            atPosition.has(propertyName) ? firstPosition + rowIndex : rowIndex;
+            atPosition.has(propertyName) ? firstPosition + rowIndex : keyIndex(rowIndex);
     const rows = Array.from({ length: rowCount }, (_unused, rowIndex) =>
-        initialRow(
-            context,
-            target,
-            entity,
-            plannedKeys.ordinals,
-            rowIndex,
-            firstPosition + rowIndex,
-            keyIndexOf(rowIndex)
-        )
+        initialRow(context, target, entity, plannedKeys.ordinals, firstPosition + rowIndex, keyIndexOf(rowIndex))
     );
     const coherentRows = applySemanticCoherence(
         entity,
