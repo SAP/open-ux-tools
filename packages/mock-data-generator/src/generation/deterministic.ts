@@ -1829,9 +1829,9 @@ function appendedRowCount(
 }
 
 /**
- * Where the key of each generated row is drawn when rows are added to supplied ones: the new rows come first and draw
- * the key ordinals after the supplied rows' ordinals, and the rows that stand in for the supplied ones follow and
- * draw the ordinals the earlier run drew. A stand-in that repeats a supplied key is left out when published (see
+ * Where each generated row is drawn when rows are added to supplied ones: the new rows come first and are drawn at
+ * the indexes after the supplied rows', and the rows that stand in for the supplied ones follow and are drawn at the
+ * indexes the earlier run drew them at, so each row is the one it was before, moved. A stand-in that repeats a supplied key is left out when published (see
  * `publishedRows`); one that no longer repeats it, because a key part now takes its values from rows the earlier run
  * wrote, is left out too, behind the new rows, instead of being published with the earlier run's own key parts.
  * Without supplied rows every row draws its key at its own index. The caller passes no stand-ins for a set whose key
@@ -2160,14 +2160,14 @@ function generateTargetRows(
                 entity.properties.some(({ isKey, name }) => isKey && name === sourceProperty)
             )
     );
-    const keyIndex = appendedKeyIndex(rowCount, keyIsAssigned ? 0 : standIns);
-    const keyIndexOf =
-        (rowIndex: number) =>
-        (propertyName: string): number =>
-            atPosition.has(propertyName) ? firstPosition + rowIndex : keyIndex(rowIndex);
-    const rows = Array.from({ length: rowCount }, (_unused, rowIndex) =>
-        initialRow(context, target, entity, plannedKeys.ordinals, firstPosition + rowIndex, keyIndexOf(rowIndex))
-    );
+    // A row is drawn at its key index throughout: moving the new rows first permutes the rows and nothing else.
+    const drawIndex = appendedKeyIndex(rowCount, keyIsAssigned ? 0 : standIns);
+    const rows = Array.from({ length: rowCount }, (_unused, rowIndex) => {
+        const drawnAt = drawIndex(rowIndex);
+        return initialRow(context, target, entity, plannedKeys.ordinals, firstPosition + drawnAt, (propertyName) =>
+            atPosition.has(propertyName) ? firstPosition + drawnAt : drawnAt
+        );
+    });
     const coherentRows = applySemanticCoherence(
         entity,
         rows,
