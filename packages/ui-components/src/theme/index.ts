@@ -14,3 +14,5 @@ export function initTheme(): void {
 
     loadTheme(appTheme);
 }
+
+export * from './UIThemeProvider.js';
