@@ -2,7 +2,7 @@ import type { JsonValue, SyntheticSampleDataset, SyntheticScenario } from '../ty
 import type { SchemaProperty } from '../schema/graph.js';
 import { DEFAULT_DATE_WINDOW, type DateWindow } from '../date-window.js';
 
-import { semanticRoleDefinition, stringDateFormat, stringTimeFormat } from './role-registry.js';
+import { packagedRoleRegistry, semanticRoleDefinition, stringDateFormat, stringTimeFormat } from './role-registry.js';
 import { packagedBanks, roleSamples, type PackagedBanks } from './bank-store.js';
 import { semanticRules, type IntegerRange } from './rule-store.js';
 import { lazy } from '../lazy.js';
@@ -84,22 +84,21 @@ const SWITCH_PROVIDER_ROLES = [
     'year'
 ];
 
-/** The roles whose values are the packaged samples of the role, taken by position (see `catalogSample`). */
-export const CATALOG_SAMPLE_ROLES: ReadonlySet<string> = new Set([
-    'language',
-    'manufacturer',
-    'temperature_unit',
-    'pressure_unit',
-    'duration_unit',
-    'length_unit'
-]);
+/**
+ * The roles whose values are the packaged samples of the role, taken by position (see `catalogSample`): the
+ * registered semantic roles the value-bank store holds string samples for. The store declares them; adding a bank
+ * named for a registered role adds the role.
+ */
+export const catalogSampleRoles: () => ReadonlySet<string> = lazy(() =>
+    Object.freeze(new Set(Object.keys(packagedRoleRegistry().roles).filter((role) => roleSamples(role)?.length)))
+);
 
 // Roles `semanticValue` can produce a value for: the switch roles, the catalog roles and the value banks' numeric
 // roles. Accepting another role would claim coverage the generator cannot deliver; the cell would fall through to
 // the typed floor.
 export const providerCapableRoles: () => ReadonlySet<string> = lazy(() =>
     Object.freeze(
-        new Set([...SWITCH_PROVIDER_ROLES, ...CATALOG_SAMPLE_ROLES, ...packagedBanks().numericRoleRanges.keys()])
+        new Set([...SWITCH_PROVIDER_ROLES, ...catalogSampleRoles(), ...packagedBanks().numericRoleRanges.keys()])
     )
 );
 
@@ -318,7 +317,7 @@ export function sampleDomainSize(
         return undefined;
     }
     const hostSamples = dataset.roleSamples?.[role];
-    const packagedSamples = CATALOG_SAMPLE_ROLES.has(role) ? roleSamples(role) : undefined;
+    const packagedSamples = catalogSampleRoles().has(role) ? roleSamples(role) : undefined;
     const samples = hostSamples?.length ? hostSamples : packagedSamples;
     if (!samples?.length || !samples.every((sample) => fits(sample, property.maxLength))) {
         return undefined;
@@ -860,7 +859,7 @@ function stringRoleValue(
     if (samples?.length) {
         return samples[hash % samples.length];
     }
-    if (CATALOG_SAMPLE_ROLES.has(role)) {
+    if (catalogSampleRoles().has(role)) {
         return catalogSample(role, hash);
     }
     // The groups answer disjoint roles, so at most one of them has a value for the role.
