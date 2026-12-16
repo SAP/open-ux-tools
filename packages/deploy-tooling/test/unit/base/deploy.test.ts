@@ -287,7 +287,7 @@ describe('base/deploy', () => {
 
             expect(mockPrettyPrintMessage).toHaveBeenCalledWith({ msg: sapMessage, log: nullLogger });
             expect(warnSpy).toHaveBeenCalledWith(
-                'Safe-mode protection has found potential problems and prevented the deployment.\nPlease check the messages above.'
+                'Safe-mode protection may have found potential problems and prevented the deployment.\nPlease check the messages above.'
             );
         });
 
@@ -300,18 +300,57 @@ describe('base/deploy', () => {
 
             expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
             expect(warnSpy).toHaveBeenCalledWith(
-                'Safe-mode protection has found potential problems and prevented the deployment.'
+                'Safe-mode protection may have found potential problems and prevented the deployment.'
             );
         });
+
+        test.each([
+            ['with', { 'sap-message': JSON.stringify({ message: 'Safe mode violation detected' }) }],
+            ['without', undefined]
+        ])(
+            'Retries with safe mode disabled when confirmed at the prompt %s a sap-message header',
+            async (_, headers) => {
+                mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, headers));
+                mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+                prompts.inject([true]);
+
+                await deploy(archive, { app, target }, nullLogger);
+
+                expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(2);
+                expect(mockedUi5RepoService.deploy).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ safeMode: false })
+                );
+            }
+        );
+
+        test.each([
+            [undefined, 'Safe mode is not set, the backend default applies.'],
+            [true, 'Safe mode is enabled.']
+        ])(
+            'Logs safe mode state %s at debug level before the safe-mode warning on 412',
+            async (safe, expectedMessage) => {
+                mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412));
+                mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+                const debugSpy = jest.spyOn(nullLogger, 'debug');
+
+                await deploy(archive, { app, target, yes: true, safe }, nullLogger);
+
+                expect(debugSpy).toHaveBeenCalledWith(expectedMessage);
+            }
+        );
 
         test('Does not offer safe-mode retry on 412 when safe mode is already disabled', async () => {
             const error = axiosError(412);
             mockedUi5RepoService.deploy.mockRejectedValue(error);
             const warnSpy = jest.spyOn(nullLogger, 'warn');
+            const infoSpy = jest.spyOn(nullLogger, 'info');
 
             await expect(deploy(archive, { app, target, yes: true, safe: false }, nullLogger)).rejects.toBe(error);
 
             expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(1);
+            expect(infoSpy).toHaveBeenCalledWith(
+                'Safe mode is already disabled in the configuration, the deployment is not retried.'
+            );
             expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Safe-mode protection'));
         });
 
