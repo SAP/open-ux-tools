@@ -1,7 +1,7 @@
 {
     "name": "@sap-ux/fe-fpm-writer",
     "description": "SAP Fiori elements flexible programming model writer",
-    "version": "1.5.5",
+    "version": "1.7.0",
     "repository": {
         "type": "git",
         "url": "https://github.com/SAP/open-ux-tools.git",
@@ -33,8 +33,8 @@
         "@sap-ux/annotation-converter": "0.10.23",
         "@sap-ux/fiori-annotation-api": "workspace:*",
         "@sap-ux/i18n": "workspace:*",
-        "@sap-ux/project-access": "workspace:*",
         "@sap-ux/logger": "workspace:*",
+        "@sap-ux/project-access": "workspace:*",
         "@sap-ux/vocabularies-types": "0.16.0",
         "@xmldom/xmldom": "0.9.12",
         "ejs": "3.1.10",
@@ -47,7 +47,7 @@
     },
     "devDependencies": {
         "@jest/globals": "30.5.2",
-        "@types/inquirer": "8.2.6",
+        "@sap-ux/inquirer-common": "workspace:*",
         "@sap-ux/ui-prompting": "workspace:*",
         "@types/ejs": "3.1.5",
         "@types/mem-fs": "1.1.2",

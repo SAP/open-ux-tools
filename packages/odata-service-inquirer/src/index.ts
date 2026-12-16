@@ -1,9 +1,17 @@
-import { type InquirerAdapter, ERROR_TYPE, ErrorHandler, setTelemetryClient } from '@sap-ux/inquirer-common';
+import {
+    type InquirerAdapter,
+    type PromptModule,
+    type YUIQuestion,
+    type YUIQuestionBase,
+    ERROR_TYPE,
+    ErrorHandler,
+    getPromptModule,
+    registerPrompts,
+    setTelemetryClient
+} from '@sap-ux/inquirer-common';
 import { type Logger } from '@sap-ux/logger';
 import { OdataVersion } from '@sap-ux/odata-service-writer';
 import { type ToolsSuiteTelemetryClient } from '@sap-ux/telemetry';
-import type { Question } from 'inquirer';
-import autocomplete from 'inquirer-autocomplete-prompt';
 import { initI18nOdataServiceInquirer } from './i18n.js';
 import { getQuestions } from './prompts/index.js';
 import type { ServiceAnswer } from './prompts/datasources/sap-system/service-selection/index.js';
@@ -39,6 +47,7 @@ import { getPromptHostEnvironment, PromptState } from './utils/index.js';
  * @param telemetryClient - the telemetry client to use for sending telemetry data
  * @param isYUI - if true, the prompt is being called from the Yeoman UI extension host
  * @param connectedSystem - if available passing an already connected system connection will prevent re-authentication for re-entrance ticket and service keys connection types
+ * @param promptModule - optional inquirer prompt module on which the `autocomplete` plugin is registered when any prompt uses that type
  * @returns the prompts used to provide input for odata service generation and a reference to the answers object which will be populated with the user's responses once `inquirer.prompt` returns
  */
 async function getPrompts(
@@ -47,7 +56,8 @@ async function getPrompts(
     enableGuidedAnswers = false,
     telemetryClient?: ToolsSuiteTelemetryClient,
     isYUI = false,
-    connectedSystem?: ConnectedSystem
+    connectedSystem?: ConnectedSystem,
+    promptModule?: PromptModule
 ): Promise<{ prompts: OdataServiceQuestion[]; answers: Partial<OdataServiceAnswers> }> {
     // prompt texts must be loaded before the prompts are created, wait for the i18n bundle to be initialized
     await initI18nOdataServiceInquirer();
@@ -63,8 +73,14 @@ async function getPrompts(
 
     setTelemetryClient(telemetryClient);
 
+    const prompts = await getQuestions(promptOptions, connectedSystem);
+    registerPrompts(prompts as YUIQuestionBase<OdataServiceAnswers>[], promptModule, {
+        autocomplete:
+            (promptOptions?.serviceSelection?.useAutoComplete ?? promptOptions?.capProject?.useAutoComplete) === true
+    });
+
     return {
-        prompts: await getQuestions(promptOptions, connectedSystem),
+        prompts,
         // Return reference to derived answers object that will be populated with user responses (after prompting is complete)
         answers: PromptState.odataService
     };
@@ -82,7 +98,7 @@ async function getSystemSelectionQuestions(
     promptOptions?: OdataServicePromptOptions,
     isYUI?: boolean,
     logger?: Logger
-): Promise<{ prompts: Question<SystemSelectionAnswers & ServiceAnswer>[]; answers: Partial<OdataServiceAnswers> }> {
+): Promise<{ prompts: YUIQuestion<SystemSelectionAnswers & ServiceAnswer>[]; answers: Partial<OdataServiceAnswers> }> {
     if (isYUI !== undefined) {
         PromptState.isYUI = isYUI;
     }
@@ -116,7 +132,7 @@ function getEntityRelatedPrompts(
     annotations?: Annotations,
     logger?: Logger,
     isYUI = false
-): Question<EntityRelatedAnswers>[] {
+): YUIQuestion<EntityRelatedAnswers>[] {
     if (logger) {
         LoggerHelper.logger = logger;
     }
@@ -145,15 +161,16 @@ async function prompt(
     isYUI = false,
     connectedSystem?: ConnectedSystem
 ): Promise<OdataServiceAnswers> {
-    if (
-        adapter?.promptModule &&
-        (promptOptions?.serviceSelection?.useAutoComplete ?? promptOptions?.capProject?.useAutoComplete)
-    ) {
-        const pm = adapter.promptModule;
-        pm.registerPrompt('autocomplete', autocomplete);
-    }
     const odataServicePrompts = (
-        await getPrompts(promptOptions, logger, enableGuidedAnswers, telemetryClient, isYUI, connectedSystem)
+        await getPrompts(
+            promptOptions,
+            logger,
+            enableGuidedAnswers,
+            telemetryClient,
+            isYUI,
+            connectedSystem,
+            getPromptModule(adapter)
+        )
     ).prompts;
     const answers = await adapter.prompt<OdataServiceAnswers>(odataServicePrompts);
     // Add dervied service answers to the answers object

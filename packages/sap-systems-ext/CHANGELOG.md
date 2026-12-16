@@ -1,5 +1,73 @@
 # sap-ux-sap-systems-ext
 
+## 1.0.68
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-15
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui-components [[6992b0f](https://github.com/SAP/open-ux-tools/commit/6992b0f54a8ac4714e7d493c3c6909b4d8501c92)]
+
+## 1.0.67
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-10
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/telemetry [[0bfd3be](https://github.com/SAP/open-ux-tools/commit/0bfd3be80eb0cd31f0e4e655010c00683dfd7869)]
+
+## 1.0.66
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-access [[900431c](https://github.com/SAP/open-ux-tools/commit/900431c2f685daa378f7f753038af29a4134eff1)]
+
+## 1.0.65
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui-components [[b2e3fa9](https://github.com/SAP/open-ux-tools/commit/b2e3fa914a6f81f4faba20ea778cd9f878cedc0c)]
+
+## 1.0.64
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-08
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/axios-extension [[34c031a](https://github.com/SAP/open-ux-tools/commit/34c031afc361746e32e3aef00bc21daae9676d43)]
+
+## 1.0.63
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-07
+
+#### Dependency Updates
+
+- Upgrade @vscode/vsce 3.9.2 → 4.1.1 [[66fcc02](https://github.com/SAP/open-ux-tools/commit/66fcc02fa112eccb14047fa205a2a92a7be4607d)]
+
 ## 1.0.62
 
 ### Patch Changes

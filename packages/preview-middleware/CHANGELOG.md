@@ -1,5 +1,60 @@
 # @sap-ux/preview-middleware
 
+## 1.2.61
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.6 → 1.5.0
+
+## 1.2.60
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui-components [[6992b0f](https://github.com/SAP/open-ux-tools/commit/6992b0f54a8ac4714e7d493c3c6909b4d8501c92)]
+
+## 1.2.59
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.5 → 1.4.6
+
+## 1.2.58
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/adp-tooling 1.4.4 → 1.4.5
+- @sap-ux/system-access 1.0.27 → 1.0.27
+
+## 1.2.57
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Dependency Updates
+
+- Update pinned version of @sap-ux/control-property-editor [[b2e3fa9](https://github.com/SAP/open-ux-tools/commit/b2e3fa914a6f81f4faba20ea778cd9f878cedc0c)]
+
+## 1.2.56
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.3 → 1.4.4
+- @sap-ux/system-access 1.0.26 → 1.0.27
+
 ## 1.2.55
 
 ### Patch Changes

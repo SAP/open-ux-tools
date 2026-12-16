@@ -9,13 +9,14 @@ import type { PersistedMetadata } from '../utils/index.js';
 import type { ReadODataMetadataInput, ReadODataMetadataOutput } from '../types/index.js';
 
 type Ui5Model = ManifestNamespace.Model & Record<string, unknown>;
+type ResolvedMetadata = PersistedMetadata | { metadata: string } | { error: string };
 
 /** A single OData data source entry with its id, URL, bound model, and inline/file-referenced metadata or a per-service error. */
 export type ODataMetadataEntry = {
     id: string;
     url: string;
     model?: Ui5Model;
-} & (PersistedMetadata | { error: string });
+} & ResolvedMetadata;
 
 /**
  * Resolves the target ABAP system from `ui5.yaml` and returns a service provider for it.
@@ -47,7 +48,7 @@ async function getAbapProvider(appPath: string): Promise<AbapServiceProvider> {
  */
 async function buildEntries(
     manifest: Manifest,
-    resolveMetadata: (uri: string) => Promise<PersistedMetadata | { error: string }>
+    resolveMetadata: (uri: string) => Promise<ResolvedMetadata>
 ): Promise<ODataMetadataEntry[]> {
     const modelsByDataSource = getModelsByDataSource(manifest);
     const dataSources = manifest['sap.app']?.dataSources ?? {};

@@ -64,7 +64,8 @@ export {
     getSpecification,
     getSpecificationModuleFromCache,
     getSpecificationPath,
-    refreshSpecificationDistTags
+    refreshSpecificationDistTags,
+    hasSpecificationDevDependency
 } from './specification.js';
 export { readFlexChanges } from './flex-changes.js';
 export { isUI5IdUnique } from './ui5-xml-id-validator.js';

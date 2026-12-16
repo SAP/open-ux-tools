@@ -49,7 +49,7 @@ async function getProjectDistTag(root: string, options?: { logger?: Logger; memF
  * @param [options.memFs] - optional mem-fs editor instance
  * @returns If dev dependency to specification is found in package.json
  */
-async function hasSpecificationDevDependency(root: string, options?: { memFs?: Editor }): Promise<boolean> {
+export async function hasSpecificationDevDependency(root: string, options?: { memFs?: Editor }): Promise<boolean> {
     const packageJson = await readJSON<Package>(join(root, FileName.Package), options?.memFs);
     return !!packageJson.devDependencies?.['@sap/ux-specification'];
 }

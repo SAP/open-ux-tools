@@ -67,8 +67,14 @@ jest.unstable_mockModule('../../src/project/dependencies', () => ({
     getNodeModulesPath: mockGetNodeModulesPath
 }));
 
-const { FileName, fioriToolsDirectory, getSpecification, getSpecificationPath, refreshSpecificationDistTags } =
-    await import('../../src/index.js');
+const {
+    FileName,
+    fioriToolsDirectory,
+    getSpecification,
+    getSpecificationPath,
+    hasSpecificationDevDependency,
+    refreshSpecificationDistTags
+} = await import('../../src/index.js');
 
 describe('Test getSpecification', () => {
     type Specification = { exec: () => string };
@@ -313,6 +319,32 @@ describe('Test refreshSpecificationDistTags()', () => {
         expect(logger.error).toHaveBeenCalledWith(
             `Error refreshing specification dist-tags: Error: ${refreshResponse}`
         );
+    });
+});
+
+describe('hasSpecificationDevDependency', () => {
+    test('returns true when @sap/ux-specification is in devDependencies', async () => {
+        const root = join(__dirname, '../test-data/module-loader/@sap/ux-specification/0.1.2');
+        expect(await hasSpecificationDevDependency(root)).toBe(true);
+    });
+
+    test('returns false when @sap/ux-specification is not in devDependencies', async () => {
+        const root = join(__dirname, '../test-data/specification/app');
+        expect(await hasSpecificationDevDependency(root)).toBe(false);
+    });
+
+    test('returns true when memFs package.json has @sap/ux-specification in devDependencies', async () => {
+        const root = join(__dirname, '../test-data/specification/app');
+        const memFs = createMemFsEditor(createStorage());
+        memFs.writeJSON(join(root, FileName.Package), { devDependencies: { '@sap/ux-specification': '1.0.0' } });
+        expect(await hasSpecificationDevDependency(root, { memFs })).toBe(true);
+    });
+
+    test('returns false when memFs package.json has no @sap/ux-specification devDependency', async () => {
+        const root = join(__dirname, '../test-data/specification/app');
+        const memFs = createMemFsEditor(createStorage());
+        memFs.writeJSON(join(root, FileName.Package), { dependencies: { 'some-dep': '1.0.0' } });
+        expect(await hasSpecificationDevDependency(root, { memFs })).toBe(false);
     });
 });
 

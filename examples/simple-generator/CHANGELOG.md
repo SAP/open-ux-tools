@@ -1,5 +1,75 @@
 # @sap-ux/generator-simple-fe
 
+## 2.0.183
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.121 → 3.1.122
+- @sap-ux/fiori-freestyle-writer 3.0.161 → 3.0.162
+
+## 2.0.182
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.120 → 3.1.121
+- @sap-ux/fiori-freestyle-writer 3.0.160 → 3.0.161
+
+## 2.0.181
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.119 → 3.1.120
+- @sap-ux/fiori-freestyle-writer 3.0.159 → 3.0.160
+
+## 2.0.180
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.118 → 3.1.119
+- @sap-ux/fiori-freestyle-writer 3.0.158 → 3.0.159
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/system-access 1.0.27 → 1.0.27
+
+## 2.0.179
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.117 → 3.1.118
+- @sap-ux/fiori-freestyle-writer 3.0.157 → 3.0.158
+
+## 2.0.178
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-09
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.116 → 3.1.117
+
+## 2.0.177
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/axios-extension 2.1.12 → 2.2.0
+- @sap-ux/system-access 1.0.26 → 1.0.27
+- @sap-ux/fiori-elements-writer 3.1.115 → 3.1.116
+- @sap-ux/fiori-freestyle-writer 3.0.156 → 3.0.157
+
 ## 2.0.176
 
 ### Patch Changes

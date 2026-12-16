@@ -1,7 +1,7 @@
 {
     "name": "@sap-ux/create",
     "description": "SAP Fiori tools module to add or remove features",
-    "version": "1.5.40",
+    "version": "1.6.2",
     "repository": {
         "type": "git",
         "url": "https://github.com/SAP/open-ux-tools.git",
@@ -49,6 +49,7 @@
         "@sap-ux/project-input-validator": "workspace:*",
         "@sap-ux/system-access": "workspace:*",
         "@sap-ux/store": "workspace:*",
+        "@sap-ux/telemetry": "workspace:*",
         "@sap-ux/ui5-config": "workspace:*",
         "@sap-ux/ui5-test-writer": "workspace:*",
         "@sap-ux/fiori-migration-writer": "workspace:*",
@@ -71,7 +72,6 @@
         "@jest/globals": "30.5.2",
         "@sap-ux/inquirer-common": "workspace:*",
         "@sap-ux/store": "workspace:*",
-        "@types/inquirer": "8.2.6",
         "@types/mem-fs": "1.1.2",
         "@types/mem-fs-editor": "7.0.1",
         "@types/prompts": "2.4.9"

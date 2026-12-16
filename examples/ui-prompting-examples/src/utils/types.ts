@@ -3,6 +3,7 @@ import {
     type ChartPromptsAnswer,
     type FormPromptsAnswer,
     type TablePromptsAnswer,
+    type TreeTablePromptsAnswer,
     type PagePromptsAnswer,
     type Prompts,
     type RichTextEditorPromptsAnswer,
@@ -19,6 +20,7 @@ import type { I18nBundle } from '@sap-ux/i18n';
 export type Actions =
     | GetQuestions
     | SetTableQuestions
+    | SetTreeTableQuestions
     | SetPageQuestions
     | SetChartQuestions
     | SetFilterBarQuestions
@@ -39,6 +41,7 @@ export type Actions =
 
 export const GET_QUESTIONS = 'GET_QUESTIONS';
 export const SET_TABLE_QUESTIONS = 'SET_TABLE_QUESTIONS';
+export const SET_TREE_TABLE_QUESTIONS = 'SET_TREE_TABLE_QUESTIONS';
 export const SET_PAGE_QUESTIONS = 'SET_PAGE_QUESTIONS';
 export const SET_CHART_QUESTIONS = 'SET_CHART_QUESTIONS';
 export const SET_RICH_TEXT_EDITOR_QUESTIONS = 'SET_RICH_TEXT_EDITOR_QUESTIONS';
@@ -85,6 +88,10 @@ export interface GetQuestions {
 
 export interface SetTableQuestions extends Prompts<TablePromptsAnswer> {
     type: typeof SET_TABLE_QUESTIONS;
+}
+
+export interface SetTreeTableQuestions extends Prompts<TreeTablePromptsAnswer> {
+    type: typeof SET_TREE_TABLE_QUESTIONS;
 }
 
 export interface SetPageQuestions extends Prompts<PagePromptsAnswer> {

@@ -1,5 +1,37 @@
 # @sap-ux/backend-proxy-middleware-cf
 
+## 0.3.91
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.6 → 1.5.0
+
+## 0.3.90
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.5 → 1.4.6
+
+## 0.3.89
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.4 → 1.4.5
+
+## 0.3.88
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.4.3 → 1.4.4
+
 ## 0.3.87
 
 ### Patch Changes

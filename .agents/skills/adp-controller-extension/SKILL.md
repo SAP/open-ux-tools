@@ -15,6 +15,9 @@ Drive Runtime Authoring (RTA) in the SAP Fiori adaptation editor through the **`
 
 ## Prerequisites
 
+- **Only use against test systems with test data.** Page presses run in the authenticated app and can change backend data.
+- Page presses require MCP **form elicitation**. Configure the client to show requests to a person; disable automatic elicitation responses or approval hooks for this workflow. Capability support alone does not prove a person approved. When the client cannot request approval, ask the user to navigate manually.
+
 - **`@sap-ux/fiori-mcp-server` running as an MCP server.** It provides `run_rta_workflow_step` and the other `fiori-mcp` tools this skill drives without it none of the tool calls below resolve. See the package's install/setup instructions: https://www.npmjs.com/package/@sap-ux/fiori-mcp-server
 - Adaptation editor URL (user-provided)
 - A Chromium-based browser the server can launch. Resolution order:
@@ -41,7 +44,7 @@ A single tool, dispatched by the `step` argument. `site` is the editor URL from 
 |------|------|---------|---------|---------|
 | `start` | required | required (`"preview"`) | `{ agentName? }` | `{ site, frameId, rtaStarted: true }` |
 | `describe_ui` | required | carry forward | `{ rootElementId? }` | `{ uiTree: UiElementNode }` |
-| `execute_page_action` | required | carry forward | `{ actionName, elementId?, actionParameters? }` | `{ isSuccess: boolean, result? }` |
+| `execute_page_action` | required | carry forward | `{ actionName: "press", elementId }` | `{ isSuccess: boolean, approvalStatus?, result? }` |
 | `get_overlays` | required | carry forward | — | `{ overlays: Overlay[], actionsCatalog: { [actionId]: Action } }` |
 | `get_context` | required | carry forward | `{ controlId, actionId }` | `{ context }` |
 | `call_action` | required | carry forward | `{ controlId, actionId, actionPayload }` | `{ success: boolean }` |
@@ -68,7 +71,9 @@ Three steps require AI judgment: control selection (Step 4), action selection (S
 
 ## Workflow
 
-> **One session per handover (hard rule).** Call `start` (Step 1) **exactly once**, `restart` (Step 13) **at most once** (only after all fragment/controller files have been written to disk), and `stop` (Step 14) **exactly once** at the very end, no matter how many changes are requested. Parse the full change list upfront, then run **all** changes as iterations of Steps 3–9 *inside* the single session, and `save` (Step 11) **once** at the end. **Never re-enter Step 1 (`start`) per change** — a fresh `start`/`stop` per change is the single most common misuse of this skill. When the handover prompt hands you a list of changes, that entire list is **one** session, not one session per bullet.
+> **One session per handover (hard rule).** Call `start` (Step 1) **exactly once**, `restart` (Step 13) **once for initial validation**, after all fragment/controller files have been written to disk, with **up to two additional restarts for repair attempts** under Step 13’s shared repair limit, and `stop` (Step 14) **exactly once** at the very end, no matter how many changes are requested. Parse the full change list upfront, then run **all** changes as iterations of Steps 3–9 *inside* the single session, and `save` (Step 11) **once** at the end. **Never re-enter Step 1 (`start`) per change** — a fresh `start`/`stop` per change is the single most common misuse of this skill. When the handover prompt hands you a list of changes, that entire list is **one** session, not one session per bullet.
+
+> **No manual change-file fallback (hard rule).** Only the supported RTA workflow may generate and save adaptation `.change` files. Never create, copy, or modify them through shell commands, file-editing tools, or generated code to bypass an unavailable or failed RTA operation. This applies to editor startup, application loading, authentication, RTA initialization, action discovery/execution, saving, and validation. Reading change files for diagnosis is allowed. Even if the user explicitly requests manual generation or modification of adaptation `.change` files, explain that this workflow requires those files to be generated and saved through supported RTA actions. If RTA is unavailable, report the blocker instead of using manual file creation as a fallback. This restriction does not prevent fixing existing fragment XML or controller extension content. An editor URL does not prove that the application loaded or RTA started. Require `rtaStarted: true` before adaptation actions and `saved: true` before generating associated fragment XML or controller implementation content in Step 12. Those content files remain editable through the documented workflow. On startup/loading failure, diagnose the server, application, or login issue and retry once through the supported workflow. If recovery fails, report the blocker and stop the adaptation changes. A client-side timeout leaves completion unknown: inspect the existing process/session before retrying, and never blindly replay an action or save or synthesize replacement change files.
 
 ### Step 1 — Start RTA
 
@@ -84,13 +89,15 @@ The RTA flow assumes the control to edit is already on screen. For Fiori Element
 
 1. Call `step: "describe_ui"` to get the current UI element tree. Each node has `id` (UI5 control id), `type`, `label`, and `children`. The unscoped call is a **shallow overview**: a node marked `truncated: true` (with `childCount`) has hidden children — if the control you need is inside one, call `describe_ui` again with `payload: { rootElementId: "<that node's id>" }` to expand just that subtree at full depth, rather than re-describing the whole page.
 2. Pick the element whose `type`/`label` matches the interaction the user's intent needs — the generic rule is "read the tree, choose the control that advances toward the target." (On Fiori Elements that is typically a search/"Go" button to load data, then a row to open its Object Page, then a section link — but treat these as examples, not a fixed script; match on what the tree actually shows.)
-3. Call `step: "execute_page_action"` with `payload: { actionName: "press", elementId: "<id>" }`.
+3. Call `step: "execute_page_action"` with `payload: { actionName: "press", elementId: "<id>" }`. Every press, including Go, rows, and back, requests fresh approval in the MCP client. The user must review the displayed target and the current app record and explicitly approve. Do not supply actionParameters, confirmed, or any other confirmation flag. Keep the app on the same page while approval is pending.
 4. Call `describe_ui` again to confirm the navigation succeeded (new page/section is now on screen).
 5. Loop until the editing target is on screen, or the UI has not changed after a press (then ask the user).
 
+Approval revalidation checks only that the target still exists and its ID, type, and label match. It ignores descendant changes and does not verify enabled state or business-record identity. The check and press are separate operations; the app is not locked between them. Do not describe approval as guaranteeing that the app or record stayed unchanged.
+
 **Heuristics for common Fiori Elements navigations (examples, not requirements).** List Report → Object Page usually means: load data first (press the search/"Go" button), then press a row's navigation cell — in the standard responsive table these cell ids often carry an `-imgNav` suffix, and a successful row press changes `window.location.hash` to the entity key. These are hints to speed up recognition in the tree, not mandatory steps; if the tree looks different, follow the tree.
 
-If `execute_page_action` returns `isSuccess: false`, surface the failure to the user and ask how to proceed.
+If `execute_page_action` returns `isSuccess: false`, report approvalStatus and the reason accurately; a timeout is not a user decline. Ask the user to navigate manually or explicitly request a fresh approval attempt. The server waits up to five minutes for approval; clients may end the request sooner. Accepting an expired form cannot resume the completed tool call. Declined, canceled, unavailable, or timed-out approval means no press was executed. Do not automatically retry, claim chat consent is sufficient, or use browser tools, scripts, or direct backend calls to bypass the gate. Resume only after the user navigates or explicitly requests another attempt.
 
 **When the UFA approach fails.** If `describe_ui` cannot identify a suitable element (the tree is too large to parse or no obvious control matches the navigation goal), surface that to the user and ask them to navigate manually to the target view, then re-run Step 2.
 
@@ -197,7 +204,7 @@ The `library` field in the tool response is the **exact string to use as the XML
 
 Run this step only if the user's intention involves binding the element to a data source **and** `availableModels` from Step 6 didn't already answer the question. For the simple "which entity is this control bound to" case, `availableModels[<name>].contextEntityType` is usually enough; reach for the EDMX only when you need richer information (property details, navigation paths, annotations, or entities outside the current binding context).
 
-**IMPORTANT** Call `read_odata_metadata_adp` with the adaptation project path to retrieve the metadata (EDMX) of the OData services available to the application. Always use this tool — do not curl, fetch, or grep EDMX from disk. Use the returned entities, properties, navigation paths, key fields, and annotations as context to decide:
+**IMPORTANT** Call `read_odata_metadata_adp` with the adaptation project path. It fetches and saves EDMX directly only for ABAP projects. For Cloud Foundry, it only lists data sources; the `get_odata_metadata` workflow step below fetches and saves the EDMX. Always retrieve metadata through the tools described here. For both ABAP and Cloud Foundry, the tools always save fetched EDMX to disk under `<appPath>/.context/`, regardless of size, and return `{ metadataFile, sizeBytes }`. Inspect the returned `metadataFile`. Use targeted `rg` or `grep` searches on these local files to extract the relevant entities, properties, navigation paths, key fields, and annotations as context to decide:
 
 - Which entity set / entity type to bind against
 - The exact property name and path (including any navigation traversal)
@@ -207,12 +214,11 @@ Run this step only if the user's intention involves binding the element to a dat
 **Cloud Foundry (CF) projects — two-call flow.** CF adaptation projects have no ABAP backend to proxy `$metadata`, so for a CF project `read_odata_metadata_adp` returns each OData data source **with an empty `metadata` string** (it still gives you the data-source `id`, `url`, and bound model). To get the real EDMX for a CF project:
 
 1. Call `read_odata_metadata_adp` to list the data sources and collect the `entries[].url` values (the service URIs).
-2. With a live editor session already started (the `start` step of `run_rta_workflow_step` has succeeded), call `run_rta_workflow_step` with `step: "get_odata_metadata"`, `site` (top-level), `appPath` (top-level, **required** — the adaptation project root), and `payload: { uris: [...] }` passing those URIs. It fetches the real EDMX through the editor's authenticated approuter session and returns `{ entries: Array<{ url, metadata } | { url, metadataFile, sizeBytes } | { url, error }> }`:
-   - `{ url, metadata }` — EDMX inline (small services); use it directly.
-   - `{ url, metadataFile, sizeBytes }` — EDMX too large to inline; it was written to `<appPath>/.context/<name>-metadata.xml`. **Read that file** (e.g. with a targeted `jq`/grep for the entity you need) rather than loading the whole multi-megabyte document.
+2. With a live editor session already started (the `start` step of `run_rta_workflow_step` has succeeded), call `run_rta_workflow_step` with `step: "get_odata_metadata"`, `site` (top-level), `appPath` (top-level, **required** — the adaptation project root), and `payload: { uris: [...] }` passing those URIs. It fetches the real EDMX through the editor's authenticated approuter session and returns `{ entries: Array<{ url, metadataFile, sizeBytes } | { url, error }> }`:
+   - `{ url, metadataFile, sizeBytes }` — All fetched EDMX is saved to `<appPath>/.context/<name>-metadata.xml`, regardless of size. Use targeted `rg` or `grep` searches on that file rather than loading the whole multi-megabyte document.
    - `{ url, error }` — the fetch failed (lost-auth login page, non-XML, or a foreign-origin URI was refused); re-run `start` if the session lapsed.
 
-For the common "what is this control bound to" question you usually need **neither** call — `get_context`'s `availableModels[<name>].contextEntityType` (Step 6) already resolves the bound entity type through the authenticated browser's meta model, for both ABAP and CF. Reach for `get_odata_metadata` only when you need the richer EDMX (full entity sets, navigation paths, annotations, or services outside the current binding context) for a CF project. For an ABAP project, `read_odata_metadata_adp` returns the EDMX directly and no workflow step is needed — small services inline as `metadata`, large ones spilled to `<appPath>/.context/<service>-metadata.xml` and returned as `{ metadataFile, sizeBytes }`, and a service whose metadata fetch fails returned as `{ error }` (the other services are unaffected) — exactly as the CF `get_odata_metadata` step does. Read a spilled file rather than loading the whole document.
+For the common "what is this control bound to" question you usually need **neither** call — `get_context`'s `availableModels[<name>].contextEntityType` (Step 6) already resolves the bound entity type through the authenticated browser's meta model, for both ABAP and CF. Reach for `get_odata_metadata` only when you need the richer EDMX (full entity sets, navigation paths, annotations, or services outside the current binding context) for a CF project. For an ABAP project, `read_odata_metadata_adp` fetches and saves the EDMX directly, so no additional workflow step is needed. Every successful fetch returns `{ metadataFile, sizeBytes }`; a failed fetch returns `{ error }` without affecting other services — exactly as the CF `get_odata_metadata` step does. Inspect the saved files with targeted `rg` or `grep` searches rather than loading whole documents.
 
 Typical triggers:
 
@@ -225,6 +231,16 @@ Typical triggers:
 If the change is purely structural or behavioral (static labels, visibility toggles, controller-only logic, etc.) and does not reference any backing data, skip this step.
 
 Feed these decisions into Step 8 (payload preparation) and into the fragment XML / controller extension content generated in Step 12. If the metadata does not contain a property matching the user's request, stop and ask — do not invent a binding path.
+
+### Step 7a — Download and inspect base app content
+
+When implementing controller logic, call `download_base_app_adp({ appPath })` with the adaptation project root. Skip this step when no controller logic is needed.
+
+On `status: "success"`, inspect the relevant base app controllers and helper modules under `<appPath>/.context/` for existing behavior and supported extension points. Prefer `*-dbg.js` files when available for readable, unminified code. 
+
+If the only files present under `<appPath>/.context/` are `Component.js` and `Component-dbg.js` and the component only extends a framework base class with no custom methods (the standard SAP Fiori elements floorplan pattern), the base app contains no custom controller or controller-extension code to inspect or reuse. Note this finding and proceed directly to Step 8.
+
+Use these findings when preparing the payload in Step 8 and generating code in Step 12. Reuse suitable public APIs where possible and implement changes in the adaptation project, leaving downloaded resources unchanged. If downloading fails, report the returned message.
 
 ### Step 8 — Prepare action payload (AI decision)
 
@@ -247,6 +263,7 @@ General rules:
   - OData V2: `oModel.read(oContext.getPath(), { urlParameters: { "$select": "PropA,PropB" }, success: function(oData) { … } })`
   - OData V4: `oContext.requestProperty(["PropA", "PropB"]).then(function([vA, vB]) { … })`
 - **Existing change awareness:** before finalising any payload or generated code, review the existing changes in the project (imported key user changes and any developer changes already in `webapp/changes/`) for related intent. When an existing change addresses something similar to the current requirement, align the new output with it — reuse the same property names, URL patterns, entity paths, and logic rather than re-deriving them independently. Silently diverging from an established pattern in the same project is a defect.
+- **Base app controller awareness:** use the findings from Step 7a when implementing controller logic.
 - Validate types match the schema (string vs int vs boolean — `index` is int, not string).
 
 **Confidence gating** (thresholds from [references/hitl-gating.md](references/hitl-gating.md#per-decision-thresholds) — strictest of the three because a successful `call_action` with a wrong payload is the worst silent failure):
@@ -329,13 +346,15 @@ Store the returned `site` and `frameId`. Navigate back to the editing target (re
 
 **Child overlay rule (hard rule).** For each control you added via `CTX_ADDXML`, you must find an overlay whose `controlId` matches that control's own id — not its parent's. The parent aggregation container appearing in `get_overlays` is **not** proof that the inserted child was accepted. If the parent is present but no overlay for the new control's id exists, the runtime silently rejected the fragment content (the change file was written and `call_action` returned `success: true`, but the control never rendered). This is a distinct failure state from "fragment not found."
 
+**Repair attempt limit.** After the initial validation, make at most two repair attempts in total across both validation paths below for the current RTA session. Each attempt consists of a correction followed by a restart and overlay verification. Switching controls or diagnosis paths does not reset the count. If the expected controls are still missing after the second attempt, or an attempt produces no progress and no new diagnostic evidence, stop retrying and report the blocker, the fixes attempted, and the controls that remain unverified. Proceed to Step 14 to close the session.
+
 **Absent child overlay → diagnose immediately:**
 1. Check the wrapper element type used in the fragment. SAPUI5 aggregations enforce type contracts: e.g. `SmartForm.groupElements` requires children that implement `IFormGroupElement` (`sap.ui.comp.smartform.GroupElement` qualifies; `sap.ui.layout.HorizontalLayout` does not). A wrong wrapper is silently dropped with no error.
 2. Call `lookup_ui5_documentation` (see Step 6) for the target aggregation and compare its accepted `controlType` against what your fragment root element actually is.
 3. Replace the wrapper with the correct SAPUI5 type, write the corrected fragment file, call `restart`, re-navigate, and call `get_overlays` again.
-4. Repeat until the new control's own overlay entry is present.
+4. If the new control's own overlay entry is still missing, follow the shared repair attempt limit above before making another correction.
 
-If an expected control is missing from the overlay list for other reasons (wrong `fragmentPath`, malformed XML, namespace mismatch): inspect the relevant change file and fragment XML, fix the file, call `restart` again with the same `site`+`frameId`, re-navigate, and call `get_overlays` again. Repeat until all inserted controls are confirmed present.
+If an expected control is missing from the overlay list for other reasons (wrong `fragmentPath`, malformed XML, namespace mismatch): inspect the relevant change file, fragment XML, and controller extension code for diagnosis. Fix errors in the fragment XML or controller extension content through Step 12, call `restart` again with the same `site`+`frameId`, re-navigate, and call `get_overlays` again. If expected controls are still missing, follow the shared repair attempt limit above before making another correction. The manual-edit restriction applies to `.change` files, not to fragment XML or controller extension content. Read `.change` files for diagnosis, but never edit them manually. If the fix requires correcting a `.change` file, use supported RTA actions; if no such action is available, report that blocker and stop that change.
 
 ### Step 14 — Stop
 
@@ -361,10 +380,11 @@ Report to the user: summary of all changes made, files created, any issues encou
 
 | Situation | Action |
 |-----------|--------|
-| Page not loading | Wait 30 s. If still nothing, verify URL and editor server is running. |
-| `start` returns `rtaStarted: false` | Retry once after 3 s. If still false, the app may not support RTA. |
+| Editor startup or application loading times out | Follow the no-manual-fallback rule above: diagnose, retry once, then report the blocker if recovery fails. |
+| `start` returns `rtaStarted: false` | Follow the documented startup/login recovery. If the retry still fails, report the blocker and stop; do not create change files manually. |
 | `get_overlays` returns empty | Wait 5 s, retry. If still empty, ask the user to confirm the editor is on the right view. |
 | Expected action id is not in the chosen overlay's `actionIds` | **Stop.** This is the hard-stop case from *Confidence & HITL Gating*. Do not silently switch controls or actions. Tell the user what you expected, what came back, and ask how to proceed. |
+| Step 7 or 7a fails | Check back-end connectivity, that is network and VPN, configured back-end URL, and authentication, especially for `read_odata_metadata_adp`. Check the installed version in `<appPath>/node_modules/@ui5/task-adaptation/package.json`. If missing or below `1.7.0`, ask the user to update `@ui5/task-adaptation` to `1.7.0` or higher before retrying. Otherwise, report the original error. |
 | Action execution fails | Report error, offer retry with different params. |
 | Save fails | Report error. Inform user changes may be lost. |
 | `adp_controller_extension` Phase 1 (knowledge base) fails | Surface the error and stop. Ask the user to verify `appPath` points to an adaptation project root (a folder containing `webapp/manifest.appdescr_variant`). |
