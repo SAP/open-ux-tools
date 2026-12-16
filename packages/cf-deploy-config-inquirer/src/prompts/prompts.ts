@@ -1,4 +1,10 @@
-import { type ConfirmQuestion, type InputQuestion, type ListQuestion, searchChoices } from '@sap-ux/inquirer-common';
+import {
+    type ChoiceOptions,
+    type ConfirmQuestion,
+    type InputQuestion,
+    type ListQuestion,
+    searchChoices
+} from '@sap-ux/inquirer-common';
 import { t } from '../i18n.js';
 import {
     type CfDeployConfigPromptOptions,
@@ -58,24 +64,21 @@ async function getDestinationNamePrompt(
     // If BAS is used or additional choices are provided, the prompt should be a list
     // If VsCode is used and additional choices are not provided, the prompt should be an input field
     // If VsCode is used and additional choices are provided, the prompt should be a list
-    const basePromptType = isBAS || additionalChoiceList.length ? 'list' : 'input';
-    // If autocomplete is enabled and there are destination choices, the prompt should be an autocomplete
-    const promptType = useAutocomplete && destinationList.length ? 'autocomplete' : basePromptType;
-    return {
+    const useList = isBAS || additionalChoiceList.length > 0;
+    const base: Omit<ListQuestion<CfDeployConfigAnswers>, 'type' | 'choices'> = {
         guiOptions: {
             mandatory: !isBAS,
             breadcrumb: t('prompts.destinationNameMessage')
         },
-        type: promptType,
         default: () => defaultValue,
         name: promptNames.destinationName,
         message: () => (hint ? t('prompts.directBindingDestinationHint') : t('prompts.destinationNameMessage')),
         validate: (destination: string): string | boolean => {
             return validators.validateDestinationQuestion(destination, !destination && isBAS);
         },
-        additionalMessages: (selectedDestination: string) => {
+        additionalMessages: (selectedDestination: unknown) => {
             const choice = destinationList.find((c) => c.value === selectedDestination);
-            const dest = destinations?.[selectedDestination];
+            const dest = destinations?.[selectedDestination as string];
             if (choice?.isFullUrl || (dest && isFullUrlDestination(dest))) {
                 return {
                     message: t('warning.fullUrlDestination'),
@@ -83,9 +86,27 @@ async function getDestinationNamePrompt(
                 };
             }
             return undefined;
-        },
-        source: (prevAnswers: CfDeployConfigAnswers, input: string) => searchChoices(input, destinationList),
-        choices: destinationList
+        }
+    };
+    if (useList) {
+        // When autocomplete is enabled and there are destination choices, render a type-ahead `autocomplete`
+        // prompt whose `source` fuzzy-filters the destination list; otherwise a plain `list`.
+        const useAutocompleteArm = useAutocomplete && destinationList.length > 0;
+        return {
+            ...base,
+            type: useAutocompleteArm ? 'autocomplete' : 'list',
+            choices: destinationList,
+            ...(useAutocompleteArm
+                ? {
+                      source: (_prevAnswers: CfDeployConfigAnswers, input: string) =>
+                          searchChoices(input, destinationList as ChoiceOptions[])
+                  }
+                : {})
+        } as CfDeployConfigQuestions;
+    }
+    return {
+        ...base,
+        type: 'input'
     } as InputQuestion<CfDeployConfigAnswers>;
 }
 
@@ -125,7 +146,7 @@ function getOverwritePrompt(): CfDeployConfigQuestions {
             return true;
         },
         message: () => t('prompts.overwriteMessage')
-    } as ConfirmQuestion<CfDeployConfigAnswers>;
+    };
 }
 
 /**

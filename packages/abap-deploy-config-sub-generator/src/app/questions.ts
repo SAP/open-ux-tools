@@ -8,9 +8,9 @@ import type { ILogWrapper } from '@sap-ux/fiori-generator-shared';
 import type {
     AbapDeployConfigAnswersInternal,
     AbapDeployConfigPromptOptions,
-    AbapDeployConfigQuestion
+    AbapDeployConfigQuestion,
+    PromptModule
 } from '@sap-ux/abap-deploy-config-inquirer';
-import type { PromptModule } from 'inquirer';
 import type { AbapDeployConfig, AbapTarget, BspApp, FioriToolsProxyConfigBackend } from '@sap-ux/ui5-config';
 import type { ConnectedSystem } from '@sap-ux/deploy-config-generator-shared';
 import type { Logger } from '@sap-ux/logger';
