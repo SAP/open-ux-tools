@@ -16,7 +16,7 @@ import {
     type BackendTarget,
     type SystemConfig
 } from '../types.js';
-import { AuthenticationType, SystemType, type BackendSystem } from '@sap-ux/store';
+import { SystemType, type BackendSystem } from '@sap-ux/store';
 import type { ChoiceOptions } from '@sap-ux/inquirer-common';
 import { getBackendSystemDisplayName, getSystemDisplayName } from '@sap-ux/fiori-generator-shared';
 import type { AbapServiceProvider } from '@sap-ux/axios-extension';
