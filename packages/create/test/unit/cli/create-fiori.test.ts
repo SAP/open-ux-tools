@@ -211,6 +211,7 @@ jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     ODataVersion: { v2: '2', v4: '4' },
     TlsPatch: { isPatchRequired: jest.fn().mockReturnValue(false), apply: jest.fn() },
     createForAbapOnCloud: jest.fn(),
+    createForAbapOnPremWithReentranceTicket: jest.fn(),
     createForDestination: jest.fn()
 }));
 

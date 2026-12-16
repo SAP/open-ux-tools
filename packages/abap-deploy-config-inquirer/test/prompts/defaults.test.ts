@@ -27,7 +27,7 @@ describe('defaults', () => {
         );
 
         const defaultTarget = defaultTargetSystem(abapSystemChoices);
-        expect(defaultTarget).toBe('https://mock.url.target1.com');
+        expect(defaultTarget).toEqual('https://mock.url.target1.com{client=100}');
     });
 
     it('should return default url', () => {

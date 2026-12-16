@@ -2,4 +2,4 @@
 "@sap-ux/fiori-mcp-server": patch
 ---
 
-BUMP: Rebuild bundle with updated @sap-ux/store
+FIX: Route on-prem ABAP reentrance ticket systems to createForAbapOnPremWithReentranceTicket in MCP server

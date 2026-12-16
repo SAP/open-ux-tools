@@ -1,6 +1,7 @@
 import type { AbapTarget } from '@sap-ux/system-access';
 import type { AdaptationProjectType, ServiceProvider } from '@sap-ux/axios-extension';
 import type { CommonPromptOptions, YUIQuestion } from '@sap-ux/inquirer-common';
+import type { AuthenticationType, SystemType } from '@sap-ux/store';
 
 export const enum TargetSystemType {
     Url = 'Url'
@@ -47,6 +48,8 @@ export interface AbapSystemChoice {
     client?: string;
     isDefault?: boolean;
     isAbapCloud?: boolean;
+    systemType?: SystemType;
+    authenticationType?: AuthenticationType;
 }
 
 /**
@@ -256,6 +259,8 @@ export interface AbapDeployConfigAnswersInternal extends AbapDeployConfigAnswers
     clientChoice?: string;
     username?: string;
     isAbapCloud?: boolean;
+    systemType?: SystemType;
+    authenticationType?: AuthenticationType;
     packageInputChoice?: PackageInputChoices;
     packageManual?: string;
     packageAutocomplete?: string;

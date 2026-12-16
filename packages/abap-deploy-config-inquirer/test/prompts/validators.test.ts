@@ -233,17 +233,19 @@ describe('Test validators', () => {
     });
 
     describe('validateTargetSystem', () => {
+        const targetUrlUniqueChoice1 = actualUtils.encodeUniqueSystemChoice('https://mock.url.target1.com', '001');
+        const targetUrlUniqueChoice2 = actualUtils.encodeUniqueSystemChoice('https://mock.url.target2.com', '002');
         const abapSystemChoices: AbapSystemChoice[] = [
             {
                 name: 'Target1',
-                value: 'https://mock.url.target1.com',
+                value: targetUrlUniqueChoice1,
                 client: '001',
                 isAbapCloud: false,
                 scp: false
             },
             {
                 name: 'Target2',
-                value: 'https://mock.url.target2.com',
+                value: targetUrlUniqueChoice2,
                 client: '002',
                 isAbapCloud: true,
                 scp: false
@@ -257,14 +259,16 @@ describe('Test validators', () => {
             result = await validateTargetSystem(TargetSystemType.Url);
             expect(result).toBe(true);
 
-            result = await validateTargetSystem('https://mock.url.target1.com', abapSystemChoices);
+            result = await validateTargetSystem(targetUrlUniqueChoice1, abapSystemChoices);
             expect(PromptState.abapDeployConfig).toStrictEqual({
                 url: 'https://mock.url.target1.com',
                 client: '001',
                 connectPath: undefined,
                 isAbapCloud: false,
                 scp: false,
-                targetSystem: 'https://mock.url.target1.com'
+                systemType: undefined,
+                targetSystem: targetUrlUniqueChoice1,
+                authenticationType: undefined
             });
             expect(result).toBe(true);
         });
@@ -276,7 +280,6 @@ describe('Test validators', () => {
         });
 
         it('should return true when url is valid and the ADP project type can be deployed on the target system', async () => {
-            const srcUrl = 'https://mock.url.target1.com';
             const targetUrl = 'https://mock.url.deployment.target.com';
             const backendTarget: BackendTarget = {
                 abapTarget: {
@@ -285,7 +288,7 @@ describe('Test validators', () => {
             };
             mockResolvedSystemInfo([AdaptationProjectType.ON_PREMISE]);
             const result = await validateTargetSystem(
-                srcUrl,
+                targetUrlUniqueChoice1,
                 abapSystemChoices,
                 backendTarget,
                 AdaptationProjectType.ON_PREMISE
@@ -294,7 +297,6 @@ describe('Test validators', () => {
         });
 
         it('should return a string containing the error message when url is valid and the ADP project type cannot be deployed on the target system', async () => {
-            const srcUrl = 'https://mock.url.target1.com';
             const targetUrl = 'https://mock.url.deployment.target.com';
             const backendTarget: BackendTarget = {
                 abapTarget: {
@@ -303,7 +305,7 @@ describe('Test validators', () => {
             };
             mockResolvedSystemInfo([AdaptationProjectType.ON_PREMISE]);
             const result = await validateTargetSystem(
-                srcUrl,
+                targetUrlUniqueChoice1,
                 abapSystemChoices,
                 backendTarget,
                 AdaptationProjectType.CLOUD_READY
@@ -336,7 +338,9 @@ describe('Test validators', () => {
                 client: '001',
                 isAbapCloud: true,
                 scp: true,
-                targetSystem: undefined
+                systemType: 'AbapCloud',
+                targetSystem: undefined,
+                authenticationType: undefined
             });
         });
 
@@ -349,8 +353,10 @@ describe('Test validators', () => {
                 connectPath: undefined,
                 isAbapCloud: false,
                 scp: false,
+                systemType: undefined,
                 targetSystem: undefined,
-                client: undefined
+                client: undefined,
+                authenticationType: undefined
             });
         });
 

@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import type { AbapDeployConfigAnswersInternal, BackendTarget } from '../../src/types.js';
 import { mockDestinations } from '../fixtures/destinations.js';
 import { mockTargetSystems } from '../fixtures/targets.js';
+import { encodeUniqueSystemChoice } from '../../src/utils.js';
 
 const mockQueryPackages = jest.fn<typeof actualUtils.queryPackages>();
 const actualUtils = await import('../../src/utils.js');
@@ -46,41 +47,51 @@ describe('helpers', () => {
                     "value": "Url",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "100",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target1 [mockUser]",
                     "scp": false,
-                    "value": "https://mock.url.target1.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target1.com{client=100}",
                   },
                   Object {
+                    "authenticationType": "reentranceTicket",
                     "client": "102",
                     "isAbapCloud": true,
                     "isDefault": true,
                     "name": "target2 (ABAP Cloud) [mockUser2] (Source system)",
                     "scp": false,
-                    "value": "https://mock.url.target2.com",
+                    "systemType": "AbapCloud",
+                    "value": "https://mock.url.target2.com{client=102}",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "103",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target3 [mockUser3]",
                     "scp": false,
-                    "value": "https://mock.url.target3.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target3.com{client=103}",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "104",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target4 [mockUser4]",
                     "scp": false,
-                    "value": "https://mock.url.target4.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target4.com{client=104}",
                   },
                 ]
             `);
             const defaultSystemChoice = systemChoices.find((choice) => choice.isDefault);
-            expect(defaultSystemChoice?.value).toBe(mockTargetSystems[1].url);
+            expect(defaultSystemChoice?.value).toEqual(
+                encodeUniqueSystemChoice(mockTargetSystems[1].url, mockTargetSystems[1].client)
+            );
         });
 
         it('should return backend target choices with new target not saved in store at the top', async () => {
@@ -105,44 +116,54 @@ describe('helpers', () => {
                     "value": "Url",
                   },
                   Object {
+                    "authenticationType": undefined,
                     "client": "100",
                     "isAbapCloud": false,
                     "isDefault": true,
                     "name": "New System [mockUser] (Source system)",
                     "scp": undefined,
-                    "value": "https://mock.url.new.target.com",
+                    "systemType": undefined,
+                    "value": "https://mock.url.new.target.com{client=100}",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "100",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target1 [mockUser]",
                     "scp": false,
-                    "value": "https://mock.url.target1.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target1.com{client=100}",
                   },
                   Object {
+                    "authenticationType": "reentranceTicket",
                     "client": "102",
                     "isAbapCloud": true,
                     "isDefault": false,
                     "name": "target2 (ABAP Cloud) [mockUser2]",
                     "scp": false,
-                    "value": "https://mock.url.target2.com",
+                    "systemType": "AbapCloud",
+                    "value": "https://mock.url.target2.com{client=102}",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "103",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target3 [mockUser3]",
                     "scp": false,
-                    "value": "https://mock.url.target3.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target3.com{client=103}",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "104",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target4 [mockUser4]",
                     "scp": false,
-                    "value": "https://mock.url.target4.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target4.com{client=104}",
                   },
                 ]
             `);
@@ -157,36 +178,44 @@ describe('helpers', () => {
                     "value": "Url",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "100",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target1 [mockUser]",
                     "scp": false,
-                    "value": "https://mock.url.target1.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target1.com{client=100}",
                   },
                   Object {
+                    "authenticationType": "reentranceTicket",
                     "client": "102",
                     "isAbapCloud": true,
                     "isDefault": false,
                     "name": "target2 (ABAP Cloud) [mockUser2]",
                     "scp": false,
-                    "value": "https://mock.url.target2.com",
+                    "systemType": "AbapCloud",
+                    "value": "https://mock.url.target2.com{client=102}",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "103",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target3 [mockUser3]",
                     "scp": false,
-                    "value": "https://mock.url.target3.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target3.com{client=103}",
                   },
                   Object {
+                    "authenticationType": "basic",
                     "client": "104",
                     "isAbapCloud": false,
                     "isDefault": false,
                     "name": "target4 [mockUser4]",
                     "scp": false,
-                    "value": "https://mock.url.target4.com",
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target4.com{client=104}",
                   },
                 ]
             `);

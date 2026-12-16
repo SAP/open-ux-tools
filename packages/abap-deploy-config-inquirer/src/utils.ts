@@ -22,6 +22,29 @@ let cachedDestinations: Destinations = {};
 let cachedBackendSystems: BackendSystem[] = [];
 
 /**
+ * Encodes a system URL and optional client into a unique string value for use as an
+ * AbapSystemChoice.value. Two systems at the same URL but with different clients would
+ * otherwise produce identical values, causing YUI to highlight both choices simultaneously
+ * when only one is selected.
+ *
+ * @param url
+ * @param client
+ */
+export function encodeUniqueSystemChoice(url: string, client?: string): string {
+    return client ? `${url}{client=${client}}` : url;
+}
+
+/**
+ * Decodes a value produced by encodeUniqueSystemChoice back into its URL and client parts.
+ *
+ * @param value
+ */
+export function decodeUniqueSystemChoice(value: string): { url: string; client?: string } {
+    const match = value.match(/^(.+)\{client=([^}]+)\}$/);
+    return match ? { url: match[1], client: match[2] } : { url: value };
+}
+
+/**
  * Retrieve the ABAP systems from the store or the destinations from BTP.
  *
  * @returns destinations or backend systems from the store
@@ -222,7 +245,7 @@ export function reconcileAnswers(
     }
 
     if (answers.targetSystem && answers.targetSystem !== TargetSystemType.Url) {
-        reconciledAnswers.url = answers.targetSystem;
+        reconciledAnswers.url = decodeUniqueSystemChoice(answers.targetSystem).url;
     }
 
     if (answers.connectPath !== undefined) {
