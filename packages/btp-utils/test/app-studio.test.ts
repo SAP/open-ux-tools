@@ -370,6 +370,20 @@ describe('App Studio', () => {
             expect(actualDestinations['S4HC'].Host).toBe('https://s4hc-example-api.sap.example');
         });
 
+        test('destinations with WebIDEEnabled set to false are not returned', async () => {
+            const base = { Type: 'HTTP', Authentication: 'NoAuthentication', ProxyType: 'Internet', Description: '' };
+            nock(server)
+                .get('/api/listDestinations')
+                .reply(200, [
+                    { ...base, Name: 'ENABLED', Host: 'https://enabled.example', WebIDEEnabled: 'true' },
+                    { ...base, Name: 'ENABLED_UPPERCASE', Host: 'https://upper.example', WebIDEEnabled: 'TRUE' },
+                    { ...base, Name: 'DISABLED', Host: 'https://disabled.example', WebIDEEnabled: 'false' },
+                    { ...base, Name: 'NOT_SET', Host: 'https://not-set.example' }
+                ]);
+            const actualDestinations = await listDestinations();
+            expect(Object.keys(actualDestinations).sort()).toEqual(['ENABLED', 'ENABLED_UPPERCASE']);
+        });
+
         test('nothing returned', async () => {
             nock(server).get('/api/listDestinations').reply(200);
             const actualDestinations = await listDestinations();
