@@ -339,6 +339,12 @@ describe('App Studio', () => {
             expect(new URL(newUrl).origin).toBe(`https://${destination.Name.toLocaleLowerCase()}.dest`);
             expect(new URL(newUrl).pathname).toBe(path);
         });
+
+        it('Host casing is the same with and without a path', () => {
+            expect(getDestinationUrlForAppStudio('DEST1')).toBe('https://dest1.dest');
+            expect(getDestinationUrlForAppStudio('DEST1', '/')).toBe('https://dest1.dest');
+            expect(getDestinationUrlForAppStudio('DEST1', '/some/path')).toBe('https://dest1.dest/some/path');
+        });
     });
 
     describe('listDestinations', () => {

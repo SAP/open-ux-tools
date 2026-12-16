@@ -104,7 +104,8 @@ export async function getCredentialsForDestinationService(instance: string): Pro
  * @returns destination url working in BAS
  */
 export function getDestinationUrlForAppStudio(name: string, path?: string): string {
-    const origin = `https://${name}.dest`;
+    // lowercase the host so the result does not depend on whether a path is given (new URL() lowercases it)
+    const origin = `https://${name.toLowerCase()}.dest`;
     return path && path.length > 1 ? new URL(path, origin).toString() : origin;
 }
 
