@@ -815,6 +815,34 @@ describe('the key plan', () => {
         );
     });
 
+    it('steps a part by one over a role whose provider may write fewer values than the column holds', () => {
+        // Given a set keyed by a currency, whose twenty values the plan knows, and a period routed to a role whose
+        // key domain is not declared, written by a provider that wraps after five values
+        const entity: SchemaEntity = {
+            name: 'Ys',
+            entitySetName: 'Ys',
+            properties: ['Yc', 'Yp'].map((name) => ({
+                name,
+                primitiveType: 'string',
+                nullable: false,
+                isKey: true,
+                maxLength: 7,
+                annotations: []
+            }))
+        };
+        const classifications = new Map([
+            ['Ys.Yc', { role: 'currency', confidence: 1, source: 'metadata' } as SemanticClassification],
+            ['Ys.Yp', { role: 'year', confidence: 1, source: 'metadata' } as SemanticClassification]
+        ]);
+        const plan = keyPlan(entity, 1_000, new Map(), classifications, new Set(), 1);
+
+        // Then five blocks of twenty rows keep distinct keys after the provider wraps the period
+        const written = range(0, 100).map(
+            (row) => `${plan.ordinals.get('Yc')?.(row)}/${(plan.ordinals.get('Yp')?.(row) ?? 0) % 5}`
+        );
+        expect(new Set(written).size).toBe(100);
+    });
+
     it('steps a later part by a whole block, so the next block takes none of its values again', () => {
         // Given a first key part of ten values and a second of a thousand
         const second = (from: number): Set<number> =>

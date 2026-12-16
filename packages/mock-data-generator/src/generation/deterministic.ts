@@ -1204,19 +1204,20 @@ export function keyPlan(
                 : left.index - right.index;
         });
     // A draft key holds one value in every row (all rows are active), so the other keys tell the rows apart.
-    const cardinalities = keys.map(({ property, profile }) => ({
-        property,
-        cardinality:
-            (activeDraftValue(entity, property) !== undefined ? 1 : undefined) ??
-            (!profile.property.enumValues
-                ? roleKeyCardinality(
-                      keyRole(entity, property, profile, classifications),
-                      profile.property,
-                      sampleDataset
-                  )
-                : undefined) ??
-            finiteKeyCardinality(profile.property)
-    }));
+    const cardinalities = keys.map(({ property, profile }) => {
+        const role = profile.property.enumValues ? undefined : keyRole(entity, property, profile, classifications);
+        const roleCardinality = roleKeyCardinality(role, profile.property, sampleDataset);
+        return {
+            property,
+            cardinality:
+                (activeDraftValue(entity, property) !== undefined ? 1 : undefined) ??
+                roleCardinality ??
+                finiteKeyCardinality(profile.property),
+            // The provider of a routed role without a known key domain may write fewer values than the column
+            // holds, so its cardinality bounds the plan but is not exact.
+            exact: role === undefined || roleCardinality !== undefined
+        };
+    });
     const finiteCardinalities = cardinalities.flatMap(({ cardinality }) =>
         cardinality === undefined ? [] : [cardinality]
     );
@@ -1237,13 +1238,14 @@ export function keyPlan(
         blockSize === undefined ? rowIndex : rowIndex - (rowIndex % blockSize) + cyclicIndex(rowIndex, blockSize, salt);
     let stride = 1;
     const ordinals = new Map<string, (rowIndex: number) => number>();
-    for (const { property, cardinality } of cardinalities) {
+    for (const { property, cardinality, exact } of cardinalities) {
         if (cardinality !== undefined && cardinality > 0) {
             const currentStride = stride;
             // A mixed-radix permutation that spreads small samples across all dimensions: the lower digits set the
             // offset and the block steps by a multiplier coprime to the cardinality, so every digit stays
-            // recoverable and tuples stay unique.
-            const step = coprimeMultiplier(Math.min(currentStride, cardinality), cardinality);
+            // recoverable and tuples stay unique. Over a domain whose size is not known exactly the block steps by
+            // one, so a provider that wraps sooner still tells the blocks apart while they are fewer than its values.
+            const step = exact ? coprimeMultiplier(Math.min(currentStride, cardinality), cardinality) : 1;
             ordinals.set(property.name, (rowIndex) => {
                 const index = plannedIndex(rowIndex);
                 return (Math.floor(index / currentStride) * step + (index % currentStride)) % cardinality;
