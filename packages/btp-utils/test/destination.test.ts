@@ -145,6 +145,12 @@ describe('destination', () => {
             ).toBe(true);
         });
 
+        it('destination with HTML5.DynamicDestination set to false is not configured', () => {
+            expect(isHTML5DynamicConfigured({ ...destination, 'HTML5.DynamicDestination': 'false' })).toBe(false);
+            expect(isHTML5DynamicConfigured({ ...destination, 'HTML5.DynamicDestination': 'TRUE' })).toBe(true);
+            expect(isHTML5DynamicConfigured({ ...destination })).toBe(false);
+        });
+
         it('Destination is missing HTML5.DynamicDestination', () => {
             expect(
                 isOnPremiseDestination(

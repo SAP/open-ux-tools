@@ -74,6 +74,22 @@ describe('Destination tests, function checkBASDestination()', () => {
         expect(result.messages.filter((m) => m.severity === Severity.Error).length).toBe(1);
     });
 
+    test('HTML5.DynamicDestination set to false', async () => {
+        const destination: Partial<Endpoint> = {
+            Name: 'DEST',
+            Host: 'https://one.dest:123',
+            'HTML5.DynamicDestination': 'false'
+        };
+        mockCheckCatalogServices.mockResolvedValueOnce(checkCatalogServicesResult);
+
+        // Test execution
+        const result = await checkBASDestination(destination as Endpoint);
+
+        // Result check
+        expect(result.destinationResults.HTML5DynamicDestination).toEqual(false);
+        expect(result.messages.filter((m) => m.severity === Severity.Error).length).toBe(1);
+    });
+
     test('HTML5.DynamicDestination set to true', async () => {
         const destination: Partial<Endpoint> = {
             Name: 'DEST',

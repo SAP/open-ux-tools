@@ -190,8 +190,9 @@ export function isOnPremiseDestination(destination: Destination): boolean {
  * @param destination destination info
  * @returns true, if this destination has HTML5.DynamicDestination configured
  */
-export function isHTML5DynamicConfigured(destination: Destination): boolean {
-    return Boolean(destination['HTML5.DynamicDestination']);
+export function isHTML5DynamicConfigured(destination: Partial<Destination>): boolean {
+    // destination property values are strings, so "false" must not count as configured
+    return String(destination['HTML5.DynamicDestination']).toLowerCase() === 'true';
 }
 
 /**
