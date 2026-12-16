@@ -70,6 +70,7 @@ export async function addFlpGen(
         /**
          * We are using this namespace for now because '@sap/fiori:adp-flp-config' is not yet bundled in '@sap/generator-fiori'.
          */
+        // `composeWith` types its options against the base generator, but the sub-generator is resolved by name, so its own option type is not known here.
         await composeWith('@sap/fiori:adp-flp-config', {
             launchAsSubGen: true,
             vscode,
@@ -137,6 +138,7 @@ export async function addDeployGen(
             ...(system?.Url && { appGenServiceHost: system.Url })
         };
 
+        // `composeWith` types its options against the base generator, but the sub-generator is resolved by name, so its own option type is not known here.
         await composeWith('@sap/fiori:deploy-config', generatorOptions as unknown as Parameters<typeof composeWith>[1]);
         logger.info(`'@sap/fiori:deploy-config' was called.`);
     } catch (e) {
@@ -165,6 +167,7 @@ export async function addExtProjectGen(
     try {
         const data = await getExtensionProjectData(configAnswers, attributeAnswers, systemLookup);
 
+        // `composeWith` types its options against the base generator, but the sub-generator is resolved by name, so its own option type is not known here.
         await composeWith('@bas-dev/extensibility-sub', {
             generatorArgs: [JSON.stringify(data)],
             generatorOptions: { appWizard }

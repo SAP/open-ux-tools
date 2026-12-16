@@ -55,7 +55,8 @@ export async function addComponentUsages(basePath: string, simulate: boolean): P
         const fs = await generateChange<ChangeType.ADD_COMPONENT_USAGES>(
             basePath,
             ChangeType.ADD_COMPONENT_USAGES,
-            createComponentUsageData(variant, answers)
+            // The library answers are always given when `shouldAddLibrary` is true, as their prompts depend on it
+            createComponentUsageData(variant, answers as AddComponentUsageAnswers)
         );
 
         if (!simulate) {

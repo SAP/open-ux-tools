@@ -64,7 +64,7 @@ export function getPackagePrompts(
             }
         } as ListQuestion<AbapDeployConfigAnswersInternal>,
         {
-            when: async (previousAnswers: AbapDeployConfigAnswersInternal): Promise<boolean> => {
+            when: async (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): Promise<boolean> => {
                 if (!PromptState.isYUI) {
                     await validatePackageChoiceInputForCli(
                         getSystemConfig(useStandalone, PromptState.abapDeployConfig, options.backendTarget),
@@ -77,10 +77,11 @@ export function getPackagePrompts(
                 return false;
             },
             type: 'input',
+            message: '',
             name: promptNames.packageCliExecution
         },
         {
-            when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
+            when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
                 defaultOrShowManualPackageQuestion(
                     previousAnswers.packageInputChoice,
                     options?.packageAutocomplete?.useAutocomplete
@@ -132,7 +133,7 @@ export function getPackagePrompts(
      * @returns the package autocomplete prompt
      */
     function packageAutocompleteQuestion(): AutoCompleteQuestion<AbapDeployConfigAnswersInternal> {
-        const when = (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
+        const when = (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
             packageInputChoiceValid === true &&
             defaultOrShowSearchPackageQuestion(
                 previousAnswers.packageInputChoice,
@@ -153,11 +154,12 @@ export function getPackagePrompts(
             return results.packages;
         };
         const validate = async (
-            input: string | ChoiceOptions,
-            answers: AbapDeployConfigAnswersInternal
+            input: unknown,
+            answers: Partial<AbapDeployConfigAnswersInternal> = {}
         ): Promise<boolean | string> => {
             // Autocomplete can return the entire choice object as the answer, so we need to extract the value
-            const pkgValue: string = typeof input === 'string' ? input : ((input as ChoiceOptions)?.value as string);
+            const pkgValue =
+                typeof input === 'string' ? input : String((input as ChoiceOptions | undefined)?.value ?? '');
             if (shouldRunValidation(prevAnswers as AbapDeployConfigAnswersInternal, answers)) {
                 prevValidationResult = await validatePackage(
                     pkgValue,

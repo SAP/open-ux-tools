@@ -205,7 +205,6 @@ export {
     ui5LtsVersion_1_120,
     ui5LtsVersion_1_71,
     processDestinationPath,
-    getTemplateVersionPath,
-    renameInStore
+    getTemplateVersionPath
 } from './utils.js';
 export { getManifestVersion } from './data/defaults.js';

@@ -1,13 +1,6 @@
 import type { AbapTarget } from '@sap-ux/system-access';
 import type { AdaptationProjectType, ServiceProvider } from '@sap-ux/axios-extension';
-import type {
-    Answers,
-    ChoiceOptions,
-    CommonPromptOptions,
-    GuiOptions,
-    YUIQuestionBase,
-    YUIQuestion
-} from '@sap-ux/inquirer-common';
+import type { Answers, CommonPromptOptions, GuiOptions, YUIQuestion } from '@sap-ux/inquirer-common';
 import type { IMessageSeverity } from '@sap-devx/yeoman-ui-types';
 
 export const enum TargetSystemType {
@@ -260,9 +253,24 @@ export interface AbapDeployConfigAnswers {
     overwrite?: boolean;
 }
 
-export interface AbapDeployConfigAnswersInternal extends AbapDeployConfigAnswers {
+/**
+ * CLI-only hook questions: hidden, their `when` runs a side effect and returns `false`, so they never
+ * produce an answer. They are declared here only so the question `name` stays a key of the answers.
+ */
+interface AbapDeployConfigHookAnswers {
+    [promptNames.destinationCliSetter]?: never;
+    [promptNames.targetSystemCliSetter]?: never;
+    [promptNames.scpSetter]?: never;
+    [promptNames.clientChoiceCliSetter]?: never;
+    [promptNames.packageCliExecution]?: never;
+    [promptNames.transportCliExecution]?: never;
+}
+
+export interface AbapDeployConfigAnswersInternal extends AbapDeployConfigAnswers, AbapDeployConfigHookAnswers {
     clientChoice?: string;
     username?: string;
+    password?: string;
+    overwriteAbapConfig?: boolean;
     isAbapCloud?: boolean;
     packageInputChoice?: PackageInputChoices;
     packageManual?: string;
@@ -337,10 +345,10 @@ export enum TransportChoices {
  */
 export type AutoCompleteQuestion<A extends Answers = Answers> = {
     type: 'autocomplete';
-    name: string;
-    message: string | ((answers: A) => string);
+    name: Extract<keyof A, string>;
+    message: string | ((answers: Partial<A>) => string);
     guiOptions?: GuiOptions;
-    when?: boolean | ((answers: A) => boolean | Promise<boolean>);
+    when?: boolean | ((answers: Partial<A>) => boolean | Promise<boolean>);
     default?: unknown;
     /**
      * Called by the YUI autocomplete renderer on each keystroke with the current answers and typed
@@ -349,11 +357,9 @@ export type AutoCompleteQuestion<A extends Answers = Answers> = {
     source: (previousAnswers: A, input: string) => Promise<string[] | undefined>;
     /** Extra text the YUI autocomplete renderer shows beneath the choices (e.g. a "more results" note). */
     additionalInfo?: () => string;
-    validate?: (input: string | ChoiceOptions, answers: A) => boolean | string | Promise<boolean | string>;
+    validate?: (input: unknown, answers?: Partial<A>) => boolean | string | Promise<boolean | string>;
     additionalMessages?: (input: string) => IMessageSeverity | undefined;
 };
 
 export type AbapDeployConfigQuestion =
-    | YUIQuestion<AbapDeployConfigAnswersInternal>
-    | YUIQuestionBase<AbapDeployConfigAnswersInternal>
-    | AutoCompleteQuestion<AbapDeployConfigAnswersInternal>;
+    YUIQuestion<AbapDeployConfigAnswersInternal> | AutoCompleteQuestion<AbapDeployConfigAnswersInternal>;

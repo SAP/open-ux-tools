@@ -33,7 +33,7 @@ export function showUrlQuestion(targetSystem?: string): boolean {
  * @param previousAnswers - previous answers
  * @returns boolean
  */
-export function showScpQuestion(previousAnswers: AbapDeployConfigAnswersInternal): boolean {
+export function showScpQuestion(previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean {
     if (
         (!isAppStudio() && !previousAnswers.targetSystem) ||
         (showUrlQuestion(previousAnswers.targetSystem) && previousAnswers.url?.length === 0)
@@ -71,7 +71,10 @@ function showClientCondition(scp?: boolean): boolean {
  * @param client - client
  * @returns boolean
  */
-export function showClientChoiceQuestion(previousAnswers?: AbapDeployConfigAnswersInternal, client?: string): boolean {
+export function showClientChoiceQuestion(
+    previousAnswers?: Partial<AbapDeployConfigAnswersInternal>,
+    client?: string
+): boolean {
     if (PromptState.isYUI || !client) {
         return false;
     }
@@ -84,7 +87,7 @@ export function showClientChoiceQuestion(previousAnswers?: AbapDeployConfigAnswe
  * @param previousAnswers - previous answers
  * @returns boolean
  */
-export function showClientQuestion(previousAnswers?: AbapDeployConfigAnswersInternal): boolean {
+export function showClientQuestion(previousAnswers?: Partial<AbapDeployConfigAnswersInternal>): boolean {
     const clientCondition = showClientCondition(previousAnswers?.scp);
     const isTargetUrl = previousAnswers?.targetSystem === TargetSystemType.Url;
     const showCli = !PromptState.isYUI

@@ -58,6 +58,7 @@ describe('getTransportRequestPrompts', () => {
                 "when": [Function],
               },
               Object {
+                "message": "",
                 "name": "transportCliExecution",
                 "type": "input",
                 "when": [Function],

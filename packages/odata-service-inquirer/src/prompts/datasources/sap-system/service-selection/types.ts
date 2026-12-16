@@ -8,4 +8,6 @@ export type ServiceAnswer = {
     toString: () => string;
     serviceType?: string;
     serviceId?: string;
+    /** CLI-only service validation question, named with the prompt namespace; it never produces an answer. */
+    [cliQuestionName: `${string}:cliServiceSelection`]: never;
 };

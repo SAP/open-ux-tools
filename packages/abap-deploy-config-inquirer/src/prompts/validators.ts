@@ -527,7 +527,7 @@ async function handleCreateNewTransportChoice({
     packageAnswer: string;
     systemConfig: SystemConfig;
     input?: TransportChoices;
-    previousAnswers?: AbapDeployConfigAnswersInternal;
+    previousAnswers?: Partial<AbapDeployConfigAnswersInternal>;
     validateInputChanged?: boolean;
     prevTransportInputChoice?: TransportChoices;
     backendTarget?: BackendTarget;
@@ -587,7 +587,7 @@ async function handleCreateNewTransportChoice({
 async function handleListExistingTransportChoice(
     packageAnswer: string,
     systemConfig: SystemConfig,
-    previousAnswers?: AbapDeployConfigAnswersInternal,
+    previousAnswers?: Partial<AbapDeployConfigAnswersInternal>,
     backendTarget?: BackendTarget,
     ui5AbapRepoName?: string
 ): Promise<boolean | string> {
@@ -639,7 +639,7 @@ export async function validateTransportChoiceInput({
 }: {
     useStandalone: boolean;
     input?: TransportChoices;
-    previousAnswers?: AbapDeployConfigAnswersInternal;
+    previousAnswers?: Partial<AbapDeployConfigAnswersInternal>;
     validateInputChanged?: boolean;
     prevTransportInputChoice?: TransportChoices;
     backendTarget?: BackendTarget;
@@ -762,7 +762,7 @@ async function validatePackageType(
  */
 export async function validatePackage(
     input: string,
-    answers: AbapDeployConfigAnswersInternal,
+    answers: Partial<AbapDeployConfigAnswersInternal>,
     promptOption?: PackagePromptOptions,
     ui5AbapPromptOptions?: UI5AbapRepoPromptOptions,
     backendTarget?: BackendTarget,
@@ -832,7 +832,7 @@ export async function validatePackage(
  */
 function validatePackageStartingPrefix(
     input: string,
-    answers: AbapDeployConfigAnswersInternal,
+    answers: Partial<AbapDeployConfigAnswersInternal>,
     promptOption?: PackagePromptOptions,
     ui5AbapPromptOptions?: UI5AbapRepoPromptOptions
 ): string | boolean {
@@ -891,7 +891,7 @@ function validatePackageFormatAndSpecialCharacters(
  * @returns {boolean} - Returns `true` if the package should be validated for a starting prefix, otherwise `false`.
  */
 function shouldValidatePackageForStartingPrefix(
-    answers: AbapDeployConfigAnswersInternal,
+    answers: Partial<AbapDeployConfigAnswersInternal>,
     promptOption?: PackagePromptOptions,
     ui5AbapPromptOptions?: UI5AbapRepoPromptOptions
 ): boolean {

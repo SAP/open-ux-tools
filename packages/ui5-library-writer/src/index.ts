@@ -7,7 +7,8 @@ import cloneDeep from 'lodash/cloneDeep.js';
 import type { UI5LibConfig } from './types.js';
 import { enableTypescript } from './options/index.js';
 import { mergeWithDefaults } from './data/index.js';
-import { getTemplateVersionPath, renameInStore, type CopyOptionsWithIgnore } from './utils.js';
+import { renameInStore, type CopyOptionsWithIgnore } from '@sap-ux/project-access';
+import { getTemplateVersionPath } from './utils.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

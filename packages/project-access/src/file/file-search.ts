@@ -1,17 +1,18 @@
 import type { MemFsEditor as Editor } from 'mem-fs-editor';
-import { basename, dirname, extname, join, posix } from 'node:path';
-
-type FileMap = ReturnType<Editor['dump']>;
+import { basename, dirname, extname, isAbsolute, join, posix } from 'node:path';
 import type { FindError } from 'findit2';
 import find from 'findit2';
 import { fileExists } from './file-access.js';
 import { promises as fs } from 'node:fs';
 
+type FileMap = ReturnType<Editor['dump']>;
+
 /**
  * Get deleted and modified files from mem-fs editor filtered by query and 'by' (name|extension).
  *
  * `changes` is produced by `fs.dump(root)`, so its keys are POSIX paths relative to `root`
- * (keys starting with `../` are outside `root` and are skipped). The returned paths are absolute,
+ * (keys starting with `../` are outside `root` and are skipped, as are absolute keys, which `dump` emits
+ * for files on a different drive). The returned paths are absolute,
  * joined back onto `root`, to stay consistent with the on-disk search results they are merged with.
  *
  * @param changes - memfs editor changes, retrieved by fs.dump(root)
@@ -39,6 +40,7 @@ function getMemFsChanges(
     const filteredChanges = Object.keys(changes).filter(
         (f) =>
             !f.startsWith('..' + posix.sep) &&
+            !isAbsolute(f) &&
             (fileNames.includes(basename(f)) ||
                 extensionNames.includes(extname(f)) ||
                 (fileNames.length === 0 && extensionNames.length === 0))

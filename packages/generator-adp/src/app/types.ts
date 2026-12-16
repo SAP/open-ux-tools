@@ -65,7 +65,18 @@ export enum configPromptNames {
 /**
  * The question type specific to configuration prompts.
  */
-export type ConfigQuestion = YUIQuestion<ConfigAnswers> | YUIQuestionBase<ConfigAnswers>;
+/**
+ * The configuration answers as the prompts see them. The CLI validation questions and the label do not
+ * produce an answer; they are declared only so their names are keys of the answers.
+ */
+export interface ConfigPromptAnswers extends ConfigAnswers {
+    [configPromptNames.systemValidationCli]?: never;
+    [configPromptNames.projectTypeCli]?: never;
+    [configPromptNames.projectTypeClassicLabel]?: never;
+    [configPromptNames.appValidationCli]?: never;
+}
+
+export type ConfigQuestion = YUIQuestion<ConfigPromptAnswers> | YUIQuestionBase<ConfigPromptAnswers>;
 
 /**
  * Options for individual prompts.
@@ -150,7 +161,15 @@ export enum attributePromptNames {
     importKeyUserChanges = 'importKeyUserChanges'
 }
 
-export type AttributesQuestion = YUIQuestion<AttributesAnswers> | YUIQuestionBase<AttributesAnswers>;
+/**
+ * The attributes answers as the prompts see them. The CLI validation question does not produce an
+ * answer; it is declared only so its name is a key of the answers.
+ */
+export interface AttributesPromptAnswers extends AttributesAnswers {
+    [attributePromptNames.ui5ValidationCli]?: never;
+}
+
+export type AttributesQuestion = YUIQuestion<AttributesPromptAnswers> | YUIQuestionBase<AttributesPromptAnswers>;
 
 export interface ProjectNamePromptOptions {
     hide?: boolean;
@@ -264,6 +283,10 @@ export interface KeyUserImportAnswers {
     keyUserUsername?: string;
     keyUserPassword?: string;
     keyUserAdaptation: AdaptationDescriptor;
+    /** The CLI validation questions and the label do not produce an answer; they are declared only so their names are keys. */
+    [keyUserPromptNames.keyUserSystemValidationCli]?: never;
+    [keyUserPromptNames.keyUserAdaptationValidationCli]?: never;
+    [keyUserPromptNames.keyUserRestrictedViewsLabel]?: never;
 }
 
 export enum targetEnvPromptNames {

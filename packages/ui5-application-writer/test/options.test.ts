@@ -53,10 +53,10 @@ describe('UI5 templates', () => {
             }
         });
         expect(fs.dump(projectDir)).toMatchSnapshot();
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -74,10 +74,10 @@ describe('UI5 templates', () => {
             }
         });
         expect(fs.dump(projectDir)).toMatchSnapshot();
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -100,10 +100,10 @@ describe('UI5 templates', () => {
             }
         });
         expect(fs.dump(projectDir)).toMatchSnapshot();
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -123,10 +123,10 @@ describe('UI5 templates', () => {
             })
         );
         expect(fs.dump(projectDir)).toMatchSnapshot();
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -145,10 +145,10 @@ describe('UI5 templates', () => {
             })
         );
         expect(fs.dump(projectDir)).toMatchSnapshot();
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -169,10 +169,10 @@ describe('UI5 templates', () => {
         expect(fs.read(join(projectDir, 'package.json'))).toMatchSnapshot();
         expect(fs.read(join(projectDir, 'tsconfig.json'))).toMatchSnapshot();
         expect(fs.read(join(projectDir, 'eslint.config.mjs'))).toMatchSnapshot();
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -191,9 +191,9 @@ describe('UI5 templates', () => {
         );
         const eslintConfig = fs.read(join(projectDir, 'eslint.config.mjs'));
         expect(eslintConfig).toContain('fioriTools.configs.recommended');
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -211,9 +211,9 @@ describe('UI5 templates', () => {
             })
         );
         expect(fs.exists(join(projectDir, 'eslint.config.mjs'))).toBe(false);
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }
@@ -257,10 +257,10 @@ describe('UI5 templates', () => {
         expect(updatedPackageJson?.devDependencies?.['@ui5/cli']).toBe('^3.0.0');
         expect(updatedPackageJson?.scripts?.start).toBe('fiori run');
 
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }

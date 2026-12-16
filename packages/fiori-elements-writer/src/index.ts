@@ -36,15 +36,8 @@ import { getBootstrapResourceUrls, getPackageScripts } from '@sap-ux/fiori-gener
 import { generateFpmConfig } from './fpmConfig.js';
 import { applyCAPUpdates, type CapProjectSettings } from '@sap-ux/cap-config-writer';
 import type { Logger } from '@sap-ux/logger';
+import type { GlobOptionsWithIgnore } from '@sap-ux/project-access';
 import { writeAnnotations } from './writeAnnotations.js';
-
-/**
- * `globOptions` accepted by `copyTpl`, augmented with `ignore`. mem-fs-editor v12 narrows the
- * `globOptions` type and drops `ignore`, but tinyglobby still honours it at runtime.
- */
-type GlobOptionsWithIgnore = NonNullable<NonNullable<Parameters<Editor['copyTpl']>[3]>['globOptions']> & {
-    ignore?: string | readonly string[];
-};
 
 export const V2_FE_TYPES_AVAILABLE = '1.108.0';
 /**

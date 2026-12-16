@@ -4,7 +4,8 @@ import { create, type MemFsEditor as Editor } from 'mem-fs-editor';
 
 import { getManifestContent } from './manifest/index.js';
 import { getI18nDescription, getI18nModels, writeI18nModels } from './i18n/index.js';
-import { writeTemplateToFolder, writeUI5Yaml, writeUI5DeployYaml, renameInStore } from './project-utils.js';
+import { renameInStore } from '@sap-ux/project-access';
+import { writeTemplateToFolder, writeUI5Yaml, writeUI5DeployYaml } from './project-utils.js';
 import { FlexLayer, type AdpWriterConfig, type InternalInboundNavigation } from '../types.js';
 import { getApplicationType } from '../source/index.js';
 import { writeKeyUserChanges } from '../base/change-utils.js';

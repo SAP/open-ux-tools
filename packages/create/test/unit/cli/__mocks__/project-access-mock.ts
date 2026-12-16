@@ -41,6 +41,7 @@ export function createProjectAccessMock(overrides: Record<string, unknown> = {})
         // Functions
         getFilePaths: stub,
         normalizePath: stub,
+        renameInStore: stub,
         addPackageDevDependency: stub,
         clearCdsModuleCache: stub,
         createApplicationAccess: stub,

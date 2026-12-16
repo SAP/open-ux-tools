@@ -238,6 +238,7 @@ export default class extends DeploymentGenerator implements DeployConfigGenerato
             if (this.apiHubConfig) {
                 (subGenOpts as unknown as CfDeployConfigOptions).apiHubConfig = this.apiHubConfig;
             }
+            // `composeWith` types its options against the base generator, but the sub-generator is resolved by name, so its own option type is not known here.
             await this.composeWith(
                 generatorNamespace(this.genNamespace, generatorName),
                 subGenOpts as unknown as Parameters<typeof this.composeWith>[1]

@@ -104,8 +104,6 @@ export default class
 
         try {
             if (this.answers.targetProjectFolder) {
-                // yeoman v8's this.fs is mem-fs-editor@12; the writer still types its fs param as the @9 Editor.
-                // Derive that param type from `generate` itself so no direct mem-fs-editor dependency is needed.
                 await generate(this.answers.targetProjectFolder, reuseLibConfigs, this.fs);
             }
         } catch (e) {

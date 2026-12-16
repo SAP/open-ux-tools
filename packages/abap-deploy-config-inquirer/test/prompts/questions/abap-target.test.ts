@@ -134,7 +134,9 @@ describe('getAbapTargetPrompts', () => {
                 "when": [Function],
               },
               Object {
+                "message": "",
                 "name": "scpSetter",
+                "type": "input",
                 "when": [Function],
               },
               Object {

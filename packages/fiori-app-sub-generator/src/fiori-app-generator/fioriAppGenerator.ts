@@ -191,6 +191,7 @@ export class FioriAppGenerator extends Generator<Record<string, unknown>, FioriA
                 let serviceAnswers = await promptOdataServiceAnswers(
                     options,
                     FioriAppGenerator.logger as Logger,
+                    // `env.adapter` is not typed with the `actualAdapter` that the prompt helper reads at runtime.
                     this.env.adapter as unknown as Parameters<typeof promptOdataServiceAnswers>[2],
                     cachedService?.connectedSystem
                 );
@@ -290,6 +291,7 @@ export class FioriAppGenerator extends Generator<Record<string, unknown>, FioriA
                             promptExtension: generatorOptions.extensions
                         },
                         [this.yeomanUiStepConfig],
+                        // `env.adapter` is not typed with the `actualAdapter` that the prompt helper reads at runtime.
                         this.env.adapter as unknown as Parameters<typeof promptUI5ApplicationAnswers>[2]
                     );
                 this.state.project = Object.assign(this.state.project ?? {}, ui5AppAnswers, {

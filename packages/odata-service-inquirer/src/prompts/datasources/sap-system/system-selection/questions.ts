@@ -24,6 +24,7 @@ import type { ValidationResult } from '../../../types.js';
 import { getCfAbapBASQuestions } from '../cf-abap/questions.js';
 import { BasicCredentialsPromptNames, getCredentialsPrompts } from '../credentials/questions.js';
 import { getNewSystemQuestions } from '../new-system/questions.js';
+import type { NewSystemAnswers } from '../new-system/types.js';
 import type { ServiceAnswer } from '../service-selection/index.js';
 import { getSystemServiceQuestion } from '../service-selection/questions.js';
 import { validateServiceUrl } from '../validators.js';
@@ -50,8 +51,11 @@ interface SystemSelectionCredentialsAnswers {
     [passwordPromptName]?: string;
 }
 
-export interface SystemSelectionAnswers extends SystemSelectionCredentialsAnswers {
+export interface SystemSelectionAnswers extends SystemSelectionCredentialsAnswers, NewSystemAnswers {
     [promptNames.systemSelection]?: SystemSelectionAnswerType;
+    [systemSelectionPromptNames.destinationServicePath]?: string;
+    /** CLI-only validation question; it never produces an answer. */
+    [systemSelectionPromptNames.systemSelectionCli]?: never;
 }
 
 /**
@@ -368,7 +372,12 @@ export async function getSystemConnectionQuestions(
         });
     }
     questions.push(
-        ...getCredentialsPrompts(connectionValidator, systemSelectionPromptNamespace, undefined, requiredOdataVersion)
+        ...getCredentialsPrompts<SystemSelectionAnswers>(
+            connectionValidator,
+            systemSelectionPromptNamespace,
+            undefined,
+            requiredOdataVersion
+        )
     );
 
     return questions;

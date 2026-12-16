@@ -130,13 +130,17 @@ export default class extends DeploymentGenerator {
 
             // install dependencies in project root
             // yeoman v8 renamed the args-array form of `spawnCommand` to `spawn`
-            await this.spawn(
-                npm,
-                ['install', '--no-audit', '--no-fund', '--silent', '--prefer-offline', '--no-progress'],
-                {
-                    cwd: this.destinationRoot()
-                }
-            );
+            try {
+                await this.spawn(
+                    npm,
+                    ['install', '--no-audit', '--no-fund', '--silent', '--prefer-offline', '--no-progress'],
+                    {
+                        cwd: this.destinationRoot()
+                    }
+                );
+            } catch (error) {
+                handleErrorMessage(this.appWizard, { errorMsg: t('cfGen.error.install', { error: error.message }) });
+            }
         }
     }
 }

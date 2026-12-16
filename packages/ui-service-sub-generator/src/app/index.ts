@@ -196,7 +196,6 @@ export default class extends Generator<Record<string, unknown>, UiServiceGenerat
                 if (this.options.data?.path && this.options.data?.providerSystem) {
                     await writeBASMetadata(
                         this.serviceConfigAnswers,
-                        // yeoman v8's this.fs is mem-fs-editor@12; writeBASMetadata still types its fs param as the @9 Editor
                         this.fs,
                         this.appWizard,
                         this.options.data,

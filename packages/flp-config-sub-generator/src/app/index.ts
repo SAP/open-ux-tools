@@ -211,7 +211,6 @@ export default class extends Generator<Record<string, unknown>, FlpConfigOptions
                 subTitle: keysAdded && subTitle ? `{{${semanticObject}-${action}.${i18nKeySubTitle}}}` : subTitle
             },
             true,
-            // yeoman v8's this.fs is mem-fs-editor@12; the writer still types its fs param as the @9 Editor.
             this.fs
         );
     }
@@ -248,13 +247,7 @@ export default class extends Generator<Record<string, unknown>, FlpConfigOptions
                     value: subTitle
                 });
             }
-            createProps = await createPropertiesI18nEntries(
-                i18nPath,
-                i18nEntries,
-                this.appRootPath,
-                // yeoman v8's this.fs is mem-fs-editor@12; the writer still types its fs param as the @9 Editor.
-                this.fs
-            );
+            createProps = await createPropertiesI18nEntries(i18nPath, i18nEntries, this.appRootPath, this.fs);
         } catch (error) {
             const errorMsg = t('warning.updatei18n', { path: i18nPath });
             this.appWizard.showWarning(errorMsg, MessageType.notification);

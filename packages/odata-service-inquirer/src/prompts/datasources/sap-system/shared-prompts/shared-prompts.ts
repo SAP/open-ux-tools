@@ -130,10 +130,9 @@ export function getSystemUrlQuestion<T extends Answers>(
  *     This prevents conflicts with other prompts of the same types where the same prompt is used by multiple other prompts but cannot share the name.
  * @returns the new system name prompt
  */
-export function getUserSystemNameQuestion(
-    connectValidator: ConnectionValidator,
-    promptNamespace?: string
-): InputQuestion<Partial<NewSystemAnswers & AbapOnPremAnswers & SystemSelectionAnswers>> {
+export function getUserSystemNameQuestion<
+    A extends Answers = Partial<NewSystemAnswers & AbapOnPremAnswers & SystemSelectionAnswers>
+>(connectValidator: ConnectionValidator, promptNamespace?: string): InputQuestion<A> {
     let defaultSystemName: string;
     let userModifiedSystemName: boolean = false;
     const promptNamespacePart = `${promptNamespace ? promptNamespace + ':' : ''}`;
@@ -147,7 +146,8 @@ export function getUserSystemNameQuestion(
             breadcrumb: true,
             mandatory: true
         },
-        name: promptName,
+        // The prompt name carries the caller's namespace at runtime, so it cannot be a known key of `A`
+        name: promptName as InputQuestion<A>['name'],
         message: t('prompts.systemName.message'),
         default: async () => {
             const systemName = connectValidator.connectedSystemName;
@@ -204,7 +204,7 @@ export function getUserSystemNameQuestion(
             }
             return isValid;
         }
-    } as InputQuestion<Partial<NewSystemAnswers & AbapOnPremAnswers & SystemSelectionAnswers>>;
+    } as InputQuestion<A>;
 
     return newSystemNamePrompt;
 }

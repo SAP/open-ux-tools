@@ -78,10 +78,12 @@ export async function promptDeployConfigQuestions(
             },
             targetDeployment
         );
+        // The questions use inquirer-common's `list`/`autocomplete` types, which yeoman's `prompt` does not accept; see `toYeomanQuestions`.
         const subGenAnswers = await prompt(questions as unknown as Parameters<typeof prompt>[0]);
         Object.assign(answers, subGenAnswers, abapAnswers);
         answers.overwrite = subGenAnswers.overwriteAbapConfig ?? subGenAnswers.overwriteCfConfig;
     } else {
+        // The questions use inquirer-common's `list`/`autocomplete` types, which yeoman's `prompt` does not accept; see `toYeomanQuestions`.
         answers = await prompt(
             getDeployTargetQuestion([...supportedTargets], options.projectRoot) as unknown as Parameters<
                 typeof prompt

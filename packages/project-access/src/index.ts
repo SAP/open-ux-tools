@@ -6,7 +6,8 @@ export {
     MinCdsVersion,
     fioriToolsDirectory
 } from './constants.js';
-export { getFilePaths, findFilesByExtension } from './file/index.js';
+export { getFilePaths, findFilesByExtension, renameInStore } from './file/index.js';
+export type { CopyOptionsWithIgnore, GlobOptionsWithIgnore } from './file/index.js';
 export { normalizePath } from './path/index.js';
 export {
     addPackageDevDependency,

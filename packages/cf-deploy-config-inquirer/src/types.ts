@@ -135,6 +135,8 @@ export interface CfDeployConfigAnswers {
     addManagedAppRouter?: boolean;
     /** Indicates whether the user opted to overwrite the destination. */
     overwrite?: boolean;
+    /** The answer to the overwrite prompt, which is named `overwriteCfConfig`. */
+    overwriteCfConfig?: boolean;
     /** Indicates whether the user opted to include the router type. */
     routerType?: RouterModuleType;
 }

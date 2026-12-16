@@ -115,7 +115,7 @@ function getRouterTypePrompt(): CfAppRouterDeployConfigQuestions {
  */
 function getConnectivityServicePrompt(): CfAppRouterDeployConfigQuestions {
     return {
-        when: (previousAnswers: CfAppRouterDeployConfigAnswers): boolean =>
+        when: (previousAnswers: Partial<CfAppRouterDeployConfigAnswers>): boolean =>
             previousAnswers.routerType === RouterModuleType.Standard,
         type: 'confirm',
         name: appRouterPromptNames.addConnectivityService,
@@ -139,7 +139,7 @@ function getConnectivityServicePrompt(): CfAppRouterDeployConfigQuestions {
  */
 function getDestinationService(): CfAppRouterDeployConfigQuestions {
     return {
-        when: (previousAnswers: CfAppRouterDeployConfigAnswers): boolean =>
+        when: (previousAnswers: Partial<CfAppRouterDeployConfigAnswers>): boolean =>
             previousAnswers.routerType === RouterModuleType.Standard,
         type: 'confirm',
         name: appRouterPromptNames.addABAPServiceBinding,

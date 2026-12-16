@@ -18,10 +18,10 @@ describe('Test UI5 Library Reference Writer', () => {
     });
 
     afterAll(() => {
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 fsextra.removeSync(testOutputDir);
                 resolve(true);

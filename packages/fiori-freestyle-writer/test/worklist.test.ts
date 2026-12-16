@@ -198,11 +198,11 @@ describe(`Fiori freestyle template: ${TEST_NAME}`, () => {
         const testPath = join(curTestOutPath, name);
         const fs = await generate(testPath, config);
         expect(fs.dump(testPath)).toMatchSnapshot();
-        return new Promise(async (resolve) => {
+        return new Promise(async (resolve, reject) => {
             // write out the files for debugging
             if (debug?.enabled) {
                 await updatePackageJSONDependencyToUseLocalPath(testPath, fs);
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }

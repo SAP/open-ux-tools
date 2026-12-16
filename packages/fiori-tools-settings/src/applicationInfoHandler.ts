@@ -41,6 +41,8 @@ function readJSONFile(filePath: string, fs: Editor): AppInfoSettings {
  * If the file does not exist, it creates it. This function ensures that the provided file path is included
  * in the list of generated files for future reference.
  *
+ * Failing to write the file is logged and does not throw.
+ *
  * @param {string} path - The file path to add to the `latestGeneratedFiles` array.
  * @param {Editor} [fs] - The optional mem-fs editor instance. If not provided, a new instance is created.
  */
@@ -49,7 +51,12 @@ export async function writeApplicationInfoSettings(path: string, fs?: Editor): P
     const appInfoContents: AppInfoSettings = readJSONFile(appInfoFilePath, fs);
     appInfoContents.latestGeneratedFiles.push(path);
     fs.write(appInfoFilePath, JSON.stringify(appInfoContents, null, 2));
-    await fs.commit();
+    try {
+        await fs.commit();
+    } catch (error) {
+        // recording the generated file is best effort and must not fail the generation that triggered it
+        console.error(`Error writing appInfo.json file: ${error}`);
+    }
 }
 
 /**
@@ -107,8 +114,9 @@ export function loadApplicationInfoFromSettings(
         if (executeCommand && filePath && autoOpen) {
             executeCommand(filePath);
         }
-        deleteAppInfoSettings(fs).catch(() => {
+        deleteAppInfoSettings(fs).catch((error) => {
             // fire-and-forget: deletion failure must not block loading the application info
+            console.error(error);
         });
     }
 }

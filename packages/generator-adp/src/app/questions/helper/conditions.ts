@@ -11,7 +11,7 @@ import { AdaptationProjectType } from '@sap-ux/axios-extension';
  * @param {boolean} isAuthRequired - A flag indicating whether system authentication is needed.
  * @returns {boolean} True if credentials should be requested.
  */
-export function showCredentialQuestion(answers: ConfigAnswers, isAuthRequired: boolean): boolean {
+export function showCredentialQuestion(answers: Partial<ConfigAnswers>, isAuthRequired: boolean): boolean {
     return !!answers.system && isAuthRequired;
 }
 
@@ -25,7 +25,7 @@ export function showCredentialQuestion(answers: ConfigAnswers, isAuthRequired: b
  * @returns {boolean} True if the application question should be shown.
  */
 export function showApplicationQuestion(
-    answers: ConfigAnswers,
+    answers: Partial<ConfigAnswers>,
     appsLoaded: boolean,
     isAuthRequired: boolean,
     isLoginSuccessful: boolean
@@ -80,11 +80,11 @@ export function showExtensionProjectQuestion({
  * @returns {boolean | undefined} True if an internal question for ACH and FioriId question will be shown, otherwise false.
  */
 export function showInternalQuestions(
-    answers: ConfigAnswers,
+    answers: Partial<ConfigAnswers>,
     isCustomerBase: boolean,
     isApplicationSupported: boolean
 ): boolean {
-    return !!answers.system && answers.application && !isCustomerBase && isApplicationSupported;
+    return !!answers.system && !!answers.application && !isCustomerBase && isApplicationSupported;
 }
 
 /**
@@ -131,7 +131,7 @@ export function shouldShowBaseAppPrompt(answers: CfServicesAnswers, isCFLoggedIn
  * @returns {boolean} True if the store credentials question should be shown.
  */
 export function showStoreCredentialsQuestion(
-    answers: ConfigAnswers,
+    answers: Partial<ConfigAnswers>,
     isLoginSuccessful: boolean,
     isAuthRequired: boolean
 ): boolean {

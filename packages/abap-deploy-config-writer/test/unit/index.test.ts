@@ -106,9 +106,9 @@ describe('generate', () => {
         const fs = await generate(testPath, config, options);
         expect(fs.dump(testPath)).toMatchSnapshot();
 
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 fsExtra.removeSync(testPath);
                 resolve(true);

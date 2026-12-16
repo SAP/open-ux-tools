@@ -10,7 +10,7 @@ import {
     FlexLayer,
     ChangeType,
     NamespacePrefix,
-    type AddComponentUsageAnswers,
+    type AddComponentUsagePromptAnswers,
     type ManifestChangeProperties
 } from '../../types.js';
 import { getChangesByType } from '../../base/change-utils.js';
@@ -124,9 +124,9 @@ function validatePromptJSON(value: string): boolean | string {
  *
  * @param {string} basePath - The base path of the project.
  * @param {UI5FlexLayer} layer - The layer of the project.
- * @returns {YUIQuestion<AddComponentUsageAnswers>[]} The questions/prompts.
+ * @returns {YUIQuestion<AddComponentUsagePromptAnswers>[]} The questions/prompts.
  */
-export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<AddComponentUsageAnswers>[] {
+export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<AddComponentUsagePromptAnswers>[] {
     const componentUsageChangeFiles = getChangesByType(basePath, ChangeType.ADD_COMPONENT_USAGES, 'manifest');
     const libraryChangeFiles = getChangesByType(basePath, ChangeType.ADD_LIBRARY_REFERENCE, 'manifest');
     const isCustomerBase = layer === FlexLayer.CUSTOMER_BASE;
@@ -147,7 +147,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
                 mandatory: true,
                 hint: t('prompts.component.usageIdTooltip')
             }
-        } as InputQuestion<AddComponentUsageAnswers>,
+        } as InputQuestion<AddComponentUsagePromptAnswers>,
         {
             type: 'input',
             name: 'name',
@@ -158,7 +158,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
                 mandatory: true,
                 hint: t('prompts.component.nameTooltip')
             }
-        } as InputQuestion<AddComponentUsageAnswers>,
+        } as InputQuestion<AddComponentUsagePromptAnswers>,
         {
             type: 'list',
             name: 'isLazy',
@@ -170,7 +170,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
                 mandatory: true,
                 hint: t('prompts.component.isLazyTooltip')
             }
-        } as ListQuestion<AddComponentUsageAnswers>,
+        } as ListQuestion<AddComponentUsagePromptAnswers>,
         {
             type: 'editor',
             name: 'settings',
@@ -180,7 +180,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
             guiOptions: {
                 hint: t('prompts.component.tooltip', { input: t('prompts.component.settingsLabel') })
             }
-        } as EditorQuestion<AddComponentUsageAnswers>,
+        } as EditorQuestion<AddComponentUsagePromptAnswers>,
         {
             type: 'editor',
             name: `data`,
@@ -190,7 +190,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
             guiOptions: {
                 hint: t('prompts.component.tooltip', { input: t('prompts.component.dataLabel') })
             }
-        } as EditorQuestion<AddComponentUsageAnswers>,
+        } as EditorQuestion<AddComponentUsagePromptAnswers>,
         {
             type: 'confirm',
             name: 'shouldAddLibrary',
@@ -199,7 +199,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
             guiOptions: {
                 hint: t('prompts.component.shouldAddLibraryTooltip')
             }
-        } as ConfirmQuestion<AddComponentUsageAnswers>,
+        } as ConfirmQuestion<AddComponentUsagePromptAnswers>,
         {
             type: 'input',
             name: 'library',
@@ -210,7 +210,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
             },
             validate: (value: string) => validatePromptLibrary(value, libraryChangeFiles),
             store: false,
-            when: (answers: AddComponentUsageAnswers) => answers.shouldAddLibrary
+            when: (answers: Partial<AddComponentUsagePromptAnswers>) => answers.shouldAddLibrary
         },
         {
             type: 'list',
@@ -223,7 +223,7 @@ export function getPrompts(basePath: string, layer: UI5FlexLayer): YUIQuestion<A
                 mandatory: true,
                 hint: t('prompts.component.libraryIsLazyTooltip')
             },
-            when: (answers: AddComponentUsageAnswers) => answers.shouldAddLibrary
+            when: (answers: Partial<AddComponentUsagePromptAnswers>) => answers.shouldAddLibrary
         }
     ];
 }

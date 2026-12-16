@@ -16,7 +16,7 @@ import {
     enhanceUI5YamlWithFioriToolsMiddleware
 } from './options.js';
 
-import type { Package } from '@sap-ux/project-access';
+import { renameInStore, type Package } from '@sap-ux/project-access';
 import { UI5Config, UI5_DEFAULT, getEsmTypesVersion, getTypesPackage, getTypesVersion } from '@sap-ux/ui5-config';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -98,30 +98,6 @@ export function getCfVariant(config: CfAdpWriterConfig): DescriptorVariant {
     };
 
     return variant;
-}
-
-/**
- * Renames already-copied files in the mem-fs store by moving each one to its renamed path.
- *
- * `mem-fs-editor@12` removed `copyTpl`'s `processDestinationPath` rename callback, so renaming is
- * done after `copyTpl` has rendered the templates. `fs.move()` is a copy + delete, so each renamed
- * source is left behind as a `state: 'deleted'` tombstone in the store (visible in `fs.dump()`).
- *
- * @param {Editor} fs - The `mem-fs-editor` instance used for file operations.
- * @param {string} basePath - The base path the rename callback operates relative to.
- * @param {(relPath: string) => string} rename - Maps a `basePath`-relative POSIX path to its renamed path.
- * @returns {void}
- */
-export function renameInStore(fs: Editor, basePath: string, rename: (relPath: string) => string): void {
-    for (const [absPath, file] of Object.entries(fs.dump(basePath))) {
-        if (file.state === 'deleted') {
-            continue;
-        }
-        const renamed = rename(absPath);
-        if (renamed !== absPath) {
-            fs.move(join(basePath, absPath), join(basePath, renamed));
-        }
-    }
 }
 
 /**

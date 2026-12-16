@@ -234,7 +234,7 @@ export function getTransportChoices(showCreateDuringDeploy = true): ChoiceOption
  * @param backendTarget - backend target from abap deploy config prompt options
  */
 export function updatePromptStateUrl(
-    previousAnswers: AbapDeployConfigAnswersInternal,
+    previousAnswers: Partial<AbapDeployConfigAnswersInternal>,
     destinations?: Destinations,
     backendTarget?: BackendTarget
 ): void {
@@ -305,8 +305,8 @@ export async function getPackageChoices(
  * @returns - list of keys which have different values
  */
 function getKeysWithDifferentValues(
-    prevAnswers: AbapDeployConfigAnswersInternal,
-    newAnswers: AbapDeployConfigAnswersInternal
+    prevAnswers: Partial<AbapDeployConfigAnswersInternal>,
+    newAnswers: Partial<AbapDeployConfigAnswersInternal>
 ): string[] {
     const keys = new Set<keyof AbapDeployConfigAnswersInternal>([
         ...(Object.keys(prevAnswers) as (keyof AbapDeployConfigAnswersInternal)[]),
@@ -325,8 +325,8 @@ function getKeysWithDifferentValues(
  * @returns - whether to validate the package again
  */
 export function shouldRunValidation(
-    prevAnswers: AbapDeployConfigAnswersInternal,
-    newAnswers: AbapDeployConfigAnswersInternal
+    prevAnswers: Partial<AbapDeployConfigAnswersInternal>,
+    newAnswers: Partial<AbapDeployConfigAnswersInternal>
 ): boolean {
     if (Object.keys(prevAnswers).length === 0) {
         // first time validation if no cache

@@ -43,6 +43,7 @@ import { t } from '../../utils/i18n.js';
 import type {
     AchPromptOptions,
     ApplicationPromptOptions,
+    ConfigPromptAnswers,
     ConfigPromptOptions,
     ConfigQuestion,
     FioriIdPromptOptions,
@@ -335,7 +336,7 @@ export class ConfigPrompter {
     private getSystemValidationPromptForCli() {
         return {
             name: configPromptNames.systemValidationCli,
-            when: async ({ system }: ConfigAnswers): Promise<boolean> => {
+            when: async ({ system }: Partial<ConfigAnswers>): Promise<boolean> => {
                 if (!system) {
                     return false;
                 }
@@ -368,7 +369,7 @@ export class ConfigPrompter {
             },
             filter: (val: string): string => val.trim(),
             validate: (val: string) => validateEmptyString(val),
-            when: (answers: ConfigAnswers) => showCredentialQuestion(answers, this.isAuthRequired)
+            when: (answers: Partial<ConfigAnswers>) => showCredentialQuestion(answers, this.isAuthRequired)
         };
     }
 
@@ -393,7 +394,7 @@ export class ConfigPrompter {
             validate: async (value: string, answers: Partial<ConfigAnswers> = {}) =>
                 await this.validatePassword(value, answers),
             default: '',
-            when: (answers: ConfigAnswers) => showCredentialQuestion(answers, this.isAuthRequired),
+            when: (answers: Partial<ConfigAnswers>) => showCredentialQuestion(answers, this.isAuthRequired),
             additionalMessages: () => {
                 if (!this.systemAdditionalMessage) {
                     this.systemAdditionalMessage = getSystemAdditionalMessages(
@@ -423,7 +424,7 @@ export class ConfigPrompter {
                 breadcrumb: t('prompts.storeCredentialsLabelBreadcrumb'),
                 hint: t('prompts.storeCredentialsTooltip')
             },
-            when: (answers: ConfigAnswers) =>
+            when: (answers: Partial<ConfigAnswers>) =>
                 showStoreCredentialsQuestion(answers, this.isLoginSuccessful, this.isAuthRequired),
             additionalMessages: (input?: unknown) => {
                 if (input === true) {
@@ -454,7 +455,7 @@ export class ConfigPrompter {
             },
             choices: getProjectTypeChoices,
             default: options?.default,
-            when: ({ application }: ConfigAnswers) => this.shouldDisplayProjectTypePrompt(application),
+            when: ({ application }: Partial<ConfigAnswers>) => this.shouldDisplayProjectTypePrompt(application),
             validate: async (projectType: AdaptationProjectType, { application }: Partial<ConfigAnswers> = {}) =>
                 this.validateProjectTypePrompt(projectType, application),
             additionalMessages: (_: unknown, answers: Answers | undefined) =>
@@ -478,10 +479,10 @@ export class ConfigPrompter {
      *
      * @returns {YUIQuestionBase} The project type for cli prompt configuration.
      */
-    private getProjectTypeListPromptForCli(): YUIQuestionBase<ConfigAnswers> {
+    private getProjectTypeListPromptForCli(): YUIQuestionBase<ConfigPromptAnswers> {
         return {
             name: configPromptNames.projectTypeCli,
-            when: async ({ application, projectType }: ConfigAnswers): Promise<boolean> => {
+            when: async ({ application, projectType }: Partial<ConfigAnswers>): Promise<boolean> => {
                 if (!application || !projectType) {
                     return false;
                 }
@@ -511,7 +512,7 @@ export class ConfigPrompter {
                 type: 'label',
                 mandatory: false
             },
-            when: ({ application }: ConfigAnswers) =>
+            when: ({ application }: Partial<ConfigAnswers>) =>
                 !options?.hide && this.shouldDisplayProjectTypeClassicLabel(application),
             additionalMessages: () => ({
                 message: t('prompts.projectTypeClassicLabel'),
@@ -551,7 +552,7 @@ export class ConfigPrompter {
 
                 return this.validateAppPrompt(application);
             },
-            when: (answers: ConfigAnswers) =>
+            when: (answers: Partial<ConfigAnswers>) =>
                 showApplicationQuestion(
                     answers,
                     !!this.targetApps?.length,
@@ -585,7 +586,7 @@ export class ConfigPrompter {
     private getApplicationValidationPromptForCli() {
         return {
             name: configPromptNames.appValidationCli,
-            when: async ({ application }: ConfigAnswers): Promise<boolean> => {
+            when: async ({ application }: Partial<ConfigAnswers>): Promise<boolean> => {
                 if (!application || this.shouldDisplayProjectTypePrompt(application)) {
                     return false;
                 }
@@ -619,7 +620,7 @@ export class ConfigPrompter {
                 hint: t('prompts.fioriIdHint'),
                 breadcrumb: true
             },
-            when: (answers: ConfigAnswers) =>
+            when: (answers: Partial<ConfigAnswers>) =>
                 showInternalQuestions(answers, this.isCustomerBase, this.isApplicationSupported),
             default: () => getFioriId(this.appManifest),
             store: false
@@ -642,7 +643,7 @@ export class ConfigPrompter {
                 breadcrumb: true,
                 mandatory: true
             },
-            when: (answers: ConfigAnswers) =>
+            when: (answers: Partial<ConfigAnswers>) =>
                 showInternalQuestions(answers, this.isCustomerBase, this.isApplicationSupported),
             default: () => getAch(this.appManifest),
             validate: (value: string) => validateAch(value, this.isCustomerBase),
@@ -673,7 +674,7 @@ export class ConfigPrompter {
             guiOptions: {
                 applyDefaultWhenDirty: true
             },
-            when: (answers: ConfigAnswers) =>
+            when: (answers: Partial<ConfigAnswers>) =>
                 showExtensionProjectQuestion({
                     projectType: this.selectedProjectType,
                     isApplicationSelected: !!answers.application,

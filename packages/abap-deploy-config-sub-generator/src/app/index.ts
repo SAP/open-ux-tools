@@ -1,6 +1,5 @@
 import type { AppWizard as AppWizardType } from '@sap-devx/yeoman-ui-types';
 import { AppWizard, MessageType } from '@sap-devx/yeoman-ui-types';
-import type { PromptQuestions } from 'yeoman-generator';
 import {
     DeploymentGenerator,
     ERROR_TYPE,
@@ -20,7 +19,8 @@ import {
     getTransportAnswer,
     reconcileAnswers,
     DEFAULT_PACKAGE_ABAP,
-    getPromptModule
+    getPromptModule,
+    toYeomanQuestions
 } from '@sap-ux/abap-deploy-config-inquirer';
 import { generate as generateAbapDeployConfig } from '@sap-ux/abap-deploy-config-writer';
 import { UI5Config } from '@sap-ux/ui5-config';
@@ -224,9 +224,8 @@ export default class extends DeploymentGenerator {
                 promptOptions,
                 promptModule: getPromptModule(this.env?.adapter)
             });
-            const prompAnswers = await this.prompt(
-                abapDeployConfigPrompts as PromptQuestions<AbapDeployConfigAnswersInternal>
-            );
+            const yeomanQuestions = toYeomanQuestions(abapDeployConfigPrompts);
+            const prompAnswers = await this.prompt(yeomanQuestions);
             this.answers = reconcileAnswers(prompAnswers, abapAnswers);
         }
         await this._reconcileAnswersWithOptions();
@@ -347,14 +346,20 @@ export default class extends DeploymentGenerator {
 
     private async _install(): Promise<void> {
         if (!this.options.skipInstall) {
-            await this.spawn('npm', [
-                'install',
-                '--no-audit',
-                '--no-fund',
-                '--silent',
-                '--prefer-offline',
-                '--no-progress'
-            ]);
+            try {
+                await this.spawn('npm', [
+                    'install',
+                    '--no-audit',
+                    '--no-fund',
+                    '--silent',
+                    '--prefer-offline',
+                    '--no-progress'
+                ]);
+            } catch (error) {
+                const message = t('error.install', { error: error instanceof Error ? error.message : String(error) });
+                DeploymentGenerator.logger?.error(message);
+                this.appWizard?.showWarning(message, MessageType.notification);
+            }
         } else {
             DeploymentGenerator.logger?.info(t('info.skippedInstallation'));
         }

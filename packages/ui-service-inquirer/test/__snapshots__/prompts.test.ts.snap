@@ -15,6 +15,7 @@ exports[`getSystemQuestions getServiceConfigQuestions 1`] = `
     "when": [Function],
   },
   {
+    "message": "",
     "name": "packageCliExecution",
     "type": "input",
     "when": [Function],
@@ -60,6 +61,7 @@ exports[`getSystemQuestions getServiceConfigQuestions 1`] = `
     "when": [Function],
   },
   {
+    "message": "",
     "name": "transportCliExecution",
     "type": "input",
     "when": [Function],

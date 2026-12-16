@@ -43,6 +43,8 @@ interface ServiceUrlAnswers extends OdataServiceAnswers {
      * Password for the service where basic authentication is required.
      */
     [promptNames.serviceUrlPassword]?: string;
+    /** CLI-only revalidation question; it never produces an answer. */
+    [serviceUrlInternalPromptNames.cliIgnoreCertValidate]?: never;
 }
 
 /**

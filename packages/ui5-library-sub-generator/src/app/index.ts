@@ -101,8 +101,6 @@ export default class extends Generator<Record<string, unknown>, Ui5LibGeneratorO
         }
 
         try {
-            // yeoman v8's this.fs is mem-fs-editor@12; the writer still types its fs param as the @9 Editor.
-            // Derive that param type from `generate` itself so no direct mem-fs-editor dependency is needed.
             await generate(this.targetFolder, ui5Lib, this.fs);
             await writeApplicationInfoSettings(this.projectPath);
         } catch (e) {

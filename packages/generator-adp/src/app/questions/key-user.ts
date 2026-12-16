@@ -254,7 +254,7 @@ export class KeyUserImportPrompter {
     private getSystemValidationPromptForCli(): KeyUserImportQuestion {
         return {
             name: keyUserPromptNames.keyUserSystemValidationCli,
-            when: async (answers: KeyUserImportAnswers): Promise<boolean> => {
+            when: async (answers: Partial<KeyUserImportAnswers>): Promise<boolean> => {
                 if (!answers.keyUserSystem) {
                     return false;
                 }
@@ -277,7 +277,7 @@ export class KeyUserImportPrompter {
     private getAdaptationValidationPromptForCli(): KeyUserImportQuestion {
         return {
             name: keyUserPromptNames.keyUserAdaptationValidationCli,
-            when: async (answers: KeyUserImportAnswers): Promise<boolean> => {
+            when: async (answers: Partial<KeyUserImportAnswers>): Promise<boolean> => {
                 if (this.adaptations.length <= 1) {
                     return false;
                 }
@@ -381,10 +381,10 @@ export class KeyUserImportPrompter {
      * Validates the system selection by testing the connection.
      *
      * @param {string} system - The selected system.
-     * @param {KeyUserImportAnswers} answers - The configuration answers provided by the user.
+     * @param {Partial<KeyUserImportAnswers>} answers - The configuration answers provided by the user.
      * @returns An error message if validation fails, or true if the system selection is valid.
      */
-    private async validateSystem(system: string, answers: KeyUserImportAnswers): Promise<string | boolean> {
+    private async validateSystem(system: string, answers: Partial<KeyUserImportAnswers>): Promise<string | boolean> {
         const validationResult = validateEmptyString(system);
         if (typeof validationResult === 'string') {
             return validationResult;
