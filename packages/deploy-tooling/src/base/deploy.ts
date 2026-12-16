@@ -100,23 +100,16 @@ async function handle412Error(
     if (sapMessage) {
         prettyPrintMessage({ msg: sapMessage, log: logger });
     }
-    // Safe mode only applies to deploying a BSP
-    if (command !== tryDeploy || !isBspConfig(config.app)) {
+    // The only thing a retry can change is the SafeMode parameter of the BSP deploy request,
+    // so there is nothing to retry for undeploy, LREP deployments or when safe mode is already off.
+    const canRetryWithoutSafeMode = command === tryDeploy && isBspConfig(config.app) && config.safe !== false;
+    if (!canRetryWithoutSafeMode) {
         return false;
     }
-    // Safe mode can only be disabled if it was not already disabled, retrying would send the same request.
-    if (config.safe === false) {
-        logger.info('Safe mode is already disabled in the configuration, the deployment is not retried.');
-        return false;
-    }
-    logger.debug(`Safe mode is ${config.safe ? 'enabled' : 'not set, the backend default applies'}.`);
-    logger.warn(
-        `Safe-mode protection may have found potential problems and prevented the deployment.${sapMessage ? '\nPlease check the messages above.' : ''}`
-    );
-    const prompt = sapMessage
-        ? 'Do you want to ignore these and deploy with safe-mode disabled? (Y/n)'
-        : 'Do you want to deploy with safe-mode disabled? (Y/n)';
-    if (config.yes || (await promptConfirmation(prompt))) {
+    if (
+        config.yes ||
+        (await promptConfirmation('Do you want to retry the deployment with safe mode disabled? (Y/n)'))
+    ) {
         await command(provider, { ...config, safe: false, retry: false }, logger, archive);
         return true;
     } else {
