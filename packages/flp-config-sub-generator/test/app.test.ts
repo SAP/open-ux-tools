@@ -423,7 +423,6 @@ describe('flp-config generator', () => {
     describe('inquirerPromptOptions', () => {
         /**
          * Runs the generator with the given prompt options on a project with an empty inbounds section.
-         *
          * @param inquirerPromptOptions - prompt options passed by the caller
          * @param answers - prompt answers
          * @returns the project directory
