@@ -60,6 +60,8 @@ describe('fine-tuned time budget', () => {
             { sft: { fingerprint: 'slow-model', generate } }
         );
         expect(generate).toHaveBeenCalledTimes(1);
-        expect(result.diagnostics.some(({ code }) => code === 'SFT_BUDGET_EXHAUSTED')).toBe(true);
+        // The report names the resource the budget could not fund, so a caller can tell which sets kept their values
+        const exhausted = result.diagnostics.find(({ code }) => code === 'SFT_BUDGET_EXHAUSTED');
+        expect(exhausted?.message).toMatch(/keep their deterministic values: (?:Addresses|Notes)\.$/u);
     });
 });

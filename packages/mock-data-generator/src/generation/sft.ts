@@ -2177,11 +2177,12 @@ async function runSftAttempt(
 function sftRunResult(state: SftRunState, budgetSkipped: number): SftRunResult {
     const { diagnostics, eligibleSlots, acceptedSlots, skippedResources } = state;
     if (budgetSkipped > 0) {
+        const unfunded = skippedResources.filter(({ reason }) => reason === 'budget').map(({ resource }) => resource);
         diagnostics.push(
             Object.freeze({
                 code: 'SFT_BUDGET_EXHAUSTED',
                 severity: 'info',
-                message: `Fine-tuned generation used its time budget; ${budgetSkipped} resource(s) keep their deterministic values.`
+                message: `Fine-tuned generation used its time budget; ${budgetSkipped} resource(s) keep their deterministic values: ${unfunded.join(', ')}.`
             })
         );
     }
