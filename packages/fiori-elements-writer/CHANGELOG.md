@@ -1,5 +1,14 @@
 # @sap-ux/fiori-elements-writer
 
+## 3.1.122
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fe-fpm-writer 1.6.1 → 1.7.0
+- @sap-ux/ui5-test-writer 1.19.35 → 1.19.36
+
 ## 3.1.121
 
 ### Patch Changes

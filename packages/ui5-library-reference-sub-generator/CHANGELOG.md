@@ -1,5 +1,13 @@
 # @sap-ux/ui5-library-reference-sub-generator
 
+## 1.0.68
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-library-reference-inquirer 1.0.67 → 1.1.0
+
 ## 1.0.67
 
 ### Patch Changes
