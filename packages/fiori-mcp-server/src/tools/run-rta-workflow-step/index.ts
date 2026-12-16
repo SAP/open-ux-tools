@@ -13,9 +13,14 @@ import {
 import { logger } from '../../utils/logger.js';
 import { validateAdpUi5Version } from '../../utils/utils.js';
 import { defaultTransport, httpTransport, isRegistryEmpty, registerSite } from './browser/index.js';
-import { STEPS, type RunRtaWorkflowStepInput, type RunRtaWorkflowStepResult } from './types.js';
 import {
-    optionalObject,
+    STEPS,
+    type ExecutePageActionStepResult,
+    type RunRtaWorkflowStepInput,
+    type RunRtaWorkflowStepResult,
+    type RtaWorkflowContext
+} from './types.js';
+import {
     optionalString,
     requireAppPath,
     requireObject,
@@ -25,6 +30,7 @@ import {
 } from './assertions.js';
 import { requireEditorSession } from '../../adaptation-editor/editor-session.js';
 import { isHttpRelayEnabled } from '../../adaptation-editor/http-relay.js';
+import { t } from '../../i18n.js';
 
 // External-browser HTTP relay when enabled (BAS / FORCE_AUTOOPEN), else Playwright.
 const activeTransport = isHttpRelayEnabled() ? httpTransport : defaultTransport;
@@ -65,12 +71,108 @@ function getStopMessage(editorServerStopped: boolean): string {
 }
 
 /**
+ * Explains why a press was blocked, including whether its approval request expired.
+ *
+ * @param approvalStatus Reason the approval gate blocked execution.
+ * @returns Failure status and manual-navigation guidance.
+ */
+function blockedPageAction(
+    approvalStatus: NonNullable<ExecutePageActionStepResult['approvalStatus']>
+): ExecutePageActionStepResult {
+    const reasonPrefix =
+        approvalStatus === 'target_missing' || approvalStatus === 'target_changed'
+            ? 'pageAction.reasons.'
+            : 'approval.reasons.';
+    const reason = t(reasonPrefix + approvalStatus, { approvalTitle: t('pageAction.approve') });
+    return {
+        isSuccess: false,
+        approvalStatus,
+        result: reason + ' ' + t('pageAction.blocked')
+    };
+}
+
+/**
+ * Validates and approves one live-app press before sending it to the transport.
+ *
+ * @param payload Tool-supplied action name and target ID.
+ * @param page Validated editor site and frame.
+ * @param page.site Validated editor URL.
+ * @param page.frameId Target application frame.
+ * @param context Server-owned approval callback and cancellation signal.
+ * @returns The execution result, or manual-navigation guidance when blocked.
+ */
+async function executeApprovedPageAction(
+    payload: RunRtaWorkflowStepInput['payload'],
+    page: { site: string; frameId: string },
+    context: RtaWorkflowContext
+): Promise<ExecutePageActionStepResult> {
+    const actionName = requireString(payload, 'actionName');
+    const elementId = requireString(payload, 'elementId');
+    if (
+        actionName !== 'press' ||
+        Object.keys(payload ?? {}).some((key) => !['actionName', 'elementId'].includes(key))
+    ) {
+        throw new Error('execute_page_action accepts only actionName: "press" and a required elementId.');
+    }
+    if (context.signal.aborted) {
+        return blockedPageAction('canceled');
+    }
+    if (!context.approvePageAction) {
+        return blockedPageAction('unsupported');
+    }
+    const target = (await describeUi(activeTransport, page, elementId)).find((node) => node.id === elementId);
+    if (!target) {
+        return blockedPageAction('target_missing');
+    }
+    // Snapshot only the identity shown in the approval form, not live descendant content.
+    // Labels are optional, for example on table row navigation controls.
+    const targetSnapshot = { id: target.id, type: target.type, label: target.label };
+    try {
+        const approval = await context.approvePageAction({
+            ...page,
+            elementId,
+            controlType: targetSnapshot.type,
+            label: targetSnapshot.label
+        });
+        if (context.signal.aborted) {
+            return blockedPageAction('canceled');
+        }
+        if (approval !== 'approved') {
+            return blockedPageAction(approval);
+        }
+    } catch {
+        return blockedPageAction('error');
+    }
+    // Best-effort recheck of session ownership and UI control identity after approval.
+    // A reused row control can keep the same ID, type, and label after its bound record changes.
+    // This is separate from execution and does not lock the app or its bound data.
+    requireSite(page.site);
+    const currentTarget = (await describeUi(activeTransport, page, elementId)).find((node) => node.id === elementId);
+    if (context.signal.aborted) {
+        return blockedPageAction('canceled');
+    }
+    if (
+        currentTarget?.id !== targetSnapshot.id ||
+        currentTarget.type !== targetSnapshot.type ||
+        currentTarget.label !== targetSnapshot.label
+    ) {
+        return blockedPageAction('target_changed');
+    }
+    const ufaResult = await executeUfaAction(activeTransport, page, 'press', elementId);
+    return { isSuccess: ufaResult.isSuccess, result: ufaResult.result };
+}
+
+/**
  * Dispatches one RTA step to the active transport. No error handling — the caller owns that.
  *
  * @param input Step + site + frameId + step-specific payload.
+ * @param context Server-owned approval callback and cancellation signal.
  * @returns Step-specific result.
  */
-async function dispatchStep(input: RunRtaWorkflowStepInput): Promise<RunRtaWorkflowStepResult> {
+async function dispatchStep(
+    input: RunRtaWorkflowStepInput,
+    context: RtaWorkflowContext
+): Promise<RunRtaWorkflowStepResult> {
     const site = requireSite(input.site);
     const frameId = input.frameId ?? 'preview';
     switch (input.step) {
@@ -159,19 +261,8 @@ async function dispatchStep(input: RunRtaWorkflowStepInput): Promise<RunRtaWorkf
             const uiTree = await describeUi(activeTransport, { site, frameId }, rootElementId);
             return { uiTree };
         }
-        case 'execute_page_action': {
-            const actionName = requireString(input.payload, 'actionName');
-            const elementId = optionalString(input.payload, 'elementId');
-            const actionParameters = optionalObject(input.payload, 'actionParameters');
-            const ufaResult = await executeUfaAction(
-                activeTransport,
-                { site, frameId },
-                actionName,
-                elementId,
-                actionParameters
-            );
-            return { isSuccess: ufaResult.isSuccess, result: ufaResult.result };
-        }
+        case 'execute_page_action':
+            return executeApprovedPageAction(input.payload, { site, frameId }, context);
         case 'get_odata_metadata': {
             const uris = requireStringArray(input.payload, 'uris');
             const appPath = requireAppPath(input.appPath);
@@ -189,11 +280,15 @@ async function dispatchStep(input: RunRtaWorkflowStepInput): Promise<RunRtaWorkf
  * editor-session registry; browser transports retain their own connections.
  *
  * @param input Step + site + frameId + step-specific payload.
+ * @param context Server-owned approval callback and cancellation signal.
  * @returns Step-specific result. The `start` step echoes `site` and `frameId` back.
  */
-export async function runRtaWorkflowStep(input: RunRtaWorkflowStepInput): Promise<RunRtaWorkflowStepResult> {
+export async function runRtaWorkflowStep(
+    input: RunRtaWorkflowStepInput,
+    context: RtaWorkflowContext
+): Promise<RunRtaWorkflowStepResult> {
     try {
-        return await dispatchStep(input);
+        return await dispatchStep(input, context);
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (error instanceof FrontendActionError) {
