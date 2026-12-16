@@ -2,6 +2,7 @@ import isNil from 'lodash/isNil.js';
 
 import type { ManifestNamespace } from '@sap-ux/project-access';
 import type { InquirerAdapter, PromptDefaultValue } from '@sap-ux/inquirer-common';
+import { getPromptModule, registerListPrompt } from '@sap-ux/inquirer-common';
 
 import { initI18n, addi18nResourceBundle } from './i18n.js';
 import { promptNames } from './types.js';
@@ -41,7 +42,9 @@ async function prompt(
 ): Promise<FLPConfigAnswers> {
     const flpPrompts = await getPrompts(inbounds, promptOptions);
 
+    registerListPrompt(flpPrompts, getPromptModule(adapter));
     const answers = await adapter.prompt<FLPConfigAnswers>(flpPrompts);
+
     // Apply default values to prompts in case they have not been executed
     if (promptOptions) {
         const defaultAnswers = applyPromptOptionDefaults(answers, promptOptions);
@@ -90,7 +93,7 @@ function applyPromptOptionDefaults(
 function getDefaultValue(
     answers: Partial<FLPConfigAnswers>,
     promptDefault?: PromptDefaultValue<string | boolean>['default']
-): PromptDefaultValue<string | boolean>['default'] {
+): string | boolean | Promise<string | boolean> | undefined {
     if (typeof promptDefault === 'function') {
         return promptDefault(answers);
     }

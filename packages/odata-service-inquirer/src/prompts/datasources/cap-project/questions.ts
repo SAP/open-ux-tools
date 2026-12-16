@@ -1,9 +1,14 @@
-import type { FileBrowserQuestion, ListQuestion, YUIQuestion } from '@sap-ux/inquirer-common';
+import type {
+    FileBrowserQuestion,
+    ListQuestion,
+    YUIQuestionBase,
+    YUIQuestion,
+    ChoiceOptions
+} from '@sap-ux/inquirer-common';
 import { searchChoices } from '@sap-ux/inquirer-common';
 import { OdataVersion } from '@sap-ux/odata-service-writer';
 import { getCapCustomPaths } from '@sap-ux/project-access';
 import { hostEnvironment } from '@sap-ux/fiori-generator-shared';
-import type { Question } from 'inquirer';
 import { t } from '../../../i18n.js';
 import type { CapServiceChoice, OdataServicePromptOptions } from '../../../types.js';
 import { promptNames } from '../../../types.js';
@@ -22,27 +27,30 @@ import { realpath } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 
 /**
- * Find the specified choice in the list of CAP project choices and return its index.
+ * Find the specified choice in the list of CAP project choices and return its value.
+ *
+ * inquirer 13's `select`/`search` `default` is a choice value (not the inquirer 8 list index),
+ * so this resolves the matching choice and returns its value, or `undefined` when none matches.
  *
  * @param capChoices The list of CAP project choices
  * @param defaultChoicePath The path of the default choice
- * @returns The index of the default choice in the list of CAP project choices
+ * @returns The value of the default choice, or undefined if there is no default
  */
 function getDefaultCapChoice(
     capChoices: CapProjectChoice[],
     defaultChoicePath?: string
-): CapProjectChoice['value'] | number {
+): CapProjectChoice['value'] | undefined {
     if (defaultChoicePath) {
-        return capChoices.findIndex((choice) => {
+        return capChoices.find((choice) => {
             if (typeof choice.value === 'string') {
                 return choice.value === defaultChoicePath;
             }
             return choice.value.path === defaultChoicePath;
-        });
+        })?.value;
     } else if (capChoices.length === 2) {
-        return 0;
+        return capChoices[0]?.value;
     }
-    return -1;
+    return undefined;
 }
 
 /**
@@ -55,7 +63,7 @@ function getDefaultCapChoice(
  */
 export function getLocalCapProjectPrompts(
     promptOptions?: OdataServicePromptOptions
-): (YUIQuestion<CapServiceAnswers> | Question)[] {
+): (YUIQuestion<CapServiceAnswers> | YUIQuestionBase<CapServiceAnswers>)[] {
     let capChoices: Awaited<CapProjectChoice[]> = [];
     const defaultCapPath = promptOptions?.[promptNames.capProject]?.defaultChoice;
     const defaultCapService = promptOptions?.[promptNames.capService]?.defaultChoice;
@@ -65,26 +73,30 @@ export function getLocalCapProjectPrompts(
     let validCapPath: string | boolean = false;
     PromptState.reset();
 
-    const prompts: (YUIQuestion<CapServiceAnswers> | FileBrowserQuestion<CapServiceAnswers> | Question)[] = [
+    const prompts: (
+        YUIQuestion<CapServiceAnswers> | FileBrowserQuestion<CapServiceAnswers> | YUIQuestionBase<CapServiceAnswers>
+    )[] = [
         {
             when: async (): Promise<boolean> => {
                 capChoices = await getCapProjectChoices(promptOptions?.[promptNames.capProject]?.capSearchPaths ?? []);
                 return capChoices?.length > 1;
             },
-            type: promptOptions?.[promptNames.capProject]?.useAutoComplete ? 'autocomplete' : 'list',
             name: promptNames.capProject,
+            type: promptOptions?.[promptNames.capProject]?.useAutoComplete ? 'autocomplete' : 'list',
             message: t('prompts.capProject.message'),
-            default: () => {
-                const defChoice = getDefaultCapChoice(capChoices, defaultCapPath);
-                return defChoice;
-            },
-            source: (prevAnswers: unknown, input: string) => searchChoices(input, capChoices),
-            choices: () => capChoices,
+            default: () => getDefaultCapChoice(capChoices, defaultCapPath),
             guiOptions: {
                 applyDefaultWhenDirty: true,
                 mandatory: true,
                 breadcrumb: t('prompts.capProject.breadcrumb')
-            }
+            },
+            choices: () => capChoices,
+            ...((promptOptions?.[promptNames.capProject]?.useAutoComplete ?? false)
+                ? {
+                      source: (_prevAnswers: CapServiceAnswers, input: string) =>
+                          searchChoices(input, capChoices as ChoiceOptions[])
+                  }
+                : {})
         } as YUIQuestion<CapServiceAnswers>,
         {
             when: (answers): boolean => capChoices.length === 1 || answers?.capProject === enterCapPathChoiceValue,
@@ -158,7 +170,9 @@ export function getLocalCapProjectPrompts(
             },
             showOutputTabLink: 'validationMessageOverflow',
             default: () => {
-                return capServiceChoices?.length > 1 ? defaultServiceIndex : 0;
+                // inquirer 13's `select` default is a choice value, not an index
+                const defaultIndex = capServiceChoices?.length > 1 ? defaultServiceIndex : 0;
+                return capServiceChoices?.[defaultIndex]?.value;
             },
             validate: async (capService: CapServiceChoice['value']): Promise<string | boolean> => {
                 const errMsg = errorHandler.getErrorMsg(undefined, true);
@@ -189,7 +203,7 @@ export function getLocalCapProjectPrompts(
                 return false;
             },
             name: capInternalPromptNames.capCliStateSetter
-        } as Question);
+        });
     }
 
     return prompts;
