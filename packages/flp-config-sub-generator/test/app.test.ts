@@ -420,6 +420,50 @@ describe('flp-config generator', () => {
         expect(i18nContent).toContain(`${answers.semanticObject}-${answers.action}.flpSubtitle=${answers.subTitle}`);
     });
 
+    describe('inquirerPromptOptions', () => {
+        /**
+         * Runs the generator with the given prompt options on a project with an empty inbounds section.
+         *
+         * @param inquirerPromptOptions - prompt options passed by the caller
+         * @param answers - prompt answers
+         * @returns the project directory
+         */
+        async function runWithPromptOptions(
+            inquirerPromptOptions: Record<string, unknown>,
+            answers: Partial<FLPConfigAnswers>
+        ): Promise<string> {
+            const existingManifest = JSON.parse(testFixture.getContents('project/webapp/manifest.json'));
+            set(existingManifest, inboundsPropertyPath, {});
+            const appDir = makeTempDir(JSON.stringify(existingManifest), {
+                'webapp/i18n/i18n.properties': testFixture.getContents('project/webapp/i18n/i18n.properties')
+            });
+            await yeomanTest
+                .create(FLPConfigGenerator, { resolved: flpConfigGeneratorPath }, { cwd: appDir })
+                .withOptions({ inquirerPromptOptions })
+                .withPrompts({ semanticObject: 'so1', action: 'action1', ...answers })
+                .run();
+            return appDir;
+        }
+
+        it('uses a default passed by the caller', async () => {
+            const appDir = await runWithPromptOptions({ title: { default: 'Caller Title' } }, {});
+
+            const i18nContent = fs.readFileSync(join(appDir, 'webapp/i18n/i18n.properties')).toString();
+            expect(i18nContent).toContain('so1-action1.flpTitle=Caller Title');
+        });
+
+        it('hides a prompt as requested by the caller', async () => {
+            const appDir = await runWithPromptOptions(
+                { subTitle: { hide: true } },
+                { title: 'title1', subTitle: 'subtitle1' }
+            );
+
+            const i18nContent = fs.readFileSync(join(appDir, 'webapp/i18n/i18n.properties')).toString();
+            expect(i18nContent).toContain('so1-action1.flpTitle=title1');
+            expect(i18nContent).not.toContain('so1-action1.flpSubtitle');
+        });
+    });
+
     it('adds flp-config, updates i18n file using bundle reference', async () => {
         const existingManifest = JSON.parse(testFixture.getContents('projectWithI18nBundle/app1/webapp/manifest.json'));
         const existingi18n = testFixture.getContents('project/webapp/i18n/i18n.properties');
