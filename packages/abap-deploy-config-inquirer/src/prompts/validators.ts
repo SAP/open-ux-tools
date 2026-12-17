@@ -244,7 +244,8 @@ export function validateUrl(input: string): boolean | string {
             client: backendSystem?.client,
             scp: !!backendSystem?.serviceKeys,
             isAbapCloud: backendSystem?.systemType === SystemType.AbapCloud,
-            systemType: backendSystem?.systemType
+            systemType: backendSystem?.systemType,
+            authenticationType: backendSystem?.authenticationType
         });
     } else {
         return t('errors.invalidUrl', { url: input?.trim() });

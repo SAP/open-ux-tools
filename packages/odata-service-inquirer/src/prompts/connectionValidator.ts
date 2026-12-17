@@ -935,7 +935,7 @@ export class ConnectionValidator {
         }
 
         try {
-            if (!forceReValidation && this.isUrlValidated(serviceUrl) && this._validatedClient === sapClient) {
+            if (!forceReValidation && this.isUrlValidated(serviceUrl) && this._validatedClient === (url.searchParams.get(SAP_CLIENT_KEY) ?? sapClient)) {
                 return this.validity.reachable ?? false;
             } else {
                 // New URL or different client, reset validity
