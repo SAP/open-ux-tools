@@ -1,5 +1,17 @@
 # @sap-ux/fiori-tools-plugin
 
+## 1.17.26
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-17
+
+#### Bug Fixes
+
+- replace symlinks with regular files, remove --ignore-scripts from .mcp.json [[7e8d60d](https://github.com/SAP/open-ux-tools/commit/7e8d60d30fcd99d3d0ee3e01a6a9734e79917a98)]
+
 ## 1.17.25
 
 ### Patch Changes
