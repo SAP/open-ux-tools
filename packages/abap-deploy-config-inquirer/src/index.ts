@@ -3,7 +3,7 @@ import { initI18n } from './i18n.js';
 import { PromptState } from './prompts/prompt-state.js';
 import { getAbapDeployConfigQuestions, getPackagePrompts, getTransportRequestPrompts } from './prompts/index.js';
 import { getPackageAnswer, getTransportAnswer, reconcileAnswers } from './utils.js';
-import { getPromptModule, registerPrompts, toYeomanQuestions } from '@sap-ux/inquirer-common';
+import { getPromptModule, registerPrompts } from '@sap-ux/inquirer-common';
 import LoggerHelper from './logger-helper.js';
 import type { InquirerAdapter, PromptModule, YUIQuestion, YUIQuestionBase } from '@sap-ux/inquirer-common';
 import {
@@ -90,7 +90,6 @@ export {
     PackageInputChoices,
     TransportChoices,
     getPromptModule,
-    toYeomanQuestions,
     type InquirerAdapter,
     type PromptModule,
     type AbapDeployConfigQuestion,
@@ -99,4 +98,5 @@ export {
     type AbapDeployConfigPromptOptions
 };
 export { DEFAULT_PACKAGE_ABAP } from './constants.js';
+export { toYeomanQuestions } from '@sap-ux/inquirer-common';
 export type { QueuedAdapterLike } from '@sap-ux/inquirer-common';
