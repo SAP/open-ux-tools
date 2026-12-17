@@ -1,5 +1,17 @@
 # @sap-ux/flp-config-sub-generator
 
+## 1.0.99
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-17
+
+#### Bug Fixes
+
+- Apply `inquirerPromptOptions` passed by the caller. They were silently ignored because `this.options` is reset by the class field declaration before the constructor reads it [[60174fc](https://github.com/SAP/open-ux-tools/commit/60174fc7b518e7626b1d1dbfe837c01195b52cfe)]
+
 ## 1.0.98
 
 ### Patch Changes
