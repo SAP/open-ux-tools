@@ -40,7 +40,7 @@ export function encodeUniqueSystemChoice(url: string, client?: string): string {
  * @param value
  */
 export function decodeUniqueSystemChoice(value: string): { url: string; client?: string } {
-    const match = value.match(/^([^{]+)\{client=([^}]+)\}$/);
+    const match = /^([^{]+)\{client=([^}]+)\}$/.exec(value);
     return match ? { url: match[1], client: match[2] } : { url: value };
 }
 
