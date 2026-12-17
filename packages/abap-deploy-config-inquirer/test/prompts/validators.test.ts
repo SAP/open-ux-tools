@@ -340,7 +340,7 @@ describe('Test validators', () => {
                 scp: true,
                 systemType: 'AbapCloud',
                 targetSystem: undefined,
-                authenticationType: undefined
+                authenticationType: AuthenticationType.ReentranceTicket
             });
         });
 
