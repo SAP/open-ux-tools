@@ -1,81 +1,36 @@
 import React from 'react';
-import type { IMessageBarProps, IMessageBarStyles } from '@fluentui/react';
-import { MessageBar, MessageBarType } from '@fluentui/react';
+import { MessageBar, MessageBarBody, makeStyles, mergeClasses } from '@fluentui/react-components';
+import type { MessageBarIntent } from '@fluentui/react-components';
 
-import { UiIcons } from '../Icons.js';
+export const UIMessageBarType = {
+    info: 'info',
+    error: 'error',
+    warning: 'warning',
+    success: 'success'
+} as const;
+export type UIMessageBarType = (typeof UIMessageBarType)[keyof typeof UIMessageBarType];
 
-export { MessageBarType as UIMessageBarType };
-
-/**
- * UIMessageBar component
- * based on https://developer.microsoft.com/en-us/fluentui#/controls/web/MessageBar
- *
- * @exports
- * @class UIMessageBar
- * @extends {React.Component<IMessageBarProps, {}>}
- */
-export class UIMessageBar extends React.Component<IMessageBarProps, {}> {
-    /**
-     * Initializes component properties.
-     *
-     * @param {IMessageBarProps} props
-     */
-    public constructor(props: IMessageBarProps) {
-        super(props);
-    }
-
-    protected setStyle = (props: IMessageBarProps): IMessageBarStyles => {
-        const { messageBarType } = props;
-        return {
-            root: {
-                ...((messageBarType === MessageBarType.error ||
-                    messageBarType === MessageBarType.success ||
-                    messageBarType === MessageBarType.info ||
-                    messageBarType === MessageBarType.warning) && {
-                    backgroundColor: 'transparent'
-                })
-            },
-            innerText: {
-                fontSize: 13,
-                lineHeight: 18,
-                color: 'var(--vscode-foreground)',
-                selectors: {
-                    p: {
-                        margin: 0
-                    }
-                }
-            }
-        };
-    };
-
-    /**
-     * Returns the corresponding UI icon for the given message type.
-     *
-     * @param {MessageBarType} [type] - The type of the message (optional).
-     * @returns {UiIcons} The UI icon that corresponds to the given message type.
-     */
-    protected getMessageTypeIcon(type?: MessageBarType) {
-        switch (type) {
-            case MessageBarType.error:
-                return UiIcons.Error;
-            case MessageBarType.info:
-                return UiIcons.Info;
-            case MessageBarType.warning:
-                return UiIcons.Warning;
-            default:
-                return UiIcons.Success;
-        }
-    }
-
-    /**
-     * @returns {JSX.Element}
-     */
-    render(): JSX.Element {
-        const iconName = this.getMessageTypeIcon(this.props.messageBarType);
-        return (
-            <MessageBar {...this.props} messageBarIconProps={{ iconName }} styles={this.setStyle(this.props)}>
-                {this.props.children}
-            </MessageBar>
-        );
-    }
+export interface UIMessageBarProps {
+    messageBarType?: UIMessageBarType;
+    children?: React.ReactNode;
+    className?: string;
 }
+
+const useStyles = makeStyles({
+    root: {
+        fontSize: '13px',
+        lineHeight: '18px',
+        color: 'var(--vscode-foreground)',
+        backgroundColor: 'transparent'
+    }
+});
+
+export const UIMessageBar = ({ messageBarType, children, className }: UIMessageBarProps): JSX.Element => {
+    const classes = useStyles();
+    const intent: MessageBarIntent = (messageBarType as MessageBarIntent) ?? UIMessageBarType.success;
+    return (
+        <MessageBar intent={intent} className={mergeClasses(classes.root, className)}>
+            <MessageBarBody>{children}</MessageBarBody>
+        </MessageBar>
+    );
+};

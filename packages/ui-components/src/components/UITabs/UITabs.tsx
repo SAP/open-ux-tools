@@ -1,80 +1,64 @@
 import React from 'react';
 
-import type { IPivotProps, IPivotStyles, IPivotItemProps } from '@fluentui/react';
-import { Pivot, PivotItem } from '@fluentui/react';
+import { TabList, Tab, makeStyles, mergeClasses } from '@fluentui/react-components';
+import type { SelectTabData, SelectTabEvent, TabListProps, TabProps } from '@fluentui/react-components';
 
-export { PivotItem as UITabsItem };
-export { IPivotItemProps as UITabsItemProps };
+export { Tab as UITabsItem };
+export type { TabProps as UITabsItemProps };
 
-export { Pivot as UIPivot };
-export { IPivotProps as UIPivotProps };
-export { IPivotStyles as UIPivotStyle };
+export { TabList as UIPivot };
+export type { TabListProps as UIPivotProps };
+export type { TabListProps as UIPivotStyle };
 
-export interface UITabsProps extends IPivotProps {
+export interface UITabsProps {
     items: string[];
+    onLinkClick?: (ev?: SelectTabEvent, data?: SelectTabData) => void;
+    selectedKey?: string;
+    defaultSelectedKey?: string;
+    className?: string;
 }
-/**
- * UITabs component.
- * based on https://developer.microsoft.com/en-us/fluentui#/controls/web/pivot
- *
- * @exports
- * @class UITabs
- * @extends {React.Component<IPivotProps, {}>}
- */
-export class UITabs extends React.Component<UITabsProps, {}> {
-    /**
-     * Initializes component properties.
-     *
-     * @param {UITabsProps} props
-     */
-    public constructor(props: UITabsProps) {
-        super(props);
-    }
 
-    protected setTabsStyle = (): Partial<IPivotStyles> => {
-        return {
-            root: {
-                color: 'var(--vscode-tab-activeForeground)',
-                borderBottom: '1px solid var(--vscode-dropdown-border)'
-            },
-            link: {
-                color: 'var(--vscode-tab-inactiveForeground)',
-                selectors: {
-                    '&:active, &:hover': {
-                        backgroundColor: 'transparent',
-                        color: 'var(--vscode-tab-activeForeground)'
-                    }
-                }
-            },
-            linkIsSelected: {
-                color: 'var(--vscode-tab-activeForeground)',
-                selectors: {
-                    '&:before': {
-                        height: 1,
-                        transition: 'none',
-                        left: 0,
-                        right: 0,
-                        backgroundColor: 'var(--vscode-inputOption-activeForeground)'
-                    }
-                }
-            },
-            linkContent: {},
-            text: {
-                fontSize: 13
-            }
-        };
-    };
-
-    /**
-     * @returns {JSX.Element}
-     */
-    render(): JSX.Element {
-        return (
-            <Pivot {...this.props} styles={this.setTabsStyle()}>
-                {this.props.items.map((itemValue: string) => {
-                    return <PivotItem headerText={itemValue} key={itemValue} itemKey={itemValue}></PivotItem>;
-                })}
-            </Pivot>
-        );
+const useStyles = makeStyles({
+    root: {
+        color: 'var(--vscode-tab-activeForeground)',
+        borderBottom: '1px solid var(--vscode-dropdown-border)'
+    },
+    tab: {
+        color: 'var(--vscode-tab-inactiveForeground)',
+        fontSize: '13px',
+        ':active': {
+            backgroundColor: 'transparent',
+            color: 'var(--vscode-tab-activeForeground)'
+        },
+        ':hover': {
+            backgroundColor: 'transparent',
+            color: 'var(--vscode-tab-activeForeground)'
+        },
+        '[aria-selected="true"]': {
+            color: 'var(--vscode-tab-activeForeground)'
+        }
     }
-}
+});
+
+export const UITabs = ({
+    items,
+    onLinkClick,
+    selectedKey,
+    defaultSelectedKey,
+    className
+}: UITabsProps): JSX.Element => {
+    const classes = useStyles();
+    return (
+        <TabList
+            className={mergeClasses(classes.root, className)}
+            selectedValue={selectedKey}
+            defaultSelectedValue={defaultSelectedKey}
+            onTabSelect={onLinkClick}>
+            {items.map((itemValue: string) => (
+                <Tab key={itemValue} value={itemValue} className={classes.tab}>
+                    {itemValue}
+                </Tab>
+            ))}
+        </TabList>
+    );
+};

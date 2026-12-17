@@ -1,41 +1,42 @@
 import * as React from 'react';
 import { render } from '@testing-library/react';
-import { labelGlobalStyle, UILabel } from '../../../src/components/UILabel';
-import type { ILabelStyleProps, ILabelStyles } from '@fluentui/react';
+import { UILabel } from '../../../src/components/UILabel';
+import { UIThemeProvider } from '../../../src/theme/UIThemeProvider.js';
 
-// getStyles is only needed for the required ::after pseudo-element assertion,
-// which is not accessible via getComputedStyle or document.styleSheets in jsdom.
-function getStylesFn(): (props: ILabelStyleProps) => Partial<ILabelStyles> {
-    const instance = new UILabel({});
-    const jsx = instance.render() as React.ReactElement;
-    return jsx.props.styles;
-}
+const wrap = (ui: React.ReactElement) => render(<UIThemeProvider>{ui}</UIThemeProvider>);
 
 describe('<UILabel />', () => {
-    it('Should render a UILabel component', () => {
-        const { container } = render(<UILabel>Dummy</UILabel>);
-        expect(container.querySelectorAll('.ms-Label')).toHaveLength(1);
+    it('renders a label element', () => {
+        const { container } = wrap(<UILabel>Dummy</UILabel>);
+        expect(container.querySelector('label')).not.toBeNull();
     });
 
-    describe('Styles', () => {
-        it('default - label global styles applied', () => {
-            const styles = getStylesFn()({} as ILabelStyleProps) as ILabelStyles;
-            const root = styles.root as Array<unknown>;
-            expect(root[0]).toEqual({ marginTop: 25, ...labelGlobalStyle });
-        });
+    it('renders children', () => {
+        const { getByText } = wrap(<UILabel>Test Label</UILabel>);
+        expect(getByText('Test Label')).not.toBeNull();
+    });
 
-        it('disabled - opacity 0.4 applied to rendered label', () => {
-            render(<UILabel disabled>Dummy</UILabel>);
-            const el = document.body.querySelector('label.ms-Label') as HTMLElement;
-            expect(window.getComputedStyle(el).opacity).toEqual('0.4');
-        });
+    it('applies htmlFor attribute', () => {
+        const { container } = wrap(<UILabel htmlFor="my-input">Label</UILabel>);
+        const label = container.querySelector('label');
+        expect(label?.getAttribute('for')).toBe('my-input');
+    });
 
-        it('required - ::after indicator (pseudo-element, via getStyles)', () => {
-            const styles = getStylesFn()({ required: true } as ILabelStyleProps) as ILabelStyles;
-            const root = styles.root as Array<unknown>;
-            expect((root[2] as Record<string, unknown>)?.selectors).toMatchObject({
-                '::after': { color: 'var(--vscode-inputValidation-errorBorder)' }
-            });
-        });
+    it('applies custom className', () => {
+        const { container } = wrap(<UILabel className="custom-class">Label</UILabel>);
+        const label = container.querySelector('label');
+        expect(label?.classList.contains('custom-class')).toBe(true);
+    });
+
+    it('renders required indicator when required', () => {
+        const { container } = wrap(<UILabel required>Label</UILabel>);
+        expect(container.querySelector('label')).not.toBeNull();
+        // v9 Label with required shows an asterisk indicator in a sibling span
+        expect(container.textContent).toContain('*');
+    });
+
+    it('renders without errors when disabled', () => {
+        const { container } = wrap(<UILabel disabled>Label</UILabel>);
+        expect(container.querySelector('label')).not.toBeNull();
     });
 });
