@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { Label, makeStyles, mergeClasses } from '@fluentui/react-components';
-import { REQUIRED_LABEL_INDICATOR } from '../types.js';
 
 export interface UILabelProps extends Omit<React.LabelHTMLAttributes<HTMLLabelElement>, 'required'> {
     required?: boolean;
@@ -30,8 +29,7 @@ const useStyles = makeStyles({
         opacity: '0.4'
     },
     required: {
-        '::after': {
-            content: REQUIRED_LABEL_INDICATOR,
+        '& > span:last-child': {
             color: 'var(--vscode-inputValidation-errorBorder)',
             paddingRight: '12px'
         }

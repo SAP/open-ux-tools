@@ -2,7 +2,7 @@ import React from 'react';
 
 import { Link, makeStyles, mergeClasses } from '@fluentui/react-components';
 
-export interface UILinkProps {
+export interface UILinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'onClick' | 'href'> {
     secondary?: boolean;
     children?: React.ReactNode;
     href?: string;
@@ -10,8 +10,6 @@ export interface UILinkProps {
     underline?: boolean;
     className?: string;
     onClick?: React.MouseEventHandler<HTMLAnchorElement | HTMLButtonElement | HTMLElement>;
-    target?: string;
-    rel?: string;
 }
 
 const useStyles = makeStyles({
@@ -68,14 +66,14 @@ export const UILink = ({
     underline,
     className,
     onClick,
-    target,
-    rel
+    ...restProps
 }: UILinkProps): JSX.Element => {
     const classes = useStyles();
     const isSecondary = secondary === true;
     const hasUnderline = underline !== false;
     return (
         <Link
+            {...restProps}
             href={href}
             disabled={disabled}
             className={mergeClasses(
@@ -84,9 +82,7 @@ export const UILink = ({
                 disabled && classes.disabled,
                 className
             )}
-            onClick={onClick}
-            target={target}
-            rel={rel}>
+            onClick={onClick}>
             {children}
         </Link>
     );

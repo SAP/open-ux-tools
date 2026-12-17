@@ -64,9 +64,9 @@ export const UILoader = ({ blockDOM, delayed, size, label, labelPosition, classN
         return spinner;
     }
     return (
-        <div className={`ui-loader-blocker${delayed ? ' ui-loader--delayed' : ''}`}>
+        <div className={mergeClasses(classes.blocker, `ui-loader-blocker${delayed ? ' ui-loader--delayed' : ''}`)}>
             <div className={classes.blockerOverlay} />
-            {spinner}
+            <div style={{ position: 'relative', zIndex: 2 }}>{spinner}</div>
         </div>
     );
 };
