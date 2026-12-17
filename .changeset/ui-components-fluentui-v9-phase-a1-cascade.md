@@ -2,4 +2,4 @@
 "@sap-ux/control-property-editor": patch
 ---
 
-BUMP: Rebuild bundle with updated @sap-ux/ui-components
+FIX: Adapt UIMessageBar usage to UIMessageBarType string union after FluentUI v9 migration

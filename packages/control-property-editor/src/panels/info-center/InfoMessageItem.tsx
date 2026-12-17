@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Stack, Text } from '@fluentui/react';
-import { UIMessageBar, UIDialog, UITextInput, UIIconButton, UiIcons } from '@sap-ux/ui-components';
+import { UIMessageBar, UIDialog, UITextInput, UIIconButton, UiIcons, UIMessageBarType } from '@sap-ux/ui-components';
 import { useDispatch } from 'react-redux';
 import type { InfoCenterItem } from '../../slice.js';
 import { MessageBarType } from '@sap-ux-private/control-property-editor-common';
@@ -44,7 +44,7 @@ export function InfoMessageItem(item: Readonly<InfoCenterItem>): ReactElement {
         <Stack.Item
             className={`message-bar ${getMessageType(message.type)} ${isRead ? 'message-read' : ''}`}
             onMouseOver={() => !isRead && setIsRead(!isRead)}>
-            <UIMessageBar messageBarType={message.type as MessageBarType}>
+            <UIMessageBar messageBarType={getMessageType(message.type) as UIMessageBarType}>
                 <Text block={true} className="message-title">
                     {message.title}
                 </Text>
