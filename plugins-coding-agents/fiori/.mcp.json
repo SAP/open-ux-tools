@@ -1,1 +1,15 @@
-mcp.json
+{
+    "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    "mcpServers": {
+        "fiori-mcp": {
+            "type": "stdio",
+            "timeout": 600,
+            "command": "npx",
+            "args": [
+                "-y",
+                "@sap-ux/fiori-mcp-server@1.18.16",
+                "fiori-mcp"
+            ]
+        }
+    }
+}
