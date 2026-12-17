@@ -70,6 +70,17 @@ for (const result of [sizeResult, refsResult]) {
     }
 }
 
+// Check that .claude-plugin/README.md matches README.md (both are regular files; kept in sync manually).
+import { readFileSync } from 'node:fs';
+const rootReadme = readFileSync(resolve(__dirname, '../README.md'), 'utf8');
+const pluginReadme = readFileSync(resolve(__dirname, '../.claude-plugin/README.md'), 'utf8');
+if (rootReadme !== pluginReadme) {
+    console.error('❌ README sync: .claude-plugin/README.md differs from README.md — update both files together.');
+    failed = true;
+} else {
+    console.log('✅ README sync: .claude-plugin/README.md matches README.md');
+}
+
 if (failed) {
     process.exit(1);
 }
