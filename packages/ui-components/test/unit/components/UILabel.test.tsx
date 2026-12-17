@@ -31,7 +31,6 @@ describe('<UILabel />', () => {
     it('renders required indicator when required', () => {
         const { container } = wrap(<UILabel required>Label</UILabel>);
         expect(container.querySelector('label')).not.toBeNull();
-        // v9 Label with required shows an asterisk indicator in a sibling span
         expect(container.textContent).toContain('*');
     });
 

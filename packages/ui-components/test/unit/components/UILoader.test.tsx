@@ -14,7 +14,6 @@ const wrap = (props: UILoaderProps = {}) =>
 describe('<UILoader />', () => {
     it('Should render a UILoader component', () => {
         const { container } = wrap();
-        // v9 Spinner renders a role="progressbar" element
         expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
         expect(container.querySelectorAll('div.ui-loader-blocker')).toHaveLength(0);
     });

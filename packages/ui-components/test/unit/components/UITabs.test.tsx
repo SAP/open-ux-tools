@@ -14,7 +14,6 @@ describe('<UITabs />', () => {
     it('renders tab labels from items array', () => {
         const { container } = wrap(<UITabs items={['First', 'Second']} />);
         const tabs = container.querySelectorAll('button[role="tab"]');
-        // v9 Tab renders content twice (visible + reserved-space for bold layout)
         expect(tabs[0].textContent?.trim()).toContain('First');
         expect(tabs[1].textContent?.trim()).toContain('Second');
     });

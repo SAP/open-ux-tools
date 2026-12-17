@@ -41,7 +41,6 @@ describe('<UIMessageBar />', () => {
 
     it('applies custom className', () => {
         const { container } = wrap(<UIMessageBar className="custom-bar" />);
-        // The className should propagate to the MessageBar root or one of its wrappers
         expect(container.querySelector('.custom-bar')).not.toBeNull();
     });
 });
