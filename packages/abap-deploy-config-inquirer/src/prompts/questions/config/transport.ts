@@ -80,7 +80,7 @@ export function getTransportRequestPrompts(
         {
             // Validate is not triggered in CLI mode for transportInputChoice.
             // Use this hidden question for calling ADT services.
-            when: async (previousAnswers: AbapDeployConfigAnswersInternal): Promise<boolean> => {
+            when: async (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): Promise<boolean> => {
                 if (!PromptState.isYUI) {
                     const result = await validateTransportChoiceInput({
                         useStandalone,
@@ -97,10 +97,11 @@ export function getTransportRequestPrompts(
                 return false;
             },
             type: 'input',
+            message: '',
             name: promptNames.transportCliExecution
         },
         {
-            when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
+            when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
                 defaultOrShowTransportCreatedQuestion(previousAnswers.transportInputChoice),
             name: promptNames.transportCreated,
             type: 'input',
@@ -108,7 +109,7 @@ export function getTransportRequestPrompts(
             message: t('prompts.config.transport.transportCreated.message')
         } as InputQuestion<AbapDeployConfigAnswersInternal>,
         {
-            when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
+            when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
                 defaultOrShowTransportListQuestion(previousAnswers.transportInputChoice, options.transportInputChoice),
             type: 'list',
             name: promptNames.transportFromList,
@@ -121,7 +122,7 @@ export function getTransportRequestPrompts(
             default: () => defaultTransportListChoice(PromptState?.transportAnswers.transportList?.length)
         } as ListQuestion<AbapDeployConfigAnswersInternal>,
         {
-            when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
+            when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
                 defaultOrShowManualTransportQuestion(
                     previousAnswers.transportInputChoice,
                     options.transportInputChoice

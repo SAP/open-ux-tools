@@ -17,10 +17,10 @@ describe('UI5 templates', () => {
     });
 
     afterAll(() => {
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }

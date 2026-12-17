@@ -1,6 +1,6 @@
 import os from 'node:os';
 import { rmdirSync, existsSync } from 'node:fs';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 
 /**
  * Reusable function to reset/delete the test-output folder before running tests.
@@ -18,10 +18,10 @@ export function clearTestOutput(path: string) {
  * @returns a promise when the files are written to the file system.
  */
 export function writeFilesForDebugging(fs: Editor): Promise<void> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         // write out the files for debugging
         if (process.env['UX_DEBUG']) {
-            fs.commit(resolve);
+            fs.commit().then(resolve, reject);
         } else {
             resolve();
         }

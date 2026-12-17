@@ -81,13 +81,15 @@ function getDestinationPrompt(
 
     if (isAppStudio() && !PromptState.isYUI) {
         prompts.push({
-            when: (answers: AbapDeployConfigAnswersInternal): boolean => {
+            when: (answers: Partial<AbapDeployConfigAnswersInternal>): boolean => {
                 const destination = answers[promptNames.destination];
                 if (destination) {
                     updateDestinationPromptState(destination, destinations);
                 }
                 return false;
             },
+            type: 'input',
+            message: '',
             name: promptNames.destinationCliSetter
         });
     }
@@ -125,13 +127,15 @@ function getTargetSystemPrompt(
 
     if (!isAppStudio() && !PromptState.isYUI) {
         prompts.push({
-            when: async (answers: AbapDeployConfigAnswersInternal) => {
+            when: async (answers: Partial<AbapDeployConfigAnswersInternal>) => {
                 const target = answers[promptNames.targetSystem];
                 if (target) {
                     await validateTargetSystemUrlCli(target, choices, backendTarget, adpProjectType);
                 }
                 return false;
             },
+            type: 'input',
+            message: '',
             name: promptNames.targetSystemCliSetter
         });
     }
@@ -147,7 +151,7 @@ function getTargetSystemPrompt(
  */
 function getUrlPrompt(destinations?: Destinations, backendTarget?: BackendTarget): AbapDeployConfigQuestion {
     return {
-        when: (previousAnswers: AbapDeployConfigAnswersInternal) => {
+        when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>) => {
             const isValid = showUrlQuestion(previousAnswers.targetSystem);
             updatePromptStateUrl(previousAnswers, destinations, backendTarget);
             return isValid;
@@ -174,7 +178,8 @@ function getUrlPrompt(destinations?: Destinations, backendTarget?: BackendTarget
 function getScpPrompt(backendTarget?: BackendTarget): AbapDeployConfigQuestion[] {
     const prompts: AbapDeployConfigQuestion[] = [
         {
-            when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean => showScpQuestion(previousAnswers),
+            when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
+                showScpQuestion(previousAnswers),
             type: 'confirm',
             name: promptNames.scp,
             message: t('prompts.target.scp.message'),
@@ -186,7 +191,7 @@ function getScpPrompt(backendTarget?: BackendTarget): AbapDeployConfigQuestion[]
     ];
     // Setter prompt to ensure the state for both CLI and YUI is updated when user is toggling the SCP question, Yes/No
     prompts.push({
-        when: (answers: AbapDeployConfigAnswersInternal): boolean => {
+        when: (answers: Partial<AbapDeployConfigAnswersInternal>): boolean => {
             const scpChoice = answers[promptNames.scp];
             const targetChoice = answers[promptNames.targetSystem];
             // Maintain the correct state only when SCP comes into play
@@ -197,6 +202,8 @@ function getScpPrompt(backendTarget?: BackendTarget): AbapDeployConfigQuestion[]
             }
             return false;
         },
+        type: 'input',
+        message: '',
         name: promptNames.scpSetter
     });
     return prompts;
@@ -211,7 +218,7 @@ function getScpPrompt(backendTarget?: BackendTarget): AbapDeployConfigQuestion[]
 function getClientChoicePrompt(backendTarget?: BackendTarget): AbapDeployConfigQuestion[] {
     const prompts: AbapDeployConfigQuestion[] = [
         {
-            when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean =>
+            when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
                 showClientChoiceQuestion(previousAnswers, backendTarget?.abapTarget?.client),
             type: 'list',
             name: promptNames.clientChoice,
@@ -229,13 +236,15 @@ function getClientChoicePrompt(backendTarget?: BackendTarget): AbapDeployConfigQ
 
     if (!PromptState.isYUI) {
         prompts.push({
-            when: (answers: AbapDeployConfigAnswersInternal): boolean => {
+            when: (answers: Partial<AbapDeployConfigAnswersInternal>): boolean => {
                 const clientChoice = answers[promptNames.clientChoice];
                 if (clientChoice) {
                     validateClientChoiceQuestion(clientChoice as ClientChoiceValue, backendTarget?.abapTarget?.client);
                 }
                 return false;
             },
+            type: 'input',
+            message: '',
             name: promptNames.clientChoiceCliSetter
         });
     }
@@ -249,7 +258,8 @@ function getClientChoicePrompt(backendTarget?: BackendTarget): AbapDeployConfigQ
  */
 function getClientPrompt(): AbapDeployConfigQuestion {
     return {
-        when: (previousAnswers: AbapDeployConfigAnswersInternal): boolean => showClientQuestion(previousAnswers),
+        when: (previousAnswers: Partial<AbapDeployConfigAnswersInternal>): boolean =>
+            showClientQuestion(previousAnswers),
         type: 'input',
         name: promptNames.client,
         message: t('prompts.target.client.message'),

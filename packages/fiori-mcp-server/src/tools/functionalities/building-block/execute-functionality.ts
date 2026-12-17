@@ -1,5 +1,5 @@
 import { create as createStorage } from 'mem-fs';
-import { create as createEditor } from 'mem-fs-editor';
+import { create as createEditor, type VinylMemFsEditorFile } from 'mem-fs-editor';
 import { generateBuildingBlock, BuildingBlockType, createIdGenerator } from '@sap-ux/fe-fpm-writer';
 import type { BuildingBlockConfig } from '@sap-ux/fe-fpm-writer';
 import type { ExecuteFunctionalityInput, ExecuteFunctionalityOutput } from '../../../types/index.js';
@@ -89,7 +89,7 @@ export async function executeFunctionality(input: ExecuteFunctionalityInput): Pr
         // Translate XML attribute names to TypeScript field names expected by generateBuildingBlock.
         const bbData = translateBuildingBlockInput(buildingBlockData as Record<string, unknown>);
 
-        const store = createStorage();
+        const store = createStorage<VinylMemFsEditorFile>();
         const fs = createEditor(store);
 
         // The writer uses buildingBlockData.id verbatim (it only substitutes a placeholder when id is empty) and
@@ -151,9 +151,7 @@ export async function executeFunctionality(input: ExecuteFunctionalityInput): Pr
             .filter(([, file]) => (file as unknown as { state?: string }).state === 'modified')
             .map(([path]) => path);
 
-        await new Promise<void>((resolve, reject) => {
-            fs.commit((err?: Error | null) => (err ? reject(err) : resolve()));
-        });
+        await fs.commit();
 
         logger.info(`[add_building_block] executeFunctionality basePath="${basePath}" changes=${changes.length}`);
 

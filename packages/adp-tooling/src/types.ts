@@ -7,7 +7,7 @@ import type {
     KeyUserChangeContent,
     OperationsType
 } from '@sap-ux/axios-extension';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import type { Destination } from '@sap-ux/btp-utils';
 import type { YUIQuestion } from '@sap-ux/inquirer-common';
 import type AdmZip from 'adm-zip';
@@ -658,6 +658,13 @@ export type AddComponentUsageAnswersBase = {
 export type AddComponentUsageAnswers = AddComponentUsageAnswersBase &
     (AddComponentUsageAnswersWithoutLibrary | addComponentUsageAnswersWithLibrary);
 
+/**
+ * The component usage answers as the prompts see them: every answer is a prompt name, and the
+ * library answers are optional until `shouldAddLibrary` is answered.
+ */
+export type AddComponentUsagePromptAnswers = AddComponentUsageAnswersBase &
+    Partial<Omit<addComponentUsageAnswersWithLibrary, 'shouldAddLibrary'>> & { shouldAddLibrary?: boolean };
+
 export interface NewModelDataBase {
     variant: DescriptorVariant;
     /** The type of service being added. Determines dataSource type and whether a model entry is created. */
@@ -724,6 +731,13 @@ export interface NewModelAnswersWithoutAnnotations extends NewModelAnswersBase {
 
 export type NewModelAnswers = NewModelAnswersBase &
     (NewModelAnswersWithAnnotations | NewModelAnswersWithoutAnnotations);
+
+/**
+ * The new model answers as the prompts see them: every answer is a prompt name, and the annotation
+ * answers are optional until `addAnnotationMode` is answered.
+ */
+export type NewModelPromptAnswers = NewModelAnswersBase &
+    Partial<Omit<NewModelAnswersWithAnnotations, 'addAnnotationMode'>> & { addAnnotationMode?: boolean };
 
 export interface DataSourceData {
     variant: DescriptorVariant;

@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Data } from 'ejs';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import type { Manifest, SapAppSourceTemplate } from '../project-spec-types.js';
 import { MigrationErrorCode, type MigrationErrorCode as MigrationErrorCodeType } from './error-codes.js';
 import { readPackageUpAsync } from './read-package-up-compat.js';

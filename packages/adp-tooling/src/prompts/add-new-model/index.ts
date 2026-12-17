@@ -24,6 +24,7 @@ import {
     ServiceType,
     type DescriptorVariant,
     type NewModelAnswers,
+    type NewModelPromptAnswers,
     type NewModelData,
     type ManifestChangeProperties,
     FlexLayer,
@@ -277,14 +278,14 @@ async function getDestinationChoices(
  * @param {UI5FlexLayer} layer - UI5 Flex layer.
  * @param {ToolsLogger} [logger] - Optional logger.
  * @param {AppWizard} [appWizard] - Optional AppWizard instance for showing notifications.
- * @returns {YUIQuestion<NewModelAnswers>[]} The questions/prompts.
+ * @returns {YUIQuestion<NewModelPromptAnswers>[]} The questions/prompts.
  */
 export async function getPrompts(
     projectPath: string,
     layer: UI5FlexLayer,
     logger?: ToolsLogger,
     appWizard?: AppWizard
-): Promise<YUIQuestion<NewModelAnswers>[]> {
+): Promise<YUIQuestion<NewModelPromptAnswers>[]> {
     const isCustomerBase = FlexLayer.CUSTOMER_BASE === layer;
     const defaultSeviceName = isCustomerBase ? NamespacePrefix.CUSTOMER : NamespacePrefix.EMPTY;
     const isCFEnv = await isCFEnvironment(projectPath);
@@ -334,7 +335,7 @@ export async function getPrompts(
                 mandatory: true,
                 hint: t('prompts.serviceTypeTooltip')
             }
-        } as ListQuestion<NewModelAnswers>,
+        } as ListQuestion<NewModelPromptAnswers>,
         {
             type: 'list',
             name: 'destination',
@@ -346,7 +347,7 @@ export async function getPrompts(
                 hint: t('prompts.destinationTooltip')
             },
             validate: (value: Destination): boolean | string => validateEmptyString(value?.Name)
-        } as ListQuestion<NewModelAnswers>,
+        } as ListQuestion<NewModelPromptAnswers>,
         {
             type: 'input',
             name: 'uri',
@@ -366,13 +367,13 @@ export async function getPrompts(
                 return true;
             },
             store: false,
-            additionalMessages: (uri: unknown, previousAnswers?: NewModelAnswers): IMessageSeverity | undefined =>
+            additionalMessages: (uri: unknown, previousAnswers?: NewModelPromptAnswers): IMessageSeverity | undefined =>
                 buildResultingUrlMessage('prompts.resultingServiceUrl', uri, previousAnswers)
-        } as InputQuestion<NewModelAnswers>,
+        } as InputQuestion<NewModelPromptAnswers>,
         {
             type: 'input',
             name: 'modelAndDatasourceName',
-            message: (answers: NewModelAnswers) =>
+            message: (answers: NewModelPromptAnswers) =>
                 answers.serviceType === ServiceType.HTTP
                     ? t('prompts.datasourceNameLabel')
                     : t('prompts.modelAndDatasourceNameLabel'),
@@ -385,25 +386,25 @@ export async function getPrompts(
                 mandatory: true,
                 hint: t('prompts.modelAndDatasourceNameTooltip')
             }
-        } as InputQuestion<NewModelAnswers>,
+        } as InputQuestion<NewModelPromptAnswers>,
         {
             type: 'editor',
             name: 'modelSettings',
             message: t('prompts.oDataServiceModelSettingsLabel'),
             store: false,
             validate: validatePromptJSON,
-            when: (answers: NewModelAnswers) => answers.serviceType !== ServiceType.HTTP,
+            when: (answers: Partial<NewModelPromptAnswers>) => answers.serviceType !== ServiceType.HTTP,
             guiOptions: {
                 hint: t('prompts.oDataServiceModelSettingsTooltip')
             }
-        } as EditorQuestion<NewModelAnswers>,
+        } as EditorQuestion<NewModelPromptAnswers>,
         {
             type: 'confirm',
             name: 'addAnnotationMode',
             message: 'Do you want to add annotation?',
             default: false,
-            when: (answers: NewModelAnswers) => answers.serviceType !== ServiceType.HTTP
-        } as ConfirmQuestion<NewModelAnswers>,
+            when: (answers: Partial<NewModelPromptAnswers>) => answers.serviceType !== ServiceType.HTTP
+        } as ConfirmQuestion<NewModelPromptAnswers>,
         {
             type: 'input',
             name: 'dataSourceURI',
@@ -414,7 +415,7 @@ export async function getPrompts(
                 mandatory: true,
                 hint: t('prompts.oDataAnnotationDataSourceUriTooltip')
             },
-            when: (answers: NewModelAnswers) => answers.addAnnotationMode,
+            when: (answers: Partial<NewModelPromptAnswers>) => answers.addAnnotationMode,
             additionalMessages: (uri: unknown, previousAnswers?: Answers): IMessageSeverity | undefined =>
                 buildResultingUrlMessage('prompts.resultingAnnotationUrl', uri, previousAnswers)
         },
@@ -427,7 +428,7 @@ export async function getPrompts(
             guiOptions: {
                 hint: t('prompts.oDataAnnotationSettingsTooltip')
             },
-            when: (answers: NewModelAnswers) => answers.addAnnotationMode
+            when: (answers: Partial<NewModelPromptAnswers>) => answers.addAnnotationMode
         }
     ];
 }

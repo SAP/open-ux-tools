@@ -98,4 +98,5 @@ export {
     type AbapDeployConfigPromptOptions
 };
 export { DEFAULT_PACKAGE_ABAP } from './constants.js';
+export { toYeomanQuestions } from '@sap-ux/inquirer-common';
 export type { QueuedAdapterLike } from '@sap-ux/inquirer-common';

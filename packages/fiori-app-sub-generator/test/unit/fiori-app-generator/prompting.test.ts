@@ -12,7 +12,6 @@ import type { UI5ApplicationAnswers, UI5ApplicationPromptOptions } from '@sap-ux
 import { promptNames } from '@sap-ux/ui5-application-inquirer';
 import 'jest-extended';
 import { join } from 'node:path';
-import type { Adapter } from 'yeoman-environment';
 import { type Service, FloorplanFE } from '../../../src/types/index.js';
 import { MIN_UI5_VERSION_PAGE_BUILDING_BLOCK } from '@sap-ux/fe-fpm-writer';
 import { validateViewName } from '@sap-ux/project-input-validator';
@@ -488,7 +487,7 @@ describe('prompting.ts', () => {
                         floorplan: FloorplanFE.FE_LROP
                     },
                     [],
-                    {} as Adapter
+                    {}
                 )
             ).toEqual({
                 localUI5Version: expect.toBeString(),
@@ -529,7 +528,7 @@ describe('prompting.ts', () => {
         test('promptOdataServiceAnswers - basic functionality', async () => {
             mockGetHostEnvironment.mockReturnValue(hostEnvironment.vscode);
             mockIsFeatureEnabled.mockReturnValue(true);
-            const mockAdapter = {} as Adapter;
+            const mockAdapter = {};
             mockOdataServiceInquirerPrompt.mockResolvedValue({
                 origin: 'http://some/sap/system/url',
                 sapClient: '100',
@@ -647,7 +646,7 @@ describe('prompting.ts', () => {
 
         test('promptOdataServiceAnswers - cap related prompt options', async () => {
             mockIsFeatureEnabled.mockReturnValue(true);
-            const mockAdapter = {} as Adapter;
+            const mockAdapter = {};
             mockOdataServiceInquirerPrompt.mockResolvedValue({
                 origin: 'http://some/sap/system/url',
                 sapClient: '100',

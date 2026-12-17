@@ -1,5 +1,5 @@
-import type { Editor } from 'mem-fs-editor';
 import { create as createStorage } from 'mem-fs';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import { create } from 'mem-fs-editor';
 
 import type { OutboundNavigation, TargetOptionsAddition } from './types.js';

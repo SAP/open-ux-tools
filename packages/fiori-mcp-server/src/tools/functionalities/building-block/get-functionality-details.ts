@@ -1,5 +1,5 @@
 import { create as createStorage } from 'mem-fs';
-import { create as createEditor } from 'mem-fs-editor';
+import { create as createEditor, type VinylMemFsEditorFile } from 'mem-fs-editor';
 import { getXPathStringsForXmlFile } from '@sap-ux/fe-fpm-writer';
 import type { GetFunctionalityDetailsInput, GetFunctionalityDetailsOutput } from '../../../types/index.js';
 import { convertToSchema, resolveApplication, logger } from '../../../utils/index.js';
@@ -238,7 +238,7 @@ export async function getFunctionalityDetails(
     let fs: ReturnType<typeof createEditor> | undefined;
     try {
         viewFiles = await getViewAndFragmentPaths(appPath);
-        const store = createStorage();
+        const store = createStorage<VinylMemFsEditorFile>();
         fs = createEditor(store);
     } catch (e) {
         logger.warn(

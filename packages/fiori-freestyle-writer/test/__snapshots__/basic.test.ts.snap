@@ -1412,6 +1412,10 @@ archive.zip
 .*_mta_build_tmp",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -2165,6 +2169,10 @@ export default [
 ];
 ",
     "state": "modified",
+  },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
   },
   "package.json": Object {
     "contents": "{
@@ -3059,6 +3067,10 @@ export default [
 ",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -3941,6 +3953,10 @@ export default [
 ",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -4592,6 +4608,10 @@ export default [
 ",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -5228,6 +5248,10 @@ archive.zip
 .*_mta_build_tmp",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -5802,6 +5826,10 @@ export default [
 ];
 ",
     "state": "modified",
+  },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
   },
   "package.json": Object {
     "contents": "{
@@ -6648,6 +6676,10 @@ archive.zip
 .*_mta_build_tmp",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -7485,6 +7517,10 @@ archive.zip
 .*_mta_build_tmp",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -8321,6 +8357,10 @@ resources
 archive.zip
 .*_mta_build_tmp",
     "state": "modified",
+  },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
   },
   "package.json": Object {
     "contents": "{
@@ -9160,6 +9200,10 @@ archive.zip
 .*_mta_build_tmp",
     "state": "modified",
   },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
+  },
   "package.json": Object {
     "contents": "{
   \\"name\\": \\"nods1\\",
@@ -9656,6 +9700,10 @@ resources
 archive.zip
 .*_mta_build_tmp",
     "state": "modified",
+  },
+  "gitignore.tmpl": Object {
+    "contents": null,
+    "state": "deleted",
   },
   "package.json": Object {
     "contents": "{

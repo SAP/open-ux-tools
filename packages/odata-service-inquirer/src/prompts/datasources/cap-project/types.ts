@@ -18,6 +18,8 @@ export interface CapServiceAnswers extends CapService {
     [promptNames.capProject]: CapProjectChoice['value'];
     [capInternalPromptNames.capProjectPath]: string;
     [promptNames.capService]: CapServiceChoice['value'];
+    /** CLI-only state setter question; it never produces an answer. */
+    [capInternalPromptNames.capCliStateSetter]?: never;
 }
 
 export type CapProjectRootPath = {

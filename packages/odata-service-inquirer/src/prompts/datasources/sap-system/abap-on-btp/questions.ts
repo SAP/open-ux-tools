@@ -19,7 +19,12 @@ import type { OdataVersion } from '@sap-ux/odata-service-writer';
 import { type ServiceInstanceInfo, apiGetInstanceCredentials } from '@sap/cf-tools';
 import type { Answers } from 'inquirer';
 import { t } from '../../../../i18n.js';
-import type { ConnectedSystem, OdataServiceAnswers, OdataServicePromptOptions } from '../../../../types.js';
+import type {
+    ConnectedSystem,
+    OdataServiceAnswers,
+    OdataServicePromptOptions,
+    promptNames
+} from '../../../../types.js';
 import {
     getDefaultChoiceIndex,
     getPromptHostEnvironment,
@@ -51,6 +56,7 @@ interface AbapOnBtpAnswers extends Partial<OdataServiceAnswers> {
     [abapOnBtpPromptNames.abapOnBtpAuthType]?: AbapOnBTPType;
     [systemUrlPromptName]?: string;
     [abapOnBtpPromptNames.cloudFoundryAbapSystem]?: ServiceInstanceInfo;
+    [promptNames.userSystemName]?: string;
 }
 
 /**
@@ -114,7 +120,7 @@ export function getAbapOnBTPSystemQuestions(
         // New system question will allow user to give the system a user friendly name
         questions.push(
             withCondition(
-                [getUserSystemNameQuestion(connectValidator, abapOnBtpPromptNamespace)],
+                [getUserSystemNameQuestion<AbapOnBtpAnswers>(connectValidator, abapOnBtpPromptNamespace)],
                 () =>
                     !!connectValidator.validatedUrl &&
                     connectValidator.validity.reachable === true &&

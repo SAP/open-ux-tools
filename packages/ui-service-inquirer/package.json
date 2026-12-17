@@ -41,22 +41,18 @@
         "@sap-ux/logger": "workspace:*",
         "@sap-ux/odata-service-inquirer": "workspace:*",
         "@sap-ux/telemetry": "workspace:*",
-        "i18next": "26.5.11",
-        "yeoman-generator": "5.10.0"
+        "i18next": "26.5.11"
     },
     "devDependencies": {
         "@jest/globals": "30.5.2",
         "@sap-ux/jest-file-matchers": "workspace:*",
         "@sap-ux/store": "workspace:*",
         "@sap-ux/system-access": "workspace:*",
-        "@types/yeoman-environment": "2.10.11",
-        "@types/yeoman-generator": "5.2.14",
-        "@types/yeoman-test": "4.0.6",
         "jest-extended": "7.0.0",
         "inquirer": "13.4.3",
         "nock": "15.0.6",
         "rimraf": "6.1.3",
-        "yeoman-test": "6.3.0"
+        "yeoman-test": "11.8.2"
     },
     "engines": {
         "node": ">=22.x"

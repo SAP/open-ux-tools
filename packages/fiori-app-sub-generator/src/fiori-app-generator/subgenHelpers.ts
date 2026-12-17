@@ -38,6 +38,7 @@ export async function addDeployGen(
     appWizard?: AppWizard,
     promptSettings?: DeployConfigSubGenPromptOptions
 ): Promise<void> {
+    // `composeWith` types its options against the base generator, but the sub-generator is resolved by name, so its own option type is not known here.
     await composeWith('@sap/fiori:deploy-config', {
         launchDeployConfigAsSubGenerator: true,
         appGenServiceHost: service.host,
@@ -52,7 +53,7 @@ export async function addDeployGen(
         telemetryData: { appType: applicationType },
         logWrapper: logger,
         subGenPromptOptions: promptSettings
-    });
+    } as unknown as Parameters<typeof composeWith>[1]);
 }
 
 /**
@@ -108,5 +109,6 @@ export async function addFlpGen(
             }
         };
     }
-    await composeWith('@sap/fiori:flp-config', flpConfigOptions);
+    // `composeWith` types its options against the base generator, but the sub-generator is resolved by name, so its own option type is not known here.
+    await composeWith('@sap/fiori:flp-config', flpConfigOptions as unknown as Parameters<typeof composeWith>[1]);
 }

@@ -1,6 +1,13 @@
 import type { Command } from 'commander';
 
-import { generateChange, ChangeType, getPromptsForNewModel, getVariant, createNewModelData } from '@sap-ux/adp-tooling';
+import {
+    generateChange,
+    ChangeType,
+    getPromptsForNewModel,
+    getVariant,
+    createNewModelData,
+    type NewModelAnswers
+} from '@sap-ux/adp-tooling';
 
 import { promptYUIQuestions } from '../../common/index.js';
 import { getLogger, traceChanges } from '../../tracing/index.js';
@@ -46,11 +53,12 @@ async function addNewModel(basePath: string, simulate: boolean): Promise<void> {
         const fs = await generateChange<ChangeType.ADD_NEW_MODEL>(
             basePath,
             ChangeType.ADD_NEW_MODEL,
-            await createNewModelData(basePath, variant, answers, logger)
+            // The annotation answers are always given when `addAnnotationMode` is true, as their prompts depend on it
+            await createNewModelData(basePath, variant, answers as NewModelAnswers, logger)
         );
 
         if (!simulate) {
-            await new Promise((resolve) => fs.commit(resolve));
+            await fs.commit();
         } else {
             await traceChanges(fs);
         }

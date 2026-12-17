@@ -2,7 +2,12 @@ import { type YUIQuestion, withCondition } from '@sap-ux/inquirer-common';
 import type { OdataVersion } from '@sap-ux/odata-service-writer';
 import { validateClient } from '@sap-ux/project-input-validator';
 import { t } from '../../../../i18n.js';
-import type { OdataServiceAnswers, OdataServicePromptOptions, SystemNamePromptOptions } from '../../../../types.js';
+import type {
+    OdataServiceAnswers,
+    OdataServicePromptOptions,
+    promptNames,
+    SystemNamePromptOptions
+} from '../../../../types.js';
 import { isBackendSystemKeyExisting, PromptState } from '../../../../utils/index.js';
 import { ConnectionValidator } from '../../../connectionValidator.js';
 import { BasicCredentialsPromptNames, getCredentialsPrompts } from '../credentials/questions.js';
@@ -17,7 +22,7 @@ const passwordPromptName = `${abapOnPremPromptNamespace}:${BasicCredentialsPromp
 
 const abapOnPremPromptNames = {
     sapClient: 'sapClient'
-};
+} as const;
 
 interface AbabpOnPremCredentialsAnswers {
     [usernamePromptName]?: string;
@@ -26,6 +31,8 @@ interface AbabpOnPremCredentialsAnswers {
 
 export interface AbapOnPremAnswers extends Partial<OdataServiceAnswers>, AbabpOnPremCredentialsAnswers {
     [systemUrlPromptName]?: string;
+    [abapOnPremPromptNames.sapClient]?: string;
+    [promptNames.userSystemName]?: string;
 }
 
 /**
@@ -133,7 +140,7 @@ export function getAbapOnPremSystemQuestions(
         // New system question will allow user to give the system a user friendly name
         questions.push(
             withCondition(
-                [getUserSystemNameQuestion(connectValidator, abapOnPremPromptNamespace)],
+                [getUserSystemNameQuestion<AbapOnPremAnswers>(connectValidator, abapOnPremPromptNamespace)],
                 (answers: AbapOnPremAnswers) =>
                     !!answers?.[systemUrlPromptName] &&
                     connectValidator.validity.reachable === true &&

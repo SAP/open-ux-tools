@@ -1,5 +1,6 @@
 {
     "error": {
+        "install": "An error occurred while installing dependencies: {{- error}}",
         "telemetry": "Failed to send telemetry data after deployment configuration has been added: {{- error}}"
     },
     "info": {

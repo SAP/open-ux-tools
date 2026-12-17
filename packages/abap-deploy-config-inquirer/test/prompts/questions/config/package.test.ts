@@ -64,6 +64,7 @@ describe('getPackagePrompts', () => {
                 "when": [Function],
               },
               Object {
+                "message": "",
                 "name": "packageCliExecution",
                 "type": "input",
                 "when": [Function],

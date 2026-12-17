@@ -1,4 +1,3 @@
-import { sep } from 'node:path';
 import type { FreestyleApp } from './types.js';
 import { TemplateType } from './types.js';
 import { gte } from 'semver';
@@ -45,9 +44,11 @@ export function getTemplateVersionPath(ffApp: FreestyleApp<unknown>): string {
 /**
  * Processes the destination path by removing specific version segments.
  *
+ * Operates on POSIX (forward-slash) mem-fs store keys, so the separator is hardcoded to `/`.
+ *
  * @param {string} filePath - The file path to process.
  * @returns {string} - The processed file path.
  */
 export function processDestinationPath(filePath: string): string {
-    return filePath.replace(`${sep}1.120.0`, '').replace(`${sep}1.71.0`, '');
+    return filePath.replace(/(^|\/)1\.120\.0\//, '$1').replace(/(^|\/)1\.71\.0\//, '$1');
 }

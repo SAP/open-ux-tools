@@ -106,10 +106,10 @@ describe(`Fiori freestyle templates: ${TEST_NAME}`, () => {
         const testPath = join(curTestOutPath, name);
         const fs = await generate(testPath, config);
         expect(fs.dump(testPath)).toMatchSnapshot();
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
             // write out the files for debugging
             if (debug?.enabled) {
-                fs.commit(resolve);
+                fs.commit().then(resolve, reject);
             } else {
                 resolve(true);
             }

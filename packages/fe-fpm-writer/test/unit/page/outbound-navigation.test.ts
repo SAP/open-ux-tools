@@ -1,14 +1,17 @@
 import { create as createStorage } from 'mem-fs';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import { create } from 'mem-fs-editor';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { OutboundNavigation } from '../../../src/page/types.js';
 import { generate, deleteOutboundNavigation } from '../../../src/page/outboundNavigation.js';
 import { detectTabSpacing } from '../../../src/common/file.js';
 import { tabSizingTestCases } from '../../common/index.js';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
 describe('OutboundNavigation', () => {
-    const testDir = '' + Date.now();
+    const testDir = join(__dirname, '../../test-output/unit/page/outbound-navigation', '' + Date.now());
     let fs: Editor;
 
     const testAppManifest = JSON.stringify(
@@ -301,7 +304,7 @@ describe('OutboundNavigation', () => {
             const target = join(testDir, 'delete-no-fs');
             fs.write(join(target, 'webapp/manifest.json'), testAppManifest);
             // write to disk so the internal fs can read it
-            await new Promise<void>((resolve) => fs.commit(resolve));
+            await fs.commit();
 
             const result = await deleteOutboundNavigation(target, minimalInput);
 

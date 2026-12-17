@@ -1,12 +1,14 @@
-import type Generator from 'yeoman-generator';
+import type { BaseOptions } from 'yeoman-generator';
 import type { AppWizard, Prompts as YeomanUiSteps } from '@sap-devx/yeoman-ui-types';
+import type { IVSCodeExtLogger, LogLevel } from '@vscode-logging/logger';
+
 import type { YUIQuestionBase, YUIQuestion } from '@sap-ux/inquirer-common';
 import type { Manifest } from '@sap-ux/project-access';
-import type { TelemetryData } from '@sap-ux/fiori-generator-shared';
+import type { LogWrapper, TelemetryData } from '@sap-ux/fiori-generator-shared';
 import type { AdaptationDescriptor, AdaptationProjectType, KeyUserChangeContent } from '@sap-ux/axios-extension';
 import type { AttributesAnswers, ConfigAnswers, FlexLayer, AppRouterType } from '@sap-ux/adp-tooling';
 
-export interface AdpGeneratorOptions extends Generator.GeneratorOptions {
+export type AdpGeneratorOptions = BaseOptions & {
     /**
      * VSCode instance
      */
@@ -27,7 +29,19 @@ export interface AdpGeneratorOptions extends Generator.GeneratorOptions {
      * A boolean flag indicating whether node_modules should be installed after project generation.
      */
     shouldInstallDeps?: boolean;
-}
+    /**
+     * VSCode extension logger
+     */
+    logger?: IVSCodeExtLogger;
+    /**
+     * Log level used for CLI logging
+     */
+    logLevel?: LogLevel;
+    /**
+     * Shared log wrapper instance passed from a parent generator
+     */
+    logWrapper?: LogWrapper;
+};
 
 /**
  * Enumeration of prompt names used in the configuration.
@@ -51,7 +65,18 @@ export enum configPromptNames {
 /**
  * The question type specific to configuration prompts.
  */
-export type ConfigQuestion = YUIQuestion<ConfigAnswers> | YUIQuestionBase<ConfigAnswers>;
+/**
+ * The configuration answers as the prompts see them. The CLI validation questions and the label do not
+ * produce an answer; they are declared only so their names are keys of the answers.
+ */
+export interface ConfigPromptAnswers extends ConfigAnswers {
+    [configPromptNames.systemValidationCli]?: never;
+    [configPromptNames.projectTypeCli]?: never;
+    [configPromptNames.projectTypeClassicLabel]?: never;
+    [configPromptNames.appValidationCli]?: never;
+}
+
+export type ConfigQuestion = YUIQuestion<ConfigPromptAnswers> | YUIQuestionBase<ConfigPromptAnswers>;
 
 /**
  * Options for individual prompts.
@@ -136,7 +161,15 @@ export enum attributePromptNames {
     importKeyUserChanges = 'importKeyUserChanges'
 }
 
-export type AttributesQuestion = YUIQuestion<AttributesAnswers> | YUIQuestionBase<AttributesAnswers>;
+/**
+ * The attributes answers as the prompts see them. The CLI validation question does not produce an
+ * answer; it is declared only so its name is a key of the answers.
+ */
+export interface AttributesPromptAnswers extends AttributesAnswers {
+    [attributePromptNames.ui5ValidationCli]?: never;
+}
+
+export type AttributesQuestion = YUIQuestion<AttributesPromptAnswers> | YUIQuestionBase<AttributesPromptAnswers>;
 
 export interface ProjectNamePromptOptions {
     hide?: boolean;
@@ -250,6 +283,10 @@ export interface KeyUserImportAnswers {
     keyUserUsername?: string;
     keyUserPassword?: string;
     keyUserAdaptation: AdaptationDescriptor;
+    /** The CLI validation questions and the label do not produce an answer; they are declared only so their names are keys. */
+    [keyUserPromptNames.keyUserSystemValidationCli]?: never;
+    [keyUserPromptNames.keyUserAdaptationValidationCli]?: never;
+    [keyUserPromptNames.keyUserRestrictedViewsLabel]?: never;
 }
 
 export enum targetEnvPromptNames {

@@ -15,6 +15,7 @@ import {
 } from '@sap-ux/project-input-validator';
 
 import type {
+    AttributesPromptAnswers,
     AttributesQuestion,
     AttributePromptOptions,
     ProjectNamePromptOptions,
@@ -240,10 +241,10 @@ function getUi5VersionPrompt(
  *
  * @returns {YUIQuestionBase<AttributesAnswers>} Dummy prompt that runs in the CLI only.
  */
-function getUi5VersionValidationPromptForCli(): YUIQuestionBase<AttributesAnswers> {
+function getUi5VersionValidationPromptForCli(): YUIQuestionBase<AttributesPromptAnswers> {
     return {
         name: attributePromptNames.ui5ValidationCli,
-        when: async (answers: AttributesAnswers): Promise<boolean> => {
+        when: async (answers: Partial<AttributesAnswers>): Promise<boolean> => {
             if (!answers.ui5Version) {
                 return false;
             }

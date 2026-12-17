@@ -10,9 +10,8 @@ import type {
     RichTextEditorButtonGroupsPromptsAnswer,
     FormPromptsAnswer
 } from '@sap-ux/fe-fpm-writer';
-import { promisify } from 'node:util';
 import { create as createStorage } from 'mem-fs';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import { create } from 'mem-fs-editor';
 import type WebSocket from 'ws';
 import { WebSocketServer } from 'ws';
@@ -78,7 +77,7 @@ export async function getEditor(forceUpdate = false): Promise<Editor> {
         fsEditor.copy([join(sampleAppPath)], join(testAppPath));
     }
 
-    await promisify(fsEditor.commit).call(fsEditor);
+    await fsEditor.commit();
     return fsEditor;
 }
 
@@ -238,7 +237,7 @@ async function handleAction(action: Actions): Promise<void> {
             case APPLY_ANSWERS: {
                 const { answers, buildingBlockType } = action;
                 const _fs = await promptsAPI.submitAnswers(buildingBlockType, answers);
-                await promisify(_fs.commit).call(_fs);
+                await _fs.commit();
                 const responseAction: ResetAnswers = {
                     type: RESET_ANSWERS,
                     buildingBlockType

@@ -1,8 +1,8 @@
 import { gte, coerce } from 'semver';
 import { type UI5, type TemplateOptions } from './types.js';
 import { join } from 'node:path';
-import { FileName } from '@sap-ux/project-access';
-import type { Editor } from 'mem-fs-editor';
+import { FileName, renameInStore, type CopyOptionsWithIgnore } from '@sap-ux/project-access';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 
 export const ui5LtsVersion_1_71 = '1.71.0';
 export const ui5LtsVersion_1_120 = '1.120.0';
@@ -87,19 +87,32 @@ export function copyTemplates(options: {
         : ui5LtsVersion_1_71;
 
     // Copy version-specific template files
-    fs.copyTpl(join(tmplPath, 'core', templateUi5Version, '**/*.*'), join(basePath), templateOptions, undefined, {
-        globOptions: { dot: true, ignore }
-    });
-
-    // Copy remaining common files
+    const copyOptions: CopyOptionsWithIgnore = { globOptions: { dot: true, ignore } };
+    const toGitignore = (filePath: string): string => filePath.replace(/gitignore.tmpl/g, '.gitignore');
     fs.copyTpl(
-        remainingCoreFiles.map((fileName) => join(tmplPath, 'core', fileName)),
+        join(tmplPath, 'core', templateUi5Version, '**/*.*'),
         join(basePath),
         templateOptions,
         undefined,
-        {
-            globOptions: { dot: true, ignore },
-            processDestinationPath: (filePath: string) => filePath.replace(/gitignore.tmpl/g, '.gitignore')
-        }
+        copyOptions
     );
+
+    // Copy remaining common files. mem-fs-editor@12 does not apply `globOptions.ignore` when the
+    // copy source is an explicit file list (only when it is a glob), so filter the list up-front.
+    const coreFilesToCopy = remainingCoreFiles.filter(
+        (fileName) => !ignore.some((pattern) => pattern.replace(/^\*\*\//, '') === fileName)
+    );
+    if (coreFilesToCopy.length > 0) {
+        fs.copyTpl(
+            coreFilesToCopy.map((fileName) => join(tmplPath, 'core', fileName)),
+            join(basePath),
+            templateOptions,
+            undefined,
+            copyOptions
+        );
+    }
+
+    // mem-fs-editor@12 removed copyTpl's processDestinationPath rename callback, so rename the
+    // rendered outputs afterwards (move = copy + delete, leaving `state: 'deleted'` tombstones).
+    renameInStore(fs, join(basePath), toGitignore);
 }

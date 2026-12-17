@@ -44,6 +44,8 @@ export function getCredentialsPrompts<T extends Answers>(
     const storeCredentialsPromptName = `${promptNamespace ? promptNamespace + ':' : ''}${
         BasicCredentialsPromptNames.storeSystemCredentials
     }`;
+    // The prompt names are built from the caller's namespace at runtime, so they cannot be known keys of `T`
+    const toAnswerKey = (promptName: string): YUIQuestion<T>['name'] => promptName as YUIQuestion<T>['name'];
     // Optimization to prevent re-checking of auth
     let authRequired: boolean | undefined;
 
@@ -58,7 +60,7 @@ export function getCredentialsPrompts<T extends Answers>(
                 );
             },
             type: 'input',
-            name: usernamePromptName,
+            name: toAnswerKey(usernamePromptName),
             message: t('prompts.systemUsername.message'),
             guiOptions: {
                 mandatory: true
@@ -76,7 +78,7 @@ export function getCredentialsPrompts<T extends Answers>(
             },
             guiType: 'login',
             showOutputTabLink: 'validationMessageOverflow',
-            name: passwordPromptName,
+            name: toAnswerKey(passwordPromptName),
             message: t('prompts.systemPassword.message'),
             mask: '*',
             default: '',
@@ -143,10 +145,9 @@ export function getCredentialsPrompts<T extends Answers>(
         }
     ];
 
-    // Renderable confirm prompt whose `name` is a synthetic store-credentials id (not a key of `T`),
-    // so it is typed at the base `YUIQuestion` union (bare-string `name`) rather than the confirm arm.
+    // The `name` is a synthetic store-credentials id (not a key of `T`), so it goes through `toAnswerKey`.
     const confirmCredentialStoragePrompt: YUIQuestion<T> = {
-        when: (answers: T) =>
+        when: (answers: Partial<T>) =>
             !!(
                 connectionValidator.systemAuthType === 'basic' &&
                 authRequired &&
@@ -154,7 +155,7 @@ export function getCredentialsPrompts<T extends Answers>(
                 answers[passwordPromptName]
             ),
         type: 'confirm',
-        name: storeCredentialsPromptName,
+        name: toAnswerKey(storeCredentialsPromptName),
         message: t('prompts.storeSystemCredentials.message'),
         default: false,
         guiOptions: {

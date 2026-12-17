@@ -194,7 +194,7 @@ export function getLocalCapProjectPrompts(
 
     if (getPromptHostEnvironment() === hostEnvironment.cli) {
         prompts.push({
-            when: async (answers: CapServiceAnswers): Promise<boolean> => {
+            when: async (answers: Partial<CapServiceAnswers>): Promise<boolean> => {
                 if (answers?.capService) {
                     PromptState.odataService.metadata = await getCapEdmx(answers?.capService);
                     PromptState.odataService.servicePath = answers?.capService.urlPath;

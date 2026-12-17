@@ -204,15 +204,13 @@ interface YUIValidate<A extends Answers> {
 }
 
 /**
- * Replaces the inquirer arm's `when` with the YUI form, whose callback receives the full answers
- * type `A`. inquirer 13 types the callback argument as `Partial<A>` (answers are incomplete while
- * prompting), so a callback written against the concrete `A` is not assignable to the arm's `when`
- * (the parameter is contravariant). The YUI call sites pass concretely-typed `(answers: A)` guards,
- * so — mirroring {@link YUIValidate} — the arm's `when` is omitted and re-declared here to accept
- * them without a cast.
+ * Replaces the inquirer arm's `when` with a form that is assignable from the same callbacks. The
+ * callback receives `Partial<A>` because answers are incomplete while prompting, matching inquirer 13.
+ * It may also return `undefined`, which inquirer allows, so a guard such as `answers.flag` need not be
+ * coerced. The arm's own `when` is omitted and re-declared so every question type shares one shape.
  */
 interface YUIWhen<A extends Answers> {
-    when?: boolean | ((answers: A) => boolean | Promise<boolean>);
+    when?: boolean | ((answers: Partial<A>) => boolean | undefined | Promise<boolean>);
 }
 
 /**
@@ -244,7 +242,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
  */
 export interface YUIQuestionBase<A extends Answers = Answers>
     extends YUIQuestionExtensions, YUIValidate<A>, YUIWhen<A> {
-    name: string;
+    name: Extract<keyof A, string>;
     default?: unknown;
 }
 
@@ -252,7 +250,8 @@ export interface YUIQuestionBase<A extends Answers = Answers>
  * Base question type carrying the YUI-specific extensions. Assignable to inquirer's
  * `DistinctQuestion`, which is the per-question type accepted by `yeoman-generator`'s
  * `this.prompt(...)` (via `@yeoman/types` -> `@yeoman/adapter`). This assignability is what
- * allows questions produced by this library to be passed to a generator without casting.
+ * allows questions produced by this library to be passed to a generator without casting, apart from
+ * the `list`, `autocomplete` and typeless hook cases noted below.
  *
  * `name` is intentionally not re-declared on the arm branch: inquirer 13 already types it as
  * `Extract<keyof A, string>` on `DistinctQuestion` (which is `string` for the default
@@ -268,17 +267,24 @@ export interface YUIQuestionBase<A extends Answers = Answers>
  *
  * The {@link ListQuestion} member admits list prompts, which emit `type: 'list'` (the inquirer 8
  * spelling the YUI renderer expects) rather than inquirer 13's `select` discriminant, so they are
- * not assignable to the `DistinctQuestion`-derived member above.
+ * not assignable to the `DistinctQuestion`-derived member above or to `this.prompt(...)`.
  *
- * CLI-only typeless hooks are not part of this union. They satisfy {@link YUIQuestionBase} directly;
- * packages that push them widen their question arrays to `YUIQuestionBase<A>[]`.
+ * `name` is typed as a key of the answers, so questions whose names are generated at runtime (for
+ * example from a prompt namespace) need a narrow, commented cast on `name` only.
+ *
+ * CLI-only typeless hooks are not part of this union. They satisfy {@link YUIQuestionBase} directly,
+ * but `type` and `message` are required by `this.prompt(...)`, so hooks that reach it declare
+ * `type: 'input'` and `message: ''`; their names are declared as `?: never` keys on the answers type.
+ *
+ * `list` and `autocomplete` questions are not assignable to `this.prompt(...)` until the renderer
+ * accepts `select` and `search`; `toYeomanQuestions` bridges them in the meantime.
  */
 export type YUIQuestion<A extends Answers = Answers> =
-    | (DistributiveOmit<DistinctQuestion<A>, 'validate' | 'when' | 'name'> &
+    | (DistributiveOmit<DistinctQuestion<A>, 'validate' | 'when'> &
           YUIQuestionExtensions &
           YUIValidate<A> &
           YUIWhen<A> &
-          StoreOption & { name: string })
+          StoreOption)
     | ListQuestion<A>
     | FileBrowserQuestion<A>;
 
@@ -321,10 +327,9 @@ export type FileBrowserQuestion<A extends Answers = Answers> = SafeOmit<
 // at runtime, so the object keeps the inquirer 8 spelling while being typed against inquirer 13.
 export type ListQuestion<A extends Answers = Answers> = SafeOmit<
     QuestionArm<'select', A>,
-    'validate' | 'when' | 'type' | 'name'
+    'validate' | 'when' | 'type'
 > & {
     type: 'list';
-    name: string;
 } & YUIQuestionExtensions &
     YUIValidate<A> &
     YUIWhen<A> &

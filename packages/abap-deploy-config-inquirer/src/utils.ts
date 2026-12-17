@@ -147,7 +147,10 @@ export async function queryPackages(
  * @param statePackage - package from state
  * @returns package name
  */
-export function getPackageAnswer(previousAnswers?: AbapDeployConfigAnswersInternal, statePackage?: string): string {
+export function getPackageAnswer(
+    previousAnswers?: Partial<AbapDeployConfigAnswersInternal>,
+    statePackage?: string
+): string {
     return (
         statePackage ??
         (previousAnswers?.packageInputChoice === PackageInputChoices.ListExistingChoice

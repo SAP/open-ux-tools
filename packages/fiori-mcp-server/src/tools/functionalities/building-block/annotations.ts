@@ -2,7 +2,7 @@ import { FioriAnnotationService, ChangeType } from '@sap-ux/fiori-annotation-api
 import { UIAnnotationTerms } from '@sap-ux/vocabularies-types/vocabularies/UI.js';
 import { convert } from '@sap-ux/annotation-converter';
 import type { ApplicationAccess } from '@sap-ux/project-access';
-import type { Editor } from 'mem-fs-editor';
+import type { MemFsEditor as Editor } from 'mem-fs-editor';
 import type { BuildingBlockType } from '@sap-ux/fe-fpm-writer';
 import { getServiceName } from '../../../page-editor-api/index.js';
 import { logger } from '../../../utils/index.js';
