@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import type { ReactElement } from 'react';
 import { Stack, Text } from '@fluentui/react';
-import { UIMessageBar, UIDialog, UITextInput, UIIconButton, UiIcons, UIMessageBarType } from '@sap-ux/ui-components';
+import type { UIMessageBarType } from '@sap-ux/ui-components';
+import { UIMessageBar, UIDialog, UITextInput, UIIconButton, UiIcons } from '@sap-ux/ui-components';
 import { useDispatch } from 'react-redux';
 import type { InfoCenterItem } from '../../slice.js';
 import { MessageBarType } from '@sap-ux-private/control-property-editor-common';

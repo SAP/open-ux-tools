@@ -147,7 +147,8 @@ describe('InfoCenter Component', () => {
         const messageForDeletion = screen.getByText(/test description 2/i);
         expect(messageForDeletion).toBeInTheDocument();
         fireEvent.mouseOver(messageForDeletion);
-        const messageContainer = messageForDeletion.closest<HTMLElement>('.message-bar') ?? messageForDeletion.parentElement!;
+        const messageContainer =
+            messageForDeletion.closest<HTMLElement>('.message-bar') ?? messageForDeletion.parentElement!;
         const deleteButton = within(messageContainer).getByLabelText(/remove-message/i);
         // Simulate deletion to triger dispatch
         fireEvent.click(deleteButton);
@@ -189,7 +190,8 @@ describe('InfoCenter Component', () => {
         const messageForDeletion = screen.getByText(/test description 2/i);
         expect(messageForDeletion).toBeInTheDocument();
         fireEvent.mouseOver(messageForDeletion);
-        const messageContainer = messageForDeletion.closest<HTMLElement>('.message-bar') ?? messageForDeletion.parentElement!;
+        const messageContainer =
+            messageForDeletion.closest<HTMLElement>('.message-bar') ?? messageForDeletion.parentElement!;
         const deleteButton = within(messageContainer).getByLabelText(/remove-message/i);
         // Simulate deletion to triger dispatch
         fireEvent.click(deleteButton);
