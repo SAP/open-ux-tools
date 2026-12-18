@@ -1,7 +1,7 @@
 import type { AbapTarget } from '@sap-ux/ui5-config';
 import { t } from '../i18n.js';
 import { ABAP_PACKAGE_SEARCH_MAX_RESULTS } from '../constants.js';
-import { queryPackages } from '../utils.js';
+import { queryPackages, encodeUniqueSystemChoice, decodeUniqueSystemChoice } from '../utils.js';
 import { PromptState } from './prompt-state.js';
 import LoggerHelper from '../logger-helper.js';
 import { getDisplayName, isAbapEnvironmentOnBtp, type Destinations } from '@sap-ux/btp-utils';
@@ -16,10 +16,10 @@ import {
     type BackendTarget,
     type SystemConfig
 } from '../types.js';
-import { AuthenticationType, type BackendSystem } from '@sap-ux/store';
+import { AuthenticationType, SystemType, type BackendSystem } from '@sap-ux/store';
 import type { ChoiceOptions } from '@sap-ux/inquirer-common';
 import { getBackendSystemDisplayName, getSystemDisplayName } from '@sap-ux/fiori-generator-shared';
-import type { AbapServiceProvider } from '@sap-ux/axios-extension';
+import type { AbapServiceProvider, AdaptationProjectType } from '@sap-ux/axios-extension';
 
 /**
  * Normalizes a URL by trimming whitespace and removing any trailing slash.
@@ -105,10 +105,12 @@ async function getBackendTargetChoices(
             name: isDefault
                 ? `${getBackendSystemDisplayName(system)} (Source system)`
                 : (getBackendSystemDisplayName(system) ?? ''),
-            value: system.url,
+            value: encodeUniqueSystemChoice(system.url, system.client),
             isDefault,
             scp: !!system.serviceKeys, // legacy service key store entries
-            isAbapCloud: system.authenticationType === AuthenticationType.ReentranceTicket,
+            isAbapCloud: system.systemType === SystemType.AbapCloud,
+            systemType: system.systemType,
+            authenticationType: system.authenticationType,
             client: system.client
         };
     });
@@ -119,17 +121,19 @@ async function getBackendTargetChoices(
     // Insert it as the first real choice (after the "Enter URL" option).
     if (!matchedSystem && targetUrl && target && backendTarget?.systemName) {
         const user = await (backendTarget.serviceProvider as AbapServiceProvider)?.user();
-        const isAbapCloud = target.scp || target.authenticationType === AuthenticationType.ReentranceTicket;
+        const isAbapCloud = target.scp || target.systemType === SystemType.AbapCloud;
         choices.splice(1, 0, {
             name: `${getSystemDisplayName(
                 backendTarget.systemName,
                 user,
                 isAbapCloud ? 'ABAPCloud' : undefined // scp is retained for legacy app yaml entries
             )} (Source system)`,
-            value: targetUrl,
+            value: encodeUniqueSystemChoice(targetUrl, target.client),
             isDefault: true,
             scp: target.scp,
-            isAbapCloud: target.authenticationType === AuthenticationType.ReentranceTicket,
+            isAbapCloud: target.systemType === SystemType.AbapCloud,
+            systemType: target.systemType,
+            authenticationType: target.authenticationType,
             client: target.client
         });
     }
@@ -143,12 +147,14 @@ async function getBackendTargetChoices(
  * @param destinations - destinations retrieved from BTP
  * @param backendTarget - backend target used previously (may not be saved in store)
  * @param backendSystems - backend systems retrieved from store
+ * @param adpProjectType - when set, on-premise reentrance-ticket systems are excluded
  * @returns choices for ABAP systems
  */
 export async function getAbapSystemChoices(
     destinations?: Destinations,
     backendTarget?: BackendTarget,
-    backendSystems?: BackendSystem[]
+    backendSystems?: BackendSystem[],
+    adpProjectType?: AdaptationProjectType
 ): Promise<AbapSystemChoice[]> {
     let choices: AbapSystemChoice[] = [];
     try {
@@ -156,6 +162,15 @@ export async function getAbapSystemChoices(
             choices = getDestinationChoices(destinations);
         } else if (backendSystems) {
             choices = await getBackendTargetChoices(backendTarget, backendSystems);
+            if (adpProjectType !== undefined) {
+                choices = choices.filter(
+                    (choice) =>
+                        !(
+                            choice.systemType === SystemType.AbapOnPrem &&
+                            choice.authenticationType === AuthenticationType.ReentranceTicket
+                        )
+                );
+            }
         }
     } catch {
         LoggerHelper.logger.error(t('errors.abapSystemChoices'));
@@ -246,7 +261,7 @@ export function updatePromptStateUrl(
     let targetSystemChoice: string | undefined;
     if (previousAnswers?.targetSystem && previousAnswers.targetSystem !== TargetSystemType.Url) {
         try {
-            targetSystemChoice = new URL(previousAnswers.targetSystem).origin;
+            targetSystemChoice = new URL(decodeUniqueSystemChoice(previousAnswers.targetSystem).url).origin;
         } catch {
             targetSystemChoice = previousAnswers.targetSystem; // if it's not a valid URL, use the raw value
         }

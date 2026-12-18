@@ -4,7 +4,7 @@
 import { Severity } from '@sap-devx/yeoman-ui-types';
 import { type InputQuestion } from '@sap-ux/inquirer-common';
 import type { OdataVersion } from '@sap-ux/odata-service-writer';
-import { AuthenticationType, BackendSystem, getBackendSystemType } from '@sap-ux/store';
+import { AuthenticationType, BackendSystem, SystemType, getBackendSystemType } from '@sap-ux/store';
 import type { Answers } from 'inquirer';
 import { t } from '../../../../i18n.js';
 import type { ConnectedSystem } from '../../../../types.js';
@@ -192,10 +192,13 @@ export function getUserSystemNameQuestion(
                         password: shouldStoreCreds ? connectValidator.axiosConfig?.auth?.password : undefined,
                         serviceKeys: connectValidator.serviceInfo, // This will not be persisted and is only used to determine cached connection equality for CF provided uaa keys
                         userDisplayName: connectValidator.connectedUserName,
-                        systemType: getBackendSystemType({
-                            serviceKeys: connectValidator.serviceInfo,
-                            authenticationType: connectValidator.systemAuthType
-                        } as BackendSystem),
+                        // on-prem reentrance ticket systems cannot be
+                        // created through this UI path yet
+                        systemType:
+                            getBackendSystemType({
+                                serviceKeys: connectValidator.serviceInfo,
+                                authenticationType: connectValidator.systemAuthType
+                            } as BackendSystem) ?? SystemType.AbapOnPrem,
                         connectionType: 'abap_catalog'
                     });
                     PromptState.odataService.connectedSystem.backendSystem = backendSystem;

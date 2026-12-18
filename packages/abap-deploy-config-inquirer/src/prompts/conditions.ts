@@ -14,7 +14,7 @@ import {
     type TransportListItem,
     type UI5AbapRepoPromptOptions
 } from '../types.js';
-import { findBackendSystemByUrl, initTransportConfig } from '../utils.js';
+import { findBackendSystemByUrl, initTransportConfig, decodeUniqueSystemChoice } from '../utils.js';
 import { PromptState } from './prompt-state.js';
 
 /**
@@ -44,7 +44,9 @@ export function showScpQuestion(previousAnswers: AbapDeployConfigAnswersInternal
     let isSystemUnknown = false;
 
     if (previousAnswers.url && previousAnswers.url.length > 0) {
-        const backendSystem = findBackendSystemByUrl(previousAnswers.targetSystem ?? previousAnswers.url);
+        const backendSystem = findBackendSystemByUrl(
+            decodeUniqueSystemChoice(previousAnswers.targetSystem ?? previousAnswers.url ?? '').url
+        );
         if (!backendSystem) {
             isSystemUnknown = true;
         }
