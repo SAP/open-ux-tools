@@ -3,7 +3,6 @@
     "mcpServers": {
         "fiori-mcp": {
             "type": "stdio",
-            "timeout": 600,
             "command": "npx",
             "args": [
                 "-y",

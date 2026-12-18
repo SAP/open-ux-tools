@@ -1,5 +1,17 @@
 # @sap-ux/fiori-tools-plugin
 
+## 1.17.27
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- remove timeout field from MCP manifests and drop missing sap-fiori-building-blocks skill reference [[ad1ef3e](https://github.com/SAP/open-ux-tools/commit/ad1ef3e40f60154f8d7bbe69bb7751d06db87d8a)]
+
 ## 1.17.26
 
 ### Patch Changes
