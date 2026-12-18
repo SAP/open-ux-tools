@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 
-const mockLstatSync = jest.fn<(path: string) => { isSymbolicLink(): boolean }>();
+const mockLstatSync = jest.fn<(path: string) => { isSymbolicLink(): boolean; isFile(): boolean; nlink: number }>();
 const mockRealpathSync = jest.fn<(path: string) => string>();
 const mockMkdirSync = jest.fn<(path: string, options: { recursive: boolean }) => void>();
 const mockWriteFileSync = jest.fn<(path: string, data: string, encoding: string) => void>();
@@ -29,23 +29,26 @@ const inApp = (...parts: string[]): string => join(APP_PATH, ...parts);
  * - `links`: directory links (path → real target); also applied to everything below the link
  * - `dangling`: links whose target does not exist
  * - `fileLinks`: paths that are symlinks to files
+ * - `hardLinks`: regular files with a second hard link
  */
 interface FakeFs {
     existing?: string[];
     links?: Record<string, string>;
     dangling?: string[];
     fileLinks?: string[];
+    hardLinks?: string[];
 }
 
 const enoent = (path: string): Error => Object.assign(new Error(`ENOENT: ${path}`), { code: 'ENOENT' });
 
-function setupFs({ existing = [], links = {}, dangling = [], fileLinks = [] }: FakeFs): void {
-    const present = new Set([...existing, ...Object.keys(links), ...dangling, ...fileLinks]);
+function setupFs({ existing = [], links = {}, dangling = [], fileLinks = [], hardLinks = [] }: FakeFs): void {
+    const present = new Set([...existing, ...Object.keys(links), ...dangling, ...fileLinks, ...hardLinks]);
     mockLstatSync.mockImplementation((path) => {
         if (!present.has(path)) {
             throw enoent(path);
         }
-        return { isSymbolicLink: () => fileLinks.includes(path) || path in links || dangling.includes(path) };
+        const isLink = fileLinks.includes(path) || path in links || dangling.includes(path);
+        return { isSymbolicLink: () => isLink, isFile: () => !isLink, nlink: hardLinks.includes(path) ? 2 : 1 };
     });
     mockRealpathSync.mockImplementation((path) => {
         if (dangling.includes(path)) {
@@ -172,6 +175,14 @@ describe('ai-response/writer', () => {
 
             test('rejects a target file that is a symlink', () => {
                 setupFs({ existing: [...projectDirs, coding], fileLinks: [fullPath] });
+
+                expect(() => writeExtractedFile(APP_PATH, file, relativePath)).toThrow(PathTraversalError);
+                expect(mockMkdirSync).not.toHaveBeenCalled();
+                expect(mockWriteFileSync).not.toHaveBeenCalled();
+            });
+
+            test('rejects a target file that is a hard link', () => {
+                setupFs({ existing: [...projectDirs, coding], hardLinks: [fullPath] });
 
                 expect(() => writeExtractedFile(APP_PATH, file, relativePath)).toThrow(PathTraversalError);
                 expect(mockMkdirSync).not.toHaveBeenCalled();

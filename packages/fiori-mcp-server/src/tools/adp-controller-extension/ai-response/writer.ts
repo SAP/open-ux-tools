@@ -74,14 +74,15 @@ function getNearestExistingAncestor(path: string): string {
 }
 
 /**
- * Checks whether `path` is itself a symlink. Missing paths return false.
+ * Checks whether `path` is a symlink or a hard-linked file. Missing paths return false.
  *
  * @param path Absolute path to check.
- * @returns True if `path` is a symbolic link.
+ * @returns True if `path` is a symbolic link or a file with more than one hard link.
  */
-function isSymlink(path: string): boolean {
+function isLinkedFile(path: string): boolean {
     try {
-        return lstatSync(path).isSymbolicLink();
+        const stats = lstatSync(path);
+        return stats.isSymbolicLink() || (stats.isFile() && stats.nlink > 1);
     } catch {
         return false;
     }
@@ -95,13 +96,13 @@ function isSymlink(path: string): boolean {
  * @param file Extracted file produced by the parser.
  * @param relativePath Path relative to `appPath` where the file should be written.
  * @throws {PathTraversalError} If an existing parent resolves outside `appPath` via a symlink,
- *   or the target file is a symlink.
+ *   or the target file is a symlink or hard link.
  */
 export function writeExtractedFile(appPath: string, file: ExtractedFile, relativePath: string): void {
     const fullPath = join(appPath, relativePath);
     const realRoot = realpathSync(appPath);
     const realAncestor = realpathSync(getNearestExistingAncestor(dirname(fullPath)));
-    if (!isInside(realRoot, realAncestor) || isSymlink(fullPath)) {
+    if (!isInside(realRoot, realAncestor) || isLinkedFile(fullPath)) {
         throw new PathTraversalError(appPath, relativePath);
     }
     mkdirSync(dirname(fullPath), { recursive: true });
