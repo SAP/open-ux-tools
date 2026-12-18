@@ -15,12 +15,13 @@ jest.unstable_mockModule('@sap-ux/project-input-validator', () => ({
 }));
 
 const mockUi5VersionsGrouped = jest.fn() as jest.Mock;
-const mockSearchChoices = jest.fn() as jest.Mock;
 const mockAddi18nResourceBundle = jest.fn() as jest.Mock;
+
+const { searchChoices: actualSearchChoices } = await import('@sap-ux/inquirer-common');
 
 jest.unstable_mockModule('@sap-ux/inquirer-common', () => ({
     ui5VersionsGrouped: mockUi5VersionsGrouped,
-    searchChoices: mockSearchChoices,
+    searchChoices: actualSearchChoices,
     addi18nResourceBundle: mockAddi18nResourceBundle
 }));
 
@@ -47,7 +48,6 @@ describe('Enhanced Prompting Tests', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockUi5VersionsGrouped.mockReturnValue(mockVersionChoices);
-        mockSearchChoices.mockReturnValue(mockVersionChoices);
     });
 
     describe('getQuestions - Comprehensive Testing', () => {
@@ -276,18 +276,16 @@ describe('Enhanced Prompting Tests', () => {
                 expect(mockUi5VersionsGrouped).toHaveBeenCalledWith(mockUI5Versions, true);
             });
 
-            it('should handle search functionality for autocomplete', () => {
+            it('should handle search functionality for autocomplete', async () => {
                 const options: UI5LibraryPromptOptions = { useAutocomplete: true };
-                const filteredChoices = [{ name: '1.120.0', value: '1.120.0' }];
-                mockSearchChoices.mockReturnValue(filteredChoices);
 
                 const questions = getQuestions(mockUI5Versions, options);
                 const ui5VersionQ = questions[3] as any;
 
-                const result = ui5VersionQ.source({}, '1.120');
+                // The autocomplete `source` fuzzy-filters the grouped choices by name
+                const result = await ui5VersionQ.source(undefined, '1.120');
 
-                expect(result).toEqual(filteredChoices);
-                expect(mockSearchChoices).toHaveBeenCalledWith('1.120', mockVersionChoices);
+                expect(result).toEqual([{ name: '1.120.0 (Maintained, Default)', value: '1.120.0' }]);
             });
         });
 
@@ -341,7 +339,6 @@ describe('Enhanced Prompting Tests', () => {
                 const ui5VersionQ = questions[3] as any;
                 expect(ui5VersionQ.type).toBe('autocomplete');
 
-                (ui5VersionQ.choices as Function)();
                 expect(mockUi5VersionsGrouped).toHaveBeenCalledWith(mockUI5Versions, true);
             });
 

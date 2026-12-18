@@ -106,7 +106,7 @@ jobs:
                   COMMIT_SHA: ${{ steps.version.outputs.sha }}
               run: |
                   python3 - <<'PYEOF'
-                  import json, os
+                  import json, os, sys
 
                   version = os.environ["VERSION"]
                   sha = os.environ["COMMIT_SHA"]
@@ -115,11 +115,17 @@ jobs:
                   with open(path) as f:
                       data = json.load(f)
 
+                  found = False
                   for entry in data:
                       if entry.get("name") == "sap-ux-fiori-tools":
                           entry["version"] = version
                           entry["source"]["sha"] = sha
+                          found = True
                           break
+
+                  if not found:
+                      print("ERROR: sap-ux-fiori-tools not found in external.json — plugin may need to be manually re-listed at https://github.com/github/awesome-copilot/issues/new?template=external-plugin.yml", file=sys.stderr)
+                      sys.exit(1)
 
                   with open(path, "w") as f:
                       json.dump(data, f, indent=2, ensure_ascii=False)

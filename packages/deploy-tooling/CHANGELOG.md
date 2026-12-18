@@ -1,5 +1,13 @@
 # @sap-ux/deploy-tooling
 
+## 1.0.72
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.66 → 1.1.0
+
 ## 1.0.71
 
 ### Patch Changes
