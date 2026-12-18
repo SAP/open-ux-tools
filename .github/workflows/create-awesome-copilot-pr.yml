@@ -81,24 +81,13 @@ jobs:
                     echo "Minor or major bump — publishing immediately"
                     echo "publish=true" >> "$GITHUB_OUTPUT"
                   else
-                    # Patch bump — only publish on the configured day of the week
                     TODAY=$(date +%A)
                     echo "Today is ${TODAY}, patch publish day is ${PATCH_PUBLISH_DAY}"
-                    if [ "$TODAY" != "$PATCH_PUBLISH_DAY" ]; then
-                      echo "Not ${PATCH_PUBLISH_DAY} — skipping patch bump"
-                      echo "publish=false" >> "$GITHUB_OUTPUT"
+                    if [ "$TODAY" = "$PATCH_PUBLISH_DAY" ]; then
+                      echo "publish=true" >> "$GITHUB_OUTPUT"
                     else
-                      # It's the right day — check if any patch bumps landed since last week
-                      PLUGIN_PATH="plugins-coding-agents/fiori/plugin.json"
-                      LAST_WEEK=$(date -d "7 days ago" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -v-7d +%Y-%m-%dT%H:%M:%SZ)
-                      RECENT_BUMPS=$(gh api "repos/SAP/open-ux-tools/commits?path=${PLUGIN_PATH}&since=${LAST_WEEK}&per_page=5" --jq 'length')
-                      echo "Patch bumps to plugin.json in the last 7 days: ${RECENT_BUMPS}"
-                      if [ "${RECENT_BUMPS}" -gt 0 ]; then
-                        echo "publish=true" >> "$GITHUB_OUTPUT"
-                      else
-                        echo "No new versions since last ${PATCH_PUBLISH_DAY} — skipping"
-                        echo "publish=false" >> "$GITHUB_OUTPUT"
-                      fi
+                      echo "Patch bump — not ${PATCH_PUBLISH_DAY}, skipping"
+                      echo "publish=false" >> "$GITHUB_OUTPUT"
                     fi
                   fi
 
