@@ -334,6 +334,16 @@ describe('getAbapTargetPrompts', () => {
                     "systemType": "OnPrem",
                     "value": "https://mock.url.target4.com{client=104}",
                   },
+                  Object {
+                    "authenticationType": "reentranceTicket",
+                    "client": "105",
+                    "isAbapCloud": false,
+                    "isDefault": false,
+                    "name": "target5 [mockUser5]",
+                    "scp": false,
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target5.com{client=105}",
+                  },
                 ]
             `);
         } else {

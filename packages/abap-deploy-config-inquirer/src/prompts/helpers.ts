@@ -16,10 +16,10 @@ import {
     type BackendTarget,
     type SystemConfig
 } from '../types.js';
-import { SystemType, type BackendSystem } from '@sap-ux/store';
+import { AuthenticationType, SystemType, type BackendSystem } from '@sap-ux/store';
 import type { ChoiceOptions } from '@sap-ux/inquirer-common';
 import { getBackendSystemDisplayName, getSystemDisplayName } from '@sap-ux/fiori-generator-shared';
-import type { AbapServiceProvider } from '@sap-ux/axios-extension';
+import type { AbapServiceProvider, AdaptationProjectType } from '@sap-ux/axios-extension';
 
 /**
  * Normalizes a URL by trimming whitespace and removing any trailing slash.
@@ -147,12 +147,14 @@ async function getBackendTargetChoices(
  * @param destinations - destinations retrieved from BTP
  * @param backendTarget - backend target used previously (may not be saved in store)
  * @param backendSystems - backend systems retrieved from store
+ * @param adpProjectType - when set, on-premise reentrance-ticket systems are excluded
  * @returns choices for ABAP systems
  */
 export async function getAbapSystemChoices(
     destinations?: Destinations,
     backendTarget?: BackendTarget,
-    backendSystems?: BackendSystem[]
+    backendSystems?: BackendSystem[],
+    adpProjectType?: AdaptationProjectType
 ): Promise<AbapSystemChoice[]> {
     let choices: AbapSystemChoice[] = [];
     try {
@@ -160,6 +162,15 @@ export async function getAbapSystemChoices(
             choices = getDestinationChoices(destinations);
         } else if (backendSystems) {
             choices = await getBackendTargetChoices(backendTarget, backendSystems);
+            if (adpProjectType !== undefined) {
+                choices = choices.filter(
+                    (choice) =>
+                        !(
+                            choice.systemType === SystemType.AbapOnPrem &&
+                            choice.authenticationType === AuthenticationType.ReentranceTicket
+                        )
+                );
+            }
         }
     } catch {
         LoggerHelper.logger.error(t('errors.abapSystemChoices'));

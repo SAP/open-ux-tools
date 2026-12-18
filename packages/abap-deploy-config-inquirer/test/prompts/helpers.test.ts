@@ -24,6 +24,7 @@ const { initI18n, t } = await import('../../src/i18n.js');
 const { PromptState } = await import('../../src/prompts/prompt-state.js');
 const { getAbapSystemChoices, getPackageChoices, shouldRunValidation, updatePromptStateUrl } =
     await import('../../src/prompts/helpers.js');
+const { AdaptationProjectType } = await import('@sap-ux/axios-extension');
 
 describe('helpers', () => {
     beforeAll(async () => {
@@ -85,6 +86,16 @@ describe('helpers', () => {
                     "scp": false,
                     "systemType": "OnPrem",
                     "value": "https://mock.url.target4.com{client=104}",
+                  },
+                  Object {
+                    "authenticationType": "reentranceTicket",
+                    "client": "105",
+                    "isAbapCloud": false,
+                    "isDefault": false,
+                    "name": "target5 [mockUser5]",
+                    "scp": false,
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target5.com{client=105}",
                   },
                 ]
             `);
@@ -165,6 +176,16 @@ describe('helpers', () => {
                     "systemType": "OnPrem",
                     "value": "https://mock.url.target4.com{client=104}",
                   },
+                  Object {
+                    "authenticationType": "reentranceTicket",
+                    "client": "105",
+                    "isAbapCloud": false,
+                    "isDefault": false,
+                    "name": "target5 [mockUser5]",
+                    "scp": false,
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target5.com{client=105}",
+                  },
                 ]
             `);
         });
@@ -217,8 +238,46 @@ describe('helpers', () => {
                     "systemType": "OnPrem",
                     "value": "https://mock.url.target4.com{client=104}",
                   },
+                  Object {
+                    "authenticationType": "reentranceTicket",
+                    "client": "105",
+                    "isAbapCloud": false,
+                    "isDefault": false,
+                    "name": "target5 [mockUser5]",
+                    "scp": false,
+                    "systemType": "OnPrem",
+                    "value": "https://mock.url.target5.com{client=105}",
+                  },
                 ]
             `);
+        });
+
+        it('should exclude on-premise reentrance-ticket systems when adpProjectType is set', async () => {
+            for (const adpProjectType of [AdaptationProjectType.ON_PREMISE, AdaptationProjectType.CLOUD_READY]) {
+                const systemChoices = await getAbapSystemChoices(
+                    undefined,
+                    undefined,
+                    mockTargetSystems,
+                    adpProjectType
+                );
+                const onPremReentChoice = systemChoices.find(
+                    (c) => c.systemType === 'OnPrem' && c.authenticationType === 'reentranceTicket'
+                );
+                expect(onPremReentChoice).toBeUndefined();
+                // Other on-premise systems should remain
+                const onPremBasicChoices = systemChoices.filter(
+                    (c) => c.systemType === 'OnPrem' && c.authenticationType === 'basic'
+                );
+                expect(onPremBasicChoices.length).toBeGreaterThan(0);
+            }
+        });
+
+        it('should include all systems when adpProjectType is not set', async () => {
+            const systemChoices = await getAbapSystemChoices(undefined, undefined, mockTargetSystems);
+            const onPremReentChoice = systemChoices.find(
+                (c) => c.systemType === 'OnPrem' && c.authenticationType === 'reentranceTicket'
+            );
+            expect(onPremReentChoice).toBeDefined();
         });
     });
 
