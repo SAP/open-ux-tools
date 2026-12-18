@@ -1,4 +1,4 @@
-import type { AuthenticationType } from '@sap-ux/store';
+import type { AuthenticationType, SystemType } from '@sap-ux/store';
 
 export * from './ui5yaml.js';
 export * from './middlewares.js';
@@ -21,6 +21,7 @@ export interface UrlAbapTarget {
     client?: string;
     scp?: boolean;
     authenticationType?: AuthenticationType;
+    systemType?: SystemType;
 }
 
 export interface DestinationAbapTarget {

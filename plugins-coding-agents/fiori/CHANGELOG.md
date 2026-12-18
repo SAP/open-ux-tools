@@ -1,5 +1,41 @@
 # @sap-ux/fiori-tools-plugin
 
+## 1.17.28
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
+## 1.17.27
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- remove timeout field from MCP manifests and drop missing sap-fiori-building-blocks skill reference [[ad1ef3e](https://github.com/SAP/open-ux-tools/commit/ad1ef3e40f60154f8d7bbe69bb7751d06db87d8a)]
+
+## 1.17.26
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-17
+
+#### Bug Fixes
+
+- replace symlinks with regular files, remove --ignore-scripts from .mcp.json [[7e8d60d](https://github.com/SAP/open-ux-tools/commit/7e8d60d30fcd99d3d0ee3e01a6a9734e79917a98)]
+
 ## 1.17.25
 
 ### Patch Changes

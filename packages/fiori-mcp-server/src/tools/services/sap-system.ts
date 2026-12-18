@@ -1,8 +1,14 @@
 import type { BackendSystem, BackendSystemKey } from '@sap-ux/store';
 import type { AxiosRequestConfig, ODataService } from '@sap-ux/axios-extension';
 
-import { AbapCloudEnvironment, AbapServiceProvider, TlsPatch, createForAbapOnCloud } from '@sap-ux/axios-extension';
-import { getService, getSapToolsDirectory } from '@sap-ux/store';
+import {
+    AbapCloudEnvironment,
+    AbapServiceProvider,
+    TlsPatch,
+    createForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket
+} from '@sap-ux/axios-extension';
+import { getService, getSapToolsDirectory, SystemType } from '@sap-ux/store';
 import { parse as parseEdmx } from '@sap-ux/edmx-parser';
 import { logger } from '../../utils/index.js';
 import {
@@ -171,6 +177,9 @@ function findSapSystem(
  */
 export function createAbapServiceProvider(backendSystem: BackendSystem): AbapServiceProvider {
     if (backendSystem.authenticationType === 'reentranceTicket' || backendSystem.serviceKeys) {
+        if (backendSystem.systemType === SystemType.AbapOnPrem) {
+            return createForAbapOnPremWithReentranceTicket({ url: backendSystem.url, client: backendSystem.client });
+        }
         return createForAbapOnCloud({
             environment: AbapCloudEnvironment.EmbeddedSteampunk,
             url: backendSystem.url

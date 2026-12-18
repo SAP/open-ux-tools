@@ -9,6 +9,7 @@ import type {
     YUIQuestion
 } from '@sap-ux/inquirer-common';
 import type { IMessageSeverity } from '@sap-devx/yeoman-ui-types';
+import type { AuthenticationType, SystemType } from '@sap-ux/store';
 
 export const enum TargetSystemType {
     Url = 'Url'
@@ -55,6 +56,8 @@ export interface AbapSystemChoice {
     client?: string;
     isDefault?: boolean;
     isAbapCloud?: boolean;
+    systemType?: SystemType;
+    authenticationType?: AuthenticationType;
 }
 
 /**
@@ -264,6 +267,8 @@ export interface AbapDeployConfigAnswersInternal extends AbapDeployConfigAnswers
     clientChoice?: string;
     username?: string;
     isAbapCloud?: boolean;
+    systemType?: SystemType;
+    authenticationType?: AuthenticationType;
     packageInputChoice?: PackageInputChoices;
     packageManual?: string;
     packageAutocomplete?: string;

@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig, ServiceInfo } from '@sap-ux/axios-extension';
-import type { AuthenticationType } from '@sap-ux/store';
+import type { AuthenticationType, SystemType } from '@sap-ux/store';
 
 export interface UrlAbapTarget {
     url: string;
@@ -7,6 +7,7 @@ export interface UrlAbapTarget {
     client?: string;
     scp?: boolean;
     authenticationType?: AuthenticationType;
+    systemType?: SystemType;
     serviceKey?: ServiceInfo;
     params?: AxiosRequestConfig['params'];
 }

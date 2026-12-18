@@ -6,7 +6,8 @@ const mockGetAll = jest.fn<any>();
 const mockGetServiceStore = jest.fn<any>().mockResolvedValue({ getAll: mockGetAll });
 jest.unstable_mockModule('@sap-ux/store', () => ({
     getService: mockGetServiceStore,
-    getSapToolsDirectory: () => '/mock/.saptools'
+    getSapToolsDirectory: () => '/mock/.saptools',
+    SystemType: { AbapCloud: 'AbapCloud', AbapOnPrem: 'OnPrem', Generic: 'Generic' }
 }));
 
 const mockListDestinations = jest.fn<any>();
@@ -28,13 +29,17 @@ const mockTlsIsPatchRequired = jest.fn<any>().mockReturnValue(false);
 const mockTlsApply = jest.fn<any>();
 
 const mockCreateForAbapOnCloud = jest.fn<any>().mockImplementation(() => new (mockAbapServiceProvider as any)());
+const mockCreateForAbapOnPremWithReentranceTicket = jest
+    .fn<any>()
+    .mockImplementation(() => new (mockAbapServiceProvider as any)());
 
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     AbapServiceProvider: mockAbapServiceProvider,
     AbapCloudEnvironment: { EmbeddedSteampunk: 'EmbeddedSteampunk' },
     ODataVersion: { v4: 'v4' },
     TlsPatch: { isPatchRequired: mockTlsIsPatchRequired, apply: mockTlsApply },
-    createForAbapOnCloud: mockCreateForAbapOnCloud
+    createForAbapOnCloud: mockCreateForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket: mockCreateForAbapOnPremWithReentranceTicket
 }));
 
 const mockParseEdmx = jest.fn<any>();
@@ -310,6 +315,17 @@ describe('getServiceMetadata — VSCode', () => {
             environment: 'EmbeddedSteampunk',
             url: SYSTEM_A.url
         });
+        expect(mockMetadata).toHaveBeenCalledTimes(1);
+    });
+
+    test('on-prem reentranceTicket system: uses createForAbapOnPremWithReentranceTicket', async () => {
+        const onPremReentranceSystem = { ...SYSTEM_A, authenticationType: 'reentranceTicket', systemType: 'OnPrem' };
+        await getServiceMetadata(onPremReentranceSystem as any, '/sap/svc/');
+        expect(mockCreateForAbapOnPremWithReentranceTicket).toHaveBeenCalledWith({
+            url: SYSTEM_A.url,
+            client: SYSTEM_A.client
+        });
+        expect(mockCreateForAbapOnCloud).not.toHaveBeenCalled();
         expect(mockMetadata).toHaveBeenCalledTimes(1);
     });
 

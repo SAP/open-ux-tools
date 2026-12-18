@@ -11,6 +11,7 @@ import type {
 import {
     AbapCloudEnvironment,
     createForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket,
     createForAbap,
     createForDestination
 } from '@sap-ux/axios-extension';
@@ -25,7 +26,7 @@ import { isAppStudio, listDestinations } from '@sap-ux/btp-utils';
 import { questions } from './prompts.js';
 import prompts from 'prompts';
 import { readFileSync } from 'node:fs';
-import { AuthenticationType } from '@sap-ux/store';
+import { AuthenticationType, SystemType } from '@sap-ux/store';
 
 /**
  * Check if it is a url target.
@@ -147,13 +148,7 @@ async function createAbapOnPremServiceProvider(
     if (!options.auth) {
         await resolveOnPremCredentials(options, target, prompt, logger);
     }
-    return target.authenticationType === AuthenticationType.ReentranceTicket
-        ? createForAbapOnCloud({
-              ...options,
-              ...target,
-              environment: AbapCloudEnvironment.EmbeddedSteampunk
-          })
-        : createForAbap(options);
+    return createForAbap(options);
 }
 
 /**
@@ -221,11 +216,18 @@ export async function createAbapServiceProvider(
         if (target.scp || target.serviceKey) {
             provider = await createAbapCloudServiceProvider(options, target, prompt, logger);
         } else if (target.authenticationType === AuthenticationType.ReentranceTicket) {
-            provider = createForAbapOnCloud({
-                ignoreCertErrors: options.ignoreCertErrors,
-                environment: AbapCloudEnvironment.EmbeddedSteampunk,
-                ...target
-            });
+            provider =
+                target.systemType === SystemType.AbapOnPrem
+                    ? createForAbapOnPremWithReentranceTicket({
+                          url: target.url,
+                          client: target.client,
+                          ignoreCertErrors: options.ignoreCertErrors
+                      })
+                    : createForAbapOnCloud({
+                          ignoreCertErrors: options.ignoreCertErrors,
+                          environment: AbapCloudEnvironment.EmbeddedSteampunk,
+                          ...target
+                      });
         } else {
             options.baseURL = target.url;
             if (target.client) {

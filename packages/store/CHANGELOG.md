@@ -1,5 +1,13 @@
 # @sap-ux/store
 
+## 2.0.10
+
+### Patch Changes
+
+#### Bug Fixes
+
+- getBackendSystemType returns OnPrem for reentrance ticket systems with explicit OnPrem systemType [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
 ## 2.0.9
 
 ### Patch Changes

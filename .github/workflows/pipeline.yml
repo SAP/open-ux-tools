@@ -70,6 +70,8 @@ jobs:
             - name: Run lint on forks
               if: github.event.pull_request.head.repo.full_name != github.repository
               run: pnpm run lint
+            - name: Lint plugin skills and check README sync
+              run: node plugins-coding-agents/fiori/scripts/lint-skills.mjs
             - name: Run unit tests
               run: pnpm run test --tuiAutoExit
               env:

@@ -45,12 +45,14 @@ const mockCreateForAbap = jest.fn((...args: Parameters<typeof actualAxiosExtensi
     return asp;
 });
 const mockCreateForAbapOnCloud = jest.fn().mockImplementation(() => mockAbapServiceProvider);
+const mockCreateForAbapOnPremWithReentranceTicket = jest.fn().mockImplementation(() => mockAbapServiceProvider);
 const mockCreateForDestination = jest.fn(actualAxiosExtension.createForDestination);
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     ...actualAxiosExtension,
     create: mockCreate,
     createForAbap: mockCreateForAbap,
     createForAbapOnCloud: mockCreateForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket: mockCreateForAbapOnPremWithReentranceTicket,
     createForDestination: mockCreateForDestination,
     AbapServiceProvider: jest.fn().mockImplementation(() => mockAbapServiceProvider)
 }));
@@ -1094,7 +1096,6 @@ describe('ConnectionValidator', () => {
                 url: 'https://system1:12345/',
                 authenticationType: 'reentranceTicket',
                 userDisplayName: 'user1',
-                client: '001',
                 systemType: 'AbapCloud',
                 connectionType: 'abap_catalog'
             }
@@ -1123,6 +1124,34 @@ describe('ConnectionValidator', () => {
 
         expect(connectValResult).toEqual(true);
         expect(checkUrlSpy).not.toHaveBeenCalled();
+
+        // On-prem reentrance ticket with client, prevent re-authentication when url + client match
+        const onPremValidator = new ConnectionValidator();
+        const onPremCheckUrlSpy = jest.spyOn(onPremValidator as any, 'checkUrl');
+        const onPremCachedSystem: ConnectedSystem = {
+            serviceProvider: {
+                catalog: catalogServiceMock
+            } as unknown as AbapServiceProvider,
+            backendSystem: {
+                name: 'system1',
+                url: 'https://system1:12345/',
+                authenticationType: 'reentranceTicket',
+                userDisplayName: 'user1',
+                client: '001',
+                systemType: 'OnPrem',
+                connectionType: 'abap_catalog'
+            }
+        };
+        onPremValidator.setConnectedSystem(onPremCachedSystem);
+        expect(onPremValidator.validatedClient).toEqual('001');
+
+        const onPremResult = await onPremValidator.validateUrl(onPremCachedSystem.backendSystem!.url, {
+            isSystem: true,
+            systemAuthType: 'reentranceTicket',
+            sapClient: '001'
+        });
+        expect(onPremResult).toEqual(true);
+        expect(onPremCheckUrlSpy).not.toHaveBeenCalled();
 
         // Service Keys, prevent re-authentication
         cachedConnectedSystem = {
@@ -1168,5 +1197,60 @@ describe('ConnectionValidator', () => {
         errorHandler.setCurrentError(ERROR_TYPE.AUTH);
         connectValidator.resetConnectionState();
         expect(errorHandler.hasError()).toBe(false);
+    });
+
+    test('should use createForAbapOnPremWithReentranceTicket for on-prem reentrance ticket systems', async () => {
+        const connectValidator = new ConnectionValidator();
+        connectValidator.systemAuthType = 'reentranceTicket';
+
+        const result = await connectValidator.validateUrl('https://example.com:44300', {
+            isSystem: true,
+            systemType: 'OnPrem',
+            sapClient: '100'
+        });
+
+        expect(result).toBe(true);
+        expect(mockCreateForAbapOnPremWithReentranceTicket).toHaveBeenCalledWith(
+            expect.objectContaining({
+                url: 'https://example.com:44300',
+                client: '100'
+            })
+        );
+        expect(mockCreateForAbapOnCloud).not.toHaveBeenCalled();
+        expect(connectValidator.systemType).toBe('OnPrem');
+        expect(connectValidator.validatedClient).toBe('100');
+    });
+
+    test('should bypass url cache and re-validate when sapClient differs from validatedClient', async () => {
+        const connectValidator = new ConnectionValidator();
+        connectValidator.systemAuthType = 'reentranceTicket';
+        // Prime the cache with client 000
+        (connectValidator as any)._validatedUrl = 'https://example.com:44300';
+        (connectValidator as any)._validatedClient = '000';
+        connectValidator.validity.reachable = true;
+
+        const checkUrlSpy = jest.spyOn(connectValidator as any, 'checkUrl');
+
+        // Same URL, different client — cache must be bypassed
+        await connectValidator.validateUrl('https://example.com:44300', {
+            isSystem: true,
+            systemType: 'OnPrem',
+            sapClient: '100'
+        });
+        expect(checkUrlSpy).toHaveBeenCalled();
+
+        checkUrlSpy.mockClear();
+
+        // Same URL, same client — should use the cached result
+        (connectValidator as any)._validatedUrl = 'https://example.com:44300';
+        (connectValidator as any)._validatedClient = '100';
+        connectValidator.validity.reachable = true;
+        const cachedResult = await connectValidator.validateUrl('https://example.com:44300', {
+            isSystem: true,
+            systemType: 'OnPrem',
+            sapClient: '100'
+        });
+        expect(checkUrlSpy).not.toHaveBeenCalled();
+        expect(cachedResult).toBe(true);
     });
 });

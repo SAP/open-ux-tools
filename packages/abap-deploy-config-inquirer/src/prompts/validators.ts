@@ -2,7 +2,8 @@ import type { IValidationLink } from '@sap-devx/yeoman-ui-types';
 import { AdaptationProjectType, isAxiosError, type SystemInfo } from '@sap-ux/axios-extension';
 import { isAbapEnvironmentOnBtp, isS4HC, type Destinations } from '@sap-ux/btp-utils';
 import { ErrorHandler } from '@sap-ux/inquirer-common';
-import { AuthenticationType } from '@sap-ux/store';
+import type { AuthenticationType } from '@sap-ux/store';
+import { SystemType } from '@sap-ux/store';
 import { DEFAULT_PACKAGE_ABAP } from '../constants.js';
 import { handleTransportConfigError } from '../error-handler.js';
 import { t } from '../i18n.js';
@@ -27,7 +28,8 @@ import {
     getPackageAnswer,
     getSystemConfig,
     initTransportConfig,
-    queryPackages
+    queryPackages,
+    decodeUniqueSystemChoice
 } from '../utils.js';
 import {
     createTransportNumber,
@@ -99,6 +101,8 @@ async function validateAdpDestinationQuestion(
  * @param props.isAbapCloud - Cloud based Abap (either Steampunk or Embedded Steampunk)
  * @param props.scp - is SCP
  * @param props.target - target system
+ * @param props.systemType - system type (AbapCloud or OnPrem)
+ * @param props.authenticationType - authentication type
  */
 function updatePromptState({
     url,
@@ -106,7 +110,9 @@ function updatePromptState({
     client,
     isAbapCloud,
     scp,
-    target
+    target,
+    systemType,
+    authenticationType
 }: {
     url: string;
     connectPath?: string;
@@ -114,6 +120,8 @@ function updatePromptState({
     isAbapCloud?: boolean;
     scp?: boolean;
     target?: string;
+    systemType?: SystemType;
+    authenticationType?: AuthenticationType;
 }): void {
     PromptState.abapDeployConfig.url = url;
     PromptState.abapDeployConfig.connectPath = connectPath;
@@ -121,6 +129,8 @@ function updatePromptState({
     PromptState.abapDeployConfig.isAbapCloud = isAbapCloud;
     PromptState.abapDeployConfig.scp = scp;
     PromptState.abapDeployConfig.targetSystem = target;
+    PromptState.abapDeployConfig.systemType = systemType;
+    PromptState.abapDeployConfig.authenticationType = authenticationType;
 }
 
 /**
@@ -163,12 +173,12 @@ export async function validateTargetSystem(
         return true;
     }
 
-    const targetSystemUrl = target?.trim();
+    const targetSystemUrl = decodeUniqueSystemChoice(target).url.trim();
     const isValidSystemUrl = isValidUrl(targetSystemUrl);
 
     const choice = choices?.find((choice) => choice.value === target);
     if (isValidSystemUrl && choice) {
-        const url = new URL(choice.value);
+        const url = new URL(decodeUniqueSystemChoice(choice.value).url);
         const targetUrl = url.origin;
         const connectPath = url.pathname === '/' ? undefined : url.pathname;
 
@@ -178,6 +188,8 @@ export async function validateTargetSystem(
             client: choice.client ?? '',
             scp: choice.scp,
             isAbapCloud: choice.isAbapCloud,
+            systemType: choice.systemType,
+            authenticationType: choice.authenticationType,
             target: target
         });
     }
@@ -231,7 +243,9 @@ export function validateUrl(input: string): boolean | string {
             url: input.trim(),
             client: backendSystem?.client,
             scp: !!backendSystem?.serviceKeys,
-            isAbapCloud: backendSystem?.authenticationType === AuthenticationType.ReentranceTicket
+            isAbapCloud: backendSystem?.systemType === SystemType.AbapCloud,
+            systemType: backendSystem?.systemType,
+            authenticationType: backendSystem?.authenticationType
         });
     } else {
         return t('errors.invalidUrl', { url: input?.trim() });

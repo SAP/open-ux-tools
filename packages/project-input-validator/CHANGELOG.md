@@ -1,5 +1,13 @@
 # @sap-ux/project-input-validator
 
+## 1.0.35
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.10 → 2.3.11
+
 ## 1.0.34
 
 ### Patch Changes
