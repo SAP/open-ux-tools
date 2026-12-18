@@ -55,12 +55,53 @@ jobs:
                     else
                       echo "changed=true" >> "$GITHUB_OUTPUT"
                       echo "new=$NEW" >> "$GITHUB_OUTPUT"
+                      echo "old=$OLD" >> "$GITHUB_OUTPUT"
                       echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
                     fi
                   fi
 
+            - name: Check publish gate
+              id: gate
+              if: steps.version.outputs.changed == 'true' && github.event_name != 'workflow_dispatch'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  NEW_VERSION: ${{ steps.version.outputs.new }}
+                  OLD_VERSION: ${{ steps.version.outputs.old }}
+              run: |
+                  # Always publish on minor or major bump; batch patches to at most once per 7 days
+                  NEW="$NEW_VERSION"
+                  OLD="$OLD_VERSION"
+                  NEW_MINOR=$(echo "$NEW" | cut -d. -f2)
+                  NEW_MAJOR=$(echo "$NEW" | cut -d. -f1)
+                  OLD_MINOR=$(echo "$OLD" | cut -d. -f2)
+                  OLD_MAJOR=$(echo "$OLD" | cut -d. -f1)
+
+                  if [ "$NEW_MAJOR" != "$OLD_MAJOR" ] || [ "$NEW_MINOR" != "$OLD_MINOR" ]; then
+                    echo "Minor or major bump — publishing immediately"
+                    echo "publish=true" >> "$GITHUB_OUTPUT"
+                  else
+                    # Patch bump — check when we last opened a PR against awesome-copilot
+                    LAST_PR_DATE=$(gh api "repos/github/awesome-copilot/pulls?state=all&head=IainSAP:bump%2Fsap-ux-fiori-tools&per_page=1&sort=created&direction=desc" \
+                      --jq '.[0].created_at // empty' 2>/dev/null || echo "")
+                    if [ -z "$LAST_PR_DATE" ]; then
+                      echo "No previous PR found — publishing"
+                      echo "publish=true" >> "$GITHUB_OUTPUT"
+                    else
+                      LAST_EPOCH=$(date -d "$LAST_PR_DATE" +%s 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%SZ" "$LAST_PR_DATE" +%s)
+                      NOW_EPOCH=$(date +%s)
+                      DAYS_SINCE=$(( (NOW_EPOCH - LAST_EPOCH) / 86400 ))
+                      echo "Last PR was ${DAYS_SINCE} days ago"
+                      if [ "$DAYS_SINCE" -ge 7 ]; then
+                        echo "publish=true" >> "$GITHUB_OUTPUT"
+                      else
+                        echo "Patch bump within 7-day window — skipping (last PR ${DAYS_SINCE} days ago)"
+                        echo "publish=false" >> "$GITHUB_OUTPUT"
+                      fi
+                    fi
+                  fi
+
             - name: Generate GitHub App token
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               id: app-token
               uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
               with:
@@ -70,7 +111,7 @@ jobs:
                   repositories: awesome-copilot
 
             - name: Checkout awesome-copilot fork
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
               with:
                   repository: IainSAP/awesome-copilot
@@ -79,7 +120,7 @@ jobs:
                   fetch-depth: 0
 
             - name: Sync fork with upstream and create update branch
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               id: branch
               env:
                   VERSION: ${{ steps.version.outputs.new }}
@@ -100,7 +141,7 @@ jobs:
                   echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
 
             - name: Update plugins/external.json
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               env:
                   VERSION: ${{ steps.version.outputs.new }}
                   COMMIT_SHA: ${{ steps.version.outputs.sha }}
@@ -133,7 +174,7 @@ jobs:
                   PYEOF
 
             - name: Regenerate marketplace.json and README
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               run: |
                   cd awesome-copilot
                   npm install --ignore-scripts
@@ -141,7 +182,7 @@ jobs:
                   node ./.github/scripts/catalog/generate-marketplace.mjs
 
             - name: Commit, push, and open PR
-              if: steps.version.outputs.changed == 'true' && inputs.dry_run != true
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true') && inputs.dry_run != true
               env:
                   GH_TOKEN: ${{ steps.app-token.outputs.token }}
                   PR_TOKEN: ${{ secrets.AWESOME_COPILOT_PR_TOKEN }}
@@ -173,7 +214,7 @@ jobs:
                   fi
 
             - name: Post job summary
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               env:
                   VERSION: ${{ steps.version.outputs.new }}
               run: |
