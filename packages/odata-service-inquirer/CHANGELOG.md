@@ -1,5 +1,25 @@
 # @sap-ux/odata-service-inquirer
 
+## 3.4.0
+
+### Minor Changes
+
+#### Features
+
+- Add on-premise ABAP reentrance ticket SSO support in connection validator [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.9 → 2.0.10
+- @sap-ux/fiori-generator-shared 1.4.11 → 1.4.12
+- @sap-ux/telemetry 2.0.23 → 2.0.24
+- @sap-ux/project-access 2.3.10 → 2.3.11
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/project-input-validator 1.0.34 → 1.0.35
+
 ## 3.3.0
 
 ### Minor Changes

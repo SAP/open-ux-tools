@@ -1,5 +1,30 @@
 # @sap-ux/abap-deploy-config-inquirer
 
+## 2.1.1
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- Correctly route on-prem ABAP reentrance ticket systems to browser redirect in deploy config prompts [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
+#### Release Date
+
+2026-12-18
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.9 → 2.0.10
+- @sap-ux/system-access 1.0.27 → 1.0.28
+- @sap-ux/ui5-config 1.0.14 → 1.0.15
+- @sap-ux/fiori-generator-shared 1.4.11 → 1.4.12
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+
 ## 2.1.0
 
 ### Minor Changes

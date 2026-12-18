@@ -1,5 +1,28 @@
 # @sap-ux/adp-tooling
 
+## 1.5.1
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- Exclude on-prem ABAP reentrance ticket systems from ADP system list (not supported in adaptation projects) [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.9 → 2.0.10
+- @sap-ux/system-access 1.0.27 → 1.0.28
+- @sap-ux/ui5-config 1.0.14 → 1.0.15
+- @sap-ux/odata-service-writer 1.0.35 → 1.0.36
+- @sap-ux/project-access 2.3.10 → 2.3.11
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/project-input-validator 1.0.34 → 1.0.35
+
 ## 1.5.0
 
 ### Minor Changes

@@ -1,5 +1,14 @@
 # @sap-ux/fe-fpm-writer
 
+## 1.7.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.10 → 2.3.11
+- @sap-ux/fiori-annotation-api 1.1.13 → 1.1.14
+
 ## 1.7.0
 
 ### Minor Changes

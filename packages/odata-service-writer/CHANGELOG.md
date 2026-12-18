@@ -1,5 +1,15 @@
 # @sap-ux/odata-service-writer
 
+## 1.0.36
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.14 → 1.0.15
+- @sap-ux/mockserver-config-writer 1.0.32 → 1.0.33
+- @sap-ux/project-access 2.3.10 → 2.3.11
+
 ## 1.0.35
 
 ### Patch Changes

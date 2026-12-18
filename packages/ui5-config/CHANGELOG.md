@@ -1,5 +1,17 @@
 # @sap-ux/ui5-config
 
+## 1.0.15
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- Add systemType field to UrlAbapTarget to support on-prem reentrance ticket routing [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
 ## 1.0.14
 
 ### Patch Changes
