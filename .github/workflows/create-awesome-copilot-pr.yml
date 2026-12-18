@@ -67,8 +67,9 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   NEW_VERSION: ${{ steps.version.outputs.new }}
                   OLD_VERSION: ${{ steps.version.outputs.old }}
+                  # Change this to any weekday name to shift the patch publish day (Monday|Tuesday|Wednesday|Thursday|Friday)
+                  PATCH_PUBLISH_DAY: Wednesday
               run: |
-                  # Always publish on minor or major bump; batch patches to at most once per 7 days
                   NEW="$NEW_VERSION"
                   OLD="$OLD_VERSION"
                   NEW_MINOR=$(echo "$NEW" | cut -d. -f2)
@@ -80,21 +81,22 @@ jobs:
                     echo "Minor or major bump — publishing immediately"
                     echo "publish=true" >> "$GITHUB_OUTPUT"
                   else
-                    # Patch bump — check when we last opened a PR against awesome-copilot
-                    LAST_PR_DATE=$(gh api "repos/github/awesome-copilot/pulls?state=all&head=IainSAP:bump%2Fsap-ux-fiori-tools&per_page=1&sort=created&direction=desc" \
-                      --jq '.[0].created_at // empty' 2>/dev/null || echo "")
-                    if [ -z "$LAST_PR_DATE" ]; then
-                      echo "No previous PR found — publishing"
-                      echo "publish=true" >> "$GITHUB_OUTPUT"
+                    # Patch bump — only publish on the configured day of the week
+                    TODAY=$(date +%A)
+                    echo "Today is ${TODAY}, patch publish day is ${PATCH_PUBLISH_DAY}"
+                    if [ "$TODAY" != "$PATCH_PUBLISH_DAY" ]; then
+                      echo "Not ${PATCH_PUBLISH_DAY} — skipping patch bump"
+                      echo "publish=false" >> "$GITHUB_OUTPUT"
                     else
-                      LAST_EPOCH=$(date -d "$LAST_PR_DATE" +%s 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%SZ" "$LAST_PR_DATE" +%s)
-                      NOW_EPOCH=$(date +%s)
-                      DAYS_SINCE=$(( (NOW_EPOCH - LAST_EPOCH) / 86400 ))
-                      echo "Last PR was ${DAYS_SINCE} days ago"
-                      if [ "$DAYS_SINCE" -ge 7 ]; then
+                      # It's the right day — check if any patch bumps landed since last week
+                      PLUGIN_PATH="plugins-coding-agents/fiori/plugin.json"
+                      LAST_WEEK=$(date -d "7 days ago" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -v-7d +%Y-%m-%dT%H:%M:%SZ)
+                      RECENT_BUMPS=$(gh api "repos/SAP/open-ux-tools/commits?path=${PLUGIN_PATH}&since=${LAST_WEEK}&per_page=5" --jq 'length')
+                      echo "Patch bumps to plugin.json in the last 7 days: ${RECENT_BUMPS}"
+                      if [ "${RECENT_BUMPS}" -gt 0 ]; then
                         echo "publish=true" >> "$GITHUB_OUTPUT"
                       else
-                        echo "Patch bump within 7-day window — skipping (last PR ${DAYS_SINCE} days ago)"
+                        echo "No new versions since last ${PATCH_PUBLISH_DAY} — skipping"
                         echo "publish=false" >> "$GITHUB_OUTPUT"
                       fi
                     fi
