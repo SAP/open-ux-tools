@@ -67,8 +67,8 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   NEW_VERSION: ${{ steps.version.outputs.new }}
                   OLD_VERSION: ${{ steps.version.outputs.old }}
-                  # Change this to any weekday name to shift the patch publish day (Monday|Tuesday|Wednesday|Thursday|Friday)
-                  PATCH_PUBLISH_DAY: Wednesday
+                  # Change this to any weekday number to shift the patch publish day (1=Monday … 5=Friday)
+                  PATCH_PUBLISH_DAY: 3
               run: |
                   NEW="$NEW_VERSION"
                   OLD="$OLD_VERSION"
@@ -81,8 +81,8 @@ jobs:
                     echo "Minor or major bump — publishing immediately"
                     echo "publish=true" >> "$GITHUB_OUTPUT"
                   else
-                    TODAY=$(date +%A)
-                    echo "Today is ${TODAY}, patch publish day is ${PATCH_PUBLISH_DAY}"
+                    TODAY=$(date +%u)
+                    echo "Today is day ${TODAY}, patch publish day is ${PATCH_PUBLISH_DAY}"
                     if [ "$TODAY" = "$PATCH_PUBLISH_DAY" ]; then
                       echo "publish=true" >> "$GITHUB_OUTPUT"
                     else
