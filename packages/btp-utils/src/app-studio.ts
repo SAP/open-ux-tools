@@ -138,7 +138,8 @@ export async function listDestinations(options?: ListDestinationOpts): Promise<D
             destination.Host = stripS4HCApiHost(destination.Host);
         }
 
-        if (destination.WebIDEEnabled) {
+        // destination property values are strings, so "false" must not count as enabled
+        if (String(destination.WebIDEEnabled).toLowerCase() === 'true') {
             destinations[destination.Name] = destination;
         }
     });
