@@ -1,7 +1,7 @@
 import type { AbapServiceProvider, AxiosRequestConfig, ProviderConfiguration } from '@sap-ux/axios-extension';
 import { isAppStudio } from '@sap-ux/btp-utils';
 import { setGlobalRejectUnauthorized } from '@sap-ux/nodejs-utils';
-import { AuthenticationType } from '@sap-ux/store';
+import { AuthenticationType, SystemType } from '@sap-ux/store';
 import type { DestinationAbapTarget, UrlAbapTarget } from '@sap-ux/system-access';
 import { createAbapServiceProvider } from '@sap-ux/system-access';
 import type { AbapTarget } from '@sap-ux/ui5-config';
@@ -172,11 +172,19 @@ export class AbapServiceProviderManager {
                 scp: PromptState.abapDeployConfig.scp ?? backendTarget?.abapTarget.scp
             } as UrlAbapTarget;
 
+            const systemType =
+                PromptState.abapDeployConfig.systemType ?? (backendTarget?.abapTarget as UrlAbapTarget)?.systemType;
+
             if (
-                PromptState.abapDeployConfig.isAbapCloud ??
-                backendTarget?.abapTarget.authenticationType === AuthenticationType.ReentranceTicket
+                PromptState.abapDeployConfig.isAbapCloud ||
+                PromptState.abapDeployConfig.authenticationType === AuthenticationType.ReentranceTicket ||
+                (PromptState.abapDeployConfig.isAbapCloud === undefined &&
+                    backendTarget?.abapTarget.authenticationType === AuthenticationType.ReentranceTicket)
             ) {
                 abapTarget.authenticationType = AuthenticationType.ReentranceTicket;
+                if (systemType === SystemType.AbapOnPrem) {
+                    (abapTarget as UrlAbapTarget).systemType = SystemType.AbapOnPrem;
+                }
             }
         }
         return abapTarget;

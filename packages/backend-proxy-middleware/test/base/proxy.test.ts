@@ -42,12 +42,14 @@ jest.unstable_mockModule('@sap-ux/store', () => ({
 }));
 
 const mockCreateForAbapOnCloud = jest.fn() as jest.Mock;
+const mockCreateForAbapOnPremWithReentranceTicket = jest.fn() as jest.Mock;
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     AbapCloudEnvironment: {
         Standalone: 'Standalone',
         EmbeddedSteampunk: 'EmbeddedSteampunk'
     },
-    createForAbapOnCloud: mockCreateForAbapOnCloud
+    createForAbapOnCloud: mockCreateForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket: mockCreateForAbapOnPremWithReentranceTicket
 }));
 
 const mockListDestinations = jest.fn<typeof realBtpUtils.listDestinations>();
@@ -92,7 +94,7 @@ const { NullTransport, ToolsLogger } = await import('@sap-ux/logger');
 const { enhanceConfigsForDestination, enhanceConfigForSystem, ProxyEventHandlers, PathRewriters, proxyErrorHandler } =
     await import('../../src/base/proxy.js');
 const { generateProxyMiddlewareOptions, createProxy } = await import('../../src/index.js');
-const { AuthenticationType } = await import('@sap-ux/store');
+const { AuthenticationType, SystemType } = await import('@sap-ux/store');
 const { AbapCloudEnvironment } = await import('@sap-ux/axios-extension');
 const { getDestinationUrlForAppStudio, WebIDEUsage, WebIDEAdditionalData } = await import('@sap-ux/btp-utils');
 import type { BackendSystem } from '@sap-ux/store';
@@ -509,7 +511,7 @@ describe('proxy', () => {
             expect(proxyOptions.auth).toBe(`${creds.username}:${creds.password}`);
         });
 
-        test('use reentrance tickets', async () => {
+        test('use reentrance tickets for cloud system', async () => {
             mockCreateForAbapOnCloud.mockImplementationOnce(() => {
                 return {
                     cookies: '~cookies',
@@ -521,6 +523,7 @@ describe('proxy', () => {
                 proxyOptions,
                 {
                     ...system,
+                    systemType: SystemType.AbapCloud,
                     authenticationType: AuthenticationType.ReentranceTicket
                 },
                 'reentranceTicket',
@@ -533,6 +536,54 @@ describe('proxy', () => {
                 environment: AbapCloudEnvironment.EmbeddedSteampunk,
                 url: system.url
             });
+        });
+
+        test('use reentrance tickets for on-prem system', async () => {
+            mockCreateForAbapOnPremWithReentranceTicket.mockImplementationOnce(() => {
+                return {
+                    cookies: '~cookies',
+                    getAtoInfo: jest.fn().mockReturnValue({})
+                };
+            });
+            const proxyOptions: OptionsWithHeaders = { headers: {} };
+            const onPremSystem = {
+                ...system,
+                systemType: SystemType.AbapOnPrem,
+                client: '001',
+                authenticationType: AuthenticationType.ReentranceTicket
+            };
+            await enhanceConfigForSystem(proxyOptions, onPremSystem, 'reentranceTicket', jest.fn());
+
+            expect(proxyOptions.headers.cookie).toBe('~cookies');
+            expect(mockCreateForAbapOnPremWithReentranceTicket).toHaveBeenCalledWith({
+                ignoreCertErrors: false,
+                url: system.url,
+                client: '001'
+            });
+        });
+
+        test('use cloud reentrance ticket when systemType is undefined (legacy stored systems)', async () => {
+            mockCreateForAbapOnCloud.mockImplementationOnce(() => {
+                return {
+                    cookies: '~cookies',
+                    getAtoInfo: jest.fn().mockReturnValue({})
+                };
+            });
+            const proxyOptions: OptionsWithHeaders = { headers: {} };
+            const legacySystem = {
+                ...system,
+                systemType: undefined as unknown as SystemType,
+                authenticationType: AuthenticationType.ReentranceTicket
+            };
+            await enhanceConfigForSystem(proxyOptions, legacySystem, 'reentranceTicket', jest.fn());
+
+            expect(proxyOptions.headers.cookie).toBe('~cookies');
+            expect(mockCreateForAbapOnCloud).toHaveBeenCalledWith({
+                ignoreCertErrors: false,
+                environment: AbapCloudEnvironment.EmbeddedSteampunk,
+                url: system.url
+            });
+            expect(mockCreateForAbapOnPremWithReentranceTicket).not.toHaveBeenCalled();
         });
     });
 

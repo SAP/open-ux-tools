@@ -1,5 +1,22 @@
 # @sap-ux/generator-adp
 
+## 1.4.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.5.0 → 1.5.1
+- @sap-ux/store 2.0.9 → 2.0.10
+- @sap-ux/system-access 1.0.27 → 1.0.28
+- @sap-ux/fiori-generator-shared 1.4.11 → 1.4.12
+- @sap-ux/telemetry 2.0.23 → 2.0.24
+- @sap-ux/odata-service-writer 1.0.35 → 1.0.36
+- @sap-ux/project-access 2.3.10 → 2.3.11
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/project-input-validator 1.0.34 → 1.0.35
+
 ## 1.4.0
 
 ### Minor Changes

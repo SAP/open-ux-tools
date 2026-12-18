@@ -273,7 +273,12 @@ export async function getAbapTargetPrompts(
 ): Promise<AbapDeployConfigQuestion[]> {
     const { destinations, backendSystems } = await getAbapSystems();
 
-    const abapSystemChoices = await getAbapSystemChoices(destinations, options?.backendTarget, backendSystems);
+    const abapSystemChoices = await getAbapSystemChoices(
+        destinations,
+        options?.backendTarget,
+        backendSystems,
+        options.adpProjectType
+    );
     return [
         ...getDestinationPrompt(abapSystemChoices, destinations, options.backendTarget, options.adpProjectType),
         ...getTargetSystemPrompt(abapSystemChoices, options.backendTarget, options.adpProjectType),

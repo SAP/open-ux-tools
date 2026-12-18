@@ -21,6 +21,9 @@ const mockAbapServiceProvider = jest.fn<any>();
 const mockTlsPatchApply = jest.fn();
 const mockTlsPatchIsPatchRequired = jest.fn<(url: string) => boolean>().mockReturnValue(false);
 const mockCreateForAbapOnCloud = jest.fn<any>().mockImplementation(() => new (mockAbapServiceProvider as any)());
+const mockCreateForAbapOnPremWithReentranceTicket = jest
+    .fn<any>()
+    .mockImplementation(() => new (mockAbapServiceProvider as any)());
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     AbapServiceProvider: mockAbapServiceProvider,
     AbapCloudEnvironment: { EmbeddedSteampunk: 'EmbeddedSteampunk' },
@@ -29,7 +32,8 @@ jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
         isPatchRequired: mockTlsPatchIsPatchRequired,
         apply: mockTlsPatchApply
     },
-    createForAbapOnCloud: mockCreateForAbapOnCloud
+    createForAbapOnCloud: mockCreateForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket: mockCreateForAbapOnPremWithReentranceTicket
 }));
 
 const realLogger = await import('@sap-ux/logger');
@@ -431,6 +435,24 @@ describe('service-metadata', () => {
                     'sap-client': undefined
                 }
             });
+        });
+
+        test('on-prem reentranceTicket: uses createForAbapOnPremWithReentranceTicket', async () => {
+            const sapSystem: BackendSystem = {
+                name: 'TestSystem',
+                url: 'https://test.example.com',
+                client: '100',
+                authenticationType: 'reentranceTicket',
+                systemType: 'OnPrem'
+            } as BackendSystem;
+
+            await getServiceMetadata(sapSystem, '/sap/opu/odata4/service1');
+
+            expect(mockCreateForAbapOnPremWithReentranceTicket).toHaveBeenCalledWith({
+                url: 'https://test.example.com',
+                client: '100'
+            });
+            expect(mockCreateForAbapOnCloud).not.toHaveBeenCalled();
         });
     });
 

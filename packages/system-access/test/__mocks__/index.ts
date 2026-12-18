@@ -97,6 +97,7 @@ jest.unstable_mockModule('@sap-ux/store', () => ({
 export const mockCreateForAbap = jest.fn();
 export const mockCreateForAbapOnCloud = jest.fn();
 export const mockCreateForDestination = jest.fn();
+export const mockCreateForAbapOnPremWithReentranceTicket = jest.fn();
 
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     AbapCloudEnvironment: {
@@ -105,7 +106,8 @@ jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     },
     createForAbapOnCloud: mockCreateForAbapOnCloud,
     createForAbap: mockCreateForAbap,
-    createForDestination: mockCreateForDestination
+    createForDestination: mockCreateForDestination,
+    createForAbapOnPremWithReentranceTicket: mockCreateForAbapOnPremWithReentranceTicket
 }));
 
 // Mock @sap-ux/logger

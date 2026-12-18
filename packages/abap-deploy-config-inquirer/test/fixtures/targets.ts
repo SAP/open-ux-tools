@@ -36,5 +36,14 @@ export const mockTargetSystems: BackendSystem[] = [
         authenticationType: AuthenticationType.Basic,
         systemType: 'OnPrem',
         connectionType: 'abap_catalog'
+    },
+    {
+        name: 'target5',
+        url: 'https://mock.url.target5.com',
+        client: '105',
+        userDisplayName: 'mockUser5',
+        authenticationType: AuthenticationType.ReentranceTicket,
+        systemType: 'OnPrem',
+        connectionType: 'abap_catalog'
     }
 ];

@@ -249,6 +249,28 @@ describe('SystemLookup', () => {
             expect(systems.every((s) => s.Name !== undefined)).toBe(true);
         });
 
+        test('should filter out on-premise systems with reentranceTicket auth in VS Code', async () => {
+            mockIsAppStudio.mockReturnValue(false);
+            const mixedSystems: BackendSystem[] = [
+                ...backendSystems,
+                {
+                    client: '200',
+                    name: 'OnPremRTSys',
+                    url: 'https://on-prem.example.com',
+                    connectionType: 'abap_catalog',
+                    systemType: 'OnPrem',
+                    authenticationType: 'reentranceTicket'
+                } as unknown as BackendSystem
+            ];
+            mockGetService.mockResolvedValue({
+                getAll: jest.fn().mockResolvedValue(mixedSystems)
+            });
+
+            const systems = await sourceSystems.getSystems();
+
+            expect(systems.every((s) => s.Name !== 'OnPremRTSys')).toBe(true);
+        });
+
         test('should throw an error if loadSystems fails', async () => {
             const error = new Error('Fetch failed');
             mockIsAppStudio.mockReturnValue(true);

@@ -27,7 +27,8 @@ jest.unstable_mockModule('@sap-ux/store', () => ({
 
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     AbapCloudEnvironment: { Standalone: 'Standalone', EmbeddedSteampunk: 'EmbeddedSteampunk' },
-    createForAbapOnCloud: jest.fn()
+    createForAbapOnCloud: jest.fn(),
+    createForAbapOnPremWithReentranceTicket: jest.fn()
 }));
 
 // Import the real proxy module (its transitive deps are mocked above, so this is lightweight)
