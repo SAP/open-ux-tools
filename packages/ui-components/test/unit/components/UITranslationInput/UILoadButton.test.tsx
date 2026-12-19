@@ -7,7 +7,7 @@ describe('<UILoadButton />', () => {
     const loaderClassName = 'loading-button';
     const selectors = {
         button: '.ms-Button',
-        loader: '.ms-Spinner'
+        loader: '[role="progressbar"]'
     };
 
     const isLoading = (): boolean => {

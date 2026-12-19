@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { divProperties, getNativeProps } from '@fluentui/react';
 
 import './UIToolbar.scss';
 
@@ -23,20 +22,6 @@ export interface UIToolbarState {
 }
 
 /**
- * Resize observer.
- *
- * @class {ResizeObserver}
- */
-declare class ResizeObserver {
-    /**
-     * Initialize class props.
-     *
-     * @param {any} callback
-     */
-    constructor(callback: any);
-}
-
-/**
  * UIToolbar component.
  *
  * @exports
@@ -45,7 +30,7 @@ declare class ResizeObserver {
  */
 export class UIToolbar extends React.Component<UIToolbarProps, UIToolbarState> {
     private readonly toolbarRef: React.RefObject<HTMLDivElement>;
-    resizeObserver: any;
+    resizeObserver: ResizeObserver;
 
     /**
      * Initializes component properties.
@@ -64,7 +49,7 @@ export class UIToolbar extends React.Component<UIToolbarProps, UIToolbarState> {
     }
 
     public componentDidMount(): void {
-        this.resizeObserver.observe(this.toolbarRef.current);
+        this.resizeObserver.observe(this.toolbarRef.current as Element);
         this.onResize();
     }
 
@@ -97,18 +82,21 @@ export class UIToolbar extends React.Component<UIToolbarProps, UIToolbarState> {
      * @returns {React.ReactNode}
      */
     render(): React.ReactNode {
-        const divProps = getNativeProps<React.HTMLAttributes<HTMLDivElement>>(this.props, divProperties, [
-            'className',
-            'children'
-        ]);
+        const {
+            className,
+            children: _children,
+            breakPointLarge: _bpl,
+            breakPointMedium: _bpm,
+            breakPointSmall: _bps,
+            onResize: _onResize,
+            ...restProps
+        } = this.props;
         return (
             <div
-                {...divProps}
+                {...restProps}
                 tabIndex={-1}
                 ref={this.toolbarRef}
-                className={`ui-toolbar ${this.state.toolbarWidthClassName} ${
-                    this.props.className ? this.props.className : ''
-                }`}
+                className={`ui-toolbar ${this.state.toolbarWidthClassName} ${className ? className : ''}`}
                 role="toolbar">
                 <div className="ui-toolbar__container">
                     <div className="ui-toolbar__content">{this.props.children}</div>

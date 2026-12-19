@@ -1,39 +1,18 @@
 import React from 'react';
+import { Divider, makeStyles, mergeClasses } from '@fluentui/react-components';
 
-import type { IVerticalDividerProps, IVerticalDividerStyles } from '@fluentui/react';
-import { VerticalDivider } from '@fluentui/react';
+export type UIVerticalDividerProps = {
+    className?: string;
+};
 
-/**
- * UIVerticalDivider component
- * based on https://developer.microsoft.com/en-us/fluentui#/controls/web/verticalDivider
- *
- * @exports
- * @class UIVerticalDivider
- * @extends {React.Component<IVerticalDividerProps, {}>}
- */
-export class UIVerticalDivider extends React.Component<IVerticalDividerProps, {}> {
-    /**
-     * Initializes component properties.
-     *
-     * @param {IVerticalDividerProps} props
-     */
-    public constructor(props: IVerticalDividerProps) {
-        super(props);
+const useStyles = makeStyles({
+    root: {
+        '::before': { backgroundColor: 'var(--vscode-editorWidget-border)' },
+        '::after': { backgroundColor: 'var(--vscode-editorWidget-border)' }
     }
+});
 
-    protected setStyle = (): IVerticalDividerStyles => {
-        return {
-            wrapper: {},
-            divider: {
-                backgroundColor: 'var(--vscode-editorWidget-border)'
-            }
-        };
-    };
-
-    /**
-     * @returns {JSX.Element}
-     */
-    render(): JSX.Element {
-        return <VerticalDivider {...this.props} styles={this.setStyle()} />;
-    }
-}
+export const UIVerticalDivider = ({ className }: UIVerticalDividerProps): JSX.Element => {
+    const classes = useStyles();
+    return <Divider vertical className={mergeClasses(classes.root, className)} />;
+};

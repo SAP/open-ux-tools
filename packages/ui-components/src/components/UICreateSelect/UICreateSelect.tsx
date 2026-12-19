@@ -98,7 +98,7 @@ const LoadingIndicator = (
 ): JSX.Element => {
     return (
         <div className="ui-create-select-indicator-loading">
-            <UILoader className="uiLoaderXSmall" labelPosition="right" />
+            <UILoader className="uiLoaderXSmall" />
         </div>
     );
 };

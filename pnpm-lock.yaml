@@ -4572,6 +4572,9 @@ importers:
       '@fluentui/react':
         specifier: 8.125.10
         version: 8.125.10(@types/react-dom@18.3.7(@types/react@18.3.23))(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-components':
+        specifier: ^9.75.3
+        version: 9.75.3(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
       react-movable:
         specifier: 3.4.1
         version: 3.4.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -7100,6 +7103,11 @@ packages:
   '@floating-ui/core@1.7.4':
     resolution: {integrity: sha512-C3HlIdsBxszvm5McXlB8PeOEWfBhcGBTZGkGlWc2U0KFY5IwG5OQEuQ8rq52DZmcHDlPLd+YFBK+cZcytwIFWg==}
 
+  '@floating-ui/devtools@0.2.3':
+    resolution: {integrity: sha512-ZTcxTvgo9CRlP7vJV62yCxdqmahHTGpSTi5QaTDgGoyQq0OyjaVZhUhXv/qdkQFOI3Sxlfmz0XGG4HaZMsDf8Q==}
+    peerDependencies:
+      '@floating-ui/dom': ^1.0.0
+
   '@floating-ui/dom@1.7.5':
     resolution: {integrity: sha512-N0bD2kIPInNHUHehXhMke1rBGs1dwqvC9O9KYMyyjK7iXt7GAhnro7UlcuYcGdS/yYOlq0MAVgrow8IbWJwyqg==}
 
@@ -7124,8 +7132,178 @@ packages:
   '@fluentui/keyboard-key@0.4.23':
     resolution: {integrity: sha512-9GXeyUqNJUdg5JiQUZeGPiKnRzMRi9YEUn1l9zq6X/imYdMhxHrxpVZS12129cBfgvPyxt9ceJpywSfmLWqlKA==}
 
+  '@fluentui/keyboard-keys@9.0.10':
+    resolution: {integrity: sha512-+HNz43ZTtixrlL+v5dAs2mLoNmbQ8BfENydFjPwwIEkWM6Xn3a/PjdGL81QtDcy4r7sbmi7pgnh3aigEYemPaA==}
+
   '@fluentui/merge-styles@8.6.16':
     resolution: {integrity: sha512-HeqTdVPpSElxzONf6jRbL6CvYACey/Lj/aI5yNVzGrz/68krZKiUaBI1IE+Q+AnliSNUoPKeqti4Lyyify0Eow==}
+
+  '@fluentui/priority-overflow@9.4.4':
+    resolution: {integrity: sha512-VAlTocwy4hf3trivo8/jbtvPOdMqVGl8eJZhU2Z1bqqQ5tHbgqQHdrHEmVMhqKoesWhgNe5si85w40FWS/M71w==}
+
+  '@fluentui/react-accordion@9.12.6':
+    resolution: {integrity: sha512-aafpi8485OvoYIvweXnz0iWd/eSgit6PqMqLChyj8S4HH8qTA6B+znFRhFBfPmuX6rgjF8pF3MPALXKVRZgDNA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-alert@9.0.2-beta.1':
+    resolution: {integrity: sha512-LOsdMQxkh31DSaWUeq0NT5aPlycH4zqDABIC4kdfcxvfAyyQgWPggrDxr67fktMQDXZL8PTyVKewlAUW1en0Dg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-aria@9.17.17':
+    resolution: {integrity: sha512-7JTJW9z6JrsS2cGMMr+0Pcj7XHAa1pRujiJufpQlbtW1gFxXMpKaxP0JPfFmrQEBdp5hReteuZ8bjDWtHFeB8w==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-avatar@9.11.11':
+    resolution: {integrity: sha512-AZEAo6u7y29s3nu+k6vEE9SOGJqjVEIYlEs7eR+4GdvG27nQb1GNw4t9Kd8B/EPgGydCWrRPPIG6MQPGnqEvNg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-badge@9.5.9':
+    resolution: {integrity: sha512-5/I+qIaWBxI2d8A6t/Yr2QUiY9+4VqRbnWAYWRu0RHJ/h0oHXcPYJX7WdlB9VDfF4iHb/SlDwZDeuYc92m0lcA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-breadcrumb@9.4.9':
+    resolution: {integrity: sha512-qMqWgCJYQYIDj43OUHTugzo6ZS1h1EMoAfQj5lWTy9iCw1cER35xpQoDKgfwrnJlEKKQYkJpp6MkZwu9jtlojg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-button@9.11.4':
+    resolution: {integrity: sha512-aj4GwCmT5d/dSrxM2g4DPqaKIukeDvFWvCTuRV+Ruu7qjTrlvIdEi4+Q1v9pan5iKdSlN7bx5ppUdN4iiWCbWg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-card@9.7.5':
+    resolution: {integrity: sha512-YeLVtrjZu06KkdeDjhjyXdIrPaaKMvFh5rXidwv94g5XIOWXKgmMDGcJ97gUx41tfdS6t69nSztUgkTf21Yn8g==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-carousel@9.9.17':
+    resolution: {integrity: sha512-cvntUSKhQOmoWN5BTIUPYe99/jjCpdjAWBpy4CEBbtjClyvxX1a+8H9fTBl9sN9IVMZFE9z1MlX+u06TzCjR6w==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-checkbox@9.6.7':
+    resolution: {integrity: sha512-ywdAzckJTXdJXz/7eUVRlHELuGXmhaLkjvtp6M2gHpRNhHWYGssEghJ0mI29n4e3vP8We7LxJjaIODQ6aSZNJQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-color-picker@9.3.4':
+    resolution: {integrity: sha512-Brc1NMl6XxOQ+hexjn8wrWdrxRTV7w+yOve6lWEYNBiW7puBHiiqBhP0Zm8JPpKEYKJMF02YDAMWAH2qnaHBbw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-combobox@9.17.10':
+    resolution: {integrity: sha512-YxgaC58P6Pysp/kT9sx7ypkOW3ca9CRu3Vqb2jGCqonHbR1lDf7DzE7hHLDsyRdpsQgITBqKGtoU3Cemqxz3Kg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+      react-dom: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-components@9.75.3':
+    resolution: {integrity: sha512-osBf8FTi7ux6bIb8oWeDhngy0547suXyDylMLov97CvaEPOFxUL2pNDVL1UOa3aVt5c6uczPylFMjuywuL6chg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-context-selector@9.2.22':
+    resolution: {integrity: sha512-GiZQInhwKkJtpHZfDOXLl29Xr+R4jVeHSali8+aCKHD7FoAnNguqBhX7CAropa2dWHiq/MrNbvzsAkzWk+nkvQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+      scheduler: '>=0.19.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-dialog@9.18.7':
+    resolution: {integrity: sha512-rBaW7SK+GyhzJPqF9GLPkwdPi23rS/w2o7qeYjrKobDFqOz2M2mqKdn+E8klwlYkli3jXSyeAOxZXFjFLeibtg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-divider@9.7.7':
+    resolution: {integrity: sha512-VQOrLPPxnpirOxzdeLwE4iVeEojXEq2QQygskwqwo3+GGPt5G82RV3uCg8UIVkRGVPeklBwYgbn4eVDEUeaq5A==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-drawer@9.13.6':
+    resolution: {integrity: sha512-AGJw51UlbzS1v7DNKxOkJAdbjqVhkQtzSJSFmPLmfOU1V5zPJ632femTQ93ETuC/4VnTA8+G87zzWjzm8J2KVQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-field@9.5.7':
+    resolution: {integrity: sha512-LUoLu1C6JBsWC2d3dlmRds/8gteN/LHdlUQ5yul5+/t5LUl+EcrJH3COB4h9YJfu1zI0wqcqHNeBxSw9v4fB4Q==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@fluentui/react-focus@8.10.9':
     resolution: {integrity: sha512-yi/GhJCogcY8lLLkWoSmzH1nVdmHxlokuRw3GOr3kcv1IX4mmFZ0fFwcVVp5ik0BTc6SeDD4xBUXdNQIXgSyKA==}
@@ -7139,11 +7317,428 @@ packages:
       '@types/react': '>=16.8.0 <20.0.0'
       react: '>=16.8.0 <20.0.0'
 
+  '@fluentui/react-icons@2.0.348':
+    resolution: {integrity: sha512-mSjR0jEWXXf9yp3pqFQ45ArCF8LiQlufOW06orZ2mZ4WS3qg+P/+P6tfYeP2MCy/NPN6LAwVoHAqziycN35GRw==}
+    peerDependencies:
+      react: '>=16.8.0 <20.0.0'
+
+  '@fluentui/react-image@9.4.7':
+    resolution: {integrity: sha512-VjndA1T6op6vu7O8HkH7byQkucv5utNXqTkrM7tG8GzOnsoseC/LQwh+z/f4M3MjkSiEQue/cDedoVcMZ3JcuQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-infobutton@9.0.1-beta.1':
+    resolution: {integrity: sha512-tBmGi6g4ae83lv8BBzq/oeqa89X6NrMlwoy9SyAjNm3OF/XXZnmN28SZVfbX2a8OdISkF6M2kX38ykVZw3G55g==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-infolabel@9.4.29':
+    resolution: {integrity: sha512-KDglhrfaU/c++eKG8ajKX+TK22Bb0lxLkjxEgoSw3xS4Z+2itXFcLGnGNtZljm0CI9EXcahgWcewk61cwC45rw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-input@9.8.10':
+    resolution: {integrity: sha512-alos8FWTS1vBch+G7gKYm2icQqtMafeLwpPomHNIJfybQsf02r+d0bSR7hsHpyjAh1U2Fqg6ZKEnEIGpKkRucw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-jsx-runtime@9.4.8':
+    resolution: {integrity: sha512-NyPu3YQWBPsf6QG4Lgh46G/oWX3leAFwTSotMSdlYVG2Ah9gLBau/HKBXQXwH0IHs0h9Y9eZJ79fAIT/Y0jvhQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-label@9.4.7':
+    resolution: {integrity: sha512-f4N9GoaOAt/x5/ejx42DNATzbRx3DfAD5yHGdCd65ET3tPlw9iYpjViX5xJSolGpUGwRp3nSrjJhfLPzcYzHxw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-link@9.8.7':
+    resolution: {integrity: sha512-nyNguQ9BL8kY0kg92bP4kqBUevTeGdcCMVqtbGtXNmqwviaNqw005fGgLbbap+od9ttTfdJ/7lbV6UnPkYYroQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-list@9.7.1':
+    resolution: {integrity: sha512-eoRP3vCTwscSHTfHi/NidXXord3th2DoZ2dhTRe1HZAmuQU2vm4wPp7qcgD3lazgg2EdLfCiFV9F42/17O3QcA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-menu@9.25.10':
+    resolution: {integrity: sha512-OxDxOkmkfdrwGpTAGWA5tyPIVCLxT0YQNtES+OwfiTwYoSCmqzqt0nZPM8cZ2mP64OQzHhPGFORnqD45Rq8YJg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-message-bar@9.7.10':
+    resolution: {integrity: sha512-8JXmxxVyvfKH52kObAUYvWfw3YRRFyJ2SvRRf+Sr1Skl3yoH5ldTweStWOzo6MVQ4ckmrRAoPPh8SqlrhDZzLA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-motion-components-preview@0.15.11':
+    resolution: {integrity: sha512-JeuOxoL7q5BMBUSUltneiQJhZ948CR3suW3kZQr+9SwxQoOfNoBVkBpz6uTwRgPd0moBXoeSkPKgc0QR9vlp9g==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-motion@9.16.6':
+    resolution: {integrity: sha512-Qb49f3Jtf/BtzIcMZgAtrV4FqfZzK4ZEj9arTW8rFu93s8vLWiBuZNN6NNoZbB7Vy1djWkKxlJMs9P3XRStiNw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-nav@9.4.11':
+    resolution: {integrity: sha512-dTyzC6bZcyuKslVU4nifa4k2iXlj0JKnC+SE6G2Jwz9p5mXRdZ58qb7vMUs+AP/raSlJqH4Hq+GAxuzj0CjKsA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-overflow@9.9.6':
+    resolution: {integrity: sha512-KtR9OpLtxNAC0zjL/zw+R8cMJM07vq4EoMegxbsTJ21QTvjQSE2oTnrWIQAfNbSTng7Jevacphjyyfj8EZPj3w==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-persona@9.7.13':
+    resolution: {integrity: sha512-wbj3ZntsdjTJVubEAHBE4AorekZqEe+8kppYHdzxet7KR5J7N1j30lQy30OO/Z1chk9TU5CB+v0hf5SAgpcjSA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-popover@9.14.11':
+    resolution: {integrity: sha512-8RPJvP8rqe46ypTiZje6ZSsUssfNLcR+KazTJ7fLe2+lWDuFTBxx4MqCGicarvzxYYI7z0UyIOFSo7PAVFxZDA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   '@fluentui/react-portal-compat-context@9.0.17':
     resolution: {integrity: sha512-zfRwL3EeOXCNELCd4C+Yz2LsdVVnyvh0+pyXLDPDxN+r7Hj434dFdS5D4HWv/k0EYzkfoBbACfilmB6h9kviJg==}
     peerDependencies:
       '@types/react': '>=16.14.0 <20.0.0'
       react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-portal@9.8.18':
+    resolution: {integrity: sha512-cJZ4aGssg5mc7yyrwkTq0IG/7NHTAAc06kpsU8PMpI/E15LYJokSAQqejom02vg9cCXp0Fk7ificlFqLQIc23w==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+      react-dom: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-positioning@9.23.5':
+    resolution: {integrity: sha512-grJZxCUZJIR1ZnrctgsllBgH/1sx/vg4mdUrD/Fzb0B6K7A6xwsE8LKGRQDftJAAaPD5B/I6pn8M+VHHSkxxqA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-progress@9.5.8':
+    resolution: {integrity: sha512-q9y34kecViEme9xrNAE8ywK8Qc73SVrfDU6ag1wO9p+j9N0JDhyEtUflaCGz8yzMuKMs8mEA5KoYK743NhCqTQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-provider@9.22.24':
+    resolution: {integrity: sha512-2qreUD9f8brxqLGsbxQyIdEYJwfHKKu3yrSRdctKc3T7sKBsShfFXiC9AY7KUxMN7Qgtm4bPswOMdcszabEfZA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-radio@9.6.8':
+    resolution: {integrity: sha512-oGnkoiucAsh1HWkPvrN11aapB2Trh1FqHjeOIuvRLdBDHvyCflsrUE+NLomAXplGntCNkMADpQ7JadLbAWP+Wg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-rating@9.4.9':
+    resolution: {integrity: sha512-WpRJheWC99GuHzEEm/Cf2loRhIm/XumhR06P5hUF1UiRZEdpMIVvDK2fLVDWC6XuH6d9zxCgGt4MtEUEZu+QiA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-search@9.4.10':
+    resolution: {integrity: sha512-e52GXX8T8mL1/P4r6Yh0iLUoMtbohQWU4rhCn/5Cz5H7xHieFaaj4lzYsbLqnZqiCdwtx6lsHwc0OpcCv6eUXg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-select@9.5.9':
+    resolution: {integrity: sha512-O6Ek4+2/gDBEE97WQ8a4ZkryGtCjC5b6Roi77714QW+pkiXNUeUYgrkTlZXpJENw/ehpJMn9WQZ85UIF6lRMGw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-shared-contexts@9.26.5':
+    resolution: {integrity: sha512-uvce3u3FAJYab98xfsNCO/ox/RJebRLxU2hV6pEU6Rn3Kf/Uzn8UwcqC2aCp9W4fPsdxsXOK9nuuRJDqXvxzGw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-skeleton@9.7.8':
+    resolution: {integrity: sha512-MPj850NAvoMfhbMIlkIDK1QF34xczhGERs/H4QgoTiSbTv+FxhCjBzboVORByXtgdRXX2WDeYtWqShWqf5sGuA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-slider@9.6.9':
+    resolution: {integrity: sha512-Y6ifTli4y002c5zMAMwkQ8eNQNw/pWqkCeXELPpsIgaHWhzQAdjzjRQSs2nMFy+Y0wLKUBRhBEizQmfgxp0TsQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-spinbutton@9.6.9':
+    resolution: {integrity: sha512-He494uwFCgsGLyOo9qmOKB/kg3neuazdLBXdcqRlMV48tSMkxoBN28SOH9doYtAPSFtjPXyYOpjjRqe9jU0uvw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-spinner@9.8.8':
+    resolution: {integrity: sha512-C6aZl9iC2Z2J8lxqQKx3tSPy5OkBUk9EJGuSenTPbryZ8IeG+jR0gwjkN63Jp+nkcXwW/suULiMwtGqeUWOs4A==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-swatch-picker@9.6.4':
+    resolution: {integrity: sha512-Lup4wqOiLebSW+b1ZbTCjUL7NnVu+Lo8EZFySTTFFNc4dLSz4dK9OBJg8XyXXfJRt0zEBB/UOSP5FOXXpMkcxg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-switch@9.7.8':
+    resolution: {integrity: sha512-agpEFkEInAUEoK7AFB68ELTY8a8cbVKXGK2R172YqH2ydg35TYoFoiDziZ1i6Cs9WnOP+mvlvcbsOit3rte6Og==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-table@9.20.0':
+    resolution: {integrity: sha512-AlWKxKvPE9LKStmSkT5rIIJO7wS+oaPBCq6fbBsIPgExo0OITMFnRJZ6lVHXHswbNrUViQHSqVdhccnbdDrtPg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-tabs@9.12.7':
+    resolution: {integrity: sha512-DMVlcLR0V9bKTjtDaEl2Y27dJb2kvj057abk4CPw0n5gmetCQDrOQ2poqkgKz4IGvz0+iblQg0n/jVhf8RT7yw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-tabster@9.26.20':
+    resolution: {integrity: sha512-Hm+pGfLZvzji3UZlQqSk56mfIDKElS4B8UHvcgym+h2DRBmYiwhyvY8EtedjXWsrIfq0MdzPxkgurn7ePm3IOw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-tag-picker@9.11.0':
+    resolution: {integrity: sha512-PnL5JPXzES7KFH/5c8Crq8sQ8QOA6Cq+jXPkSNaXo0AAr1GtyO43AyZ85gF/f4qgub98QYBJNHSHHEoazNGDGg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+      react-dom: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-tags@9.9.10':
+    resolution: {integrity: sha512-dmaQWIpZ8Fv0k9qMTnIiBny8uyMaY8rMRQHw9HYHG+DWtmAIx8WRGdNFbq00hnEb2L0jP1GPVc4+RueXEBgnyg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-teaching-popover@9.7.10':
+    resolution: {integrity: sha512-1Q/HagV0QWWp8sVki3poDb0T3m/gwL+r9AKZoi4xaTUpFx4P99yvw+3cQzxDFkidb/fKaZzJFFvWdHG1zRYnbA==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-text@9.6.22':
+    resolution: {integrity: sha512-j6wL0TP8urZSa+yrComZv862pDeOuKt/NEWpUOT/cgkgShJu1yUJFdhOF9941gAUw6sH4UQoy0wxKfM3xTKv/w==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-textarea@9.7.9':
+    resolution: {integrity: sha512-rdQeieTqewvCGqehPC6+h95uOe3SWl6qgm87KKrmZbOywTGU+vjjTZLrnDEpecVruxxLE81F6uupu7Krs8L+2w==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-theme@9.2.3':
+    resolution: {integrity: sha512-L50Q2Rr95+RT90sayT89HzfpnJavmgdH+gs1auKSqL5H0RNEFn6V7StVztAgUvHVA0bbmtwD21cseSyqWXWhsg==}
+
+  '@fluentui/react-toast@9.8.6':
+    resolution: {integrity: sha512-B6ZV45zkxXxtTo6cA7WMPGZXzqDL+zrFZ3zhTKazutyd2Gset3TUgdE7llPkmyrNu3EoC5+rzipvTWANr2DVHw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-toolbar@9.8.8':
+    resolution: {integrity: sha512-uzTrYhGbptLWoo1HmiGkrNL3xLEOP/nkkokKDp1IVyIVaW2MWrFGT2V2DM+VnwqirPi9CMm7Vin5k5kNCqYKtQ==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-tooltip@9.10.9':
+    resolution: {integrity: sha512-8iane3k3XMt6pQYAEk55lKryO8Ad+oOFguRCTIOKQstzL1c4lJk3YC4DNW71egwJKK2iabT0fyt7p9wBysRTSg==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-tree@9.17.2':
+    resolution: {integrity: sha512-X/hbB/8W5vVCWbVjgqbtO/5CgKAu1Oqow/CZJPYGnsBc9KD1VPiJn1QmcCSu/2LmGToA8WXyq9XnFy8RPIFEqw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+      react-dom: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-utilities@9.27.1':
+    resolution: {integrity: sha512-1rDPnYXGGgXh82/bBSv2s09s9yVA7YAtwTvnI3hPSXwCGA8aTANQamcZ7lkLNrLyjExIeZqBiJKV4DiTyHa63g==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  '@fluentui/react-virtualizer@9.0.0-alpha.116':
+    resolution: {integrity: sha512-cANu8ImQh99D0Pdl33ZIhiAki9grvO6e1x4grCVjDYM3/1WLKmKAVfXHwEeGv7u0XUydCX98bfEUS8wTVE5Mfw==}
+    peerDependencies:
+      '@types/react': '>=16.14.0 <20.0.0'
+      react: '>=16.14.0 <20.0.0'
+      react-dom: '>=16.14.0 <20.0.0'
     peerDependenciesMeta:
       '@types/react':
         optional: true
@@ -7173,6 +7768,9 @@ packages:
     peerDependencies:
       '@types/react': '>=16.8.0 <20.0.0'
       react: '>=16.8.0 <20.0.0'
+
+  '@fluentui/tokens@1.0.0-alpha.25':
+    resolution: {integrity: sha512-4CiBaJELy/aJV0Gjkw9kZwd4fmUnm5jyvYrTbngHmT31vCMcSZ9gcm1yzJUc5/QtIZ4rEXctXJ4cXE+EQxQxZw==}
 
   '@fluentui/utilities@8.17.4':
     resolution: {integrity: sha512-qoteV6ZrV0MPv/g/Qb+KE+OeIelJOxvI2dFyoV9RXut3WjP+PAaQqheaWPU+zeQvnzgTfs52I+PbiI7qZgdLBg==}
@@ -7243,6 +7841,17 @@ packages:
     resolution: {integrity: sha512-knNiXKO7jpp8OrLc8ePGuPssf7CsktJwhv4ukfFXfB2RNgO/59hloSILaEL+mDjwt+QjawrLqgO3HN7Pyud2hA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     deprecated: 'Deprecated: migrate to @microsoft/copilot-sdk. Migration docs: https://github.com/microsoft/copilot-sdk/blob/main/docs/v2-breaking-changes.md'
+
+  '@griffel/core@1.21.4':
+    resolution: {integrity: sha512-Pt6tjaBCOYYC76L7U5yl3r+UqOGXEbeskvYuqUsUzaVQR2ueoMErA2+bRjvVPFr8NvvhPVU+QNBqd9Deg5st2A==}
+
+  '@griffel/react@1.7.8':
+    resolution: {integrity: sha512-kTegyzZoRqpRNUQ8Fd6QWLC8MUqSyO+/GDC/ffbEG8Y6JDole98rBrOVA/NN9PDD61/ktsd2UqtsTNwtAG6q3w==}
+    peerDependencies:
+      react: '>=16.14.0 <20.0.0'
+
+  '@griffel/style-types@1.4.3':
+    resolution: {integrity: sha512-sFxMK19oFUPQSmyCKT1Pvj5Nu/ODvhMczqhGjVAoksDTXUj1za40WA0CXqV3o+xxKWPec+K/rbS78jJLmomsQA==}
 
   '@grpc/grpc-js@1.14.6':
     resolution: {integrity: sha512-SgC/B3/VZ8lTyOZ4Cwk6f1skWhmkNAaVfiX90qd5u1rRXGKk1//8FTUEN9GvOUq7rfWIqAYkA3CoyumYVpOS6g==}
@@ -12915,6 +13524,19 @@ packages:
   electron-to-chromium@1.5.453:
     resolution: {integrity: sha512-9r/nz9akllr3SZsHUhfK10ktUH6j0Dbo3cKdh91khw0FvR6HhXGnATmOq5X8ena2aq4GXLQ1koh3nvKaQJaNmQ==}
 
+  embla-carousel-autoplay@8.6.0:
+    resolution: {integrity: sha512-OBu5G3nwaSXkZCo1A6LTaFMZ8EpkYbwIaH+bPqdBnDGQ2fh4+NbzjXjs2SktoPNKCtflfVMc75njaDHOYXcrsA==}
+    peerDependencies:
+      embla-carousel: 8.6.0
+
+  embla-carousel-fade@8.6.0:
+    resolution: {integrity: sha512-qaYsx5mwCz72ZrjlsXgs1nKejSrW+UhkbOMwLgfRT7w2LtdEB03nPRI06GHuHv5ac2USvbEiX2/nAHctcDwvpg==}
+    peerDependencies:
+      embla-carousel: 8.6.0
+
+  embla-carousel@8.6.0:
+    resolution: {integrity: sha512-SjWyZBHJPbqxHOzckOfo8lHisEaJWmwd23XppYFYVh10bU66/Pn5tkVkbkCMZVdbUE5eTCI2nD8OyIP4Z+uwkA==}
+
   emittery@0.13.1:
     resolution: {integrity: sha512-DeWwawk6r5yR9jFgnDKYt4sLS0LmHJJi3ZOnb5/JdbYwj3nW+FxQnHIjhBKz8YLC7oRNPVM9NQ47I3CVx34eqQ==}
     engines: {node: '>=12'}
@@ -15042,6 +15664,9 @@ packages:
     resolution: {integrity: sha512-+KJGIyHgkGuIq3IEBNftfhW/LfWhXUIY6OmyVWjliu5KH1y0fw7VQ8YndE2O4qZdMSd9SqbnC8GOcZEy0Om7sA==}
     engines: {node: '>=18'}
 
+  keyborg@3.498.0:
+    resolution: {integrity: sha512-EM963ckIg3nCaqF631tWKfy5+t3Lc5/zQ6bj0zucaZnChzeJbXa69W0cE7j09erYZO7s5/dupxyVqPSL8mdxEQ==}
+
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
 
@@ -17128,6 +17753,9 @@ packages:
   rrweb-cssom@0.8.0:
     resolution: {integrity: sha512-guoltQEx+9aMf2gDZ0s62EcV8lsXR+0w8915TC3ITdn2YueuNjdAYh/levpU9nFaoChh9RUS5ZdQMrKfVEN9tw==}
 
+  rtl-css-js@1.16.1:
+    resolution: {integrity: sha512-lRQgou1mu19e+Ya0LsTvKrVJ5TYUbqCVPAiImX3UfLTenarvPUl1QFdvu5Z3PYmHT9RCcwIfbjRQBntExyj3Zg==}
+
   run-applescript@7.1.0:
     resolution: {integrity: sha512-DPe5pVFaAsinSaV6QjQ6gdiedWDcRCbUuiQfQa2wmWV7+xC9bGulGI8+TdRmoFkAPaBXk8CrAbnlY2ISniJ47Q==}
     engines: {node: '>=18'}
@@ -17865,6 +18493,9 @@ packages:
   stylis@4.2.0:
     resolution: {integrity: sha512-Orov6g6BB1sDfYgzWfTHDOxamtX1bE/zo104Dh9e6fqJ3PooipYyfJ0pUmrZO2wAvO8YbEyeFrkV91XTsGMSrw==}
 
+  stylis@4.4.0:
+    resolution: {integrity: sha512-5Z9ZpRzfuH6l/UAvCPAPUo3665Nk2wLaZU3x+TLHKVzIz33+sbJqbtrYoC3KD4/uVOr2Zp+L0LySezP9OHV9yA==}
+
   superagent@10.4.2:
     resolution: {integrity: sha512-u+PFV+VKiAKKzJqnCvveNya3N+pR/8jUZs/ek6jRfE41fpSCNdFY61L7NYmSgB6I9TTFM50ywoPXRKgw2k3wKw==}
     engines: {node: '>=14.18.0'}
@@ -17907,6 +18538,9 @@ packages:
   table@6.9.0:
     resolution: {integrity: sha512-9kY+CygyYM6j02t5YFHbNz2FN5QmYGv9zAjVp4lCDjlCw7amdckXlEt/bjMhUIfj4ThGRE4gCUH5+yGnNuPo5A==}
     engines: {node: '>=10.0.0'}
+
+  tabster@8.9.0:
+    resolution: {integrity: sha512-aT02xaxcd/hb9AkWXsJQij/b9ZC0o+g3V3gr8MJkbmaUUcBVyVQlyaAkrxNr3rIM9q2Y8JyjyRl8spk12rdsoQ==}
 
   tagged-tag@1.0.0:
     resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
@@ -18200,6 +18834,9 @@ packages:
 
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
+
+  tslib@2.9.1:
+    resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
   tsutils@3.21.0:
     resolution: {integrity: sha512-mHKK3iUXL+3UF6xL5k0PEhKRUBKPBCv/+RkEOpjRWxxx27KKRBmmA60A9pgOUvMi8GKhRMPEmjBRPzs2W7O1OA==}
@@ -21041,6 +21678,10 @@ snapshots:
     dependencies:
       '@floating-ui/utils': 0.2.10
 
+  '@floating-ui/devtools@0.2.3(@floating-ui/dom@1.7.5)':
+    dependencies:
+      '@floating-ui/dom': 1.7.5
+
   '@floating-ui/dom@1.7.5':
     dependencies:
       '@floating-ui/core': 1.7.4
@@ -21082,10 +21723,376 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
+  '@fluentui/keyboard-keys@9.0.10':
+    dependencies:
+      '@swc/helpers': 0.5.19
+
   '@fluentui/merge-styles@8.6.16':
     dependencies:
       '@fluentui/set-version': 8.2.24
       tslib: 2.8.1
+
+  '@fluentui/priority-overflow@9.4.4':
+    dependencies:
+      '@swc/helpers': 0.5.19
+
+  '@fluentui/react-accordion@9.12.6(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-alert@9.0.2-beta.1(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-avatar': 9.11.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-aria@9.17.17(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-avatar@9.11.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-badge': 9.5.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-popover': 9.14.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-tooltip': 9.10.9(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-badge@9.5.9(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-breadcrumb@9.4.9(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-button@9.11.4(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-card@9.7.5(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-text': 9.6.22(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-carousel@9.9.17(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-tooltip': 9.10.9(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      embla-carousel: 8.6.0
+      embla-carousel-autoplay: 8.6.0(embla-carousel@8.6.0)
+      embla-carousel-fade: 8.6.0(embla-carousel@8.6.0)
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-checkbox@9.6.7(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-color-picker@9.3.4(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-combobox@9.17.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-positioning': 9.23.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-components@9.75.3(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-accordion': 9.12.6(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-alert': 9.0.2-beta.1(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-avatar': 9.11.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-badge': 9.5.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-breadcrumb': 9.4.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-card': 9.7.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-carousel': 9.9.17(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-checkbox': 9.6.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-color-picker': 9.3.4(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-combobox': 9.17.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-dialog': 9.18.7(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-divider': 9.7.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-drawer': 9.13.6(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-image': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-infobutton': 9.0.1-beta.1(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-infolabel': 9.4.29(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-input': 9.8.10(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-link': 9.8.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-list': 9.7.1(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-menu': 9.25.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-message-bar': 9.7.10(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-nav': 9.4.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-overflow': 9.9.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-persona': 9.7.13(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-popover': 9.14.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-positioning': 9.23.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-progress': 9.5.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-provider': 9.22.24(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-radio': 9.6.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-rating': 9.4.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-search': 9.4.10(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-select': 9.5.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-skeleton': 9.7.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-slider': 9.6.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-spinbutton': 9.6.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-spinner': 9.8.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-swatch-picker': 9.6.4(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-switch': 9.7.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-table': 9.20.0(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-tabs': 9.12.7(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tag-picker': 9.11.0(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-tags': 9.9.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-teaching-popover': 9.7.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-text': 9.6.22(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-textarea': 9.7.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-toast': 9.8.6(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-toolbar': 9.8.8(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-tooltip': 9.10.9(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-tree': 9.17.2(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-virtualizer': 9.0.0-alpha.116(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-context-selector@9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      scheduler: 0.23.2
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-dialog@9.18.7(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-divider@9.7.7(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-drawer@9.13.6(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-dialog': 9.18.7(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-field@9.5.7(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
 
   '@fluentui/react-focus@8.10.9(@types/react@18.3.23)(react@18.3.1)':
     dependencies:
@@ -21107,10 +22114,723 @@ snapshots:
       react: 18.3.1
       tslib: 2.8.1
 
+  '@fluentui/react-icons@2.0.348(react@18.3.1)':
+    dependencies:
+      '@griffel/react': 1.7.8(react@18.3.1)
+      react: 18.3.1
+      tslib: 2.8.1
+
+  '@fluentui/react-image@9.4.7(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-infobutton@9.0.1-beta.1(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-popover': 9.14.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-infolabel@9.4.29(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-popover': 9.14.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-input@9.8.10(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-jsx-runtime@9.4.8(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-label@9.4.7(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-link@9.8.7(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-list@9.7.1(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-checkbox': 9.6.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-menu@9.25.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-positioning': 9.23.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-message-bar@9.7.10(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-link': 9.8.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-motion-components-preview@0.15.11(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-motion@9.16.6(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-nav@9.4.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-divider': 9.7.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-drawer': 9.13.6(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-tooltip': 9.10.9(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-overflow@9.9.6(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/priority-overflow': 9.4.4
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-persona@9.7.13(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-avatar': 9.11.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-badge': 9.5.9(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-popover@9.14.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-positioning': 9.23.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
   '@fluentui/react-portal-compat-context@9.0.17(@types/react@18.3.23)(react@18.3.1)':
     dependencies:
       '@swc/helpers': 0.5.19
       react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-portal@9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-positioning@9.23.5(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@floating-ui/devtools': 0.2.3(@floating-ui/dom@1.7.5)
+      '@floating-ui/dom': 1.7.5
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      use-sync-external-store: 1.6.0(react@18.3.1)
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-progress@9.5.8(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-provider@9.22.24(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/core': 1.21.4
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-radio@9.6.8(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-rating@9.4.9(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-search@9.4.10(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-input': 9.8.10(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-select@9.5.9(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-shared-contexts@9.26.5(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-theme': 9.2.3
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-skeleton@9.7.8(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-slider@9.6.9(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-spinbutton@9.6.9(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-spinner@9.8.8(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-swatch-picker@9.6.4(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-switch@9.7.8(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-label': 9.4.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-table@9.20.0(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-avatar': 9.11.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-checkbox': 9.6.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-radio': 9.6.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-tabs@9.12.7(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-tabster@9.26.20(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      keyborg: 3.498.0
+      react: 18.3.1
+      tabster: 8.9.0
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-tag-picker@9.11.0(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-combobox': 9.17.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-positioning': 9.23.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tags': 9.9.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-tags@9.9.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-avatar': 9.11.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-teaching-popover@9.7.10(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-popover': 9.14.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      use-sync-external-store: 1.6.0(react@18.3.1)
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+      - scheduler
+
+  '@fluentui/react-text@9.6.22(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-textarea@9.7.9(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-field': 9.5.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-theme@9.2.3':
+    dependencies:
+      '@fluentui/tokens': 1.0.0-alpha.25
+      '@swc/helpers': 0.5.19
+
+  '@fluentui/react-toast@9.8.6(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-aria': 9.17.17(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+
+  '@fluentui/react-toolbar@9.8.8(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-divider': 9.7.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-tooltip@9.10.9(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-portal': 9.8.18(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@fluentui/react-positioning': 9.23.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - react-dom
+
+  '@fluentui/react-tree@9.17.2(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-avatar': 9.11.11(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-button': 9.11.4(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-checkbox': 9.6.7(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-context-selector': 9.2.22(@types/react@18.3.23)(react@18.3.1)(scheduler@0.23.2)
+      '@fluentui/react-icons': 2.0.348(react@18.3.1)
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion': 9.16.6(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-motion-components-preview': 0.15.11(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-radio': 9.6.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-tabster': 9.26.20(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-theme': 9.2.3
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+    optionalDependencies:
+      '@types/react': 18.3.23
+    transitivePeerDependencies:
+      - scheduler
+
+  '@fluentui/react-utilities@9.27.1(@types/react@18.3.23)(react@18.3.1)':
+    dependencies:
+      '@fluentui/keyboard-keys': 9.0.10
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+    optionalDependencies:
+      '@types/react': 18.3.23
+
+  '@fluentui/react-virtualizer@9.0.0-alpha.116(@types/react@18.3.23)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@fluentui/react-jsx-runtime': 9.4.8(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-shared-contexts': 9.26.5(@types/react@18.3.23)(react@18.3.1)
+      '@fluentui/react-utilities': 9.27.1(@types/react@18.3.23)(react@18.3.1)
+      '@griffel/react': 1.7.8(react@18.3.1)
+      '@swc/helpers': 0.5.19
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
     optionalDependencies:
       '@types/react': 18.3.23
 
@@ -21167,6 +22887,10 @@ snapshots:
       react: 18.3.1
       tslib: 2.8.1
 
+  '@fluentui/tokens@1.0.0-alpha.25':
+    dependencies:
+      '@swc/helpers': 0.5.19
+
   '@fluentui/utilities@8.17.4(@types/react@18.3.23)(react@18.3.1)':
     dependencies:
       '@fluentui/dom-utilities': 2.3.10
@@ -21219,6 +22943,25 @@ snapshots:
       '@github/copilot-sdk-linuxmusl-x64': 1.0.14
       '@github/copilot-sdk-win32-arm64': 1.0.14
       '@github/copilot-sdk-win32-x64': 1.0.14
+
+  '@griffel/core@1.21.4':
+    dependencies:
+      '@emotion/hash': 0.9.2
+      '@griffel/style-types': 1.4.3
+      csstype: 3.2.3
+      rtl-css-js: 1.16.1
+      stylis: 4.4.0
+      tslib: 2.8.1
+
+  '@griffel/react@1.7.8(react@18.3.1)':
+    dependencies:
+      '@griffel/core': 1.21.4
+      react: 18.3.1
+      tslib: 2.8.1
+
+  '@griffel/style-types@1.4.3':
+    dependencies:
+      csstype: 3.2.3
 
   '@grpc/grpc-js@1.14.6':
     dependencies:
@@ -27654,6 +29397,16 @@ snapshots:
 
   electron-to-chromium@1.5.453: {}
 
+  embla-carousel-autoplay@8.6.0(embla-carousel@8.6.0):
+    dependencies:
+      embla-carousel: 8.6.0
+
+  embla-carousel-fade@8.6.0(embla-carousel@8.6.0):
+    dependencies:
+      embla-carousel: 8.6.0
+
+  embla-carousel@8.6.0: {}
+
   emittery@0.13.1: {}
 
   emoji-regex@10.6.0: {}
@@ -30526,6 +32279,8 @@ snapshots:
 
   jwt-decode@4.0.0: {}
 
+  keyborg@3.498.0: {}
+
   keyv@4.5.4:
     dependencies:
       json-buffer: 3.0.1
@@ -33178,6 +34933,10 @@ snapshots:
 
   rrweb-cssom@0.8.0: {}
 
+  rtl-css-js@1.16.1:
+    dependencies:
+      '@babel/runtime': 7.29.2
+
   run-applescript@7.1.0: {}
 
   run-async@2.4.1: {}
@@ -34095,6 +35854,8 @@ snapshots:
 
   stylis@4.2.0: {}
 
+  stylis@4.4.0: {}
+
   superagent@10.4.2(supports-color@8.1.1):
     dependencies:
       component-emitter: 1.3.1
@@ -34149,6 +35910,11 @@ snapshots:
       slice-ansi: 4.0.0
       string-width: 4.2.3
       strip-ansi: 6.0.1
+
+  tabster@8.9.0:
+    dependencies:
+      keyborg: 3.498.0
+      tslib: 2.9.1
 
   tagged-tag@1.0.0: {}
 
@@ -34408,6 +36174,8 @@ snapshots:
   tslib@1.14.1: {}
 
   tslib@2.8.1: {}
+
+  tslib@2.9.1: {}
 
   tsutils@3.21.0(typescript@6.0.3):
     dependencies:

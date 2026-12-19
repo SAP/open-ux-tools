@@ -1004,11 +1004,11 @@ describe('<UIComboBox />', () => {
             openDropdown();
             // Check loader in menu (Callout)
             const callout = document.querySelector('.ms-Callout');
-            const loaderInMenu = callout ? callout.querySelectorAll('.ms-Spinner').length : 0;
+            const loaderInMenu = callout ? callout.querySelectorAll('[role="progressbar"]').length : 0;
             expect(loaderInMenu).toEqual(expectLoaderInMenu ? 1 : 0);
             // Check loader in input (ComboBox wrapper)
             const comboBoxWrapper = container.querySelector('.ms-ComboBox');
-            const loaderInInput = comboBoxWrapper ? comboBoxWrapper.querySelectorAll('.ms-Spinner').length : 0;
+            const loaderInInput = comboBoxWrapper ? comboBoxWrapper.querySelectorAll('[role="progressbar"]').length : 0;
             expect(loaderInInput).toEqual(expectLoaderInInput ? 1 : 0);
         });
     });

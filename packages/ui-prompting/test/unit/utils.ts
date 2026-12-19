@@ -4,7 +4,7 @@ export const translationInputSelectors = {
     input: '.ms-TextField',
     button: '.ms-Button',
     callout: '.ms-Callout',
-    loader: '.ms-Spinner'
+    loader: '[role="progressbar"]'
 };
 
 export const clickI18nButton = (expectCallout = true) => {

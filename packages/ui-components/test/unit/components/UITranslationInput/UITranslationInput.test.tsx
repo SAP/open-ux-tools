@@ -18,7 +18,7 @@ describe('<UITranslationInput />', () => {
         input: '.ms-TextField',
         button: '.ms-Button',
         callout: '.ms-Callout',
-        loader: '.ms-Spinner',
+        loader: '[role="progressbar"]',
         inputField: '.ui-translatable__field',
         invertedCalloutThemeInput: '.ui-translatable--inverted',
         invertedCalloutThemeCallout: '.ui-translatable__callout--inverted'

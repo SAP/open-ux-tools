@@ -1,5 +1,4 @@
 import React from 'react';
-import { divProperties, getNativeProps } from '@fluentui/react';
 import { UISection } from './UISection.js';
 import type { UISectionProps } from './UISection.js';
 import { UISplitter, UISplitterType, UISplitterLayoutType } from './UISplitter.js';
@@ -34,6 +33,7 @@ export interface UISectionsProps {
     splitterLayoutType?: UISplitterLayoutType;
     onResize?: (sizes: Array<UISectionSize | undefined>) => void;
     onToggleFullscreen?: (isFullScreen: boolean) => void;
+    className?: string;
 }
 
 export interface UISectionsState {
@@ -840,10 +840,25 @@ export class UISections extends React.Component<UISectionsProps, UISectionsState
      * @returns {React.ReactElement}
      */
     render(): React.ReactElement {
-        const divProps = getNativeProps<React.HTMLAttributes<HTMLDivElement>>(this.props, divProperties, [
-            'className',
-            'children'
-        ]);
+        const {
+            splitter: _splitter,
+            sizes: _sizes,
+            sizesAsPercents: _sap,
+            height: _height,
+            vertical: _vertical,
+            minSectionSize: _ms,
+            animation: _animation,
+            splitterType: _st,
+            splitterTabIndex: _sti,
+            onClose: _onClose,
+            splitterTitle: _stl,
+            splitterLayoutType: _slt,
+            onResize: _onResize,
+            onToggleFullscreen: _otf,
+            className: _cls,
+            children: _children,
+            ...restProps
+        } = this.props;
         const sections = [];
         let visibleSections = 0;
         for (let i = 0; i < this.props.children.length; i++) {
@@ -860,7 +875,7 @@ export class UISections extends React.Component<UISectionsProps, UISectionsState
 
         return (
             <div
-                {...divProps}
+                {...restProps}
                 ref={this.rootRef}
                 className={`sections ${this.getClassNames(visibleSections === 1)}`}
                 style={{
