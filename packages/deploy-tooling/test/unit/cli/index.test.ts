@@ -172,6 +172,25 @@ describe('cli', () => {
         );
     });
 
+    describe('runDeploy safe flag', () => {
+        test.each([
+            { extraParams: [], expected: undefined },
+            { extraParams: ['--safe'], expected: true }
+        ])('safeMode passed to deploy service with params $extraParams', async ({ extraParams, expected }) => {
+            process.argv = [
+                'node',
+                'test',
+                '-c',
+                join(appFixture, 'ui5-deploy.yaml'),
+                '--archive-folder',
+                'webapp',
+                ...extraParams
+            ];
+            await runDeploy();
+            expect(mockedUi5RepoService.deploy).toHaveBeenCalledWith(expect.objectContaining({ safeMode: expected }));
+        });
+    });
+
     describe('runUndeploy', () => {
         test('successful undeploy with configuration file', async () => {
             const target = 'https://target.example';
@@ -316,6 +335,15 @@ describe('cli', () => {
             expect(() => {
                 cmd.parse(params, opts);
             }).toThrow(error);
+        });
+
+        test.each([
+            { params: [], expected: undefined },
+            { params: ['--safe'], expected: true }
+        ])('safe flag with params $params', ({ params, expected }) => {
+            const { cmd } = makeCommand();
+            cmd.parse(params, opts);
+            expect(cmd.opts().safe).toBe(expected);
         });
 
         test.each([

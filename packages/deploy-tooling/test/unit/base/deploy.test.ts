@@ -17,7 +17,8 @@ import {
     mockedUi5RepoService,
     mockCreateForAbap,
     mockedAdtService,
-    mockedLrepService
+    mockedLrepService,
+    mockPrettyPrintMessage
 } from '../../__mocks__/index.js';
 
 // Mock validate module to allow spying on ESM exports
@@ -58,10 +59,10 @@ describe('base/deploy', () => {
 
     describe('deploy', () => {
         const archive = Buffer.from('TestData');
-        const axiosError = (status: 401 | 412) => {
+        const axiosError = (status: 401 | 412, headers?: Record<string, string>) => {
             return {
                 isAxiosError: true,
-                response: { status }
+                response: { status, headers }
             };
         };
 
@@ -249,6 +250,19 @@ describe('base/deploy', () => {
             }
         });
 
+        test('Fail fast on 412 with no retry: no 412 handling and no second request', async () => {
+            const sapMessage = JSON.stringify({ message: 'Safe mode violation detected' });
+            const safeModeError = axiosError(412, { 'sap-message': sapMessage });
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(safeModeError);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await expect(deploy(archive, { app, target, retry: false }, nullLogger)).rejects.toBe(safeModeError);
+
+            expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(1);
+            expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
+            expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('412'));
+        });
+
         test('Throw error after retries', async () => {
             const sameIdError = axiosError(412);
             mockedUi5RepoService.deploy.mockRejectedValue(sameIdError);
@@ -258,6 +272,60 @@ describe('base/deploy', () => {
             } catch (error) {
                 expect(error).toBe(sameIdError);
             }
+        });
+
+        test('Delegates sap-message header logging to prettyPrintMessage before the retry on 412', async () => {
+            const sapMessage = JSON.stringify({
+                message: 'Safe mode violation detected',
+                details: [{ severity: 'error', message: 'Object ZTEST is locked' }]
+            });
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, { 'sap-message': sapMessage }));
+            mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+            const warnSpy = jest.spyOn(nullLogger, 'warn');
+
+            await deploy(archive, { app, target, yes: true }, nullLogger);
+
+            expect(mockPrettyPrintMessage).toHaveBeenCalledWith({ msg: sapMessage, log: nullLogger });
+            expect(warnSpy).toHaveBeenCalledWith(
+                'The backend rejected the request with HTTP 412 (Precondition Failed).'
+            );
+        });
+
+        test('Does not call prettyPrintMessage when 412 response has no sap-message header', async () => {
+            mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412));
+            mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+
+            await deploy(archive, { app, target, yes: true }, nullLogger);
+
+            expect(mockPrettyPrintMessage).not.toHaveBeenCalled();
+        });
+
+        test.each([
+            ['with', { 'sap-message': JSON.stringify({ message: 'Safe mode violation detected' }) }],
+            ['without', undefined]
+        ])(
+            'Retries with safe mode disabled when confirmed at the prompt %s a sap-message header',
+            async (_, headers) => {
+                mockedUi5RepoService.deploy.mockRejectedValueOnce(axiosError(412, headers));
+                mockedUi5RepoService.deploy.mockResolvedValue(undefined);
+                prompts.inject([true]);
+
+                await deploy(archive, { app, target }, nullLogger);
+
+                expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(2);
+                expect(mockedUi5RepoService.deploy).toHaveBeenLastCalledWith(
+                    expect.objectContaining({ safeMode: false })
+                );
+            }
+        );
+
+        test('Does not offer safe-mode retry on 412 when safe mode is already disabled', async () => {
+            const error = axiosError(412);
+            mockedUi5RepoService.deploy.mockRejectedValue(error);
+
+            await expect(deploy(archive, { app, target, yes: true, safe: false }, nullLogger)).rejects.toBe(error);
+
+            expect(mockedUi5RepoService.deploy).toHaveBeenCalledTimes(1);
         });
 
         test('Throw unknown error', async () => {
@@ -441,6 +509,17 @@ describe('base/deploy', () => {
                 });
             });
 
+            test('Does not offer safe-mode retry on 412 when deploying to LREP', async () => {
+                const error = axiosError(412);
+                mockedLrepService.deploy.mockRejectedValue(error);
+
+                await expect(deploy(adpArchive.toBuffer(), { app: {}, target, yes: true }, nullLogger)).rejects.toBe(
+                    error
+                );
+
+                expect(mockedLrepService.deploy).toHaveBeenCalledTimes(1);
+            });
+
             test('Test mode not supporterd in LREP', async () => {
                 try {
                     await deploy(adpArchive.toBuffer(), { app: {}, target, test: true }, nullLogger);
@@ -481,6 +560,15 @@ describe('base/deploy', () => {
             mockedUi5RepoService.undeploy.mockReset();
             mockedAdtService.createTransportRequest.mockReset();
         });
+        test('Does not offer safe-mode retry on 412 during undeploy', async () => {
+            const error = { isAxiosError: true, response: { status: 412 } };
+            mockedUi5RepoService.undeploy.mockRejectedValue(error);
+
+            await expect(undeploy({ app, target, yes: true }, nullLogger)).rejects.toBe(error);
+
+            expect(mockedUi5RepoService.undeploy).toHaveBeenCalledTimes(1);
+        });
+
         test('No errors', async () => {
             mockedUi5RepoService.undeploy.mockResolvedValue({});
             await undeploy({ app, target }, nullLogger);

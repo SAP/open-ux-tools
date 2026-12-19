@@ -4,7 +4,7 @@ import type {
     AxiosError,
     LayeredRepositoryService
 } from '@sap-ux/axios-extension';
-import { isAxiosError, TransportRequestService } from '@sap-ux/axios-extension';
+import { isAxiosError, prettyPrintMessage, TransportRequestService } from '@sap-ux/axios-extension';
 import { LogLevel } from '@sap-ux/logger';
 import type { Logger } from '@sap-ux/logger';
 import { writeFileSync } from 'node:fs';
@@ -80,6 +80,7 @@ async function handleError(
  * Handler for 412 error code.
  *
  * @param command - the request type deploy | undeploy
+ * @param response - response that triggered the 412 error
  * @param provider - instance of the axios-extension abap service provider
  * @param config - configuration used for the previous request
  * @param logger - reference to the logger instance
@@ -88,13 +89,27 @@ async function handleError(
  */
 async function handle412Error(
     command: TryCommand,
+    response: AxiosError['response'],
     provider: AbapServiceProvider,
     config: AbapDeployConfig,
     logger: Logger,
     archive: Buffer
 ) {
-    logger.warn('An app in the same repository with different sap app id found.');
-    if (config.yes || (await promptConfirmation('Do you want to overwrite (Y/n)?'))) {
+    logger.warn('The backend rejected the request with HTTP 412 (Precondition Failed).');
+    const sapMessage = response?.headers?.['sap-message'];
+    if (sapMessage) {
+        prettyPrintMessage({ msg: sapMessage, log: logger });
+    }
+    // The only thing a retry can change is the SafeMode parameter of the BSP deploy request,
+    // so there is nothing to retry for undeploy, LREP deployments or when safe mode is already off.
+    const canRetryWithoutSafeMode = command === tryDeploy && isBspConfig(config.app) && config.safe !== false;
+    if (!canRetryWithoutSafeMode) {
+        return false;
+    }
+    if (
+        config.yes ||
+        (await promptConfirmation('Do you want to retry the deployment with safe mode disabled? (Y/n)'))
+    ) {
         await command(provider, { ...config, safe: false, retry: false }, logger, archive);
         return true;
     } else {
@@ -165,7 +180,7 @@ async function axiosErrorRetryHandler(
         case 401:
             return handle401Error(command, provider, config, logger, archive);
         case 412:
-            return handle412Error(command, provider, config, logger, archive);
+            return handle412Error(command, response, provider, config, logger, archive);
         default:
             return false;
     }
