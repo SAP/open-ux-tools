@@ -2,7 +2,7 @@ import React from 'react';
 import type { IStackTokens } from '@fluentui/react';
 import { Text, Stack } from '@fluentui/react';
 
-import { UITabs, UIPivot, UITabsItem } from '../src/components/UITabs';
+import { UITabs, UIPivot, UITabsItem, getUITabsStyles } from '../src/components/UITabs';
 
 export default { title: 'Basic Inputs/Tabs' };
 
@@ -28,7 +28,7 @@ export const withDisabledTab = (): JSX.Element => {
                 <Text variant="large" className="textColor">
                     UIPivot with disabled tab
                 </Text>
-                <UIPivot>
+                <UIPivot styles={getUITabsStyles()}>
                     <UITabsItem headerText="General Settings" itemKey="general" />
                     <UITabsItem headerText="Filters" itemKey="filters" headerButtonProps={{ disabled: true }} />
                     <UITabsItem headerText="Results" itemKey="results" />
