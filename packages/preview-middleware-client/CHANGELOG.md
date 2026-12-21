@@ -1,5 +1,7 @@
 # @sap-ux-private/preview-middleware-client
 
+## 1.2.63
+
 ## 1.2.62
 
 ## 1.2.61

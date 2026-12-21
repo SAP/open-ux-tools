@@ -1,5 +1,13 @@
 # @sap-ux/deploy-tooling
 
+## 1.0.74
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-input-validator 1.0.35 → 1.0.36
+
 ## 1.0.73
 
 ### Patch Changes

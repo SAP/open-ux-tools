@@ -1,5 +1,21 @@
 # @sap-ux/generator-odata-downloader
 
+## 0.3.78
+
+### Patch Changes
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-input-validator [[5b60d77](https://github.com/SAP/open-ux-tools/commit/5b60d776d2fa2b51bce00758026271f977343fc2)]
+
+#### Release Date
+
+2026-12-21
+
+#### Workspace Updates
+
+- @sap-ux/odata-service-inquirer 3.4.0 → 3.4.1
+
 ## 0.3.77
 
 ### Patch Changes

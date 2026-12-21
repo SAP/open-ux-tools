@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.18
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-21
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/project-input-validator [[5b60d77](https://github.com/SAP/open-ux-tools/commit/5b60d776d2fa2b51bce00758026271f977343fc2)]
+
 ## 1.18.17
 
 ### Patch Changes
