@@ -154,4 +154,50 @@ describe('resolveApplicationTitle()', () => {
 
         expect(result).toBeUndefined();
     });
+
+    describe('token syntax edge cases', () => {
+        const edgeCaseBundle: uxI18nType.I18nBundle = {
+            ...makeBundle('prefix', 'My'),
+            ...makeBundle('appTitle', 'Travel'),
+            ...makeBundle('app.title', 'Dotted'),
+            ...makeBundle('special', 'a$&b{{}}$1')
+        };
+
+        beforeEach(() => {
+            mockGetI18nPropertiesPaths.mockResolvedValue({ 'sap.app': I18N_PATH, models: {} });
+            mockGetPropertiesI18nBundle.mockResolvedValue(edgeCaseBundle);
+        });
+
+        test.each([
+            {
+                name: 'two tokens only (starts and ends with a token)',
+                title: '{{prefix}} {{appTitle}}',
+                expected: 'My Travel'
+            },
+            { name: 'two tokens with a separator', title: '{{prefix}} - {{appTitle}}', expected: 'My - Travel' },
+            { name: 'spaces inside braces', title: '{{ prefix }} {{ appTitle }}', expected: 'My Travel' },
+            { name: 'spaces inside braces in a whole-string token', title: '{{ appTitle }}', expected: 'Travel' },
+            { name: 'dotted keys', title: '{{prefix}} {{app.title}}', expected: 'My Dotted' },
+            { name: 'special characters in the value', title: '{{special}} {{prefix}}', expected: 'a$&b{{}}$1 My' }
+        ])('when title has $name, returns the resolved title', async ({ title, expected }) => {
+            mockReadJSON.mockResolvedValue(makeManifest(title));
+
+            const result = await resolveApplicationTitle({ webappPath: WEBAPP_PATH });
+
+            expect(result).toBe(expected);
+        });
+
+        test.each([
+            { name: 'empty braces', title: '{{}}' },
+            { name: 'unclosed opening braces', title: '{{ foo' },
+            { name: 'stray closing braces', title: 'foo }}' }
+        ])('when title has $name, returns the raw title without i18n lookup', async ({ title }) => {
+            mockReadJSON.mockResolvedValue(makeManifest(title));
+
+            const result = await resolveApplicationTitle({ webappPath: WEBAPP_PATH });
+
+            expect(result).toBe(title);
+            expect(mockGetI18nPropertiesPaths).not.toHaveBeenCalled();
+        });
+    });
 });
