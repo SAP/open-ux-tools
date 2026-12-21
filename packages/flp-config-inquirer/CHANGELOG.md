@@ -1,5 +1,14 @@
 # @sap-ux/flp-config-inquirer
 
+## 1.1.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-input-validator 1.0.35 → 1.0.36
+- @sap-ux/adp-tooling 1.5.1 → 1.5.2
+
 ## 1.1.1
 
 ### Patch Changes

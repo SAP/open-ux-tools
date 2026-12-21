@@ -1,5 +1,19 @@
 # @sap-ux/create
 
+## 1.6.4
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-input-validator 1.0.35 → 1.0.36
+- @sap-ux/adp-tooling 1.5.1 → 1.5.2
+- @sap-ux/flp-config-inquirer 1.1.1 → 1.1.2
+- @sap-ux/fiori-migration-writer 1.3.4 → 1.3.5
+- @sap-ux/preview-middleware 1.2.62 → 1.2.63
+- @sap-ux/app-config-writer 1.1.45 → 1.1.45
+- @sap-ux/ui5-test-writer 1.19.37 → 1.19.38
+
 ## 1.6.3
 
 ### Patch Changes
