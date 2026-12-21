@@ -1,5 +1,22 @@
 # @sap-ux/backend-proxy-middleware
 
+## 1.0.29
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- Route on-prem ABAP reentrance ticket systems to createForAbapOnPremWithReentranceTicket in proxy [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.9 → 2.0.10
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+
 ## 1.0.28
 
 ### Patch Changes

@@ -1,7 +1,7 @@
 import { isAppStudio, listDestinations } from '@sap-ux/btp-utils';
 import type { ToolsLogger } from '@sap-ux/logger';
 import type { BackendSystem, BackendSystemKey } from '@sap-ux/store';
-import { getService, SystemType } from '@sap-ux/store';
+import { getService, AuthenticationType, SystemType } from '@sap-ux/store';
 
 import { type AbapServiceProvider, AdaptationProjectType, isAxiosError } from '@sap-ux/axios-extension';
 import { t } from '../i18n.js';
@@ -133,7 +133,16 @@ export class SystemLookup {
                     entityName: 'system'
                 });
                 const backendSystems = await systemStore?.getAll();
-                endpoints = backendSystems.filter((system) => system.name !== undefined).map(transformBackendSystem);
+                endpoints = backendSystems
+                    .filter((system) => system.name !== undefined)
+                    .filter(
+                        (system) =>
+                            !(
+                                system.authenticationType === AuthenticationType.ReentranceTicket &&
+                                system.systemType === SystemType.AbapOnPrem
+                            )
+                    )
+                    .map(transformBackendSystem);
             }
             return endpoints;
         } catch (e) {

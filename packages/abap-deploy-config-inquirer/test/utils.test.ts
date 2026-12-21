@@ -47,7 +47,9 @@ const {
     queryPackages,
     reconcileAnswers,
     getTransportAnswer,
-    isAdaptationProjectType
+    isAdaptationProjectType,
+    encodeUniqueSystemChoice,
+    decodeUniqueSystemChoice
 } = await import('../src/utils.js');
 const LoggerHelper = (await import('../src/logger-helper.js')).default;
 const { initI18n, t } = await import('../src/i18n.js');
@@ -292,6 +294,42 @@ describe('Test utils', () => {
 
         it('returns false for a non-string value', () => {
             expect(isAdaptationProjectType(42)).toBe(false);
+        });
+    });
+
+    describe('encodeUniqueSystemChoice / decodeUniqueSystemChoice', () => {
+        it('encodes url with client', () => {
+            expect(encodeUniqueSystemChoice('https://abc.com', '100')).toBe('https://abc.com{client=100}');
+        });
+
+        it('returns plain url when client is undefined', () => {
+            expect(encodeUniqueSystemChoice('https://abc.com', undefined)).toBe('https://abc.com');
+        });
+
+        it('returns plain url when client is empty string', () => {
+            expect(encodeUniqueSystemChoice('https://abc.com', '')).toBe('https://abc.com');
+        });
+
+        it('decodes encoded value into url and client', () => {
+            expect(decodeUniqueSystemChoice('https://abc.com{client=100}')).toEqual({
+                url: 'https://abc.com',
+                client: '100'
+            });
+        });
+
+        it('decodes plain url with no client suffix', () => {
+            expect(decodeUniqueSystemChoice('https://abc.com')).toEqual({ url: 'https://abc.com' });
+        });
+
+        it('does not confuse sap-client query param with encoding', () => {
+            expect(decodeUniqueSystemChoice('https://abc.com?sap-client=100')).toEqual({
+                url: 'https://abc.com?sap-client=100'
+            });
+        });
+
+        it('round-trips url containing sap-client query param with explicit client', () => {
+            const encoded = encodeUniqueSystemChoice('https://abc.com?sap-client=100', '100');
+            expect(decodeUniqueSystemChoice(encoded)).toEqual({ url: 'https://abc.com?sap-client=100', client: '100' });
         });
     });
 });

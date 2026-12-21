@@ -18,7 +18,8 @@ import {
     getPackageAnswer,
     getTransportAnswer,
     reconcileAnswers,
-    DEFAULT_PACKAGE_ABAP
+    DEFAULT_PACKAGE_ABAP,
+    getPromptModule
 } from '@sap-ux/abap-deploy-config-inquirer';
 import { generate as generateAbapDeployConfig } from '@sap-ux/abap-deploy-config-writer';
 import { UI5Config } from '@sap-ux/ui5-config';
@@ -43,8 +44,7 @@ import type { AbapDeployConfigOptions } from './types.js';
 import type {
     AbapDeployConfigAnswersInternal,
     AbapDeployConfigPromptOptions,
-    AbapDeployConfigQuestion,
-    InquirerAdapter
+    AbapDeployConfigQuestion
 } from '@sap-ux/abap-deploy-config-inquirer';
 import { getVariantNamespace } from '../utils/project.js';
 import { getExistingAdpProjectType } from '@sap-ux/adp-tooling';
@@ -221,7 +221,7 @@ export default class extends DeploymentGenerator {
                 projectType: this.projectType,
                 logger: DeploymentGenerator.logger,
                 promptOptions,
-                promptModule: (this.env?.adapter as InquirerAdapter | undefined)?.promptModule
+                promptModule: getPromptModule(this.env?.adapter)
             });
             const prompAnswers = await this.prompt(abapDeployConfigPrompts);
             this.answers = reconcileAnswers(prompAnswers, abapAnswers);

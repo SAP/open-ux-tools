@@ -1,5 +1,13 @@
 # @sap-ux/project-access
 
+## 2.3.11
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.14 → 1.0.15
+
 ## 2.3.10
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @sap-ux/annotation-generator
 
+## 1.0.43
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.10 → 2.3.11
+- @sap-ux/fiori-annotation-api 1.1.13 → 1.1.14
+
 ## 1.0.42
 
 ### Patch Changes

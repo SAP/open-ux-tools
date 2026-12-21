@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
     CallToolRequestSchema,
-    InitializeRequestSchema,
     ListToolsRequestSchema,
     SUPPORTED_PROTOCOL_VERSIONS,
-    type CallToolResult
+    type CallToolResult,
+    type InitializeResult
 } from '@modelcontextprotocol/sdk/types.js';
 import { PACKAGE_VERSION } from './package-info.js';
 import {
@@ -51,6 +50,8 @@ import type {
 import type { GeneratorConfigOData, GeneratorConfigCAP } from './tools/schemas/index.js';
 import { logger } from './utils/logger.js';
 import { stopEditorSessions } from './adaptation-editor/editor-session.js';
+import { requestPageActionApproval } from './tools/run-rta-workflow-step/page-action-approval.js';
+import { McpServerWithInitialization } from './utils/mcp-server.js';
 
 type ToolArgs =
     | DocSearchInput
@@ -95,7 +96,7 @@ function negotiateProtocolVersion(requested: string): string {
  * Sets up and manages an MCP (Model Context Protocol) server that provides Fiori-related tools.
  */
 export class FioriFunctionalityServer {
-    private readonly server: Server;
+    private readonly server: McpServerWithInitialization;
     private mcpClientName = 'unknown-client';
     private mcpClientVersion = 'unknown-version';
 
@@ -104,7 +105,7 @@ export class FioriFunctionalityServer {
      * Sets up the MCP server with Fiori functionality tools and error handling.
      */
     constructor() {
-        this.server = new Server(
+        this.server = new McpServerWithInitialization(
             {
                 name: 'fiori-mcp',
                 version: PACKAGE_VERSION,
@@ -159,7 +160,7 @@ export class FioriFunctionalityServer {
      * Configures handlers for listing tools, and calling specific Fiori functionality tools.
      */
     private setupToolHandlers(): void {
-        this.server.setRequestHandler(InitializeRequestSchema, async (request) => {
+        this.server.oninitialize = async (request): Promise<InitializeResult> => {
             this.mcpClientName = request.params.clientInfo?.name || 'unknown-client';
             this.mcpClientVersion = request.params.clientInfo?.version || 'unknown-version';
             logger.info(`MCP Client connected: ${this.mcpClientName} v${this.mcpClientVersion}`);
@@ -251,7 +252,7 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 `
             };
-        });
+        };
 
         this.server.setRequestHandler(ListToolsRequestSchema, async () => {
             const telemetryProperties: TelemetryData = {
@@ -265,7 +266,7 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
             };
         });
 
-        this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+        this.server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
             const { name, arguments: args } = request.params as { name: string; arguments: ToolArgs };
 
             try {
@@ -322,7 +323,10 @@ Never skip steps or guess functionalityIds. Never use a functionalityId as a too
                         result = await adpControllerExtension(args as AdpControllerExtensionInput);
                         break;
                     case 'run_rta_workflow_step':
-                        result = await runRtaWorkflowStep(args as RunRtaWorkflowStepInput);
+                        result = await runRtaWorkflowStep(args as RunRtaWorkflowStepInput, {
+                            signal: extra.signal,
+                            approvePageAction: (action) => requestPageActionApproval(this.server, action, extra.signal)
+                        });
                         break;
                     case 'read_odata_metadata_adp':
                         result = await readODataMetadataAdp(args as ReadODataMetadataInput);

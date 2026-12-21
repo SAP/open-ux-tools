@@ -1,5 +1,13 @@
 # @sap-ux/ui5-proxy-middleware
 
+## 2.0.21
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.14 → 1.0.15
+
 ## 2.0.20
 
 ### Patch Changes

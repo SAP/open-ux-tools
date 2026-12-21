@@ -1,5 +1,35 @@
 # @sap-ux/ui-service-sub-generator
 
+## 1.0.80
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui-service-inquirer 1.0.79 → 1.0.80
+
+## 1.0.79
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/system-access 1.0.27 → 1.0.28
+- @sap-ux/ui-service-inquirer 1.0.78 → 1.0.79
+- @sap-ux/fiori-generator-shared 1.4.11 → 1.4.12
+- @sap-ux/telemetry 2.0.23 → 2.0.24
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+
+## 1.0.78
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.66 → 1.1.0
+- @sap-ux/ui-service-inquirer 1.0.77 → 1.0.78
+
 ## 1.0.77
 
 ### Patch Changes

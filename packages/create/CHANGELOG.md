@@ -1,5 +1,86 @@
 # @sap-ux/create
 
+## 1.6.4
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-input-validator 1.0.35 → 1.0.36
+- @sap-ux/adp-tooling 1.5.1 → 1.5.2
+- @sap-ux/flp-config-inquirer 1.1.1 → 1.1.2
+- @sap-ux/fiori-migration-writer 1.3.4 → 1.3.5
+- @sap-ux/preview-middleware 1.2.62 → 1.2.63
+- @sap-ux/app-config-writer 1.1.45 → 1.1.45
+- @sap-ux/ui5-test-writer 1.19.37 → 1.19.38
+
+## 1.6.3
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- Route on-prem ABAP reentrance ticket systems to createForAbapOnPremWithReentranceTicket in update service command [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.1.0 → 2.1.1
+- @sap-ux/adp-tooling 1.5.0 → 1.5.1
+- @sap-ux/store 2.0.9 → 2.0.10
+- @sap-ux/system-access 1.0.27 → 1.0.28
+- @sap-ux/ui5-config 1.0.14 → 1.0.15
+- @sap-ux/fiori-migration-writer 1.3.3 → 1.3.4
+- @sap-ux/flp-config-inquirer 1.1.0 → 1.1.1
+- @sap-ux/preview-middleware 1.2.61 → 1.2.62
+- @sap-ux/app-config-writer 1.1.44 → 1.1.45
+- @sap-ux/telemetry 2.0.23 → 2.0.24
+- @sap-ux/abap-deploy-config-writer 1.0.47 → 1.0.48
+- @sap-ux/mockserver-config-writer 1.0.32 → 1.0.33
+- @sap-ux/odata-service-writer 1.0.35 → 1.0.36
+- @sap-ux/project-access 2.3.10 → 2.3.11
+- @sap-ux/ui5-test-writer 1.19.36 → 1.19.37
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+- @sap-ux/cap-config-writer 1.0.63 → 1.0.64
+- @sap-ux/project-input-validator 1.0.34 → 1.0.35
+
+## 1.6.2
+
+### Patch Changes
+
+#### Features
+
+- Migrate the prompting stack to inquirer 13 as part of the yeoman-generator 8 upgrade.
+
+    The prompt type foundation in `@sap-ux/inquirer-common` is reworked onto inquirer 13: `YUIQuestion` and the concrete question types (`InputQuestion`, `PasswordQuestion`, `ListQuestion`, etc.) now derive from inquirer 13's `DistinctQuestion`, so they stay assignable to `yeoman-generator`'s `this.prompt(...)` without casting. The former inquirer 8 `ListChoiceOptions` is replaced by a locally defined `ChoiceOptions` type.
+    Across the inquirer packages, list prompts are typed against inquirer 13's `select` arm but still emit `type: 'list'` — the spelling the App Wizard / YeomanUI renderer expects, which `@yeoman/adapter` aliases to `select` at runtime — and autocomplete prompts keep `type: 'autocomplete'`, registered on the CLI through the shared `registerPrompts` helper (which wraps `registerAutocompletePlugin` and `registerListPrompt`) in `@sap-ux/inquirer-common`. `registerAutocompletePlugin` picks its backend at runtime: when the host prompt module exposes inquirer 13's built-in `search` prompt it registers a `search`-backed handler, otherwise (a legacy inquirer 8 host such as yeoman-generator 5) it falls back to an injected `@inquirer/search`. Only the injected fallback needs a teardown: it runs on `@inquirer/core` while the host's readline stays open underneath it, and under yeoman's `QueuedAdapter` that readline echoes the committed Enter through its output mute-stream, stranding the interactive prompt frame above the answered line. The fallback therefore renders to the output's underlying sink and mutes the mute-stream for the duration of the run, restoring prior mute state, `stdin` raw-mode, and paused state on teardown. The fallback lives in a single file that can be deleted once inquirer 8 hosts are no longer supported. The autocomplete `source` mixin is centralized as `AutocompleteSource<A>` in `@sap-ux/inquirer-common` instead of being redeclared in each consumer. `default` values now resolve to a choice value rather than a list index, matching inquirer 13 `select`/`search` semantics. Validator and callback signatures are aligned with the inquirer 13 question types.
+    Generator and consumer packages are updated to the new prompt APIs: the `promptModule` is still threaded through so the autocomplete handler can be registered on the CLI, `Answers`/`Question` and choice/validator types are sourced from `@sap-ux/inquirer-common` instead of the removed inquirer type exports, and `this.prompt(...)` call sites account for inquirer 13 returning all-optional answers (typed via the `prompt` generic or reconciled as partial answers). Example fixtures in `@sap-ux-private/ui-prompting-examples` are updated to the stricter `PromptQuestion` types. Bundled consumers (`@sap-ux/fiori-mcp-server`, `@sap-ux/generator-odata-downloader`) are rebuilt against the updated `@sap-ux/inquirer-common`, and `@sap-ux/fiori-tools-plugin` is version-synced with `@sap-ux/fiori-mcp-server`. [[4f7c940](https://github.com/SAP/open-ux-tools/commit/4f7c940856b25a1b6ebbd4c0d72c4cd6df59e990)]
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.66 → 1.1.0
+- @sap-ux/abap-deploy-config-inquirer 2.0.72 → 2.1.0
+- @sap-ux/flp-config-inquirer 1.0.90 → 1.1.0
+- @sap-ux/adp-tooling 1.4.6 → 1.5.0
+- @sap-ux/fiori-migration-writer 1.3.2 → 1.3.3
+- @sap-ux/preview-middleware 1.2.60 → 1.2.61
+- @sap-ux/app-config-writer 1.1.44 → 1.1.44
+- @sap-ux/ui5-test-writer 1.19.35 → 1.19.36
+
+## 1.6.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.59 → 1.2.60
+- @sap-ux/app-config-writer 1.1.44 → 1.1.44
+- @sap-ux/ui5-test-writer 1.19.34 → 1.19.35
+
 ## 1.6.0
 
 ### Minor Changes

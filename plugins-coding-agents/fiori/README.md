@@ -8,7 +8,7 @@ Plugin distribution assets for the SAP Fiori MCP server, enabling AI coding assi
 |---|---|
 | `.claude-plugin/plugin.json` | Claude Code plugin manifest |
 | `plugin.json` | GitHub Awesome Copilot plugin manifest |
-| `.mcp.json` → `mcp.json` | MCP server launch config (pinned version) |
+| `.mcp.json` | MCP server launch config (pinned version) |
 | `skills/` | Seven skills loaded by Claude Code and Awesome Copilot |
 
 ## Skills

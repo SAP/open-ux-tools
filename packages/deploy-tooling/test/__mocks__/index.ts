@@ -50,6 +50,7 @@ class TransportRequestService {}
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     createForAbap: mockCreateForAbap,
     createForAbapOnCloud: mockCreateForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket: jest.fn().mockResolvedValue({}),
     createForDestination: mockCreateForDestination,
     isAxiosError: (error: any) => error?.isAxiosError === true,
     TransportChecksService,

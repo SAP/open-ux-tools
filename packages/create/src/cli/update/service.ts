@@ -3,6 +3,7 @@ import {
     AbapCloudEnvironment,
     AbapServiceProvider,
     createForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket,
     createForDestination,
     ODataVersion as CatalogODataVersion,
     TlsPatch
@@ -18,7 +19,7 @@ import {
 } from '@sap-ux/odata-service-writer';
 import { createApplicationAccess, FileName } from '@sap-ux/project-access';
 import type { BackendSystem } from '@sap-ux/store';
-import { BackendSystemKey, getService } from '@sap-ux/store';
+import { BackendSystemKey, getService, SystemType } from '@sap-ux/store';
 import { UI5Config } from '@sap-ux/ui5-config';
 import type { Command } from 'commander';
 import { create as createStore } from 'mem-fs';
@@ -79,6 +80,9 @@ async function buildProvider(backendConfig: BackendConfig, logger: Logger): Prom
     }
 
     if (system.authenticationType === 'reentranceTicket' || system.serviceKeys) {
+        if (system.systemType === SystemType.AbapOnPrem) {
+            return createForAbapOnPremWithReentranceTicket({ url: backendConfig.url, client: backendConfig.client });
+        }
         return createForAbapOnCloud({
             environment: AbapCloudEnvironment.EmbeddedSteampunk,
             url: backendConfig.url

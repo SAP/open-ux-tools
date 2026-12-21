@@ -1,7 +1,7 @@
 import { getSubGenPrompts, getDeployTargetQuestion } from '../prompts/index.js';
 import type { AbapDeployConfigAnswersInternal } from '@sap-ux/abap-deploy-config-sub-generator';
 import type { ApiHubConfig, CfDeployConfigAnswers } from '@sap-ux/cf-deploy-config-sub-generator';
-import type { Answers } from 'inquirer';
+import type { Answers, PromptModule } from '@sap-ux/inquirer-common';
 import type { Target, DeployConfigOptions, DeployConfigSubGenPromptOptions } from '../types/index.js';
 import type { FioriToolsProxyConfigBackend } from '@sap-ux/ui5-config';
 import type { Editor } from 'mem-fs-editor';
@@ -24,6 +24,7 @@ import type { GeneratorOptions } from 'yeoman-generator';
  * @param promptOpts.apiHubConfig - API Hub configuration
  * @param promptOpts.isLibrary - whether the project is a library
  * @param targetDeployment - target deployment
+ * @param promptModule - optional inquirer prompt module from the calling adapter, used to register CLI prompt plugins (e.g. autocomplete)
  * @returns - target deployment CF | ABAP and answers
  */
 export async function promptDeployConfigQuestions(
@@ -51,7 +52,8 @@ export async function promptDeployConfigQuestions(
         apiHubConfig: ApiHubConfig;
         isLibrary: boolean;
     },
-    targetDeployment?: string
+    targetDeployment?: string,
+    promptModule?: PromptModule
 ): Promise<{
     target?: string;
     answers?: AbapDeployConfigAnswersInternal | CfDeployConfigAnswers;
@@ -71,7 +73,8 @@ export async function promptDeployConfigQuestions(
                 cfDestination,
                 isCap,
                 apiHubConfig,
-                isLibrary
+                isLibrary,
+                promptModule
             },
             targetDeployment
         );

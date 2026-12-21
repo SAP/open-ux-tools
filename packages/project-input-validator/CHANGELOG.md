@@ -1,5 +1,25 @@
 # @sap-ux/project-input-validator
 
+## 1.0.36
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-21
+
+#### Bug Fixes
+
+- Clarify that adaptation project namespaces must use lowercase alphanumeric characters [[5b60d77](https://github.com/SAP/open-ux-tools/commit/5b60d776d2fa2b51bce00758026271f977343fc2)]
+
+## 1.0.35
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.10 → 2.3.11
+
 ## 1.0.34
 
 ### Patch Changes
