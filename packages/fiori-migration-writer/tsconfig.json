@@ -19,9 +19,6 @@
             "path": "../btp-utils"
         },
         {
-            "path": "../eslint-plugin-fiori-tools"
-        },
-        {
             "path": "../i18n"
         },
         {

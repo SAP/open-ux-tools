@@ -24,6 +24,7 @@
         "lint": "eslint",
         "lint:fix": "eslint --fix",
         "test": "cross-env \"NODE_OPTIONS=--experimental-vm-modules\" jest --ci --forceExit --colors --maxWorkers=2",
+        "prepack": "node scripts/verify-bundle-cli.mjs",
         "tgz:package": "pnpm pack"
     },
     "dependencies": {
