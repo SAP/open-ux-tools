@@ -14,6 +14,12 @@ export interface UITabsProps extends IPivotProps {
     items: string[];
 }
 
+/**
+ * Returns the VSCode-themed styles for UITabs/UIPivot, including disabled tab appearance.
+ * Use this when applying consistent tab styles to a UIPivot rendered outside of UITabs.
+ *
+ * @returns {Partial<IPivotStyles>} Fluent UI Pivot styles
+ */
 export function getUITabsStyles(): Partial<IPivotStyles> {
     return {
         root: {
