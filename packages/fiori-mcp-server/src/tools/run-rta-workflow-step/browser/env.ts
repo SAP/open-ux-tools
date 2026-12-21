@@ -49,17 +49,36 @@ export function loginWaitMs(): number {
     return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_LOGIN_WAIT_MS;
 }
 
-/** Default budget to wait for the editor's `app-loaded` readiness signal. */
-const DEFAULT_APP_LOADED_WAIT_MS = 60_000;
+/**
+ * Reads a positive integer timeout within the supported JavaScript timer range.
+ *
+ * @param value Raw environment variable value.
+ * @param fallback Timeout used when the value is missing or invalid.
+ * @returns The timeout in milliseconds.
+ */
+function timeoutMs(value: string | undefined, fallback: number): number {
+    const parsed = Number(value);
+    return Number.isInteger(parsed) && parsed > 0 && parsed <= 2_147_483_647 ? parsed : fallback;
+}
+
+/**
+ * Budget for each editor navigation, document readiness and UI5 loader wait.
+ * Defaults to 120 seconds on Windows and 60 seconds elsewhere;
+ * `PLAYWRIGHT_STARTUP_TIMEOUT_MS` overrides it.
+ *
+ * @returns The startup timeout in milliseconds.
+ */
+export function startupTimeoutMs(): number {
+    return timeoutMs(process.env.PLAYWRIGHT_STARTUP_TIMEOUT_MS, process.platform === 'win32' ? 120_000 : 60_000);
+}
 
 /**
  * How long `start` waits for the editor's `app-loaded` signal (preview iframe
  * booted) before `startRTA`. `PLAYWRIGHT_APP_LOADED_WAIT_MS` overrides the
- * default; a non-positive or unparseable value falls back to it.
+ * startup timeout; an invalid value falls back to that timeout.
  *
  * @returns The app-loaded wait budget in milliseconds.
  */
 export function appLoadedWaitMs(): number {
-    const raw = Number(process.env.PLAYWRIGHT_APP_LOADED_WAIT_MS);
-    return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_APP_LOADED_WAIT_MS;
+    return timeoutMs(process.env.PLAYWRIGHT_APP_LOADED_WAIT_MS, startupTimeoutMs());
 }

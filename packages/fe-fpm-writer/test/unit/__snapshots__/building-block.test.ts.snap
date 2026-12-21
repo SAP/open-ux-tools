@@ -1048,6 +1048,39 @@ Object {
 }
 `;
 
+exports[`Building Blocks Generate with just ID and xml view without macros namespace generate tree-table building block: generate-tree-table-with-id-no-macros-ns 1`] = `
+Object {
+  "generate-tree-table-with-id-no-macros-ns/webapp/ext/main/Main.view.xml": Object {
+    "contents": "<mvc:View xmlns:core=\\"sap.ui.core\\" xmlns:mvc=\\"sap.ui.core.mvc\\" xmlns=\\"sap.m\\" xmlns:html=\\"http://www.w3.org/1999/xhtml\\" controllerName=\\"com.test.myApp.ext.main.Main\\" xmlns:macros=\\"sap.fe.macros\\">
+    <Page title=\\"Main\\">
+        <content>
+            <macros:TreeTable id=\\"testTreeTable\\"/>
+        </content>
+    </Page>
+</mvc:View>",
+    "state": "modified",
+  },
+  "generate-tree-table-with-id-no-macros-ns/webapp/manifest.json": Object {
+    "contents": "{
+  \\"sap.app\\": {
+    \\"id\\": \\"my.test.App\\"
+  },
+  \\"sap.ui5\\": {
+    \\"dependencies\\": {
+      \\"minUI5Version\\": \\"1.145.0\\",
+      \\"libs\\": {
+        \\"sap.fe.core\\": {},
+        \\"sap.fe.macros\\": {}
+      }
+    }
+  }
+}
+",
+    "state": "modified",
+  },
+}
+`;
+
 exports[`Building Blocks Generate with just ID generate chart building block: generate-chart-with-id 1`] = `
 Object {
   "generate-chart-with-id/webapp/ext/main/Main.view.xml": Object {

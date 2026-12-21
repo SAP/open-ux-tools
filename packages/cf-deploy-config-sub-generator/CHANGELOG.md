@@ -1,5 +1,207 @@
 # @sap-ux/cf-deploy-config-sub-generator
 
+## 1.0.77
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/deploy-config-generator-shared 1.0.63 → 1.0.64
+- @sap-ux/fiori-generator-shared 1.4.11 → 1.4.12
+- @sap-ux/cf-deploy-config-writer 1.1.23 → 1.1.24
+- @sap-ux/project-access 2.3.10 → 2.3.11
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/cf-deploy-config-inquirer 1.1.0 → 1.1.1
+
+## 1.0.76
+
+### Patch Changes
+
+#### Features
+
+- Migrate the prompting stack to inquirer 13 as part of the yeoman-generator 8 upgrade.
+
+    The prompt type foundation in `@sap-ux/inquirer-common` is reworked onto inquirer 13: `YUIQuestion` and the concrete question types (`InputQuestion`, `PasswordQuestion`, `ListQuestion`, etc.) now derive from inquirer 13's `DistinctQuestion`, so they stay assignable to `yeoman-generator`'s `this.prompt(...)` without casting. The former inquirer 8 `ListChoiceOptions` is replaced by a locally defined `ChoiceOptions` type.
+    Across the inquirer packages, list prompts are typed against inquirer 13's `select` arm but still emit `type: 'list'` — the spelling the App Wizard / YeomanUI renderer expects, which `@yeoman/adapter` aliases to `select` at runtime — and autocomplete prompts keep `type: 'autocomplete'`, registered on the CLI through the shared `registerPrompts` helper (which wraps `registerAutocompletePlugin` and `registerListPrompt`) in `@sap-ux/inquirer-common`. `registerAutocompletePlugin` picks its backend at runtime: when the host prompt module exposes inquirer 13's built-in `search` prompt it registers a `search`-backed handler, otherwise (a legacy inquirer 8 host such as yeoman-generator 5) it falls back to an injected `@inquirer/search`. Only the injected fallback needs a teardown: it runs on `@inquirer/core` while the host's readline stays open underneath it, and under yeoman's `QueuedAdapter` that readline echoes the committed Enter through its output mute-stream, stranding the interactive prompt frame above the answered line. The fallback therefore renders to the output's underlying sink and mutes the mute-stream for the duration of the run, restoring prior mute state, `stdin` raw-mode, and paused state on teardown. The fallback lives in a single file that can be deleted once inquirer 8 hosts are no longer supported. The autocomplete `source` mixin is centralized as `AutocompleteSource<A>` in `@sap-ux/inquirer-common` instead of being redeclared in each consumer. `default` values now resolve to a choice value rather than a list index, matching inquirer 13 `select`/`search` semantics. Validator and callback signatures are aligned with the inquirer 13 question types.
+    Generator and consumer packages are updated to the new prompt APIs: the `promptModule` is still threaded through so the autocomplete handler can be registered on the CLI, `Answers`/`Question` and choice/validator types are sourced from `@sap-ux/inquirer-common` instead of the removed inquirer type exports, and `this.prompt(...)` call sites account for inquirer 13 returning all-optional answers (typed via the `prompt` generic or reconciled as partial answers). Example fixtures in `@sap-ux-private/ui-prompting-examples` are updated to the stricter `PromptQuestion` types. Bundled consumers (`@sap-ux/fiori-mcp-server`, `@sap-ux/generator-odata-downloader`) are rebuilt against the updated `@sap-ux/inquirer-common`, and `@sap-ux/fiori-tools-plugin` is version-synced with `@sap-ux/fiori-mcp-server`. [[4f7c940](https://github.com/SAP/open-ux-tools/commit/4f7c940856b25a1b6ebbd4c0d72c4cd6df59e990)]
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.0.66 → 1.1.0
+- @sap-ux/cf-deploy-config-inquirer 1.0.69 → 1.1.0
+- @sap-ux/deploy-config-generator-shared 1.0.62 → 1.0.63
+
+## 1.0.75
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.10 → 1.4.11
+- @sap-ux/inquirer-common 1.0.65 → 1.0.66
+- @sap-ux/deploy-config-generator-shared 1.0.61 → 1.0.62
+- @sap-ux/cf-deploy-config-inquirer 1.0.68 → 1.0.69
+
+## 1.0.74
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.9 → 2.3.10
+- @sap-ux/cf-deploy-config-writer 1.1.22 → 1.1.23
+- @sap-ux/fiori-generator-shared 1.4.9 → 1.4.10
+- @sap-ux/inquirer-common 1.0.64 → 1.0.65
+- @sap-ux/deploy-config-generator-shared 1.0.60 → 1.0.61
+- @sap-ux/cf-deploy-config-inquirer 1.0.67 → 1.0.68
+
+## 1.0.73
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/deploy-config-generator-shared 1.0.59 → 1.0.60
+- @sap-ux/fiori-generator-shared 1.4.8 → 1.4.9
+- @sap-ux/inquirer-common 1.0.63 → 1.0.64
+- @sap-ux/cf-deploy-config-inquirer 1.0.66 → 1.0.67
+
+## 1.0.72
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.8 → 2.3.9
+- @sap-ux/cf-deploy-config-writer 1.1.21 → 1.1.22
+- @sap-ux/fiori-generator-shared 1.4.7 → 1.4.8
+- @sap-ux/inquirer-common 1.0.62 → 1.0.63
+- @sap-ux/cf-deploy-config-inquirer 1.0.65 → 1.0.66
+- @sap-ux/deploy-config-generator-shared 1.0.58 → 1.0.59
+
+## 1.0.71
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.7 → 2.3.8
+- @sap-ux/cf-deploy-config-writer 1.1.20 → 1.1.21
+- @sap-ux/fiori-generator-shared 1.4.6 → 1.4.7
+- @sap-ux/inquirer-common 1.0.61 → 1.0.62
+- @sap-ux/deploy-config-generator-shared 1.0.57 → 1.0.58
+- @sap-ux/cf-deploy-config-inquirer 1.0.64 → 1.0.65
+
+## 1.0.70
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/deploy-config-generator-shared 1.0.56 → 1.0.57
+- @sap-ux/fiori-generator-shared 1.4.5 → 1.4.6
+- @sap-ux/cf-deploy-config-inquirer 1.0.63 → 1.0.64
+- @sap-ux/inquirer-common 1.0.60 → 1.0.61
+
+## 1.0.69
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.9 → 2.0.10
+- @sap-ux/cf-deploy-config-inquirer 1.0.62 → 1.0.63
+- @sap-ux/cf-deploy-config-writer 1.1.19 → 1.1.20
+- @sap-ux/deploy-config-generator-shared 1.0.55 → 1.0.56
+- @sap-ux/fiori-generator-shared 1.4.4 → 1.4.5
+- @sap-ux/inquirer-common 1.0.59 → 1.0.60
+
+## 1.0.68
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-access 2.3.6 → 2.3.7
+- @sap-ux/deploy-config-generator-shared 1.0.54 → 1.0.55
+- @sap-ux/fiori-generator-shared 1.4.3 → 1.4.4
+- @sap-ux/inquirer-common 1.0.58 → 1.0.59
+- @sap-ux/cf-deploy-config-writer 1.1.18 → 1.1.19
+- @sap-ux/cf-deploy-config-inquirer 1.0.61 → 1.0.62
+
+## 1.0.67
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/deploy-config-generator-shared 1.0.53 → 1.0.54
+- @sap-ux/fiori-generator-shared 1.4.2 → 1.4.3
+- @sap-ux/inquirer-common 1.0.57 → 1.0.58
+- @sap-ux/cf-deploy-config-inquirer 1.0.60 → 1.0.61
+
+## 1.0.66
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/cf-deploy-config-writer 1.1.17 → 1.1.18
+- @sap-ux/fiori-generator-shared 1.4.1 → 1.4.2
+- @sap-ux/inquirer-common 1.0.56 → 1.0.57
+- @sap-ux/project-access 2.3.5 → 2.3.6
+- @sap-ux/deploy-config-generator-shared 1.0.52 → 1.0.53
+- @sap-ux/cf-deploy-config-inquirer 1.0.59 → 1.0.60
+
+## 1.0.65
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/btp-utils 2.0.8 → 2.0.9
+- @sap-ux/inquirer-common 1.0.55 → 1.0.56
+- @sap-ux/deploy-config-generator-shared 1.0.51 → 1.0.52
+- @sap-ux/fiori-generator-shared 1.4.0 → 1.4.1
+- @sap-ux/project-access 2.3.4 → 2.3.5
+- @sap-ux/cf-deploy-config-inquirer 1.0.58 → 1.0.59
+- @sap-ux/cf-deploy-config-writer 1.1.16 → 1.1.17
+
+## 1.0.64
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/cf-deploy-config-writer 1.1.15 → 1.1.16
+
+## 1.0.63
+
+### Patch Changes
+
+#### Release Date
+
+2026-11-13
+
+#### Bug Fixes
+
+- Replace abandoned hasbin (10yr, no releases) with which for binary detection [[73fdfbf](https://github.com/SAP/open-ux-tools/commit/73fdfbfe2a371d5b9666d2a69b55d1ed977bb69e)]
+
+#### Workspace Updates
+
+- @sap-ux/cf-deploy-config-writer 1.1.14 → 1.1.15
+
+## 1.0.62
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.3.0 → 1.4.0
+- @sap-ux/deploy-config-generator-shared 1.0.50 → 1.0.51
+- @sap-ux/inquirer-common 1.0.54 → 1.0.55
+- @sap-ux/cf-deploy-config-inquirer 1.0.57 → 1.0.58
+
 ## 1.0.61
 
 ### Patch Changes

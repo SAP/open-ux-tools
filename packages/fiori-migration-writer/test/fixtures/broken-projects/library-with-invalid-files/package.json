@@ -1,0 +1,5 @@
+{
+    "name": "library-with-invalid-files",
+    "version": "1.0.0",
+    "description": "Library project with corrupted files to trigger line 223 catch block"
+}

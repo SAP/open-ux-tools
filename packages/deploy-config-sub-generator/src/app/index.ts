@@ -22,7 +22,8 @@ import {
 import { AppWizard, Prompts } from '@sap-devx/yeoman-ui-types';
 import type { AppWizard as AppWizardType, Prompts as PromptsType } from '@sap-devx/yeoman-ui-types';
 import { promptDeployConfigQuestions } from './prompting.js';
-import type { Answers } from 'inquirer';
+import { getPromptModule } from '@sap-ux/inquirer-common';
+import type { Answers } from '@sap-ux/inquirer-common';
 import type { AbapDeployConfigAnswersInternal } from '@sap-ux/abap-deploy-config-sub-generator';
 import type { DeployConfigGenerator, DeployConfigOptions, DeployConfigSubGenPromptOptions } from '../types/index.js';
 import type { FioriToolsProxyConfigBackend } from '@sap-ux/ui5-config';
@@ -191,7 +192,8 @@ export default class extends DeploymentGenerator implements DeployConfigGenerato
                     apiHubConfig: this.apiHubConfig,
                     isLibrary: this.isLibrary
                 },
-                this.target
+                this.target,
+                getPromptModule(this.env?.adapter)
             );
             this.target = target;
             this.answers = answers;

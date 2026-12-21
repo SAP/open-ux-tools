@@ -5,12 +5,16 @@ import { TELEMETRY_MCP_SERVER_INITIALIZED, TELEMETRY_MCP_LIST_TOOLS } from '../.
 const setRequestHandlerMock = jest.fn();
 const connectMock = jest.fn();
 
-// Mock the Server class
-jest.unstable_mockModule('@modelcontextprotocol/sdk/server/index.js', () => ({
-    Server: jest.fn().mockImplementation(() => ({
-        setRequestHandler: setRequestHandlerMock,
-        connect: connectMock
-    }))
+const sdkServer = {
+    setRequestHandler: setRequestHandlerMock,
+    connect: connectMock,
+    oninitialize: jest.fn<(request: unknown) => Promise<mcpTypes.InitializeResult>>(),
+    getClientCapabilities: jest.fn<() => mcpTypes.ClientCapabilities>(),
+    elicitInput: jest.fn<() => Promise<object>>()
+};
+
+jest.unstable_mockModule('../../src/utils/mcp-server.js', () => ({
+    McpServerWithInitialization: jest.fn().mockImplementation(() => sdkServer)
 }));
 
 // Mock StdioServerTransport to prevent open handles
@@ -47,6 +51,9 @@ const mockRunRtaWorkflowStep = jest.fn<any>();
 const mockReadODataMetadataAdp = jest.fn<any>();
 const mockDownloadBaseApp = jest.fn<() => Promise<object>>();
 const mockLookupUi5Documentation = jest.fn<any>();
+// Build the static tool list with ADP tools off, independent of the ambient env.
+const savedAdpTools = process.env.SAP_FIORI_MCP_ADP_TOOLS;
+delete process.env.SAP_FIORI_MCP_ADP_TOOLS;
 const actualTools = await import('../../src/tools/index.js');
 jest.unstable_mockModule('../../src/tools', () => ({
     ...actualTools,
@@ -69,15 +76,22 @@ jest.unstable_mockModule('../../src/tools', () => ({
 }));
 
 // Dynamic imports after mocks
-const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
+const { McpServerWithInitialization } = await import('../../src/utils/mcp-server.js');
 const { FioriFunctionalityServer } = await import('../../src/server.js');
 const { TelemetryHelper, unknownTool } = await import('../../src/telemetry/index.js');
 const tools = await import('../../src/tools/index.js');
+if (savedAdpTools === undefined) {
+    delete process.env.SAP_FIORI_MCP_ADP_TOOLS;
+} else {
+    process.env.SAP_FIORI_MCP_ADP_TOOLS = savedAdpTools;
+}
 
 describe('FioriFunctionalityServer', () => {
     afterEach(() => {
         jest.restoreAllMocks();
         setRequestHandlerMock.mockReset();
+        sdkServer.getClientCapabilities.mockReset();
+        sdkServer.elicitInput.mockReset();
         mockListFioriApps.mockReset();
         mockListFunctionalities.mockReset();
         mockGetFunctionalityDetails.mockReset();
@@ -101,17 +115,17 @@ describe('FioriFunctionalityServer', () => {
         // eslint-disable-next-line no-new
         new FioriFunctionalityServer();
         // Check initialization
-        expect(Server).toHaveBeenCalledWith(
+        expect(McpServerWithInitialization).toHaveBeenCalledWith(
             { name: 'fiori-mcp', version: expect.any(String), title: expect.any(String), icons: expect.any(Array) },
             { capabilities: { tools: {} } }
         );
-        expect(setRequestHandlerMock).toHaveBeenCalledTimes(3);
+        expect(setRequestHandlerMock).toHaveBeenCalledTimes(2);
     });
 
     test('setup tools', async () => {
         // eslint-disable-next-line no-new
         new FioriFunctionalityServer();
-        const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
+        const setRequestHandlerCall = setRequestHandlerMock.mock.calls[0];
         const onRequestCB = setRequestHandlerCall[1];
         const result = await onRequestCB();
         expect(result.tools.map((tool: { name: string }) => tool.name)).toEqual([
@@ -131,8 +145,7 @@ describe('FioriFunctionalityServer', () => {
     describe('InitializeRequestSchema handler', () => {
         test('should set client info and return correct initialization response', async () => {
             const server = new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const onRequestCB = setRequestHandlerCall[1];
+            const onRequestCB = sdkServer.oninitialize;
             const result = await onRequestCB({
                 params: {
                     clientInfo: {
@@ -160,8 +173,7 @@ describe('FioriFunctionalityServer', () => {
 
         test('should use default values when clientInfo is not provided', async () => {
             const server = new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const onRequestCB = setRequestHandlerCall[1];
+            const onRequestCB = sdkServer.oninitialize;
             const result = await onRequestCB({
                 params: {}
             });
@@ -184,8 +196,7 @@ describe('FioriFunctionalityServer', () => {
 
         test('should use default values when clientInfo.name is missing', async () => {
             const server = new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const onRequestCB = setRequestHandlerCall[1];
+            const onRequestCB = sdkServer.oninitialize;
             const result = await onRequestCB({
                 params: {
                     clientInfo: {
@@ -200,8 +211,7 @@ describe('FioriFunctionalityServer', () => {
 
         test('should use default values when clientInfo.version is missing', async () => {
             const server = new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const onRequestCB = setRequestHandlerCall[1];
+            const onRequestCB = sdkServer.oninitialize;
             const result = await onRequestCB({
                 params: {
                     clientInfo: {
@@ -223,8 +233,7 @@ describe('FioriFunctionalityServer', () => {
             const server = new FioriFunctionalityServer();
 
             // First, call the initialize handler with client info
-            const initHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const initCallback = initHandlerCall[1];
+            const initCallback = sdkServer.oninitialize;
             await initCallback({
                 params: {
                     clientInfo: {
@@ -235,7 +244,7 @@ describe('FioriFunctionalityServer', () => {
             });
 
             // Then call a tool to verify telemetry includes the client info
-            const toolHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const toolHandlerCall = setRequestHandlerMock.mock.calls[1];
             const toolCallback = toolHandlerCall[1];
             await toolCallback({
                 params: {
@@ -265,8 +274,7 @@ describe('FioriFunctionalityServer', () => {
 
             const server = new FioriFunctionalityServer();
 
-            const initHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const initCallback = initHandlerCall[1];
+            const initCallback = sdkServer.oninitialize;
             await initCallback({
                 params: {
                     clientInfo: {
@@ -289,8 +297,7 @@ describe('FioriFunctionalityServer', () => {
 
             const server = new FioriFunctionalityServer();
 
-            const initHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const initCallback = initHandlerCall[1];
+            const initCallback = sdkServer.oninitialize;
             await initCallback({
                 params: {}
             });
@@ -305,8 +312,7 @@ describe('FioriFunctionalityServer', () => {
 
         test('should return fallback protocol version when requested version is unsupported', async () => {
             const server = new FioriFunctionalityServer();
-            const initHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const initCallback = initHandlerCall[1];
+            const initCallback = sdkServer.oninitialize;
             const result = await initCallback({
                 params: {
                     protocolVersion: '1999-01-01',
@@ -318,8 +324,7 @@ describe('FioriFunctionalityServer', () => {
 
         test('should return exact requested protocol version when it is supported', async () => {
             const server = new FioriFunctionalityServer();
-            const initHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const initCallback = initHandlerCall[1];
+            const initCallback = sdkServer.oninitialize;
             const supportedVersion = mcpTypes.SUPPORTED_PROTOCOL_VERSIONS[0];
             const result = await initCallback({
                 params: {
@@ -337,8 +342,7 @@ describe('FioriFunctionalityServer', () => {
 
             try {
                 const server = new FioriFunctionalityServer();
-                const initHandlerCall = setRequestHandlerMock.mock.calls[0];
-                const initCallback = initHandlerCall[1];
+                const initCallback = sdkServer.oninitialize;
                 const result = await initCallback({
                     params: {
                         protocolVersion: '1999-01-01',
@@ -357,7 +361,7 @@ describe('FioriFunctionalityServer', () => {
     describe('ListToolsRequestSchema handler', () => {
         test('should return list of tools', async () => {
             const server = new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[0];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB();
 
@@ -383,8 +387,7 @@ describe('FioriFunctionalityServer', () => {
 
             const server = new FioriFunctionalityServer();
 
-            const initHandlerCall = setRequestHandlerMock.mock.calls[0];
-            const initCallback = initHandlerCall[1];
+            const initCallback = sdkServer.oninitialize;
             await initCallback({
                 params: {
                     clientInfo: {
@@ -396,7 +399,7 @@ describe('FioriFunctionalityServer', () => {
 
             sendTelemetryMock.mockClear();
 
-            const listToolsHandlerCall = setRequestHandlerMock.mock.calls[1];
+            const listToolsHandlerCall = setRequestHandlerMock.mock.calls[0];
             const listToolsCallback = listToolsHandlerCall[1];
             await listToolsCallback();
 
@@ -413,7 +416,7 @@ describe('FioriFunctionalityServer', () => {
 
             const server = new FioriFunctionalityServer();
 
-            const listToolsHandlerCall = setRequestHandlerMock.mock.calls[1];
+            const listToolsHandlerCall = setRequestHandlerMock.mock.calls[0];
             const listToolsCallback = listToolsHandlerCall[1];
             await listToolsCallback();
 
@@ -450,7 +453,7 @@ describe('FioriFunctionalityServer', () => {
             });
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB({
                 params: {
@@ -503,7 +506,7 @@ describe('FioriFunctionalityServer', () => {
                 systems: [{ name: 'SysA', url: 'https://sys-a.example.com', client: '100' }]
             });
             new FioriFunctionalityServer();
-            const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+            const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
             const result = await onRequestCB({ params: { name: 'list_sap_systems', arguments: {} } });
             expect(mockListSapSystems).toHaveBeenCalledTimes(1);
             expect(result.structuredContent).toEqual({
@@ -532,7 +535,7 @@ describe('FioriFunctionalityServer', () => {
             };
             mockDownloadODataServiceMetadata.mockResolvedValue(mockResult);
             new FioriFunctionalityServer();
-            const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+            const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
             const result = await onRequestCB({
                 params: {
                     name: 'download_odata_service_metadata',
@@ -563,7 +566,7 @@ describe('FioriFunctionalityServer', () => {
             };
             mockGenerateFioriAppOData.mockResolvedValue(mockResult);
             new FioriFunctionalityServer();
-            const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+            const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
             const result = await onRequestCB({
                 params: {
                     name: 'generate_fiori_app_odata',
@@ -597,7 +600,7 @@ describe('FioriFunctionalityServer', () => {
             };
             mockGenerateFioriAppCap.mockResolvedValue(mockResult);
             new FioriFunctionalityServer();
-            const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+            const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
             const result = await onRequestCB({
                 params: {
                     name: 'generate_fiori_app_cap',
@@ -635,7 +638,7 @@ describe('FioriFunctionalityServer', () => {
                 'lookup_ui5_documentation'
             ])('%s throws when ADP tools are disabled', async (toolName) => {
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
                 const response = await onRequestCB({ params: { name: toolName, arguments: {} } });
                 expect(response.content[0].text).toContain('disabled');
                 expect(response.content[0].text).toContain('SAP_FIORI_MCP_ADP_TOOLS=true');
@@ -644,6 +647,25 @@ describe('FioriFunctionalityServer', () => {
 
         describe('ADP tools (SAP_FIORI_MCP_ADP_TOOLS=true)', () => {
             let originalEnv: string | undefined;
+
+            test.each([
+                ['run_rta_workflow_step', mockRunRtaWorkflowStep],
+                ['read_odata_metadata_adp', mockReadODataMetadataAdp]
+            ] as const)('marks validation failures from %s as MCP tool errors', async (name, tool) => {
+                tool.mockRejectedValueOnce(new Error('Unsupported SAPUI5 version'));
+                new FioriFunctionalityServer();
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
+
+                const result = await onRequestCB(
+                    { params: { name, arguments: { appPath: '/proj' } } },
+                    { signal: new AbortController().signal }
+                );
+
+                expect(result).toEqual({
+                    isError: true,
+                    content: [{ type: 'text', text: 'Error: Unsupported SAPUI5 version' }]
+                });
+            });
 
             beforeEach(() => {
                 originalEnv = process.env.SAP_FIORI_MCP_ADP_TOOLS;
@@ -669,7 +691,7 @@ describe('FioriFunctionalityServer', () => {
                 };
                 mockGenerateAdaptationProject.mockResolvedValue(mockResult);
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
                 const result = await onRequestCB({
                     params: {
                         name: 'generate_adaptation_project',
@@ -689,7 +711,7 @@ describe('FioriFunctionalityServer', () => {
                 };
                 mockOpenAdaptationEditor.mockResolvedValue(mockResult);
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
                 const result = await onRequestCB({
                     params: { name: 'open_adaptation_editor', arguments: { appPath: '/proj' } }
                 });
@@ -701,7 +723,7 @@ describe('FioriFunctionalityServer', () => {
                 const mockResult = { status: 'Success', message: 'Done', changes: [] };
                 mockAdpControllerExtension.mockResolvedValue(mockResult);
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
                 const result = await onRequestCB({
                     params: { name: 'adp_controller_extension', arguments: { appPath: '/proj', prompt: 'add button' } }
                 });
@@ -709,18 +731,33 @@ describe('FioriFunctionalityServer', () => {
                 expect(result.structuredContent).toEqual(mockResult);
             });
 
-            test('run_rta_workflow_step dispatches to runRtaWorkflowStep', async () => {
-                const mockResult = { status: 'Success', message: 'Done' };
+            test('run_rta_workflow_step receives server-owned elicitation and cancellation context', async () => {
+                const mockResult = { rtaStarted: true };
                 mockRunRtaWorkflowStep.mockResolvedValue(mockResult);
+                sdkServer.elicitInput.mockResolvedValue({ action: 'accept', content: { approve: true } });
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
-                const result = await onRequestCB({
-                    params: {
-                        name: 'run_rta_workflow_step',
-                        arguments: { step: 'start', site: 'http://localhost:8080' }
-                    }
+                sdkServer.getClientCapabilities.mockReturnValue({ elicitation: { form: {} } });
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
+                const signal = new AbortController().signal;
+                const args = { step: 'start', site: 'http://localhost:8080' };
+                const result = await onRequestCB(
+                    { params: { name: 'run_rta_workflow_step', arguments: args } },
+                    { signal }
+                );
+                expect(mockRunRtaWorkflowStep).toHaveBeenCalledWith(args, {
+                    signal,
+                    approvePageAction: expect.any(Function)
                 });
-                expect(mockRunRtaWorkflowStep).toHaveBeenCalledTimes(1);
+                const context = mockRunRtaWorkflowStep.mock.calls[0][1];
+                await expect(
+                    context.approvePageAction({
+                        site: args.site,
+                        frameId: 'preview',
+                        elementId: 'go',
+                        controlType: 'sap.m.Button'
+                    })
+                ).resolves.toBe('approved');
+                expect(sdkServer.elicitInput).toHaveBeenCalledTimes(1);
                 expect(result.structuredContent).toEqual(mockResult);
             });
 
@@ -728,7 +765,7 @@ describe('FioriFunctionalityServer', () => {
                 const mockResult = { status: 'Success', message: 'Done', metadata: '' };
                 mockReadODataMetadataAdp.mockResolvedValue(mockResult);
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
                 const result = await onRequestCB({
                     params: { name: 'read_odata_metadata_adp', arguments: { appPath: '/proj' } }
                 });
@@ -740,7 +777,7 @@ describe('FioriFunctionalityServer', () => {
                 const mockResult = { status: 'success', message: 'Downloaded', appPath: '/proj' };
                 mockDownloadBaseApp.mockResolvedValue(mockResult);
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
 
                 const result = await onRequestCB({
                     params: { name: 'download_base_app_adp', arguments: { appPath: '/proj' } }
@@ -755,7 +792,7 @@ describe('FioriFunctionalityServer', () => {
                 const mockResult = { status: 'Success', message: 'Done', documentation: '' };
                 mockLookupUi5Documentation.mockResolvedValue(mockResult);
                 new FioriFunctionalityServer();
-                const onRequestCB = setRequestHandlerMock.mock.calls[2][1];
+                const onRequestCB = setRequestHandlerMock.mock.calls[1][1];
                 const result = await onRequestCB({
                     params: {
                         name: 'lookup_ui5_documentation',
@@ -788,7 +825,7 @@ describe('FioriFunctionalityServer', () => {
                 ]
             });
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB({
                 params: {
@@ -839,7 +876,7 @@ describe('FioriFunctionalityServer', () => {
             });
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB({
                 params: {
@@ -888,7 +925,7 @@ describe('FioriFunctionalityServer', () => {
             });
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB({
                 params: {
@@ -934,7 +971,7 @@ describe('FioriFunctionalityServer', () => {
         test('Unknown tool', async () => {
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB({
                 params: {
@@ -952,7 +989,7 @@ describe('FioriFunctionalityServer', () => {
         test('Unknown tool - valid characters in functionalityId', async () => {
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB({
                 params: {
@@ -971,7 +1008,7 @@ describe('FioriFunctionalityServer', () => {
         test('Unknown tool - invalid characters in functionalityId', async () => {
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             const result = await onRequestCB({
                 params: {
@@ -1007,7 +1044,7 @@ describe('FioriFunctionalityServer', () => {
             });
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             await onRequestCB({
                 params: {
@@ -1047,7 +1084,7 @@ describe('FioriFunctionalityServer', () => {
             });
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             await onRequestCB({
                 params: {
@@ -1093,7 +1130,7 @@ describe('FioriFunctionalityServer', () => {
             });
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             await onRequestCB({
                 params: {
@@ -1139,7 +1176,7 @@ describe('FioriFunctionalityServer', () => {
             });
             // eslint-disable-next-line no-new
             new FioriFunctionalityServer();
-            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[2];
+            const setRequestHandlerCall = setRequestHandlerMock.mock.calls[1];
             const onRequestCB = setRequestHandlerCall[1];
             await onRequestCB({
                 params: {

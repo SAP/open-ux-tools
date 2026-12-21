@@ -1,7 +1,7 @@
 import { isAppStudio, listDestinations } from '@sap-ux/btp-utils';
 import type { ToolsLogger } from '@sap-ux/logger';
 import type { BackendSystem, BackendSystemKey } from '@sap-ux/store';
-import { getService, SystemType } from '@sap-ux/store';
+import { getService, AuthenticationType, SystemType } from '@sap-ux/store';
 
 import { type AbapServiceProvider, AdaptationProjectType, isAxiosError } from '@sap-ux/axios-extension';
 import { t } from '../i18n.js';
@@ -17,11 +17,19 @@ export enum SupportedProject {
  * Gets the supported project types for the system. A system can support cloudReady, onPremise or both types of project.
  *
  * @param provider - The ABAP service provider.
+ * @param logger
  * @returns {Promise<SupportedProject>} The supported project types.
  */
-export async function getSupportedProject(provider: AbapServiceProvider): Promise<SupportedProject> {
+export async function getSupportedProject(
+    provider: AbapServiceProvider,
+    logger?: ToolsLogger
+): Promise<SupportedProject> {
+    logger?.info(`Check adaptation project types`);
     try {
         const layerdRepositoryService = provider.getLayeredRepository();
+        if (logger) {
+            layerdRepositoryService.log = logger;
+        }
         const { adaptationProjectTypes } = await layerdRepositoryService.getSystemInfo();
 
         const hasCloudReady = adaptationProjectTypes?.includes(AdaptationProjectType.CLOUD_READY);
@@ -37,6 +45,7 @@ export async function getSupportedProject(provider: AbapServiceProvider): Promis
     } catch (error) {
         // Handle the case where the API is not available and continue to standard onPremise flow.
         if (isAxiosError(error) && [404, 405].includes(error.response?.status ?? 0)) {
+            logger?.info(`Falling back to onPremise due to unavailable API.`);
             return SupportedProject.ON_PREM;
         }
         throw error;
@@ -124,7 +133,16 @@ export class SystemLookup {
                     entityName: 'system'
                 });
                 const backendSystems = await systemStore?.getAll();
-                endpoints = backendSystems.filter((system) => system.name !== undefined).map(transformBackendSystem);
+                endpoints = backendSystems
+                    .filter((system) => system.name !== undefined)
+                    .filter(
+                        (system) =>
+                            !(
+                                system.authenticationType === AuthenticationType.ReentranceTicket &&
+                                system.systemType === SystemType.AbapOnPrem
+                            )
+                    )
+                    .map(transformBackendSystem);
             }
             return endpoints;
         } catch (e) {

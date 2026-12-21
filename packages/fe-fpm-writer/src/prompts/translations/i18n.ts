@@ -11,7 +11,8 @@ const ns1 = {
                 'choices': {
                     'chart': 'Chart',
                     'filterBar': 'Filter Bar',
-                    'table': 'Table'
+                    'table': 'Table',
+                    'treeTable': 'Tree Table'
                 }
             },
             'manifestGroup': {
@@ -240,6 +241,45 @@ const ns1 = {
             'tableSearchableToggle': 'Table Searchable Toggle',
             'valuesDependentOnEntityTypeInfo': 'Values are dependent on entity set'
         },
+        'treeTable': {
+            'treeTableBuildingBlockPropertiesTitle': 'Tree Table Building Block Properties',
+            'treeTableBuildingBlockPropertiesDescription': [
+                'Select the `View or Fragment File` where you would like to insert the Tree Table building block and provide a `Building Block ID` to identify the Tree Table.',
+                'Select an `Entity Set`, and a `Line Item Annotation` you would like to use for the Tree Table building block.',
+                'Select an `Aggregation Path` to determine where you would like the Tree Table to appear on the page.',
+                'Provide the Associated Filter Bar ID if you want to link the Tree Table to an existing filter bar.',
+                'Provide the `Hierarchy Qualifier` of the `RecursiveHierarchy` annotation that defines the hierarchy.'
+            ],
+            'viewOrFragmentPath': {
+                'message': 'View or Fragment File',
+                'validation': 'A View or Fragment is required to generate the Tree Table building block'
+            },
+            'id': {
+                'message': 'Building Block ID',
+                'validation': 'An ID is required to generate the Tree Table building block'
+            },
+            'bindingContextType': 'Binding Context Path Type',
+            'entity': 'Entity',
+            'service': 'Service',
+            'qualifier': 'Line Item Annotation Path',
+            'qualifierPlaceholder': 'Select a line item annotation path',
+            'aggregation': 'Aggregation Path',
+            'filterBar': {
+                'message': 'Associated Filter Bar ID',
+                'placeholder': 'Select or enter a filter bar ID',
+                'inputPlaceholder': 'Enter a new filter bar ID'
+            },
+            'header': {
+                'message': 'Tree Table Header Text',
+                'translationAnnotation': 'Header of the tree table'
+            },
+            'hierarchyQualifier': {
+                'message': 'Hierarchy Qualifier',
+                'placeholder': 'Enter the RecursiveHierarchy annotation qualifier',
+                'validation': 'A Hierarchy Qualifier is required to generate the Tree Table building block'
+            },
+            'valuesDependentOnEntityTypeInfo': 'Values are dependent on entity set'
+        },
         'richTextEditor': {
             'id': {
                 'message': 'Building Block ID',
@@ -315,6 +355,10 @@ const ns1 = {
     'richTextEditorBuildingBlock': {
         'minUi5VersionRequirement':
             'The Rich Text Editor building block feature requires SAPUI5 1.117.0 or higher. The current version is {{ minUI5Version }}, so the Rich Text Editor building block will not be added.'
+    },
+    'treeTableBuildingBlock': {
+        'minUi5VersionRequirement':
+            'The Tree Table building block feature requires SAPUI5 {{ minUi5VersionForTreeTable }} or higher. The current version is {{ minUI5Version }}, so the Tree Table building block will not be added.'
     }
 };
 export default ns1;

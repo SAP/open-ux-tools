@@ -28,7 +28,8 @@ import type {
     InputQuestion,
     ListQuestion,
     PasswordQuestion,
-    YUIQuestion
+    YUIQuestionBase,
+    Answers
 } from '@sap-ux/inquirer-common';
 import type { ToolsLogger } from '@sap-ux/logger';
 import type { Manifest, ManifestNamespace } from '@sap-ux/project-access';
@@ -37,7 +38,6 @@ import { validateAch, validateEmptyString } from '@sap-ux/project-input-validato
 import type { IMessageSeverity } from '@sap-devx/yeoman-ui-types';
 import { Severity } from '@sap-devx/yeoman-ui-types';
 import { isInternalFeaturesSettingEnabled } from '@sap-ux/feature-toggle';
-import type { Answers } from 'inquirer';
 import type { TelemetryCollector } from '../../telemetry/index.js';
 import { t } from '../../utils/i18n.js';
 import type {
@@ -347,7 +347,7 @@ export class ConfigPrompter {
 
                 return false;
             }
-        } as YUIQuestion;
+        };
     }
 
     /**
@@ -390,7 +390,8 @@ export class ConfigPrompter {
                 hint: t('prompts.passwordTooltip'),
                 applyDefaultWhenDirty: true
             },
-            validate: async (value: string, answers: ConfigAnswers) => await this.validatePassword(value, answers),
+            validate: async (value: string, answers: Partial<ConfigAnswers> = {}) =>
+                await this.validatePassword(value, answers),
             default: '',
             when: (answers: ConfigAnswers) => showCredentialQuestion(answers, this.isAuthRequired),
             additionalMessages: () => {
@@ -454,9 +455,9 @@ export class ConfigPrompter {
             choices: getProjectTypeChoices,
             default: options?.default,
             when: ({ application }: ConfigAnswers) => this.shouldDisplayProjectTypePrompt(application),
-            validate: async (projectType: AdaptationProjectType, { application }: ConfigAnswers) =>
+            validate: async (projectType: AdaptationProjectType, { application }: Partial<ConfigAnswers> = {}) =>
                 this.validateProjectTypePrompt(projectType, application),
-            additionalMessages: (_, answers: Answers | undefined) =>
+            additionalMessages: (_: unknown, answers: Answers | undefined) =>
                 getAppAdditionalMessages(
                     answers?.application as SourceApplication,
                     {
@@ -475,9 +476,9 @@ export class ConfigPrompter {
      * This overcomes yeoman limitation for prompts of type `list` for which the validation hook is not
      * triggered by design in a CLI context.
      *
-     * @returns {YUIQuestion} The project type for cli prompt configuration.
+     * @returns {YUIQuestionBase} The project type for cli prompt configuration.
      */
-    private getProjectTypeListPromptForCli(): YUIQuestion {
+    private getProjectTypeListPromptForCli(): YUIQuestionBase<ConfigAnswers> {
         return {
             name: configPromptNames.projectTypeCli,
             when: async ({ application, projectType }: ConfigAnswers): Promise<boolean> => {
@@ -492,18 +493,16 @@ export class ConfigPrompter {
 
                 return false;
             }
-        } as YUIQuestion;
+        };
     }
 
     /**
      * Creates a label for the project type `classic`.
      *
      * @param {ProjectTypeClassicLabelPromptOptions} options - The project type `classic` label options.
-     * @returns {InputQuestion<ConfigAnswers>} The project type `classic` label configurations.
+     * @returns {ConfigQuestion} The project type `classic` label configurations.
      */
-    private getProjectTypeClassicLabelPrompt(
-        options?: ProjectTypeClassicLabelPromptOptions
-    ): InputQuestion<ConfigAnswers> {
+    private getProjectTypeClassicLabelPrompt(options?: ProjectTypeClassicLabelPromptOptions): ConfigQuestion {
         return {
             type: 'input',
             name: configPromptNames.projectTypeClassicLabel,
@@ -559,7 +558,7 @@ export class ConfigPrompter {
                     this.isAuthRequired,
                     this.isLoginSuccessful
                 ),
-            additionalMessages: (input) => {
+            additionalMessages: (input: unknown) => {
                 const application = input as SourceApplication;
                 if (this.shouldDisplayProjectTypePrompt(application)) {
                     return undefined;
@@ -602,7 +601,7 @@ export class ConfigPrompter {
 
                 return false;
             }
-        } as YUIQuestion;
+        };
     }
 
     /**
@@ -620,10 +619,11 @@ export class ConfigPrompter {
                 hint: t('prompts.fioriIdHint'),
                 breadcrumb: true
             },
-            when: (answers) => showInternalQuestions(answers, this.isCustomerBase, this.isApplicationSupported),
+            when: (answers: ConfigAnswers) =>
+                showInternalQuestions(answers, this.isCustomerBase, this.isApplicationSupported),
             default: () => getFioriId(this.appManifest),
             store: false
-        } as InputQuestion<ConfigAnswers>;
+        };
     }
 
     /**
@@ -642,11 +642,12 @@ export class ConfigPrompter {
                 breadcrumb: true,
                 mandatory: true
             },
-            when: (answers) => showInternalQuestions(answers, this.isCustomerBase, this.isApplicationSupported),
+            when: (answers: ConfigAnswers) =>
+                showInternalQuestions(answers, this.isCustomerBase, this.isApplicationSupported),
             default: () => getAch(this.appManifest),
             validate: (value: string) => validateAch(value, this.isCustomerBase),
             store: false
-        } as InputQuestion<ConfigAnswers>;
+        };
     }
 
     /**
@@ -698,7 +699,7 @@ export class ConfigPrompter {
      * @param {SourceApplication} app - The selected application.
      * @returns A promise that resolves to true if valid, or an error message string if validation fails.
      */
-    private async validateAppPrompt(app: SourceApplication): Promise<string | boolean> {
+    private async validateAppPrompt(app?: SourceApplication): Promise<string | boolean> {
         if (!app) {
             return t('error.selectCannotBeEmptyError', { value: 'Application' });
         }
@@ -723,7 +724,7 @@ export class ConfigPrompter {
 
         if (this.selectedProjectType === AdaptationProjectType.CLOUD_READY) {
             try {
-                this.baseApplicationInbounds = await getBaseAppInbounds(app.id, this.provider);
+                this.baseApplicationInbounds = await getBaseAppInbounds(app.id, this.provider, this.logger);
             } catch (error) {
                 return t('error.fetchBaseInboundsFailed', { error: error.message });
             }
@@ -740,7 +741,7 @@ export class ConfigPrompter {
      * @param {ConfigAnswers} answers - The configuration answers provided by the user.
      * @returns An error message if validation fails, or true if the system selection is valid.
      */
-    private async validatePassword(password: string, answers?: ConfigAnswers): Promise<string | boolean> {
+    private async validatePassword(password: string, answers?: Partial<ConfigAnswers>): Promise<string | boolean> {
         const validationResult = validateEmptyString(password);
         if (typeof validationResult === 'string') {
             return validationResult;
@@ -770,7 +771,12 @@ export class ConfigPrompter {
             }
 
             this.telemetryCollector.startTiming('applicationListLoadingTime');
-            this.targetApps = await loadApps(this.abapProvider, this.isCustomerBase, this.supportedProject);
+            this.targetApps = await loadApps(
+                this.abapProvider,
+                this.isCustomerBase,
+                this.supportedProject,
+                this.logger
+            );
             this.telemetryCollector.setBatch({ numberOfApplications: this.targetApps.length });
             this.telemetryCollector.endTiming('applicationListLoadingTime');
             this.isLoginSuccessful = true;
@@ -831,7 +837,12 @@ export class ConfigPrompter {
             }
 
             this.telemetryCollector.startTiming('applicationListLoadingTime');
-            this.targetApps = await loadApps(this.abapProvider, this.isCustomerBase, this.supportedProject);
+            this.targetApps = await loadApps(
+                this.abapProvider,
+                this.isCustomerBase,
+                this.supportedProject,
+                this.logger
+            );
             this.telemetryCollector.setBatch({ numberOfApplications: this.targetApps.length });
             this.telemetryCollector.endTiming('applicationListLoadingTime');
 
@@ -848,6 +859,7 @@ export class ConfigPrompter {
      * @returns {Promise<boolean | string>} True if the application is valid, otherwise an error message.
      */
     private async validateAppData(app: SourceApplication): Promise<boolean | string> {
+        this.logger.debug(`Validating application data for app with id: ${app.id}`);
         try {
             // Reset the flag when we are selecting a new application from the list.
             this.isApplicationSupported = false;
@@ -861,7 +873,7 @@ export class ConfigPrompter {
             }
             this.isApplicationSupported = true;
         } catch (e) {
-            this.logger.debug(`Application failed validation. Reason: ${e.message}`);
+            this.logger.debug(`Application validation failed. Reason: ${e.message}`);
             return e.message;
         }
 
@@ -887,14 +899,16 @@ export class ConfigPrompter {
      * @returns A promise that resolves when system data is fetched.
      */
     private async loadSystemData(): Promise<void> {
+        this.logger.info(`Try to load system data.`);
         try {
             // Do not include the ato settings retreival in the parallel calls because we need to first login
             // before executing any other call. A provider works like this - with the first api call it authenticates the user.
+            this.logger.info(`Try to determine system type.`);
             this.selectedSystemType = (await this.provider.isAbapCloud()) ? SystemType.CLOUD_READY : SystemType.ON_PREM;
-
+            this.logger.info(`selectedSystemType: ${this.selectedSystemType}`);
             const [supportedProject, flexUICapability] = await Promise.all([
-                getSupportedProject(this.abapProvider),
-                getFlexUICapability(this.abapProvider, this.isCustomerBase)
+                getSupportedProject(this.abapProvider, this.logger),
+                getFlexUICapability(this.abapProvider, this.isCustomerBase, this.logger)
             ]);
 
             this.supportedProject = supportedProject;
@@ -923,8 +937,10 @@ export class ConfigPrompter {
      */
     private async loadUI5Versions(): Promise<void> {
         let version: string | undefined;
+        this.logger.info(`Try to loadUI5Versions.`);
         try {
             version = await getSystemUI5Version(this.abapProvider, this.logger);
+            this.logger.info(`version: ${version}`);
         } catch (error) {
             this.logger.debug(`Could not fetch the system UI5 version: ${error.message}.`);
         }
@@ -940,6 +956,7 @@ export class ConfigPrompter {
      * @returns {Promise<boolean | string>} True if successful, or an error message if an error occurs.
      */
     private async handleSystemDataValidation(): Promise<boolean | string> {
+        this.logger.info(`Starting system validation.`);
         try {
             await this.loadSystemData();
             await this.loadUI5Versions();
@@ -950,7 +967,10 @@ export class ConfigPrompter {
 
             return true;
         } catch (e) {
-            this.logger.debug(`Validating system failed. Reason: ${e.message}`);
+            if (isAxiosError(e) && e.config) {
+                this.logger.error(`Failed for request URL: ${e.config.url}`);
+            }
+            this.logger.error(`Validating system failed. Reason: ${e.message}`);
             return e.message;
         }
     }
@@ -1002,7 +1022,7 @@ export class ConfigPrompter {
      */
     private async validateProjectTypePrompt(
         projectType: AdaptationProjectType,
-        application: SourceApplication
+        application?: SourceApplication
     ): Promise<boolean | string> {
         this.selectedProjectType = projectType;
 

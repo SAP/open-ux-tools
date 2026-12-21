@@ -1,13 +1,15 @@
-import { showUi5AppDeployConfigQuestion } from '../../conditions.js';
-import { validateAppDescription, validateUi5AbapRepoName } from '../../validators.js';
-import { PromptState } from '../../prompt-state.js';
 import { t } from '../../../i18n.js';
 import {
     promptNames,
     type AbapDeployConfigAnswersInternal,
-    type AbapDeployConfigPromptOptions
+    type AbapDeployConfigPromptOptions,
+    type AbapDeployConfigQuestion
 } from '../../../types.js';
-import type { InputQuestion, Question } from 'inquirer';
+import type { InputQuestion } from '@sap-ux/inquirer-common';
+import { isAdaptationProjectType } from '../../../utils.js';
+import { showUi5AppDeployConfigQuestion } from '../../conditions.js';
+import { PromptState } from '../../prompt-state.js';
+import { validateAppDescription, validateUi5AbapRepoName } from '../../validators.js';
 
 /**
  * Returns the UI5 ABAP repository prompt.
@@ -15,9 +17,10 @@ import type { InputQuestion, Question } from 'inquirer';
  * @param options - aba deploy config prompt options
  * @returns input question for UI5 ABAP repository
  */
-function getUi5AbapRepoPrompt(options: AbapDeployConfigPromptOptions): Question<AbapDeployConfigAnswersInternal> {
+function getUi5AbapRepoPrompt(options: AbapDeployConfigPromptOptions): AbapDeployConfigQuestion {
+    const isAdpWorkflow = isAdaptationProjectType(options.adpProjectType);
     return {
-        when: (): boolean => showUi5AppDeployConfigQuestion(options.ui5AbapRepo),
+        when: (): boolean => showUi5AppDeployConfigQuestion(isAdpWorkflow, options.ui5AbapRepo),
         type: 'input',
         name: promptNames.ui5AbapRepo,
         message: (): string => {
@@ -46,9 +49,10 @@ function getUi5AbapRepoPrompt(options: AbapDeployConfigPromptOptions): Question<
  * @param options - abap deploy config prompt options
  * @returns input question for description
  */
-function getDescriptionPrompt(options: AbapDeployConfigPromptOptions): Question<AbapDeployConfigAnswersInternal> {
+function getDescriptionPrompt(options: AbapDeployConfigPromptOptions): AbapDeployConfigQuestion {
+    const isAdpWorkflow = isAdaptationProjectType(options.adpProjectType);
     return {
-        when: (): boolean => showUi5AppDeployConfigQuestion(options.ui5AbapRepo),
+        when: (): boolean => showUi5AppDeployConfigQuestion(isAdpWorkflow, options.ui5AbapRepo),
         type: 'input',
         name: promptNames.description,
         message: t('prompts.config.app.description.message'),
@@ -69,8 +73,6 @@ function getDescriptionPrompt(options: AbapDeployConfigPromptOptions): Question<
  * @param options - abap deploy config prompt options
  * @returns list of list of questions for app config prompting
  */
-export function getAppConfigPrompts(
-    options: AbapDeployConfigPromptOptions
-): Question<AbapDeployConfigAnswersInternal>[] {
+export function getAppConfigPrompts(options: AbapDeployConfigPromptOptions): AbapDeployConfigQuestion[] {
     return [getUi5AbapRepoPrompt(options), getDescriptionPrompt(options)];
 }

@@ -36,6 +36,7 @@ import { MigrationTypes } from './utils/constants.js';
 import type { Editor } from 'mem-fs-editor';
 import { hasStore } from './types/mem-fs-types.js';
 import { i18nText, initI18n } from './i18n.js';
+import { MigrationErrorCode, getNodeErrorCode } from './utils/error-codes.js';
 
 /**
  * Configuration options for the migrate method
@@ -95,7 +96,7 @@ export class ProjectMigrator {
         try {
             // Load the project tree into mem-fs so existence checks see untracked files
             // on disk and migration writes never silently overwrite them.
-            await loadProjectIntoEditor(editor, projectRoot);
+            await this.loadProject(editor, projectRoot);
 
             // Load or fetch project information
             const { projectInfo, messages: projectInfoMessages } = await loadOrFetchProjectInfo(
@@ -131,7 +132,8 @@ export class ProjectMigrator {
             const useMessage = typeof e === 'object' && e !== null && 'useMessage' in e ? Boolean(e.useMessage) : false;
             messages.push({
                 type: 'ERROR',
-                description: `Error during migration: ${determineMessage(error, undefined, useMessage)}`
+                description: `Error during migration: ${determineMessage(error, undefined, useMessage)}`,
+                code: getNodeErrorCode(error) ?? MigrationErrorCode.MIGRATION_FAILED
             });
         }
 
@@ -140,17 +142,43 @@ export class ProjectMigrator {
         // Commit only when we own the editor; otherwise the caller commits (matches other writers).
         if (ownsEditor && migrationResult.result) {
             try {
-                await commitFileSystemChanges(migrationResult.fs);
+                await this.commitChanges(migrationResult.fs);
             } catch (error) {
                 migrationResult.result = false;
                 migrationResult.messages.push({
                     type: 'ERROR',
-                    description: `Error committing migration: ${error instanceof Error ? error.message : String(error)}`
+                    description: `Error committing migration: ${error instanceof Error ? error.message : String(error)}`,
+                    code: getNodeErrorCode(error) ?? MigrationErrorCode.COMMIT_FAILED
                 });
             }
         }
 
         return migrationResult;
+    }
+
+    /**
+     * Load the project tree from disk into the mem-fs editor.
+     *
+     * Thin seam over {@link loadProjectIntoEditor} so the initial load can be overridden in tests
+     * (e.g. to simulate an unreadable project) without a spy on module exports.
+     *
+     * @param editor - the mem-fs editor to populate
+     * @param projectRoot - absolute path of the project to load
+     */
+    protected static async loadProject(editor: Editor, projectRoot: string): Promise<void> {
+        await loadProjectIntoEditor(editor, projectRoot);
+    }
+
+    /**
+     * Commit the staged mem-fs changes to disk.
+     *
+     * Thin seam over {@link commitFileSystemChanges} so the commit step can be overridden in
+     * tests (e.g. to simulate a filesystem failure) without a spy on module exports.
+     *
+     * @param fs - the mem-fs editor whose changes should be persisted
+     */
+    protected static async commitChanges(fs: Editor): Promise<void> {
+        await commitFileSystemChanges(fs);
     }
 
     /**
@@ -202,7 +230,11 @@ export class ProjectMigrator {
         }
         return {
             result: false,
-            messages: messages.concat({ type: 'ERROR', description: i18nText('ERROR_FAILED_TO_GET_PROJECT_INFO') })
+            messages: messages.concat({
+                type: 'ERROR',
+                description: i18nText('ERROR_FAILED_TO_GET_PROJECT_INFO'),
+                code: MigrationErrorCode.PROJECT_INFO_FAILED
+            })
         };
     }
 
@@ -346,7 +378,14 @@ export class ProjectMigrator {
         } catch (e) {
             return {
                 result: false,
-                messages: [...messages, { type: 'ERROR', description: createMigrationErrorMessage(e) }]
+                messages: [
+                    ...messages,
+                    {
+                        type: 'ERROR',
+                        description: createMigrationErrorMessage(e),
+                        code: getNodeErrorCode(e) ?? MigrationErrorCode.MIGRATION_FAILED
+                    }
+                ]
             };
         }
     }
@@ -395,7 +434,8 @@ export class ProjectMigrator {
         } catch (err) {
             messages.push({
                 type: 'ERROR',
-                description: `Error enabling TypeScript: ${err instanceof Error ? err.message : String(err)}`
+                description: `Error enabling TypeScript: ${err instanceof Error ? err.message : String(err)}`,
+                code: getNodeErrorCode(err) ?? MigrationErrorCode.TYPESCRIPT_SETUP_FAILED
             });
             return messages;
         }

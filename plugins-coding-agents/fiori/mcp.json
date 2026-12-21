@@ -3,12 +3,11 @@
     "mcpServers": {
         "fiori-mcp": {
             "type": "stdio",
-            "timeout": 600,
             "command": "npx",
             "args": [
                 "--yes",
                 "--ignore-scripts",
-                "@sap-ux/fiori-mcp-server@1.16.1",
+                "@sap-ux/fiori-mcp-server@1.18.17",
                 "fiori-mcp"
             ]
         }

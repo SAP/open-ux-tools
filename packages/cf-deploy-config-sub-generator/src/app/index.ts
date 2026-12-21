@@ -1,6 +1,6 @@
 import { join, dirname } from 'node:path';
 import { platform } from 'node:os';
-import * as hasbin from 'hasbin';
+import which from 'which';
 import { AppWizard, MessageType } from '@sap-devx/yeoman-ui-types';
 import type { AppWizard as AppWizardType } from '@sap-devx/yeoman-ui-types';
 import {
@@ -34,7 +34,6 @@ import {
 } from '@sap-ux/deploy-config-generator-shared';
 import { t, initI18n, DESTINATION_AUTHTYPE_NOTFOUND, API_BUSINESS_HUB_ENTERPRISE_PREFIX } from '../utils/index.js';
 import { loadManifest } from './utils.js';
-import type { InquirerAdapter } from '@sap-ux/inquirer-common';
 import { getMtaPath, findCapProjectRoot, FileName, type Package } from '@sap-ux/project-access';
 import { EventName } from '../telemetryEvents/index.js';
 import { getCFQuestions, getCAPMTAQuestions } from './questions.js';
@@ -47,7 +46,8 @@ import {
     type CfDeployConfigAnswers,
     RouterModuleType
 } from '@sap-ux/cf-deploy-config-inquirer';
-import type { Answers } from 'inquirer';
+import { getPromptModule } from '@sap-ux/inquirer-common';
+import type { Answers } from '@sap-ux/inquirer-common';
 
 /**
  * Cloud Foundry deployment configuration generator.
@@ -128,7 +128,7 @@ export default class extends DeploymentGenerator {
 
     private async _init(): Promise<void> {
         // mta executable is required as mta-lib is used
-        if (!hasbin.sync(mtaExecutable)) {
+        if (!which.sync(mtaExecutable, { nothrow: true })) {
             this.abort = true;
             handleErrorMessage(this.appWizard, { errorType: ERROR_TYPE.NO_MTA_BIN });
         }
@@ -151,7 +151,7 @@ export default class extends DeploymentGenerator {
         this.mtaPath = mtaPathResult?.mtaPath;
         const capRoot = await findCapProjectRoot(this.appPath, true, this.fs);
         if (capRoot) {
-            if (!hasbin.sync(cdsExecutable)) {
+            if (!which.sync(cdsExecutable, { nothrow: true })) {
                 bail(ErrorHandler.getErrorMsgFromType(ERROR_TYPE.NO_CDS_BIN));
             }
             this.isCap = true;
@@ -248,7 +248,7 @@ export default class extends DeploymentGenerator {
                 this.options.overwrite
             ),
             apiHubConfig: this.apiHubConfig,
-            promptModule: (this.env?.adapter as InquirerAdapter | undefined)?.promptModule
+            promptModule: getPromptModule(this.env?.adapter)
         });
     }
 

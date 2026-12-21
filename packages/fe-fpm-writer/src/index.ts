@@ -1,5 +1,11 @@
-export type { CustomPage, ObjectPage, ListReport } from './page/types.js';
-export { generateCustomPage, generateObjectPage, generateListReport } from './page/index.js';
+export type { CustomPage, ObjectPage, ListReport, OutboundNavigation } from './page/types.js';
+export {
+    generateCustomPage,
+    generateObjectPage,
+    generateListReport,
+    generateOutboundNavigation,
+    deleteOutboundNavigation
+} from './page/index.js';
 
 export type { CustomAction } from './action/types.js';
 export { TargetControl } from './action/types.js';
@@ -29,22 +35,32 @@ export { enableFPM } from './app/index.js';
 export type { FPMConfig } from './app/index.js';
 
 export { validateBasePath, validateVersion } from './common/validate.js';
-export { createIdGenerator, type IdGeneratorFunction, getRelativeTemplateComponentPath } from './common/file.js';
+export {
+    createIdGenerator,
+    type IdGeneratorFunction,
+    getRelativeTemplateComponentPath,
+    getFragmentAndViewFiles
+} from './common/file.js';
+export { getXPathStringsForXmlFile } from './building-block/prompts/utils/xml.js';
 
 export {
     BuildingBlockType,
     PageTemplateType,
     PAGE_AGGREGATIONS,
     MIN_UI5_VERSION_PAGE_BUILDING_BLOCK,
-    MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT
+    MIN_UI5_VERSION_PAGE_BUILDING_BLOCK_FULL_LAYOUT,
+    MIN_UI5_VERSION_RICH_TEXT_EDITOR,
+    MIN_UI5_VERSION_TREE_TABLE
 } from './building-block/types.js';
 export type {
+    BuildingBlock,
     FilterBar,
     Form,
     Chart,
     Field,
     FieldFormatOptions,
     Table,
+    TreeTable,
     BuildingBlockConfig,
     Page,
     CustomColumn,
@@ -65,6 +81,7 @@ export type {
     FilterBarPromptsAnswer,
     FormPromptsAnswer,
     TablePromptsAnswer,
+    TreeTablePromptsAnswer,
     PagePromptsAnswer,
     RichTextEditorPromptsAnswer,
     RichTextEditorButtonGroupsPromptsAnswer,

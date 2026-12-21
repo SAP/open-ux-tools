@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import * as fs from 'node:fs';
-import yaml, { dump } from 'js-yaml';
+import { load as yamlLoad, dump } from 'js-yaml';
 import type { Mta, mta } from '@sap/mta-lib';
 
 // Cannot directly use the `Mta` class as interface
@@ -12,7 +12,6 @@ type MtaInterface = Pick<Mta, keyof Mta>;
 
 /**
  * Mocks Mta for testing.
- *
  * @class MockMta
  * @implements {Mta}
  */
@@ -24,7 +23,7 @@ export class MockMta implements Partial<MtaInterface> {
     constructor(mtaDirPath: string) {
         this.mtaDirPath = mtaDirPath;
         this.mtaPath = join(mtaDirPath, 'mta.yaml');
-        this.contents = yaml.load(fs.readFileSync(this.mtaPath).toString()) as mta.MtaDescriptor;
+        this.contents = yamlLoad(fs.readFileSync(this.mtaPath).toString()) as mta.MtaDescriptor;
     }
     create(_descriptor: mta.MtaDescriptor): Promise<void> {
         throw new Error('Method not implemented.');

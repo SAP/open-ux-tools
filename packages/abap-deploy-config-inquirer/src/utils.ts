@@ -16,9 +16,33 @@ import type {
 } from './types.js';
 import { PackageInputChoices, TargetSystemType, TransportChoices } from './types.js';
 import { listPackages } from './validator-utils.js';
+import { AdaptationProjectType } from '@sap-ux/axios-extension';
 
 let cachedDestinations: Destinations = {};
 let cachedBackendSystems: BackendSystem[] = [];
+
+/**
+ * Encodes a system URL and optional client into a unique string value for use as an
+ * AbapSystemChoice.value. Two systems at the same URL but with different clients would
+ * otherwise produce identical values, causing YUI to highlight both choices simultaneously
+ * when only one is selected.
+ *
+ * @param url
+ * @param client
+ */
+export function encodeUniqueSystemChoice(url: string, client?: string): string {
+    return client ? `${url}{client=${client}}` : url;
+}
+
+/**
+ * Decodes a value produced by encodeUniqueSystemChoice back into its URL and client parts.
+ *
+ * @param value
+ */
+export function decodeUniqueSystemChoice(value: string): { url: string; client?: string } {
+    const match = /^([^{]+)\{client=([^}]+)\}$/.exec(value);
+    return match ? { url: match[1], client: match[2] } : { url: value };
+}
 
 /**
  * Retrieve the ABAP systems from the store or the destinations from BTP.
@@ -221,7 +245,7 @@ export function reconcileAnswers(
     }
 
     if (answers.targetSystem && answers.targetSystem !== TargetSystemType.Url) {
-        reconciledAnswers.url = answers.targetSystem;
+        reconciledAnswers.url = decodeUniqueSystemChoice(answers.targetSystem).url;
     }
 
     if (answers.connectPath !== undefined) {
@@ -280,4 +304,14 @@ export function getSystemConfig(
         client: configSource?.client,
         destination: configSource?.destination
     };
+}
+
+/**
+ * Type guard that checks whether a given value is a valid {@link AdaptationProjectType}.
+ *
+ * @param projectType - The value to test.
+ * @returns `true` if `projectType` is a member of `AdaptationProjectType`, narrowing its type accordingly.
+ */
+export function isAdaptationProjectType(projectType: unknown): projectType is AdaptationProjectType {
+    return Object.values(AdaptationProjectType).includes(projectType as AdaptationProjectType);
 }

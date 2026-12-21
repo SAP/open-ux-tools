@@ -1,4 +1,4 @@
-import type { Answers } from 'inquirer';
+import type { Answers } from '@sap-ux/inquirer-common';
 import type { Editor } from 'mem-fs-editor';
 import type { Project } from '@sap-ux/project-access';
 import type {
@@ -16,6 +16,7 @@ export enum PromptsType {
     Form = 'form',
     Chart = 'chart',
     Table = 'table',
+    TreeTable = 'tree-table',
     Page = 'page',
     BuildingBlocks = 'building-blocks',
     RichTextEditor = 'rich-text-editor',
