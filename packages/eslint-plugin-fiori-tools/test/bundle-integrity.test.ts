@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -5,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { findUndeclaredImports, verifyBundle } from '../scripts/verify-bundle.mjs';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Every test starts an esbuild process; on loaded CI runners this can exceed jest's default 5s.
+jest.setTimeout(60_000);
 
 /**
  * Creates a fake package folder with the given package.json content and lib files.
