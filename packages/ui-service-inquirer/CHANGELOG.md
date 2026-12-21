@@ -1,5 +1,17 @@
 # @sap-ux/ui-service-inquirer
 
+## 1.0.79
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.1.0 → 2.1.1
+- @sap-ux/odata-service-inquirer 3.3.0 → 3.4.0
+- @sap-ux/telemetry 2.0.23 → 2.0.24
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/axios-extension 2.2.0 → 2.2.0
+
 ## 1.0.78
 
 ### Patch Changes

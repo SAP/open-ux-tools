@@ -80,6 +80,7 @@ class MockAbapServiceProvider {
 
 const mockCreateForDestination = jest.fn().mockImplementation(() => new MockAbapServiceProvider());
 const mockCreateForAbapOnCloud = jest.fn().mockImplementation(() => new MockAbapServiceProvider());
+const mockCreateForAbapOnPremWithReentranceTicket = jest.fn().mockImplementation(() => new MockAbapServiceProvider());
 const mockTlsPatch = { isPatchRequired: jest.fn().mockReturnValue(false), apply: jest.fn() };
 
 jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
@@ -89,6 +90,7 @@ jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     TlsPatch: mockTlsPatch,
     createForDestination: mockCreateForDestination,
     createForAbapOnCloud: mockCreateForAbapOnCloud,
+    createForAbapOnPremWithReentranceTicket: mockCreateForAbapOnPremWithReentranceTicket,
     createForAbap: jest.fn()
 }));
 
@@ -680,7 +682,7 @@ describe('update service-metadata command', () => {
         );
     });
 
-    test('reentranceTicket system: uses createForAbapOnCloud with EmbeddedSteampunk', async () => {
+    test('reentranceTicket system (cloud/EmbeddedSteampunk): uses createForAbapOnCloud', async () => {
         // Given
         mockSystemRead.mockResolvedValue({
             name: 'CloudSystem',
@@ -698,6 +700,32 @@ describe('update service-metadata command', () => {
             environment: 'EmbeddedSteampunk',
             url: 'https://test.example.com'
         });
+        expect(mockCreateForAbapOnPremWithReentranceTicket).not.toHaveBeenCalled();
+        expect(mockMetadata).toHaveBeenCalledTimes(1);
+        expect(loggerMock.error).not.toHaveBeenCalled();
+    });
+
+    test('reentranceTicket system (OnPrem): uses createForAbapOnPremWithReentranceTicket', async () => {
+        // Given
+        mockSystemRead.mockResolvedValue({
+            name: 'OnPremSystem',
+            url: 'https://test.example.com',
+            client: '100',
+            authenticationType: 'reentranceTicket',
+            systemType: 'OnPrem'
+        });
+        const command = new Command('update');
+        addServiceUpdateCommand(command);
+
+        // When
+        await command.parseAsync(getArgv(['service-metadata', '/app/path']));
+
+        // Then — backendConfig.url and backendConfig.client (from mockGetBackendConfigs) are used
+        expect(mockCreateForAbapOnPremWithReentranceTicket).toHaveBeenCalledWith({
+            url: 'https://test.example.com',
+            client: '100'
+        });
+        expect(mockCreateForAbapOnCloud).not.toHaveBeenCalled();
         expect(mockMetadata).toHaveBeenCalledTimes(1);
         expect(loggerMock.error).not.toHaveBeenCalled();
     });

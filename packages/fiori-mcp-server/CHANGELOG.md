@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.17
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-18
+
+#### Bug Fixes
+
+- Route on-prem ABAP reentrance ticket systems to createForAbapOnPremWithReentranceTicket in MCP server [[5188269](https://github.com/SAP/open-ux-tools/commit/5188269e97c22a9b864a6f36de5b8d20a0ff7de7)]
+
 ## 1.18.16
 
 ### Patch Changes

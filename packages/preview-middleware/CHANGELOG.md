@@ -1,5 +1,15 @@
 # @sap-ux/preview-middleware
 
+## 1.2.62
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.5.0 → 1.5.1
+- @sap-ux/system-access 1.0.27 → 1.0.28
+- @sap-ux/project-access 2.3.10 → 2.3.11
+
 ## 1.2.61
 
 ### Patch Changes

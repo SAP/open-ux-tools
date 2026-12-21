@@ -1,5 +1,18 @@
 # @sap-ux/fiori-freestyle-writer
 
+## 3.0.163
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui5-config 1.0.14 → 1.0.15
+- @sap-ux/ui5-application-writer 2.2.1 → 2.2.2
+- @sap-ux/fiori-generator-shared 1.4.11 → 1.4.12
+- @sap-ux/odata-service-writer 1.0.35 → 1.0.36
+- @sap-ux/ui5-test-writer 1.19.36 → 1.19.37
+- @sap-ux/cap-config-writer 1.0.63 → 1.0.64
+
 ## 3.0.162
 
 ### Patch Changes

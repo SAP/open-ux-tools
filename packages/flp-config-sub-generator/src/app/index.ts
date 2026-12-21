@@ -60,7 +60,7 @@ export default class extends Generator {
         this.vscode = opts.vscode;
         this.launchFlpConfigAsSubGenerator = opts.launchFlpConfigAsSubGenerator ?? false;
         this.appRootPath = opts.data?.appRootPath ?? opts?.appRootPath ?? this.destinationRoot();
-        this.promptOptions = this.options?.inquirerPromptOptions;
+        this.promptOptions = opts.inquirerPromptOptions;
         this.options = opts;
 
         FlpGenLogger.configureLogging(

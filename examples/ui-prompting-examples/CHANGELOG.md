@@ -1,5 +1,14 @@
 # @sap-ux-private/ui-prompting-examples
 
+## 1.1.29
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.1.0 → 1.1.1
+- @sap-ux/ui-prompting 2.1.0 → 2.1.0
+
 ## 1.1.28
 
 ### Patch Changes

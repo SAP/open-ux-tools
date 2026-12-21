@@ -55,12 +55,44 @@ jobs:
                     else
                       echo "changed=true" >> "$GITHUB_OUTPUT"
                       echo "new=$NEW" >> "$GITHUB_OUTPUT"
+                      echo "old=$OLD" >> "$GITHUB_OUTPUT"
                       echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
                     fi
                   fi
 
+            - name: Check publish gate
+              id: gate
+              if: steps.version.outputs.changed == 'true' && github.event_name != 'workflow_dispatch'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  NEW_VERSION: ${{ steps.version.outputs.new }}
+                  OLD_VERSION: ${{ steps.version.outputs.old }}
+                  # Change this to any weekday number to shift the patch publish day (1=Monday … 5=Friday)
+                  PATCH_PUBLISH_DAY: 3
+              run: |
+                  NEW="$NEW_VERSION"
+                  OLD="$OLD_VERSION"
+                  NEW_MINOR=$(echo "$NEW" | cut -d. -f2)
+                  NEW_MAJOR=$(echo "$NEW" | cut -d. -f1)
+                  OLD_MINOR=$(echo "$OLD" | cut -d. -f2)
+                  OLD_MAJOR=$(echo "$OLD" | cut -d. -f1)
+
+                  if [ "$NEW_MAJOR" != "$OLD_MAJOR" ] || [ "$NEW_MINOR" != "$OLD_MINOR" ]; then
+                    echo "Minor or major bump — publishing immediately"
+                    echo "publish=true" >> "$GITHUB_OUTPUT"
+                  else
+                    TODAY=$(date +%u)
+                    echo "Today is day ${TODAY}, patch publish day is ${PATCH_PUBLISH_DAY}"
+                    if [ "$TODAY" = "$PATCH_PUBLISH_DAY" ]; then
+                      echo "publish=true" >> "$GITHUB_OUTPUT"
+                    else
+                      echo "Patch bump — not ${PATCH_PUBLISH_DAY}, skipping"
+                      echo "publish=false" >> "$GITHUB_OUTPUT"
+                    fi
+                  fi
+
             - name: Generate GitHub App token
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               id: app-token
               uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
               with:
@@ -70,7 +102,7 @@ jobs:
                   repositories: awesome-copilot
 
             - name: Checkout awesome-copilot fork
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
               with:
                   repository: IainSAP/awesome-copilot
@@ -79,7 +111,7 @@ jobs:
                   fetch-depth: 0
 
             - name: Sync fork with upstream and create update branch
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               id: branch
               env:
                   VERSION: ${{ steps.version.outputs.new }}
@@ -100,13 +132,13 @@ jobs:
                   echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
 
             - name: Update plugins/external.json
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               env:
                   VERSION: ${{ steps.version.outputs.new }}
                   COMMIT_SHA: ${{ steps.version.outputs.sha }}
               run: |
                   python3 - <<'PYEOF'
-                  import json, os
+                  import json, os, sys
 
                   version = os.environ["VERSION"]
                   sha = os.environ["COMMIT_SHA"]
@@ -115,11 +147,17 @@ jobs:
                   with open(path) as f:
                       data = json.load(f)
 
+                  found = False
                   for entry in data:
                       if entry.get("name") == "sap-ux-fiori-tools":
                           entry["version"] = version
                           entry["source"]["sha"] = sha
+                          found = True
                           break
+
+                  if not found:
+                      print("ERROR: sap-ux-fiori-tools not found in external.json — plugin may need to be manually re-listed at https://github.com/github/awesome-copilot/issues/new?template=external-plugin.yml", file=sys.stderr)
+                      sys.exit(1)
 
                   with open(path, "w") as f:
                       json.dump(data, f, indent=2, ensure_ascii=False)
@@ -127,7 +165,7 @@ jobs:
                   PYEOF
 
             - name: Regenerate marketplace.json and README
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               run: |
                   cd awesome-copilot
                   npm install --ignore-scripts
@@ -135,7 +173,7 @@ jobs:
                   node ./.github/scripts/catalog/generate-marketplace.mjs
 
             - name: Commit, push, and open PR
-              if: steps.version.outputs.changed == 'true' && inputs.dry_run != true
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true') && inputs.dry_run != true
               env:
                   GH_TOKEN: ${{ steps.app-token.outputs.token }}
                   PR_TOKEN: ${{ secrets.AWESOME_COPILOT_PR_TOKEN }}
@@ -167,7 +205,7 @@ jobs:
                   fi
 
             - name: Post job summary
-              if: steps.version.outputs.changed == 'true'
+              if: steps.version.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true')
               env:
                   VERSION: ${{ steps.version.outputs.new }}
               run: |
