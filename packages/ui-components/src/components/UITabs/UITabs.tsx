@@ -43,6 +43,12 @@ export class UITabs extends React.Component<UITabsProps, {}> {
                     '&:active, &:hover': {
                         backgroundColor: 'transparent',
                         color: 'var(--vscode-tab-activeForeground)'
+                    },
+                    '&.is-disabled': {
+                        color: 'var(--vscode-tab-inactiveForeground)',
+                        opacity: 0.4,
+                        cursor: 'default',
+                        pointerEvents: 'none'
                     }
                 }
             },
