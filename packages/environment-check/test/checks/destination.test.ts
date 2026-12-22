@@ -87,7 +87,9 @@ describe('Destination tests, function checkBASDestination()', () => {
 
         // Result check
         expect(result.destinationResults.HTML5DynamicDestination).toEqual(false);
-        expect(result.messages.filter((m) => m.severity === Severity.Error).length).toBe(1);
+        const errors = result.messages.filter((m) => m.severity === Severity.Error);
+        expect(errors.length).toBe(1);
+        expect(errors[0].text).toBe(t('error.missingDynamicDestProperty', { destination: 'DEST' }));
     });
 
     test('HTML5.DynamicDestination set to true', async () => {

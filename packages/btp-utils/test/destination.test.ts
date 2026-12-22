@@ -136,24 +136,20 @@ describe('destination', () => {
     });
 
     describe('isHTML5DynamicConfigured', () => {
-        it('destination is configured with HTML5.DynamicDestination', () => {
-            expect(
-                isHTML5DynamicConfigured({
-                    ...destination,
-                    'HTML5.DynamicDestination': 'true'
-                })
-            ).toBe(true);
+        it.each(['true', 'TRUE', 'True', ' true '])(
+            'returns true when HTML5.DynamicDestination is set to %p',
+            (value) => {
+                expect(isHTML5DynamicConfigured({ ...destination, 'HTML5.DynamicDestination': value })).toBe(true);
+            }
+        );
+
+        it.each(['false', 'FALSE', '', 'yes'])('returns false when HTML5.DynamicDestination is set to %p', (value) => {
+            expect(isHTML5DynamicConfigured({ ...destination, 'HTML5.DynamicDestination': value })).toBe(false);
         });
 
-        it('destination with HTML5.DynamicDestination set to false is not configured', () => {
-            expect(isHTML5DynamicConfigured({ ...destination, 'HTML5.DynamicDestination': 'false' })).toBe(false);
-            expect(isHTML5DynamicConfigured({ ...destination, 'HTML5.DynamicDestination': 'TRUE' })).toBe(true);
-            expect(isHTML5DynamicConfigured({ ...destination })).toBe(false);
-        });
-
-        it('Destination is missing HTML5.DynamicDestination', () => {
+        it('returns false when HTML5.DynamicDestination is missing', () => {
             expect(
-                isOnPremiseDestination(
+                isHTML5DynamicConfigured(
                     destinations.find((destination) => destination.Name === 'ABAP_ON_BTP') as Destination
                 )
             ).toBe(false);
