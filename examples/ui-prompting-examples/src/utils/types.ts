@@ -2,6 +2,7 @@ import {
     type FilterBarPromptsAnswer,
     type ChartPromptsAnswer,
     type FormPromptsAnswer,
+    type KPITagPromptsAnswer,
     type TablePromptsAnswer,
     type TreeTablePromptsAnswer,
     type PagePromptsAnswer,
@@ -21,6 +22,7 @@ export type Actions =
     | GetQuestions
     | SetTableQuestions
     | SetTreeTableQuestions
+    | SetKPITagQuestions
     | SetPageQuestions
     | SetChartQuestions
     | SetFilterBarQuestions
@@ -42,6 +44,7 @@ export type Actions =
 export const GET_QUESTIONS = 'GET_QUESTIONS';
 export const SET_TABLE_QUESTIONS = 'SET_TABLE_QUESTIONS';
 export const SET_TREE_TABLE_QUESTIONS = 'SET_TREE_TABLE_QUESTIONS';
+export const SET_KPI_TAG_QUESTIONS = 'SET_KPI_TAG_QUESTIONS';
 export const SET_PAGE_QUESTIONS = 'SET_PAGE_QUESTIONS';
 export const SET_CHART_QUESTIONS = 'SET_CHART_QUESTIONS';
 export const SET_RICH_TEXT_EDITOR_QUESTIONS = 'SET_RICH_TEXT_EDITOR_QUESTIONS';
@@ -92,6 +95,10 @@ export interface SetTableQuestions extends Prompts<TablePromptsAnswer> {
 
 export interface SetTreeTableQuestions extends Prompts<TreeTablePromptsAnswer> {
     type: typeof SET_TREE_TABLE_QUESTIONS;
+}
+
+export interface SetKPITagQuestions extends Prompts<KPITagPromptsAnswer> {
+    type: typeof SET_KPI_TAG_QUESTIONS;
 }
 
 export interface SetPageQuestions extends Prompts<PagePromptsAnswer> {

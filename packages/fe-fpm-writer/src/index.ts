@@ -80,6 +80,7 @@ export type {
     ChartPromptsAnswer,
     FilterBarPromptsAnswer,
     FormPromptsAnswer,
+    KPITagPromptsAnswer,
     TablePromptsAnswer,
     TreeTablePromptsAnswer,
     PagePromptsAnswer,
