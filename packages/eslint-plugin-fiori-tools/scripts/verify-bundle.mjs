@@ -8,6 +8,10 @@
  * overwrites the bundle with unbundled output that imports devDependencies (e.g.
  * `@babel/eslint-parser`), which are not installed for consumers.
  *
+ * Limitation: only static `import`/`export ... from`/`import()` and literal `require('x')` calls are seen. A
+ * `require('x')` through a `createRequire` result (as the bundle banner defines) is not detected, and scanning
+ * the text for it would also match `require(...)` inside generated-code strings and block valid publishes.
+ *
  * Used by `verify-bundle-cli.mjs` (the `prepack` script, blocks publishing a broken package) and by the unit tests.
  */
 import { build } from 'esbuild';
