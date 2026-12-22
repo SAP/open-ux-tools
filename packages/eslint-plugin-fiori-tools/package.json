@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux/eslint-plugin-fiori-tools",
-    "version": "10.18.10",
+    "version": "10.18.11",
     "description": "Custom linting plugin for Fiori tools apps",
     "type": "module",
     "repository": {
@@ -19,11 +19,12 @@
         "build:dev": "node esbuild.mjs",
         "check-types": "tsc --noEmit",
         "watch": "node esbuild.mjs --watch",
-        "clean": "rimraf --glob lib coverage *.tsbuildinfo",
+        "clean": "rimraf --glob lib dist coverage *.tsbuildinfo",
         "format": "prettier --write '**/*.{js,json,ts,yaml,yml}' --ignore-path ../../.prettierignore",
         "lint": "eslint",
         "lint:fix": "eslint --fix",
         "test": "cross-env \"NODE_OPTIONS=--experimental-vm-modules\" jest --ci --forceExit --colors --maxWorkers=2",
+        "prepack": "node scripts/verify-bundle-cli.mjs",
         "tgz:package": "pnpm pack"
     },
     "dependencies": {

@@ -1,5 +1,14 @@
 # @sap-ux/deploy-config-sub-generator
 
+## 1.1.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/odata-service-inquirer 3.4.0 → 3.4.1
+- @sap-ux/abap-deploy-config-sub-generator 1.0.98 → 1.0.99
+
 ## 1.1.1
 
 ### Patch Changes

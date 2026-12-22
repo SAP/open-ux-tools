@@ -17,7 +17,7 @@ const {
     validateProjectNameExternal,
     validateProjectNameInternal
 } = await import('../src/adp/validators.js');
-const { t } = await import('../src/i18n.js');
+const { initI18nProjectValidators, t } = await import('../src/i18n.js');
 
 describe('project input validators', () => {
     beforeEach(() => {
@@ -196,6 +196,10 @@ describe('project input validators', () => {
     });
 
     describe('validateNamespaceAdp', () => {
+        beforeAll(async () => {
+            await initI18nProjectValidators();
+        });
+
         it('returns error if namespace is empty', () => {
             expect(validateNamespaceAdp('', 'project', true)).toBe(t('general.inputCannotBeEmpty'));
         });
@@ -221,6 +225,16 @@ describe('project input validators', () => {
             expect(validateNamespaceAdp('customer.invalid name', 'project', true)).toBe(
                 t('adp.namespaceValidationError')
             );
+        });
+
+        it('explains the lowercase requirement when the namespace contains uppercase letters', () => {
+            expect(validateNamespaceAdp('customer.travel.demo.TAC008432U01', 'project', true)).toBe(
+                'The namespace must only contain lowercase alphanumeric characters. Every part must start with a letter and different parts can be separated by a period.'
+            );
+        });
+
+        it('accepts the namespace when uppercase letters are changed to lowercase', () => {
+            expect(validateNamespaceAdp('customer.travel.demo.tac008432u01', 'project', true)).toBe(true);
         });
 
         it('returns true for valid namespace and project name (CUSTOMER_BASE)', () => {

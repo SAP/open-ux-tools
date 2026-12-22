@@ -1,5 +1,13 @@
 # @sap-ux/adp-tooling
 
+## 1.5.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-input-validator 1.0.35 → 1.0.36
+
 ## 1.5.1
 
 ### Patch Changes

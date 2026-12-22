@@ -1,5 +1,13 @@
 # @sap-ux/odata-service-inquirer
 
+## 3.4.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/project-input-validator 1.0.35 → 1.0.36
+
 ## 3.4.0
 
 ### Minor Changes
