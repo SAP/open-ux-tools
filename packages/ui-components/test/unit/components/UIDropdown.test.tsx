@@ -263,6 +263,40 @@ describe('<UIDropdown />', () => {
             const buttons = document.querySelectorAll(buttonSelector);
             expect(buttons[buttons.length - 1].getAttribute('title')).toBeNull();
         });
+
+        it('Custom title set via onRenderItem defaultRender is applied', () => {
+            const customTitle = 'custom-tooltip';
+            const { container } = render(
+                <UIDropdown
+                    options={[{ key: '', text: '' }, ...data]}
+                    selectedKey=""
+                    onRenderItem={(option, defaultRender) => {
+                        if (option && !option.text) {
+                            return defaultRender?.({ ...option, title: customTitle }) ?? null;
+                        }
+                        return defaultRender?.(option) ?? null;
+                    }}
+                />
+            );
+            openDropdown(container);
+            const buttons = document.querySelectorAll(buttonSelector);
+            expect(buttons[0].getAttribute('title')).toEqual(customTitle);
+        });
+
+        it('onRenderItem defaultRender called without argument uses original props', () => {
+            const { container } = render(
+                <UIDropdown
+                    options={data}
+                    selectedKey={data[0].key}
+                    onRenderItem={(_option, defaultRender) => {
+                        return defaultRender?.() ?? null;
+                    }}
+                />
+            );
+            openDropdown(container);
+            const buttons = document.querySelectorAll(buttonSelector);
+            expect(buttons[0].getAttribute('title')).toEqual(data[0].text);
+        });
     });
 
     describe('Test "readonly" property', () => {
