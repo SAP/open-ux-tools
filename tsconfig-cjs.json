@@ -94,9 +94,6 @@
             "path": "packages/environment-check"
         },
         {
-            "path": "packages/eslint-plugin-fiori-tools"
-        },
-        {
             "path": "packages/fe-fpm-writer"
         },
         {
