@@ -340,10 +340,15 @@ describe('App Studio', () => {
             expect(new URL(newUrl).pathname).toBe(path);
         });
 
-        it('Host casing is the same with and without a path', () => {
-            expect(getDestinationUrlForAppStudio('DEST1')).toBe('https://dest1.dest');
-            expect(getDestinationUrlForAppStudio('DEST1', '/')).toBe('https://dest1.dest');
-            expect(getDestinationUrlForAppStudio('DEST1', '/some/path')).toBe('https://dest1.dest/some/path');
+        it.each([
+            ['DEST1', undefined, 'https://dest1.dest'],
+            ['DEST1', '/', 'https://dest1.dest'],
+            ['DEST1', '/some/path', 'https://dest1.dest/some/path'],
+            ['My_Dest', undefined, 'https://my_dest.dest'],
+            ['My_Dest', '/', 'https://my_dest.dest'],
+            ['My_Dest', '/some/path', 'https://my_dest.dest/some/path']
+        ])('returns a lowercase host for destination %p and path %p', (name, path, expected) => {
+            expect(getDestinationUrlForAppStudio(name, path)).toBe(expected);
         });
     });
 

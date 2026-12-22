@@ -56,7 +56,7 @@ const mockGetCredentialsForDestinationService = jest.fn<typeof realBtpUtils.getC
 const mockIsAppStudio = jest.fn<typeof realBtpUtils.isAppStudio>();
 
 function getDestinationUrlForAppStudioImpl(name: string, path?: string): string {
-    const origin = `https://${name}.dest`;
+    const origin = `https://${name.toLowerCase()}.dest`;
     return path && path.length > 1 ? new URL(path, origin).toString() : origin;
 }
 
