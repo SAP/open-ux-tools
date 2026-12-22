@@ -156,6 +156,26 @@ describe('hybrid store', () => {
                 ...propsInFS
             });
         });
+
+        it('skips secure store when hasSensitiveData is false', async () => {
+            const propsInFS = { prop1: 42, hasSensitiveData: false };
+            mockFilesystemStore.read.mockResolvedValueOnce(propsInFS);
+            mockSecureStore.retrieve = jest.fn().mockResolvedValueOnce(undefined);
+
+            await expect(getHybridStore(logger).read({ entityName: 'dummy', id: '42' })).resolves.toEqual(propsInFS);
+            expect(mockSecureStore.retrieve).not.toHaveBeenCalled();
+        });
+
+        it('fetches from secure store when hasSensitiveData is true', async () => {
+            const propsInFS = { prop1: 42, hasSensitiveData: true };
+            const sensitiveProps = { username: 'alice', password: 'secret' };
+            mockFilesystemStore.read.mockResolvedValueOnce(propsInFS);
+            mockSecureStore.retrieve = jest.fn().mockResolvedValueOnce(sensitiveProps);
+
+            const result = await getHybridStore(logger).read({ entityName: 'dummy', id: '42' });
+            expect(mockSecureStore.retrieve).toHaveBeenCalled();
+            expect(result).toMatchObject(sensitiveProps);
+        });
     });
 
     describe('hybrid store', () => {
@@ -230,6 +250,41 @@ describe('hybrid store', () => {
                 await expect(
                     getHybridStore(logger).getAll({ entityName: 'dummy', includeSensitiveData: false })
                 ).resolves.toIncludeSameMembers(Object.values(fsEntities));
+            });
+
+            it('skips keychain data for entities with hasSensitiveData false in getAll', async () => {
+                const fsEntities = {
+                    '42': { prop1: 42, hasSensitiveData: false },
+                    '13': { prop1: 1, prop2: 'b' }
+                };
+                const entitiesInSecureStore = {
+                    '42': { username: 'stale', password: 'stale' },
+                    '13': { username: 'valid' }
+                };
+                mockFilesystemStore.readAll.mockResolvedValueOnce(fsEntities);
+                mockSecureStore.getAll = jest.fn().mockResolvedValueOnce(entitiesInSecureStore);
+
+                await expect(getHybridStore(logger).getAll({ entityName: 'dummy' })).resolves.toIncludeSameMembers([
+                    /* 42 — hasSensitiveData: false, stale keychain entry ignored */
+                    { prop1: 42, hasSensitiveData: false },
+                    /* 13 — no hasSensitiveData flag, keychain merged normally */
+                    { prop1: 1, prop2: 'b', username: 'valid' }
+                ]);
+            });
+
+            it('merges keychain data for entities with hasSensitiveData true in getAll', async () => {
+                const fsEntities = {
+                    '42': { prop1: 42, hasSensitiveData: true }
+                };
+                const entitiesInSecureStore = {
+                    '42': { username: 'alice', password: 'secret' }
+                };
+                mockFilesystemStore.readAll.mockResolvedValueOnce(fsEntities);
+                mockSecureStore.getAll = jest.fn().mockResolvedValueOnce(entitiesInSecureStore);
+
+                await expect(getHybridStore(logger).getAll({ entityName: 'dummy' })).resolves.toIncludeSameMembers([
+                    { prop1: 42, hasSensitiveData: true, username: 'alice', password: 'secret' }
+                ]);
             });
         });
     });
@@ -315,6 +370,22 @@ describe('hybrid store', () => {
                 sensitiveDataProperty1: '1',
                 sensitiveDataProperty2: '2'
             });
+        });
+
+        it('deletes stale keychain entry when no sensitive properties are present', async () => {
+            mockSecureStore.delete = jest.fn().mockResolvedValueOnce(true);
+
+            await getHybridStore(logger).write({ entityName: 'dummy', id: '42', entity: new HasSerializableProps() });
+            expect(mockSecureStore.save).not.toHaveBeenCalled();
+            expect(mockSecureStore.delete).toHaveBeenCalledWith('fiori/v2/dummy', '42');
+        });
+
+        it('logs no keychain entry found when delete returns false', async () => {
+            mockSecureStore.delete = jest.fn().mockResolvedValueOnce(false);
+
+            await getHybridStore(logger).write({ entityName: 'dummy', id: '42', entity: new HasSerializableProps() });
+            expect(mockSecureStore.save).not.toHaveBeenCalled();
+            expect(mockSecureStore.delete).toHaveBeenCalledWith('fiori/v2/dummy', '42');
         });
     });
 
