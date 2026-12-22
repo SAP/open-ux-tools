@@ -1,5 +1,14 @@
 # @sap-ux/environment-check
 
+## 1.0.51
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.10 → 2.0.11
+- @sap-ux/ui5-config 1.0.15 → 1.0.15
+
 ## 1.0.50
 
 ### Patch Changes

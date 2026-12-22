@@ -1,5 +1,13 @@
 # @sap-ux/ui5-library-inquirer
 
+## 1.1.3
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/inquirer-common 1.1.1 → 1.1.2
+
 ## 1.1.2
 
 ### Patch Changes

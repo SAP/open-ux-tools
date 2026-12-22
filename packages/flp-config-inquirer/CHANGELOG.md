@@ -1,5 +1,15 @@
 # @sap-ux/flp-config-inquirer
 
+## 1.1.3
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/adp-tooling 1.5.2 → 1.5.3
+- @sap-ux/fiori-generator-shared 1.4.12 → 1.4.13
+- @sap-ux/inquirer-common 1.1.1 → 1.1.2
+
 ## 1.1.2
 
 ### Patch Changes

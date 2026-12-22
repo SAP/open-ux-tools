@@ -1,5 +1,14 @@
 # @sap-ux/abap-deploy-config-writer
 
+## 1.0.49
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/system-access 1.0.28 → 1.0.29
+- @sap-ux/ui5-config 1.0.15 → 1.0.15
+
 ## 1.0.48
 
 ### Patch Changes

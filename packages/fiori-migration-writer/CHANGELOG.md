@@ -1,5 +1,15 @@
 # @sap-ux/fiori-migration-writer
 
+## 1.3.6
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.10 → 2.0.11
+- @sap-ux/adp-tooling 1.5.2 → 1.5.3
+- @sap-ux/ui5-config 1.0.15 → 1.0.15
+
 ## 1.3.5
 
 ### Patch Changes
