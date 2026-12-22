@@ -1,5 +1,14 @@
 # @sap-ux/generator-simple-fe
 
+## 2.0.186
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-elements-writer 3.1.124 → 3.1.125
+- @sap-ux/fiori-freestyle-writer 3.0.164 → 3.0.165
+
 ## 2.0.185
 
 ### Patch Changes

@@ -1,5 +1,17 @@
 # sap-ux-sap-systems-ext
 
+## 1.0.70
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-22
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/ui-components [[1081149](https://github.com/SAP/open-ux-tools/commit/10811492413f9ab72f6f69e2c38f55b4dbe03c64)]
+
 ## 1.0.69
 
 ### Patch Changes
