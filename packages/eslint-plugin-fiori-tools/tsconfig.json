@@ -6,7 +6,10 @@
   ],
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "lib"
+    // Do NOT emit into "lib": that folder holds the esbuild bundle (see esbuild.mjs) which is what gets
+    // published. tsc output there overwrites the bundle with unbundled files that import devDependencies,
+    // breaking consumers. tsc is only used here for type checking (check-types).
+    "outDir": "dist"
   },
   "references": [
     {

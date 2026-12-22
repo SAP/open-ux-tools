@@ -17,6 +17,9 @@
       "path": "../cap-config-writer"
     },
     {
+      "path": "../eslint-plugin-fiori-tools"
+    },
+    {
       "path": "../fe-fpm-writer"
     },
     {
