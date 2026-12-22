@@ -138,8 +138,14 @@ export async function listDestinations(options?: ListDestinationOpts): Promise<D
             destination.Host = stripS4HCApiHost(destination.Host);
         }
 
-        // destination property values are strings, so "false" must not count as enabled
-        if (String(destination.WebIDEEnabled).toLowerCase() === 'true') {
+        // Only destinations with WebIDEEnabled set to `true` are usable for development. Property values are
+        // free text, so "false" is a non-empty string and must not count as enabled; the comparison deliberately
+        // ignores case and surrounding whitespace. `?? ''` covers a missing property and String() a boolean value.
+        if (
+            String(destination.WebIDEEnabled ?? '')
+                .trim()
+                .toLowerCase() === 'true'
+        ) {
             destinations[destination.Name] = destination;
         }
     });
@@ -281,7 +287,8 @@ async function generateOAuth2UserTokenExchangeDestination(
  *  param to generate a new destination name with the format: `abap-cloud-<serviceInstanceName>-<cfOrg>-<cfDevSpace>`.
  *  If the destination already exists, missing properties will be appended, existing fields are not updated with newer values.
  *  For example: If an existing SAP BTP destination already contains `WebIDEEnabled` and the value is set as `false`,
- *  the value will remain `false` even after the update. The specified `serviceInstanceInfo` parameter will be used as part of the destination name.
+ *  the value will remain `false` even after the update. Such a destination is not enabled for development, so it is not
+ *  returned by {@link listDestinations} and this function throws `Destination not found on SAP BTP.` The specified `serviceInstanceInfo` parameter will be used as part of the destination name.
  *  If the param `uaaCredentials` is not provided, the function will attempt to retrieve the UAA properties from the specified service instance.
  *
  *  Exceptions: an exception will be thrown if the user is not logged into Cloud Foundry,
