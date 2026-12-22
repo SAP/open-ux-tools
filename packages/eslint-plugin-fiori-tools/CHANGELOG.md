@@ -1,5 +1,17 @@
 # @sap-ux/eslint-plugin-fiori-tools
 
+## 10.18.11
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-22
+
+#### Bug Fixes
+
+- Published bundle was overwritten by unbundled tsc output (`tsc --build` in dependent packages emitted into `lib`), causing "Cannot find package '@babel/eslint-parser'" for consumers. tsc output now goes to `dist` instead of the esbuild output folder `lib`, and `prepack` verifies that `lib` only imports declared dependencies [[b6cc78a](https://github.com/SAP/open-ux-tools/commit/b6cc78a42b7d7106e8223f6b43ec1bbf3d735f18)]
+
 ## 10.18.10
 
 ### Patch Changes

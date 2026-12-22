@@ -1,6 +1,6 @@
 {
     "name": "@sap-ux/eslint-plugin-fiori-tools",
-    "version": "10.18.10",
+    "version": "10.18.11",
     "description": "Custom linting plugin for Fiori tools apps",
     "type": "module",
     "repository": {
