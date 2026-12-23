@@ -68,7 +68,7 @@ async function executeCap(validated: GeneratorConfigCAP, appPath: string): Promi
         await FSpromises.mkdir(dirname(outputPath), { recursive: true });
         await FSpromises.writeFile(outputPath, content, { encoding: 'utf8' });
 
-        const command = `npx -y yo@4 @sap/fiori:headless ${configPath} --force --skipInstall`.trim();
+        const command = `npx -y yo@5.1.0 @sap/fiori:headless ${configPath} --force --skipInstall`.trim();
         const { stdout, stderr } = await runCmd(command, { cwd: targetDir });
         logger.info(stdout);
         if (stderr) {

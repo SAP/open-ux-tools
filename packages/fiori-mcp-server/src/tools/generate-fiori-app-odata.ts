@@ -88,7 +88,7 @@ async function executeOData(validated: GeneratorConfigOData, appPath: string): P
         await FSpromises.mkdir(dirname(configPath), { recursive: true });
         await FSpromises.writeFile(configPath, content, { encoding: 'utf8' });
 
-        const command = `npx -y yo@4 @sap/fiori:headless ${configFileName} --force --skipInstall`;
+        const command = `npx -y yo@5.1.0 @sap/fiori:headless ${configFileName} --force --skipInstall`;
         const { stdout, stderr } = await runCmd(command, { cwd: targetDir });
         logger.info(stdout);
         if (stderr) {

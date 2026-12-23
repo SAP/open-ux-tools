@@ -185,7 +185,7 @@ describe('generateAdaptationProject', () => {
         const [cmd, args, options] = mockRunCmdArgs.mock.calls[0] as [string, string[], any];
         expect(cmd).toEqual('npx');
         expect(args[0]).toEqual('-y');
-        expect(args[1]).toEqual('yo@4');
+        expect(args[1]).toEqual('yo@5.1.0');
         expect(args[2]).toEqual('@sap-ux/adp');
         expect(args[args.length - 1]).toEqual('--force');
         // The JSON payload is a single, unquoted argv element that round-trips even with apostrophes.
