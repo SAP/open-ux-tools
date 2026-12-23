@@ -1,5 +1,15 @@
 # @sap-ux/create
 
+## 1.6.7
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/preview-middleware 1.2.65 → 1.2.66
+- @sap-ux/app-config-writer 1.1.46 → 1.1.46
+- @sap-ux/ui5-test-writer 1.19.40 → 1.19.41
+
 ## 1.6.6
 
 ### Patch Changes

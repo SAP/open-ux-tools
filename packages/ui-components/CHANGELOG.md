@@ -1,5 +1,17 @@
 # @sap-ux/ui-components
 
+## 4.0.5
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-23
+
+#### Features
+
+- Add disabled tab style to UITabs setTabsStyle [[794e729](https://github.com/SAP/open-ux-tools/commit/794e729b3b095c8afa742045d6c04903890f2b7d)]
+
 ## 4.0.4
 
 ### Patch Changes
