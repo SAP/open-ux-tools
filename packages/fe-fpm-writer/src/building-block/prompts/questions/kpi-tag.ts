@@ -14,7 +14,7 @@ export type KPITagPromptsAnswer = BuildingBlockConfig<KPITag> & Answers;
  * @param context - prompt context including data about project
  * @returns Prompt with questions for KPI tag.
  */
-export async function getKPITagBuildingBlockPrompts(context: PromptContext): Promise<Prompts<KPITagPromptsAnswer>> {
+export function getKPITagBuildingBlockPrompts(context: PromptContext): Prompts<KPITagPromptsAnswer> {
     const t = translate(i18nNamespaces.buildingBlock, 'prompts.kpiTag.');
 
     return {
