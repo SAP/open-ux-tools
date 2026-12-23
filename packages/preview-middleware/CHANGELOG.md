@@ -1,5 +1,17 @@
 # @sap-ux/preview-middleware
 
+## 1.2.66
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-23
+
+#### Dependency Updates
+
+- Update pinned version of @sap-ux/control-property-editor [[794e729](https://github.com/SAP/open-ux-tools/commit/794e729b3b095c8afa742045d6c04903890f2b7d)]
+
 ## 1.2.65
 
 ### Patch Changes
