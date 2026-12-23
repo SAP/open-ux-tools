@@ -1,6 +1,6 @@
 import type { Answers } from '@sap-ux/inquirer-common';
 import { i18nNamespaces, translate } from '../../../i18n.js';
-import { getTargetPropertiesPrompt, getAggregationPathPrompt } from '../utils/index.js';
+import { getTargetPropertiesPrompt, getAggregationPathPrompt, getStaticChoicePrompt } from '../utils/index.js';
 import type { PromptContext, Prompts } from '../../../prompts/types.js';
 import { BuildingBlockType } from '../../types.js';
 import type { BuildingBlockConfig, KPITag } from '../../types.js';
@@ -39,8 +39,7 @@ export async function getKPITagBuildingBlockPrompts(context: PromptContext): Pro
                     mandatory: false
                 }
             }),
-            {
-                type: 'list',
+            getStaticChoicePrompt({
                 name: 'buildingBlockData.status',
                 message: t('status.message') as string,
                 choices: [
@@ -50,11 +49,8 @@ export async function getKPITagBuildingBlockPrompts(context: PromptContext): Pro
                     { name: t('status.choices.warning') as string, value: 'Warning' },
                     { name: t('status.choices.information') as string, value: 'Information' }
                 ],
-                default: 'None',
-                guiOptions: {
-                    selectType: 'static'
-                }
-            },
+                default: 'None'
+            }),
             getAggregationPathPrompt(context, {
                 message: t('aggregation') as string,
                 guiOptions: {
