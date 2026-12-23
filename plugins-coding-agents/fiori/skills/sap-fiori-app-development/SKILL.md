@@ -50,6 +50,10 @@ The Fiori MCP can add the following page types to existing applications:
 - For CAP: Use watch scripts (e.g., `npm run watch-manage-travel`)
 - For standalone Fiori projects: Use `npm start` (live backend) or `npm run start-mock` (mock data)
 
+### Application Deployment
+- Once an app is built and verified, it can be deployed to a backend such as an ABAP system (SAPUI5 ABAP Repository) or SAP BTP Cloud Foundry. This requires adding deployment configuration (e.g., `ui5-deploy.yaml`) before running the deploy scripts.
+- When the user asks to deploy a Fiori app, add deployment configuration, or push the app to a backend, follow the [`sap-fiori-app-deploy` skill](https://github.com/SAP/open-ux-tools/blob/main/plugins-coding-agents/fiori/skills/sap-fiori-app-deploy/SKILL.md).
+
 ## CAP-Specific Guidelines
 
 1. The fiori app must be created in the `app` folder under the CAP application root folder created before with `cds init` operation. This root folder is always a subfolder directly under working directory.
