@@ -14,7 +14,6 @@ import {
 } from '@sap-ux/btp-utils';
 import { ToolsLogger, UI5ToolingTransport, type Logger } from '@sap-ux/logger';
 import type { ClientRequest, IncomingMessage, ServerResponse } from 'node:http';
-import type { ServerOptions } from 'http-proxy';
 import type { Options, RequestHandler } from 'http-proxy-middleware';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import { HttpsProxyAgent } from 'https-proxy-agent';
@@ -26,7 +25,6 @@ import { AuthenticationType, BackendSystemKey, SystemType, getService } from '@s
 import type connect from 'connect';
 import type { Request } from 'express';
 import type { Socket } from 'node:net';
-import type { Url } from 'node:url';
 import { getProxyForUrl } from 'proxy-from-env';
 import { addOptionsForEmbeddedBSP } from '../ext/bsp.js';
 import { updateProxyEnv } from './config.js';
@@ -45,7 +43,7 @@ export const ProxyEventHandlers = {
      * @param _res (not used)
      * @param _options (not used)
      */
-    proxyReq(proxyReq: ClientRequest, _req?: IncomingMessage, _res?: ServerResponse, _options?: ServerOptions): void {
+    proxyReq(proxyReq: ClientRequest, _req?: IncomingMessage, _res?: ServerResponse, _options?: Options): void {
         if (proxyReq.path?.includes('Fiorilaunchpad.html') && !proxyReq.headersSent) {
             proxyReq.setHeader('accept-encoding', '*');
         }
@@ -83,7 +81,7 @@ export function proxyErrorHandler(
     req: IncomingMessage & { next?: Function; originalUrl?: string },
     logger: ToolsLogger,
     _res?: ServerResponse | Socket,
-    _target?: string | Partial<Url>
+    _target?: unknown
 ): void {
     if (err && err.stack?.toLowerCase() !== 'error') {
         let error: Error;
@@ -365,7 +363,7 @@ export async function generateProxyMiddlewareOptions(
                 err: Error & { code?: string },
                 req: IncomingMessage & { next?: Function; originalUrl?: string },
                 res: ServerResponse | Socket,
-                target: string | Partial<Url> | undefined
+                target: unknown
             ) => {
                 proxyErrorHandler(err, req, logger, res, target);
             },
