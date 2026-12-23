@@ -1,17 +1,10 @@
 import type { Answers } from '@sap-ux/inquirer-common';
 import { i18nNamespaces, translate } from '../../../i18n.js';
-import {
-    getBindingContextTypePrompt,
-    getBuildingBlockIdPrompt,
-    getEntityPrompt,
-    getTargetPropertiesPrompt,
-    getAggregationPathPrompt,
-    getViewOrFragmentPathPrompt
-} from '../utils/index.js';
+import { getTargetPropertiesPrompt, getAggregationPathPrompt } from '../utils/index.js';
 import type { PromptContext, Prompts } from '../../../prompts/types.js';
-import { BuildingBlockType, bindingContextAbsolute } from '../../types.js';
+import { BuildingBlockType } from '../../types.js';
 import type { BuildingBlockConfig, KPITag } from '../../types.js';
-import { resolveBindingContextTypeChoices } from '../utils/prompt-helpers.js';
+import { getMetaPathScaffoldPrompts } from './building-blocks.js';
 
 export type KPITagPromptsAnswer = BuildingBlockConfig<KPITag> & Answers;
 
@@ -26,37 +19,9 @@ export async function getKPITagBuildingBlockPrompts(context: PromptContext): Pro
 
     return {
         questions: [
-            getBuildingBlockIdPrompt(context, t('id.validation') as string, {
-                message: t('id.message') as string,
-                guiOptions: {
-                    mandatory: true
-                }
-            }),
-            getViewOrFragmentPathPrompt(context, t('viewOrFragmentPath.validate') as string, {
-                message: t('viewOrFragmentPath.message') as string,
-                guiOptions: {
-                    mandatory: true,
-                    dependantPromptNames: ['aggregationPath']
-                }
-            }),
-            getBindingContextTypePrompt({
-                name: 'buildingBlockData.metaPath.bindingContextType',
-                message: t('bindingContextType') as string,
-                default: bindingContextAbsolute,
-                guiOptions: {
-                    mandatory: true,
-                    dependantPromptNames: ['buildingBlockData.metaPath.entitySet']
-                },
-                choices: resolveBindingContextTypeChoices(context)
-            }),
-            getEntityPrompt(context, {
-                name: 'buildingBlockData.metaPath.entitySet',
-                default: context.options?.pageContextEntitySet,
-                message: t('entity') as string,
-                guiOptions: {
-                    mandatory: true,
-                    dependantPromptNames: ['buildingBlockData.number', 'buildingBlockData.unit']
-                }
+            ...getMetaPathScaffoldPrompts(context, (key: string) => t(key) as string, {
+                messageKey: 'entity',
+                dependantPromptNames: ['buildingBlockData.number', 'buildingBlockData.unit']
             }),
             getTargetPropertiesPrompt(context, {
                 name: 'buildingBlockData.number',

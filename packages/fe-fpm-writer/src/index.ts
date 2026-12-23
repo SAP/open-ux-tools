@@ -61,6 +61,7 @@ export type {
     FieldFormatOptions,
     Table,
     TreeTable,
+    KPITag,
     BuildingBlockConfig,
     Page,
     CustomColumn,
