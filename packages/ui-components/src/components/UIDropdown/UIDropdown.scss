@@ -108,10 +108,20 @@
     }
 }
 
+// Electron on macOS does not show native tooltip(title) of option button if hovered element is a descendant of it.
+// Option content (including custom content rendered by consumers) should not receive pointer events,
+// so option button is the element hit by mouse.
+.ts-Callout-Dropdown .ms-Dropdown-items .ms-Dropdown-item .ms-Button-flexContainer {
+    pointer-events: none;
+}
+
 .ts-dropdown-item-blocker {
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
+    // Blocker is hit by mouse instead of option button - it keeps pointer events to separate hover and focus
+    // and provides tooltip(title) itself
+    pointer-events: auto;
 }
