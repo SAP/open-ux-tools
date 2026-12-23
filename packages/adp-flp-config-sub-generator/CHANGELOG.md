@@ -1,5 +1,18 @@
 # @sap-ux/adp-flp-config-sub-generator
 
+## 1.0.94
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.10 → 2.0.11
+- @sap-ux/adp-tooling 1.5.2 → 1.5.3
+- @sap-ux/fiori-generator-shared 1.4.12 → 1.4.13
+- @sap-ux/system-access 1.0.28 → 1.0.29
+- @sap-ux/flp-config-inquirer 1.1.2 → 1.1.3
+- @sap-ux/inquirer-common 1.1.1 → 1.1.2
+
 ## 1.0.93
 
 ### Patch Changes

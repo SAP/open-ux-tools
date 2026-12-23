@@ -1,5 +1,30 @@
 # @sap-ux/fiori-elements-writer
 
+## 3.1.126
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.12 → 1.4.13
+- @sap-ux/ui5-config 1.0.15 → 1.0.15
+- @sap-ux/ui5-test-writer 1.19.39 → 1.19.40
+- @sap-ux/cap-config-writer 1.0.64 → 1.0.65
+- @sap-ux/fe-fpm-writer 1.7.1 → 1.7.1
+
+## 3.1.125
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-22
+
+#### Workspace Updates
+
+- @sap-ux/ui5-test-writer 1.19.38 → 1.19.39
+- @sap-ux/fe-fpm-writer 1.7.1 → 1.7.1
+
 ## 3.1.124
 
 ### Patch Changes

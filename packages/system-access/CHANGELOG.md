@@ -1,5 +1,13 @@
 # @sap-ux/system-access
 
+## 1.0.29
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.10 → 2.0.11
+
 ## 1.0.28
 
 ### Patch Changes

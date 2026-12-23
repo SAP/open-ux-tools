@@ -1,5 +1,16 @@
 # @sap-ux/odata-service-inquirer
 
+## 3.4.2
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/store 2.0.10 → 2.0.11
+- @sap-ux/fiori-generator-shared 1.4.12 → 1.4.13
+- @sap-ux/telemetry 2.0.24 → 2.0.25
+- @sap-ux/inquirer-common 1.1.1 → 1.1.2
+
 ## 3.4.1
 
 ### Patch Changes

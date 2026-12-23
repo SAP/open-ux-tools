@@ -1,5 +1,17 @@
 # @sap-ux/ui-components
 
+## 4.0.4
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-22
+
+#### Bug Fixes
+
+- Allow onRenderItem callbacks to pass modified props through to the default renderer in UIDropdown and UIComboBox [[1081149](https://github.com/SAP/open-ux-tools/commit/10811492413f9ab72f6f69e2c38f55b4dbe03c64)]
+
 ## 4.0.3
 
 ### Patch Changes

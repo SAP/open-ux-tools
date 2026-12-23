@@ -31,6 +31,11 @@ class HybridStore<E extends object> implements DataAccess<E> {
             this.logger.debug(`hybrid/read - id: [${id}], filesystem: ${inspect(serialized)}`);
         }
 
+        if (serialized && (serialized as Record<string, unknown>).hasSensitiveData === false) {
+            this.logger.debug(`hybrid/read - id: [${id}], hasSensitiveData is false, skipping secure store`);
+            return serialized;
+        }
+
         const sensitiveData: E | undefined = await this.secureStore.retrieve(
             getFullyQualifiedServiceName(entityName),
             id
@@ -78,8 +83,13 @@ class HybridStore<E extends object> implements DataAccess<E> {
             (await this.secureStore.getAll<E>(getFullyQualifiedServiceName(entityName))) || {};
 
         for (const key of new Set([...Object.keys(entitiesFs), ...Object.keys(entitiesInSecureStore)])) {
-            // Make sure sensitive props override serialized ones
-            const entity: E = { ...entitiesFs[key], ...entitiesInSecureStore[key] };
+            const fsEntity = entitiesFs[key];
+            const secureEntity = entitiesInSecureStore[key];
+            // Skip keychain data if the filesystem record explicitly declares no sensitive data
+            const entity: E =
+                fsEntity && (fsEntity as Record<string, unknown>).hasSensitiveData === false
+                    ? fsEntity
+                    : { ...fsEntity, ...secureEntity };
             result[key] = entity;
         }
 
@@ -125,7 +135,10 @@ class HybridStore<E extends object> implements DataAccess<E> {
             this.logger.debug(`hybrid/write - writing sensitive properties to secure store. ID: [${id}]`);
             await this.secureStore.save(getFullyQualifiedServiceName(entityName), id, sensitiveData);
         } else {
-            this.logger.debug(`hybrid/write - no sensitive properties found in ${inspect(entity)}`);
+            const deleted = await this.secureStore.delete(getFullyQualifiedServiceName(entityName), id);
+            this.logger.debug(
+                `hybrid/write - no sensitive properties for [${id}], ${deleted ? 'stale keychain entry removed' : 'no keychain entry found'}`
+            );
         }
 
         return entity;

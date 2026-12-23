@@ -1,5 +1,18 @@
 # @sap-ux/abap-deploy-config-sub-generator
 
+## 1.0.100
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/abap-deploy-config-inquirer 2.1.1 → 2.1.2
+- @sap-ux/adp-tooling 1.5.2 → 1.5.3
+- @sap-ux/deploy-config-generator-shared 1.0.64 → 1.0.65
+- @sap-ux/fiori-generator-shared 1.4.12 → 1.4.13
+- @sap-ux/ui5-config 1.0.15 → 1.0.15
+- @sap-ux/abap-deploy-config-writer 1.0.48 → 1.0.49
+
 ## 1.0.99
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @sap-ux/ui5-library-reference-sub-generator
 
+## 1.0.70
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/fiori-generator-shared 1.4.12 → 1.4.13
+- @sap-ux/telemetry 2.0.24 → 2.0.25
+- @sap-ux/ui5-library-reference-inquirer 1.1.1 → 1.1.2
+
 ## 1.0.69
 
 ### Patch Changes

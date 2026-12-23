@@ -1,5 +1,13 @@
 # @sap-ux/ui-prompting
 
+## 2.1.1
+
+### Patch Changes
+
+#### Workspace Updates
+
+- @sap-ux/ui-components 4.0.3 → 4.0.4
+
 ## 2.1.0
 
 ### Minor Changes

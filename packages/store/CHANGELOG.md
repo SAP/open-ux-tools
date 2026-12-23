@@ -1,5 +1,13 @@
 # @sap-ux/store
 
+## 2.0.11
+
+### Patch Changes
+
+#### Bug Fixes
+
+- HybridStore no longer returns stale keychain credentials for entities with hasSensitiveData false [[b0dd262](https://github.com/SAP/open-ux-tools/commit/b0dd2621e48b25fc1adaf54b4396ba9ea7e7ed04)]
+
 ## 2.0.10
 
 ### Patch Changes

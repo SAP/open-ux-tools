@@ -7,7 +7,7 @@
             "args": [
                 "--yes",
                 "--ignore-scripts",
-                "@sap-ux/fiori-mcp-server@1.18.18",
+                "@sap-ux/fiori-mcp-server@1.18.19",
                 "fiori-mcp"
             ]
         }
