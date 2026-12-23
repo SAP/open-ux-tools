@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '../../utils';
 import { InfoCenter } from '../../../../src/panels/info-center';
 import { MessageBarType } from '@sap-ux-private/control-property-editor-common';
@@ -147,7 +147,9 @@ describe('InfoCenter Component', () => {
         const messageForDeletion = screen.getByText(/test description 2/i);
         expect(messageForDeletion).toBeInTheDocument();
         fireEvent.mouseOver(messageForDeletion);
-        const deleteButton = await screen.findByLabelText(/remove-message/i);
+        const messageContainer =
+            messageForDeletion.closest<HTMLElement>('.message-bar') ?? messageForDeletion.parentElement!;
+        const deleteButton = within(messageContainer).getByLabelText(/remove-message/i);
         // Simulate deletion to triger dispatch
         fireEvent.click(deleteButton);
 
@@ -188,7 +190,9 @@ describe('InfoCenter Component', () => {
         const messageForDeletion = screen.getByText(/test description 2/i);
         expect(messageForDeletion).toBeInTheDocument();
         fireEvent.mouseOver(messageForDeletion);
-        const deleteButton = await screen.findByLabelText(/remove-message/i);
+        const messageContainer =
+            messageForDeletion.closest<HTMLElement>('.message-bar') ?? messageForDeletion.parentElement!;
+        const deleteButton = within(messageContainer).getByLabelText(/remove-message/i);
         // Simulate deletion to triger dispatch
         fireEvent.click(deleteButton);
 

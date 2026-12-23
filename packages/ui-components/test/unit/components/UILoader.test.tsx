@@ -2,28 +2,34 @@ import * as React from 'react';
 import { render } from '@testing-library/react';
 import type { UILoaderProps } from '../../../src/components/UILoader/UILoader';
 import { UILoader } from '../../../src/components/UILoader/UILoader';
+import { UIThemeProvider } from '../../../src/theme/UIThemeProvider.js';
+
+const wrap = (props: UILoaderProps = {}) =>
+    render(
+        <UIThemeProvider>
+            <UILoader {...props} />
+        </UIThemeProvider>
+    );
 
 describe('<UILoader />', () => {
-    const renderLoader = (props: UILoaderProps = {}) => render(<UILoader {...props} />);
-
     it('Should render a UILoader component', () => {
-        const { container } = renderLoader();
-        expect(container.querySelectorAll('.ms-Spinner-circle')).toHaveLength(1);
-        expect(document.querySelectorAll('.ms-Overlay')).toHaveLength(0);
+        const { container } = wrap();
+        expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
+        expect(container.querySelectorAll('div.ui-loader-blocker')).toHaveLength(0);
     });
 
     it('Block DOM', () => {
-        const { container } = renderLoader({ blockDOM: true });
+        const { container } = wrap({ blockDOM: true });
         expect(container.querySelectorAll('div.ui-loader-blocker')).toHaveLength(1);
     });
 
     it('Property "delayed" with block', () => {
-        const { container } = renderLoader({ blockDOM: true, delayed: true });
+        const { container } = wrap({ blockDOM: true, delayed: true });
         expect(container.querySelectorAll('div.ui-loader--delayed')).toHaveLength(1);
     });
 
     it('Property "delayed" without block', () => {
-        const { container } = renderLoader({ blockDOM: false, delayed: true });
+        const { container } = wrap({ blockDOM: false, delayed: true });
         expect(container.querySelectorAll('div.ui-loader--delayed')).toHaveLength(0);
     });
 });

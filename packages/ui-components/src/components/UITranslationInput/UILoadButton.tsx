@@ -111,7 +111,7 @@ export class UILoadButton extends React.Component<UILoadButtonProps, UILoadButto
         const { busy } = this.state;
         let { className = '' } = this.props;
 
-        const content = busy ? <UILoader className={'uiLoaderXSmall'} labelPosition={'right'} /> : children;
+        const content = busy ? <UILoader className={'uiLoaderXSmall'} /> : children;
         if (busy) {
             const busyClassName = 'loading-button';
             className = className ? `${className} ${busyClassName}` : busyClassName;

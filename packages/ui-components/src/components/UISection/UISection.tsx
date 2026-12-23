@@ -1,12 +1,12 @@
 import React from 'react';
-import { divProperties, getNativeProps } from '@fluentui/react';
 
 import './UISection.scss';
 
-export enum UISectionLayout {
-    Standard = 'standard',
-    Extended = 'extended'
-}
+export const UISectionLayout = {
+    Standard: 'standard',
+    Extended: 'extended'
+} as const;
+export type UISectionLayout = (typeof UISectionLayout)[keyof typeof UISectionLayout];
 
 export interface UISectionProps {
     title?: string;
@@ -44,34 +44,43 @@ export class UISection extends React.Component<UISectionProps & Readonly<{ child
      * @returns {React.ReactElement}
      */
     render(): React.ReactElement {
-        const scrollable = this.props.scrollable === undefined || this.props.scrollable;
+        const {
+            title,
+            height,
+            className,
+            hidden,
+            layout: layoutProp,
+            collapsible: _collapsible,
+            scrollable,
+            cleanPadding,
+            rootRef,
+            onScroll: _onScroll,
+            children,
+            ...restProps
+        } = this.props;
+        const isScrollable = scrollable === undefined || scrollable;
         const style: React.CSSProperties = {};
-        const layout = this.props.layout ?? UISectionLayout.Standard;
+        const layout = layoutProp ?? UISectionLayout.Standard;
         if ('height' in this.props) {
-            style.height = this.props.height;
+            style.height = height;
         }
-        const divProps = getNativeProps<React.HTMLAttributes<HTMLDivElement>>(this.props, divProperties, [
-            'onScroll',
-            'className',
-            'children'
-        ]);
         return (
             <div
-                {...divProps}
-                className={`section${this.props.className ? ' ' + this.props.className : ''} section--${layout}${
-                    scrollable ? ' section--scrollable' : ''
-                }${this.props.cleanPadding ? ' section--clean' : ''}${this.props.hidden ? ' section--hidden' : ''}`}
+                {...restProps}
+                className={`section${className ? ' ' + className : ''} section--${layout}${
+                    isScrollable ? ' section--scrollable' : ''
+                }${cleanPadding ? ' section--clean' : ''}${hidden ? ' section--hidden' : ''}`}
                 style={style}
-                ref={this.props.rootRef}>
-                {this.props.title && (
+                ref={rootRef}>
+                {title && (
                     <div className="section__header">
                         <div>
-                            <span className="section__header__title ui-medium-header">{this.props.title}</span>
+                            <span className="section__header__title ui-medium-header">{title}</span>
                         </div>
                     </div>
                 )}
                 <div className="section__body" onScroll={this.onScroll.bind(this)}>
-                    {this.props.children}
+                    {children}
                 </div>
             </div>
         );

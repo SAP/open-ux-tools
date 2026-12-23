@@ -1,76 +1,89 @@
 import React from 'react';
 
-import type { ILinkProps, ILinkStyles } from '@fluentui/react';
-import { Link } from '@fluentui/react';
+import { Link, makeStyles, mergeClasses } from '@fluentui/react-components';
 
-export interface UILinkProps extends ILinkProps {
+export interface UILinkProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'onClick' | 'href'> {
     secondary?: boolean;
+    children?: React.ReactNode;
+    href?: string;
+    disabled?: boolean;
+    underline?: boolean;
+    className?: string;
+    onClick?: React.MouseEventHandler<HTMLAnchorElement | HTMLButtonElement | HTMLElement>;
 }
 
-const linkStyle = {
+const useStyles = makeStyles({
     primary: {
         color: 'var(--vscode-textLink-foreground)',
-        hoverColor: 'var(--vscode-textLink-activeForeground)'
+        textDecorationLine: 'underline',
+        ':hover': {
+            color: 'var(--vscode-textLink-activeForeground)',
+            textDecorationLine: 'none'
+        },
+        ':active': {
+            color: 'var(--vscode-textLink-activeForeground)',
+            outline: 'none'
+        },
+        ':focus': {
+            color: 'var(--vscode-textLink-activeForeground)',
+            outline: 'none'
+        }
+    },
+    primaryNoUnderline: {
+        textDecorationLine: 'none',
+        ':hover': {
+            textDecorationLine: 'underline'
+        }
     },
     secondary: {
         color: 'var(--vscode-foreground)',
-        hoverColor: 'var(--vscode-foreground)'
+        textDecorationLine: 'underline',
+        ':hover': {
+            color: 'var(--vscode-foreground)',
+            textDecorationLine: 'none'
+        },
+        ':active': {
+            color: 'var(--vscode-foreground)',
+            outline: 'none'
+        }
+    },
+    secondaryNoUnderline: {
+        textDecorationLine: 'none',
+        ':hover': {
+            textDecorationLine: 'underline'
+        }
+    },
+    disabled: {
+        opacity: '0.4'
     }
+});
+
+export const UILink = ({
+    secondary,
+    children,
+    href,
+    disabled,
+    underline,
+    className,
+    onClick,
+    ...restProps
+}: UILinkProps): JSX.Element => {
+    const classes = useStyles();
+    const isSecondary = secondary === true;
+    const hasUnderline = underline !== false;
+    return (
+        <Link
+            {...restProps}
+            href={href}
+            disabled={disabled}
+            className={mergeClasses(
+                isSecondary ? classes.secondary : classes.primary,
+                !hasUnderline && (isSecondary ? classes.secondaryNoUnderline : classes.primaryNoUnderline),
+                disabled && classes.disabled,
+                className
+            )}
+            onClick={onClick}>
+            {children}
+        </Link>
+    );
 };
-
-/**
- * UILink component
- * based on https://developer.microsoft.com/en-us/fluentui#/controls/web/link
- *
- * @exports
- * @class UILink
- * @extends {React.Component<UILinkProps, {}>}
- */
-export class UILink extends React.Component<UILinkProps, {}> {
-    /**
-     * Initializes component properties.
-     *
-     * @param {UILinkProps} props
-     */
-    public constructor(props: UILinkProps) {
-        super(props);
-    }
-
-    /**
-     * @returns {JSX.Element}
-     */
-    render(): JSX.Element {
-        const { secondary, underline, disabled } = this.props;
-        const styles = secondary ? linkStyle.secondary : linkStyle.primary;
-        const linkStyles = (): Partial<ILinkStyles> => {
-            return {
-                root: {
-                    color: styles.color,
-                    textDecoration: underline === false ? undefined : 'underline',
-                    selectors: !disabled
-                        ? {
-                              '&:hover, &:hover:focus, &:hover:active': {
-                                  color: styles.hoverColor,
-                                  textDecoration: underline === false ? 'underline' : 'none'
-                              },
-                              '&:active, &:focus': {
-                                  color: styles.hoverColor,
-                                  textDecoration: underline === false ? 'underline' : 'none',
-                                  outline: 'none'
-                              },
-                              // Focus through tab navigation
-                              '.ms-Fabric--isFocusVisible &:focus': {
-                                  boxShadow: 'none',
-                                  outline: '1px solid var(--vscode-focusBorder)',
-                                  outlineOffset: '-1px'
-                              }
-                          }
-                        : undefined,
-                    opacity: disabled ? 0.4 : undefined
-                }
-            };
-        };
-
-        return <Link {...this.props} styles={linkStyles} />;
-    }
-}

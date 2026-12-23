@@ -668,16 +668,9 @@ export class UIComboBox extends React.Component<UIComboBoxProps, UIComboBoxState
         }
         const isLoading = this.isLoaderApplied(UIComboBoxLoaderType.List);
         if (isLoading) {
-            const styles = {
-                label: {
-                    fontSize: '11px',
-                    fontWeight: 'normal'
-                }
-            };
-
             return (
                 <div className="option-loading">
-                    <UILoader label="Loading" className="uiLoaderXSmall" labelPosition="right" styles={styles} />
+                    <UILoader label="Loading" className="uiLoaderXSmall" labelPosition="after" />
                 </div>
             );
         } else if (externalSearchProps?.noDataLabel && (!options.length || this.isListHidden)) {
@@ -819,14 +812,7 @@ export class UIComboBox extends React.Component<UIComboBoxProps, UIComboBoxState
         defaultRender?: (props?: IButtonProps) => JSX.Element | null
     ): JSX.Element | null {
         if (this.isLoaderApplied(UIComboBoxLoaderType.Input)) {
-            const styles = {
-                label: {
-                    fontSize: '11px',
-                    fontWeight: 'normal'
-                }
-            };
-
-            return <UILoader className="uiLoaderXSmall" labelPosition="right" styles={styles} />;
+            return <UILoader className="uiLoaderXSmall" />;
         }
         return defaultRender?.(props) ?? null;
     }

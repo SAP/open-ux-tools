@@ -1,64 +1,19 @@
 import React from 'react';
+import { Divider, makeStyles, mergeClasses } from '@fluentui/react-components';
 
-import type { ISeparatorProps, ISeparatorStyleProps, ISeparatorStyles } from '@fluentui/react';
-import { Separator } from '@fluentui/react';
+export type UISeparatorProps = {
+    vertical?: boolean;
+    className?: string;
+};
 
-export type UISeparatorProps = ISeparatorProps;
-/**
- * UISeparator component
- * based on https://developer.microsoft.com/en-us/fluentui#/controls/web/separator
- *
- * @exports
- * @class UISeparator
- * @extends {React.Component<ISeparatorProps, {}>}
- */
-export class UISeparator extends React.Component<ISeparatorProps, {}> {
-    /**
-     * Initializes component properties.
-     *
-     * @param {ISeparatorProps} props The props
-     */
-    public constructor(props: ISeparatorProps) {
-        super(props);
+const useStyles = makeStyles({
+    root: {
+        '::before': { backgroundColor: 'var(--vscode-editorWidget-border)' },
+        '::after': { backgroundColor: 'var(--vscode-editorWidget-border)' }
     }
+});
 
-    /**
-     * Render the component.
-     *
-     * @returns {JSX.Element} return a rendered component
-     */
-    render(): JSX.Element {
-        const separatorStyles = (props: ISeparatorStyleProps): Partial<ISeparatorStyles> => ({
-            ...{
-                root: [
-                    {
-                        height: '100%',
-                        width: 1,
-                        padding: '0 10px',
-                        selectors: {
-                            ':before': {
-                                backgroundColor: 'var(--vscode-editorWidget-border)',
-                                top: 1,
-                                bottom: 1
-                            }
-                        }
-                    },
-                    props.vertical && {
-                        height: '100%',
-                        width: 1,
-                        padding: '0 10px',
-                        selectors: {
-                            ':after': {
-                                backgroundColor: 'var(--vscode-editorWidget-border)',
-                                top: 1,
-                                bottom: 1
-                            }
-                        }
-                    }
-                ]
-            }
-        });
-
-        return <Separator {...this.props} styles={separatorStyles} />;
-    }
-}
+export const UISeparator = ({ vertical, className }: UISeparatorProps): JSX.Element => {
+    const classes = useStyles();
+    return <Divider vertical={vertical} className={mergeClasses(classes.root, className)} />;
+};

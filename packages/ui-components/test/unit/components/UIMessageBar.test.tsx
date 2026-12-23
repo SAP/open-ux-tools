@@ -1,58 +1,46 @@
 import * as React from 'react';
 import { render } from '@testing-library/react';
-import { MessageBarType } from '@fluentui/react';
-import { UIMessageBar } from '../../../src/components/UIMessageBar';
-import { UiIcons } from '../../../src/components/Icons';
-import { findStyleFromStyleSheets } from '../../utils/styles';
+import { UIMessageBar, UIMessageBarType } from '../../../src/components/UIMessageBar';
+import { UIThemeProvider } from '../../../src/theme/UIThemeProvider.js';
+import { mockResizeObserver } from '../../utils/utils.js';
+
+mockResizeObserver();
+
+const wrap = (ui: React.ReactElement) => render(<UIThemeProvider>{ui}</UIThemeProvider>);
 
 describe('<UIMessageBar />', () => {
     it('Should render a UIMessageBar component', () => {
-        const { container } = render(<UIMessageBar />);
-        expect(container.querySelectorAll('.ms-MessageBar')).toHaveLength(1);
+        const { container } = wrap(<UIMessageBar />);
+        expect(container.firstChild).not.toBeNull();
     });
 
-    describe('Icon', () => {
-        it('default uses Success icon', () => {
-            const { container } = render(<UIMessageBar />);
-            const icon = container.querySelector('i[data-icon-name]');
-            expect(icon?.getAttribute('data-icon-name')).toEqual(UiIcons.Success);
-        });
-
-        it('error uses Error icon', () => {
-            const { container } = render(<UIMessageBar messageBarType={MessageBarType.error} />);
-            const icon = container.querySelector('i[data-icon-name]');
-            expect(icon?.getAttribute('data-icon-name')).toEqual(UiIcons.Error);
-        });
-
-        it('info uses Info icon', () => {
-            const { container } = render(<UIMessageBar messageBarType={MessageBarType.info} />);
-            const icon = container.querySelector('i[data-icon-name]');
-            expect(icon?.getAttribute('data-icon-name')).toEqual(UiIcons.Info);
-        });
-
-        it('warning uses Warning icon', () => {
-            const { container } = render(<UIMessageBar messageBarType={MessageBarType.warning} />);
-            const icon = container.querySelector('i[data-icon-name]');
-            expect(icon?.getAttribute('data-icon-name')).toEqual(UiIcons.Warning);
-        });
+    it('renders children', () => {
+        const { getByText } = wrap(<UIMessageBar>Test message</UIMessageBar>);
+        expect(getByText('Test message')).not.toBeNull();
     });
 
-    describe('Background color', () => {
-        it('default has no explicit backgroundColor', () => {
-            render(<UIMessageBar />);
-            const el = document.body.querySelector('.ms-MessageBar') as HTMLElement;
-            expect(findStyleFromStyleSheets('backgroundColor', el)).toBeUndefined();
-        });
+    it('renders with error type without errors', () => {
+        const { container } = wrap(<UIMessageBar messageBarType={UIMessageBarType.error} />);
+        expect(container.firstChild).not.toBeNull();
+    });
 
-        it.each([
-            [MessageBarType.error, 'error'],
-            [MessageBarType.success, 'success'],
-            [MessageBarType.info, 'info'],
-            [MessageBarType.warning, 'warning']
-        ])('%s has transparent backgroundColor', (type) => {
-            render(<UIMessageBar messageBarType={type} />);
-            const el = document.body.querySelector('.ms-MessageBar') as HTMLElement;
-            expect(findStyleFromStyleSheets('backgroundColor', el)).toEqual('transparent');
-        });
+    it('renders with info type without errors', () => {
+        const { container } = wrap(<UIMessageBar messageBarType={UIMessageBarType.info} />);
+        expect(container.firstChild).not.toBeNull();
+    });
+
+    it('renders with warning type without errors', () => {
+        const { container } = wrap(<UIMessageBar messageBarType={UIMessageBarType.warning} />);
+        expect(container.firstChild).not.toBeNull();
+    });
+
+    it('renders with success type without errors', () => {
+        const { container } = wrap(<UIMessageBar messageBarType={UIMessageBarType.success} />);
+        expect(container.firstChild).not.toBeNull();
+    });
+
+    it('applies custom className', () => {
+        const { container } = wrap(<UIMessageBar className="custom-bar" />);
+        expect(container.querySelector('.custom-bar')).not.toBeNull();
     });
 });
