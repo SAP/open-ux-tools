@@ -31,6 +31,8 @@ export const mockedStoreService = {
     read: jest.fn().mockReturnValue({})
 };
 
+export const mockPrettyPrintMessage = jest.fn();
+
 export const mockCreateForAbap = jest.fn().mockReturnValue(mockedProvider);
 export const mockCreateForDestination = jest.fn().mockReturnValue(mockedProvider);
 export const mockCreateForAbapOnCloud = jest.fn().mockReturnValue(mockedProvider);
@@ -53,6 +55,7 @@ jest.unstable_mockModule('@sap-ux/axios-extension', () => ({
     createForAbapOnPremWithReentranceTicket: jest.fn().mockResolvedValue({}),
     createForDestination: mockCreateForDestination,
     isAxiosError: (error: any) => error?.isAxiosError === true,
+    prettyPrintMessage: mockPrettyPrintMessage,
     TransportChecksService,
     ListPackageService,
     AtoService,
