@@ -112,6 +112,23 @@ describe('Prompts', () => {
         expect(questionnair).toMatchSnapshot();
     });
 
+    test('getKPITagBuildingBlockPrompts', async () => {
+        const questionnair = await promptsAPI.getPrompts(PromptsType.KPITag);
+        expect(questionnair).toMatchSnapshot();
+    });
+
+    test('KPITag number and unit filters wrap value in binding braces', async () => {
+        const questionnair = await promptsAPI.getPrompts(PromptsType.KPITag);
+        const numberQ = questionnair.questions.find((q) => q.name === 'buildingBlockData.number');
+        const unitQ = questionnair.questions.find((q) => q.name === 'buildingBlockData.unit');
+        const numberFilter = (numberQ as { filter?: (val: string) => string }).filter;
+        const unitFilter = (unitQ as { filter?: (val: string) => string }).filter;
+        expect(numberFilter?.('TotalPrice')).toBe('{TotalPrice}');
+        expect(numberFilter?.('')).toBe('');
+        expect(unitFilter?.('CurrencyCode')).toBe('{CurrencyCode}');
+        expect(unitFilter?.('')).toBe('');
+    });
+
     test('get prompts for invalid propmts type', async () => {
         const questionnair = await promptsAPI.getPrompts('notValid' as PromptsType);
         expect(questionnair).toStrictEqual({ questions: [] });

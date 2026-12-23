@@ -23,6 +23,7 @@ module.exports = {
         CustomColumn: 'custom-column',
         RichTextEditor: 'rich-text-editor',
         RichTextEditorButtonGroups: 'rich-text-editor-button-groups',
-        Action: 'action'
+        Action: 'action',
+        KPITag: 'kpi-tag'
     }
 };

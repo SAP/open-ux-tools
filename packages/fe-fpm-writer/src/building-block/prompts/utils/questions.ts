@@ -7,6 +7,7 @@ import type { Project } from '@sap-ux/project-access';
 import type {
     InputPromptQuestion,
     ListPromptQuestion,
+    CheckboxPromptQuestion,
     PromptListChoices,
     WithRequired,
     PromptContext
@@ -43,6 +44,26 @@ export function getBooleanPrompt(properties: WithRequired<Partial<ListPromptQues
             selectType: 'static'
         }
     };
+}
+
+/**
+ * Returns a static-choice prompt (single-select list or multi-select checkbox) with a fixed set of choices.
+ *
+ * @param properties - question properties; must include `name` and `choices`, optionally `type` ('list' default or 'checkbox')
+ * @returns a static list or checkbox prompt.
+ */
+export function getStaticChoicePrompt(
+    properties: WithRequired<Partial<ListPromptQuestion | CheckboxPromptQuestion>, 'name' | 'choices'>
+): ListPromptQuestion | CheckboxPromptQuestion {
+    const { guiOptions, type, ...rest } = properties;
+    return {
+        ...rest,
+        type: type ?? 'list',
+        guiOptions: {
+            ...guiOptions,
+            selectType: 'static'
+        }
+    } as ListPromptQuestion | CheckboxPromptQuestion;
 }
 
 /**
@@ -224,7 +245,7 @@ export function getTargetPropertiesPrompt(
     return {
         ...properties,
         type: 'list',
-        name: 'buildingBlockData.targetProperty',
+        name: properties.name ?? 'buildingBlockData.targetProperty',
         choices: project
             ? async (answers?: Answers) => {
                   const entitySets = await loadEntitySets(context);
