@@ -102,7 +102,22 @@ export class FioriLanguage implements Language<{
         // because it triggers this on window focus change and cache is cleared even though file hasn't change
         // similar problem is also with project context update in general
         DiagnosticCache.clear(uri);
-        const projectContext = ProjectContext.updateFile(uri, text);
+        let projectContext: ProjectContext;
+        try {
+            projectContext = ProjectContext.updateFile(uri, text);
+        } catch (e) {
+            // an exception here would stop the whole ESLint run, not only the check of this file
+            return {
+                ok: false,
+                errors: [
+                    {
+                        line: 0,
+                        column: 0,
+                        message: `Failed to parse file ${path}: ${(e as Error).message}`
+                    }
+                ]
+            };
+        }
         const document = projectContext.index.documents[uri];
         if (!document) {
             return this.parseText(text, projectContext, uri, path);
