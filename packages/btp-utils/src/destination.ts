@@ -185,13 +185,22 @@ export function isOnPremiseDestination(destination: Destination): boolean {
 }
 
 /**
- * Validate if a destination has the property `HTML5.DynamicDestination` configured.
+ * Validate if a destination has the property `HTML5.DynamicDestination` set to `true`.
+ * The value is compared case-insensitively and ignoring surrounding whitespace, because BTP destination
+ * properties are free text. Any other value, including `false` or an empty value, and a missing property
+ * count as not configured.
  *
  * @param destination destination info
- * @returns true, if this destination has HTML5.DynamicDestination configured
+ * @returns true, if this destination has HTML5.DynamicDestination set to `true`
  */
-export function isHTML5DynamicConfigured(destination: Destination): boolean {
-    return Boolean(destination['HTML5.DynamicDestination']);
+export function isHTML5DynamicConfigured(destination: Partial<Destination>): boolean {
+    // Property values are strings, so a truthiness check would treat "false" as set.
+    // `?? ''` covers a missing property; String() also accepts a boolean value.
+    return (
+        String(destination['HTML5.DynamicDestination'] ?? '')
+            .trim()
+            .toLowerCase() === 'true'
+    );
 }
 
 /**

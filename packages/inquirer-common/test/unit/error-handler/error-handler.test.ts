@@ -11,7 +11,6 @@ const realBtpUtils = await import('@sap-ux/btp-utils');
 jest.unstable_mockModule('@sap-ux/btp-utils', () => ({
     ...realBtpUtils,
     isAppStudio: jest.fn<() => boolean>().mockImplementation(() => mockIsAppStudio),
-    isHTML5DynamicConfigured: jest.fn().mockImplementation((dest) => Boolean(dest['HTML5.DynamicDestination'])),
     isOnPremiseDestination: jest.fn().mockReturnValue(false),
     isAbapODataDestination: jest.fn().mockReturnValue(false),
     isFullUrlDestination: jest.fn().mockReturnValue(false),
@@ -265,6 +264,16 @@ describe('Test ErrorHandler', () => {
         expect(validationMessage).toEqual(
             'Authentication incorrect. Please check the SAP BTP destination authentication configuration.'
         );
+
+        // A destination with HTML5.DynamicDestination set to `false` is reported as misconfigured
+        const misconfiguredMessage = errorHandler.getValidationErrorHelp(ERROR_TYPE.AUTH, false, {
+            Name: 'MyDestination',
+            Authentication: 'BasicAuthentication',
+            'HTML5.DynamicDestination': 'false'
+        } as Destination);
+        expect(misconfiguredMessage).toMatchObject({
+            message: ErrorHandler.getErrorMsgFromType(ERROR_TYPE.DESTINATION_MISCONFIGURED, 'HTML5.DynamicDestination')
+        });
     });
 
     test('Error types should map to specific error messages', () => {

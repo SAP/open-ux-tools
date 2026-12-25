@@ -1,6 +1,6 @@
 import type { Endpoint, ResultMessage, EndpointResults } from '../types.js';
 import axios from 'axios';
-import { getAppStudioProxyURL, listDestinations } from '@sap-ux/btp-utils';
+import { getAppStudioProxyURL, isHTML5DynamicConfigured, listDestinations } from '@sap-ux/btp-utils';
 import { getLogger } from '../logger.js';
 import { UrlServiceType, Severity } from '../types.js';
 import { t } from '../i18n.js';
@@ -30,7 +30,7 @@ export async function checkBASDestination(
     );
     logger.push(...catalogMsgs);
 
-    const html5DynamicDestination = !!destination['HTML5.DynamicDestination'];
+    const html5DynamicDestination = isHTML5DynamicConfigured(destination);
     if (!html5DynamicDestination) {
         logger.push({
             severity: Severity.Error,
