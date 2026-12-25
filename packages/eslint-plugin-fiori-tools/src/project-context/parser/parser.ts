@@ -139,12 +139,16 @@ export class ApplicationParser {
     }
 
     /**
-     * Reparses CDS files and updates the project index.
+     * Reparses CDS files and updates the project index. Does nothing if the project is not a CAP project.
      *
      * @param index - The current parsed project index
      * @param fileCache - Map of file URIs to their contents
      */
     private reparseCDS(index: ParsedProject, fileCache: Map<string, string>): void {
+        if (!this.isCapProject()) {
+            // the CDS compiler is only needed, and might only be available, in CAP projects
+            return;
+        }
         // there is assumption that only one eslint config exists in CAP project and its run for the whole project
         const projectRoot = index.apps[Object.keys(index.apps)[0]]?.projectRootPath;
         if (projectRoot) {
