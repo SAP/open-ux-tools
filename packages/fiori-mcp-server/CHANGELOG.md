@@ -1,5 +1,17 @@
 # @sap-ux/fiori-mcp-server
 
+## 1.18.20
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-25
+
+#### Dependency Updates
+
+- Rebuild bundle with updated @sap-ux/fiori-docs-embeddings [[9328f65](https://github.com/SAP/open-ux-tools/commit/9328f65e316928978d08fc77363433c4fe86d7e5)]
+
 ## 1.18.19
 
 ### Patch Changes

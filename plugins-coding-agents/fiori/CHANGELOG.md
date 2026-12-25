@@ -1,5 +1,17 @@
 # @sap-ux/fiori-tools-plugin
 
+## 1.17.31
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-25
+
+#### Dependency Updates
+
+- Sync version with @sap-ux/fiori-mcp-server [[9328f65](https://github.com/SAP/open-ux-tools/commit/9328f65e316928978d08fc77363433c4fe86d7e5)]
+
 ## 1.17.30
 
 ### Patch Changes

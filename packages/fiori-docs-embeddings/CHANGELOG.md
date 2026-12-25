@@ -1,5 +1,17 @@
 # @sap-ux/fiori-docs-embeddings
 
+## 1.3.1
+
+### Patch Changes
+
+#### Release Date
+
+2026-12-25
+
+#### Bug Fixes
+
+- clean up sample [[9328f65](https://github.com/SAP/open-ux-tools/commit/9328f65e316928978d08fc77363433c4fe86d7e5)]
+
 ## 1.3.0
 
 ### Minor Changes
