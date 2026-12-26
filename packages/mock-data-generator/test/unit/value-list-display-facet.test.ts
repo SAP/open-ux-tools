@@ -1,6 +1,8 @@
 import { generateServiceForTesting, validateGeneratedResult } from '../../src/index.js';
 import { validateTupleDomains } from '../../src/generation/tuple-domain.js';
+import { fitDisplayText } from '../../src/generation/value-list-context.js';
 import { parseEdmx } from '../../src/schema/edmx.js';
+import type { SchemaProperty } from '../../src/schema/graph.js';
 import type { MockDataRow, MockDataServiceRequest } from '../../src/types.js';
 
 // Trimmed from SEPMRA_ALP_SO_ANA_SRV (SEPMRA_C_ALP_SlsOrdItemCubeALPResults): an aggregate whose
@@ -80,6 +82,29 @@ function invalidTuples(results: MockDataRow[]): ReadonlyArray<string | undefined
 }
 
 describe('value-list display text narrower than the value-help text', () => {
+    it.each([
+        { value: 'PlantName_12', maxLength: 8, fitted: 'Plant_12' },
+        { value: 'CarrierDescription_3', maxLength: 10, fitted: 'CarrierD_3' },
+        { value: 'WardTitle_105', maxLength: 5, fitted: 'W_105' },
+        { value: 'RukZel_7', maxLength: 7, fitted: 'RukZe_7' },
+        { value: 'RukZel_7', maxLength: 8, fitted: 'RukZel_7' },
+        { value: 'RukZel_7', maxLength: 2, fitted: 'Ru' },
+        { value: 'Hall 12', maxLength: 5, fitted: 'Hall ' }
+    ])('cuts $value to $maxLength characters as "$fitted"', ({ value, maxLength, fitted }) => {
+        // Given a text field narrower than a text the standard fallback numbered, or as wide, or too narrow for both
+        const field: SchemaProperty = {
+            name: 'Label',
+            primitiveType: 'string',
+            nullable: true,
+            isKey: false,
+            annotations: [],
+            maxLength
+        };
+        // When the text is fitted to the field
+        // Then it keeps the number that tells it from the texts of other codes, wherever a letter fits before it
+        expect(fitDisplayText(field, value)).toBe(fitted);
+    });
+
     it('accepts the value-help text fitted to the local text facet', () => {
         // Given a 15-character CurrencyT displaying the 17-character "Australian Dollar"
         const results = [

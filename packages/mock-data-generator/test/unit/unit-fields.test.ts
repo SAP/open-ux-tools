@@ -94,6 +94,44 @@ describe('unit fields', () => {
         // Then its unit field is routed to a length unit
         expect(result.semanticRoles?.['Kors.Khi']).toBe('length_unit');
     });
+
+    it.each([
+        { set: 'Deliveries', quantity: 'Weight', unit: 'WeightCode', help: 'MeasureGroups', key: 'GroupCode' },
+        { set: 'Infusions', quantity: 'Dose', unit: 'DoseMeasure', help: 'Measures', key: 'Entry' },
+        { set: 'Meters', quantity: 'Reading', unit: 'ReadIn', help: 'Scales', key: 'ScaleCode' },
+        { set: 'Kor', quantity: 'Qy', unit: 'Qx', help: 'Vus', key: 'Vk' }
+    ])('takes the $unit of the $quantity of $set from a value help of units', async (names) => {
+        // Given a unit field that chooses from a value help whose key says nothing about units
+        const { set, quantity, unit, help, key } = names;
+        const content = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+<edmx:Reference Uri="https://example.invalid/m.xml"><edmx:Include Namespace="Org.OData.Measures.V1" Alias="Measures"/></edmx:Reference>
+<edmx:Reference Uri="https://example.invalid/c.xml"><edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="Common"/></edmx:Reference>
+<edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
+<EntityType Name="T"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+<Property Name="${quantity}" Type="Edm.Decimal" Precision="13" Scale="3"><Annotation Term="Measures.Unit" Path="${unit}"/></Property>
+<Property Name="${unit}" Type="Edm.String" MaxLength="3"><Annotation Term="Common.ValueList"><Record>
+<PropertyValue Property="CollectionPath" String="${help}"/><PropertyValue Property="Parameters"><Collection>
+<Record Type="Common.ValueListParameterInOut"><PropertyValue Property="LocalDataProperty" PropertyPath="${unit}"/><PropertyValue Property="ValueListProperty" String="${key}"/></Record>
+</Collection></PropertyValue></Record></Annotation></Property></EntityType>
+<EntityType Name="H"><Key><PropertyRef Name="${key}"/></Key><Property Name="${key}" Type="Edm.String" MaxLength="4" Nullable="false"/></EntityType>
+<EntityContainer Name="C"><EntitySet Name="${set}" EntityType="Demo.T"/><EntitySet Name="${help}" EntityType="Demo.H"/></EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`;
+        // When both sets are generated
+        const { resources } = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content },
+                service: { urlPath: '/units', odataVersion: '4.0' },
+                targets: [set, help].map((name) => ({ name, kind: 'entity-set' as const })),
+                existingData: {}
+            },
+            { mode: 'deterministic', rowsPerEntity: 5, seed: 1 }
+        );
+        // Then the value help lists units, and the records hold different ones of them
+        const listed = new Set(resources[help].map((row) => row[key]));
+        const held = resources[set].map((row) => row[unit]);
+        expect([...listed].filter((value) => !UNITS.has(String(value).toUpperCase()))).toEqual([]);
+        expect(held.filter((value) => !listed.has(value))).toEqual([]);
+        expect(new Set(held).size).toBeGreaterThan(1);
+    });
 });
 
 describe('Measures.Unit through any vocabulary alias', () => {

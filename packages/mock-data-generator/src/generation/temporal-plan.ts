@@ -9,7 +9,8 @@ import type {
 import { semanticRules } from '../semantics/rule-store.js';
 import { propertyValueIsValid } from './constraints.js';
 import { identifierTokens } from '../naming.js';
-import { freezeRows, isKeyOrEnumerated } from './rows.js';
+import { freezeRows } from './rows.js';
+import { coherenceFixedNames } from './key-identity.js';
 import { utcMilliseconds } from '../spec/odata.js';
 import { sha256Uint32 } from '../hash.js';
 import { lazy } from '../lazy.js';
@@ -67,14 +68,26 @@ function words(property: SchemaProperty): string[] {
 }
 
 /**
+ * The words of a field's name, which tell fields apart that share a label (the end of a validity and its copy for
+ * editing) or carry one copied from another field.
+ *
+ * @param property the field
+ * @returns the words
+ */
+function nameWords(property: SchemaProperty): string[] {
+    return identifierTokens(property.name, { lettersOnly: true });
+}
+
+/**
  * Whether any of a field's temporal words is in a marker set.
  *
  * @param property the field
  * @param markers the words to look for
+ * @param read how the field's words are read
  * @returns true when a word of the field is a marker
  */
-function has(property: SchemaProperty, markers: ReadonlySet<string>): boolean {
-    return words(property).some((word) => markers.has(word));
+function has(property: SchemaProperty, markers: ReadonlySet<string>, read = words): boolean {
+    return read(property).some((word) => markers.has(word));
 }
 
 /**
@@ -99,35 +112,36 @@ function diagnostic(
 }
 
 /**
- * The one field that ends the pair a field starts: a field with a later word and the same other words, else one of the
- * same type whose other words match once clock words are ignored (`creationTime` and `modifiedAt`).
+ * The one field that ends the pair a field starts: a field of its type with a later word and the same other words,
+ * else one whose other words match once clock words are ignored (`creationTime` and `modifiedAt`).
  *
  * @param properties the entity's temporal fields
  * @param before the field with an earlier word
  * @param markers the earlier, the later and the clock words
+ * @param read how the fields' words are read
  * @returns the later field, or undefined when none or several match
  */
 function laterOfPair(
     properties: ReadonlyArray<SchemaProperty>,
     before: SchemaProperty,
-    markers: Readonly<{ early: ReadonlySet<string>; late: ReadonlySet<string>; clock: ReadonlySet<string> }>
+    markers: Readonly<{ early: ReadonlySet<string>; late: ReadonlySet<string>; clock: ReadonlySet<string> }>,
+    read: typeof words
 ): SchemaProperty | undefined {
     const { early, late, clock } = markers;
     const signature = (property: SchemaProperty, ignored: ReadonlySet<string> = new Set()): string =>
-        words(property)
+        read(property)
             .filter((word) => !early.has(word) && !late.has(word) && word !== 'last' && !ignored.has(word))
             .join(':');
-    const exact = properties.filter((property) => has(property, late) && signature(property) === signature(before));
-    const matches =
+    const candidates = properties.filter(
+        (property) =>
+            property !== before && property.primitiveType === before.primitiveType && has(property, late, read)
+    );
+    const exact = candidates.filter((property) => signature(property) === signature(before));
+    return onlyOne(
         exact.length > 0
             ? exact
-            : properties.filter(
-                  (property) =>
-                      has(property, late) &&
-                      property.primitiveType === before.primitiveType &&
-                      signature(property, clock) === signature(before, clock)
-              );
-    return matches.length === 1 ? matches[0] : undefined;
+            : candidates.filter((property) => signature(property, clock) === signature(before, clock))
+    );
 }
 
 /**
@@ -176,7 +190,8 @@ function closesCycle(constraints: readonly PlannedConstraint[], constraint: Plan
 
 /**
  * The synthetic orderings an entity's lifecycle words imply: created before changed, and an interval's start
- * before its end, each between fields of the same temporal type.
+ * before its end, each between fields of the same temporal type. Labels and names are read apart, as either may
+ * tell a pair the other hides.
  *
  * @param entity The entity.
  * @param vocabulary The lifecycle words of the semantic rule store.
@@ -188,25 +203,29 @@ function lifecycleConstraints(
 ): PlannedConstraint[] {
     const { created, changed, start, end, clock } = vocabulary;
     const properties = entity.properties.filter(({ primitiveType }) => TEMPORAL_TYPES.has(primitiveType));
-    const inferred: PlannedConstraint[] = [];
-    for (const [early, late, interval] of [
-        [created, changed, false],
-        [start, end, true]
-    ] as const) {
-        for (const before of properties.filter((property) => has(property, early))) {
-            const after = laterOfPair(properties, before, { early, late, clock });
-            if (before.primitiveType === after?.primitiveType) {
-                inferred.push({
-                    resource: entity.entitySetName,
-                    before: before.name,
-                    after: after.name,
-                    synthetic: true,
-                    interval
-                });
-            }
-        }
-    }
-    return inferred;
+    const events = [
+        { early: created, late: changed, interval: false },
+        { early: start, late: end, interval: true }
+    ];
+    const pairsBy = (read: typeof words): PlannedConstraint[] =>
+        events.flatMap(({ early, late, interval }) =>
+            properties
+                .filter((property) => has(property, early, read))
+                .flatMap((before): PlannedConstraint[] => {
+                    const after = laterOfPair(properties, before, { early, late, clock }, read);
+                    const pair = { resource: entity.entitySetName, before: before.name, synthetic: true, interval };
+                    return after ? [{ ...pair, after: after.name }] : [];
+                })
+        );
+    const named = pairsBy(nameWords);
+    // Where a label contradicts the names, the names hold: value lists bind by them.
+    const labelled = pairsBy(words).filter(
+        ({ before, after }) => !named.some((pair) => pair.before === after && pair.after === before)
+    );
+    // Both readings usually tell the same pairs; each is planned once.
+    return [
+        ...new Map([...labelled, ...named].map((pair) => [`${pair.before}|${pair.after}`, pair] as const)).values()
+    ];
 }
 
 /**
@@ -351,37 +370,39 @@ const EVENT_PART_TYPES = new Set(['date', 'time']);
 const TIMESTAMP_TYPES = new Set(['datetime', 'datetimeoffset']);
 
 /**
- * A later instant for a row's second event by the rule store's temporal spread: in most rows an exponentially
- * distributed number of days plus some minutes later, in the others the same instant.
+ * An instant apart from a row's other event by the rule store's temporal spread: in most rows an exponentially
+ * distributed number of days plus some minutes later or earlier, in the others the same instant.
  *
- * @param value the earlier event's value
- * @param property the later event's field
+ * @param value the other event's value
+ * @param property the field that takes the instant
  * @param hash stable hash of the cell
- * @param mayStay whether the later event may keep the instant in some rows
- * @returns the later value, or undefined to keep the instant
+ * @param mayStay whether the field may keep the other event's instant in some rows
+ * @param direction 1 for a later instant, -1 for an earlier one
+ * @returns the value, or undefined to keep the instant
  */
-function laterEvent(
+function eventApart(
     value: JsonValue | undefined,
     property: SchemaProperty,
     hash: number,
-    mayStay = true
+    mayStay = true,
+    direction: 1 | -1 = 1
 ): string | undefined {
     const { unchangedOneIn, meanGapDays, maximumGapDays } = semanticRules().temporalSpread;
     if (mayStay && hash % unchangedOneIn === 0) {
         return undefined;
     }
-    const minutes = gapMinutes(hash);
+    const minutes = direction * gapMinutes(hash);
     if (property.primitiveType === 'time') {
-        return laterTime(value, minutes);
+        return timeApart(value, minutes);
     }
     const time = instantOf(value);
     if (time === undefined || !(property.primitiveType === 'date' || TIMESTAMP_TYPES.has(property.primitiveType))) {
         return undefined;
     }
     const uniform = (Math.floor(hash / unchangedOneIn) % 1_000_000) / 1_000_000;
-    const days = Math.min(maximumGapDays, 1 + Math.floor(-Math.log(1 - uniform) * meanGapDays));
-    const later = new Date(time + days * MILLISECONDS_PER_DAY + minutes * 60_000).toISOString();
-    return property.primitiveType === 'date' ? later.slice(0, 10) : later;
+    const days = direction * Math.min(maximumGapDays, 1 + Math.floor(-Math.log(1 - uniform) * meanGapDays));
+    const apart = new Date(time + days * MILLISECONDS_PER_DAY + minutes * 60_000).toISOString();
+    return property.primitiveType === 'date' ? apart.slice(0, 10) : apart;
 }
 
 /**
@@ -396,59 +417,77 @@ function gapMinutes(hash: number): number {
 }
 
 /**
- * A later time of the same day, in the format of the earlier one.
+ * Another time of the same day, in the format of the given one.
  *
- * @param value the earlier time, `14:05:09` or `PT14H05M09S`
- * @param minutes how many minutes later
- * @returns the later time, at most the day's last second, or undefined when the earlier time is not a time or
- * is that second
+ * @param value the time, `14:05:09` or `PT14H05M09S`
+ * @param minutes how many minutes later, or earlier when negative
+ * @returns the time, kept within the day, or undefined when the value is not a time or its day leaves no room
  */
-function laterTime(value: JsonValue | undefined, minutes: number): string | undefined {
+function timeApart(value: JsonValue | undefined, minutes: number): string | undefined {
     const seconds = typeof value === 'string' ? timeOfDaySeconds(value) : Number.NaN;
     if (Number.isNaN(seconds)) {
         return undefined;
     }
-    const earlier = Math.floor(seconds);
-    const later = Math.min(earlier + minutes * 60, SECONDS_PER_DAY - 1);
-    return later > earlier ? timeLike(value, new Date(later * 1_000)) : undefined;
+    const given = Math.floor(seconds);
+    const apart = Math.max(0, Math.min(given + minutes * 60, SECONDS_PER_DAY - 1));
+    return apart === given ? undefined : timeLike(value, new Date(apart * 1_000));
 }
 
 /**
- * Move the later event of an ordered pair past the earlier one where generation wrote both at the same instant.
+ * Whether an ordered pair may hold one instant in some rows: a change may keep its creation's instant, but an interval
+ * finer than a day always has a length.
  *
- * @param graph the service schema
+ * @param constraint the ordered pair
+ * @param after the later field of the pair
+ * @returns true when it may
+ */
+function mayShareInstant(constraint: PlannedConstraint, after: SchemaProperty): boolean {
+    return !constraint.interval || after.primitiveType === 'date';
+}
+
+/**
+ * Move the later event of an ordered pair past the earlier one where generation wrote both at the same instant. A field
+ * that holds a part of a timestamp's event takes that part in the end ({@link alignEventParts}), so the timestamp moves.
+ *
+ * @param entity the entity
  * @param rows the entity's rows; written in place
  * @param constraint the ordered pair
+ * @param parts the timestamp of each event part of the entity
  * @param fixed whether a field may not be written
  */
 function spreadLaterEvents(
-    graph: SchemaGraph,
+    entity: SchemaEntity,
     rows: ReadonlyArray<Record<string, JsonValue>>,
     constraint: PlannedConstraint,
+    parts: ReadonlyMap<SchemaProperty, SchemaProperty>,
     fixed: (property: SchemaProperty) => boolean
 ): void {
-    const entity = graph.entities.find(({ entitySetName }) => entitySetName === constraint.resource);
-    const before = entity?.properties.find(({ name }) => name === constraint.before);
-    const after = entity?.properties.find(({ name }) => name === constraint.after);
+    const before = entity.properties.find(({ name }) => name === constraint.before);
+    const after = entity.properties.find(({ name }) => name === constraint.after);
     if (!before || !after || fixed(after)) {
         return;
     }
+    const timestamp = parts.get(after);
     rows.forEach((row, rowIndex) => {
+        if (timestamp) {
+            writeEventPart(row, timestamp, after);
+        }
         if (
             row[before.name] !== row[after.name] &&
             comparable(row[before.name], before) !== comparable(row[after.name], after)
         ) {
             return;
         }
-        // A change may keep its creation's instant in some rows; an interval finer than a day always has a length.
-        const later = laterEvent(
-            row[before.name],
-            after,
+        const movable = timestamp && !fixed(timestamp) && instantOf(row[timestamp.name]) !== undefined;
+        const [from, moved] = movable ? [timestamp, timestamp] : [before, after];
+        const later = eventApart(
+            row[from.name],
+            moved,
             sha256Uint32(`${constraint.resource}:${after.name}:${rowIndex}:${cellText(row[before.name])}`),
-            !constraint.interval || after.primitiveType === 'date'
+            mayShareInstant(constraint, after)
         );
-        if (later !== undefined && propertyValueIsValid(after, later)) {
-            row[after.name] = later;
+        if (later !== undefined && propertyValueIsValid(moved, later)) {
+            row[moved.name] = later;
         }
     });
 }
@@ -462,16 +501,17 @@ function spreadLaterEvents(
  * @param entity the entity
  * @param rows the entity's rows; written in place
  * @param ordered the ordered pairs of the entity, as `before|after`
+ * @param parts the timestamp of each event part of the entity
  * @param fixed whether a field may not be written
  */
 function spreadDeclaredEvents(
     entity: SchemaEntity,
     rows: ReadonlyArray<Record<string, JsonValue>>,
     ordered: ReadonlySet<string>,
+    parts: ReadonlyMap<SchemaProperty, SchemaProperty>,
     fixed: (property: SchemaProperty) => boolean
 ): void {
     const temporal = entity.properties.filter(({ primitiveType }) => TEMPORAL_TYPES.has(primitiveType));
-    const parts = eventParts(entity.properties, fixed);
     const movable = (property: SchemaProperty): boolean => !fixed(property) && !parts.has(property);
     const related = (earlier: SchemaProperty, later: SchemaProperty): boolean =>
         ordered.has(`${earlier.name}|${later.name}`) || ordered.has(`${later.name}|${earlier.name}`);
@@ -491,7 +531,7 @@ function spreadDeclaredEvents(
                 return;
             }
             // Two business events of a row may fall on one day, but not at one time.
-            const later = laterEvent(
+            const later = eventApart(
                 row[anchor.name],
                 moved,
                 sha256Uint32(`${entity.entitySetName}:${moved.name}:${rowIndex}:${cellText(row[anchor.name])}`),
@@ -550,9 +590,10 @@ function eventParts(
 ): Map<SchemaProperty, SchemaProperty> {
     const parts = new Map<SchemaProperty, SchemaProperty>();
     const temporal = properties.filter(({ primitiveType }) => TEMPORAL_TYPES.has(primitiveType));
+    const events = new Map(temporal.map((property) => [property, eventOf(property)]));
     for (const timestamp of temporal.filter(({ primitiveType }) => TIMESTAMP_TYPES.has(primitiveType))) {
-        const event = eventOf(timestamp);
-        const sameEvent = temporal.filter((property) => property !== timestamp && eventOf(property) === event);
+        const event = events.get(timestamp);
+        const sameEvent = temporal.filter((property) => property !== timestamp && events.get(property) === event);
         if (event === '' || sameEvent.some(({ primitiveType }) => TIMESTAMP_TYPES.has(primitiveType))) {
             continue;
         }
@@ -732,7 +773,7 @@ function followParent(
             return;
         }
         const later =
-            laterEvent(
+            eventApart(
                 parentValue,
                 childCreated,
                 sha256Uint32(`${child.entitySetName}:${childCreated.name}:${rowIndex}:parent`)
@@ -845,8 +886,11 @@ function repairOrder(
     generated: Readonly<Record<string, ReadonlyArray<Record<string, JsonValue>>>>,
     fixedIn: (entitySet: string, property: SchemaProperty) => boolean
 ): void {
-    // One pass per constraint, so that chained pairs settle.
-    for (let remainingPasses = constraints.length; remainingPasses > 0; remainingPasses--) {
+    // Only the first pass leaves gaps, as a gap may pass the next event of a chain. After it, one pass of exact moves
+    // per constraint settles chained pairs.
+    let repaired = true;
+    for (let pass = 0; repaired && pass <= constraints.length; pass++) {
+        repaired = false;
         for (const constraint of constraints) {
             const entity = graph.entities.find(({ entitySetName }) => entitySetName === constraint.resource);
             const before = entity?.properties.find(({ name }) => name === constraint.before);
@@ -855,43 +899,56 @@ function repairOrder(
                 continue;
             }
             const fixed = (property: SchemaProperty): boolean => fixedIn(constraint.resource, property);
-            for (const row of generated[constraint.resource] ?? []) {
-                repairRowOrder(row, before, after, fixed);
+            const mayStay = mayShareInstant(constraint, after);
+            for (const [rowIndex, row] of (generated[constraint.resource] ?? []).entries()) {
+                const gap = pass === 0 ? { cell: `${constraint.resource}:${rowIndex}`, mayStay } : undefined;
+                repaired = repairRowOrder(row, { before, after }, fixed, gap) || repaired;
             }
         }
     }
 }
 
 /**
- * Put one row's pair in order when its earlier field holds the later value: swap them, or move the free one
- * onto the fixed one.
+ * Put one row's pair in order when its earlier field holds the later value: swap them, or, where one of them is fixed,
+ * move the other beside it.
  *
  * @param row the row; written in place
- * @param before the field that comes first
- * @param after the field that comes later
+ * @param pair the field that comes first and the field that comes later
+ * @param pair.before the field that comes first
+ * @param pair.after the field that comes later
  * @param fixed whether a field may not be written
+ * @param gap how a moved field keeps the usual distance from a fixed one; without it, it takes the same instant
+ * @param gap.cell what tells the row's hash apart
+ * @param gap.mayStay whether the pair may share an instant in some rows
+ * @returns whether the row changed
  */
 function repairRowOrder(
     row: Record<string, JsonValue>,
-    before: SchemaProperty,
-    after: SchemaProperty,
-    fixed: (property: SchemaProperty) => boolean
-): void {
+    { before, after }: Readonly<{ before: SchemaProperty; after: SchemaProperty }>,
+    fixed: (property: SchemaProperty) => boolean,
+    gap: Readonly<{ cell: string; mayStay: boolean }> | undefined
+): boolean {
     const first = row[before.name];
     const last = row[after.name];
     // An unparsable value compares as NaN, which is never out of order.
     const outOfOrder = comparable(first, before) > comparable(last, after);
     if (!outOfOrder) {
-        return;
+        return false;
     }
-    if (!fixed(before) && propertyValueIsValid(before, last)) {
-        row[before.name] = last;
-        if (!fixed(after) && propertyValueIsValid(after, first)) {
-            row[after.name] = first;
-        }
-    } else if (!fixed(after) && propertyValueIsValid(after, first)) {
-        row[after.name] = first;
+    const beside = (value: JsonValue, moved: SchemaProperty, direction: 1 | -1): JsonValue => {
+        const hash = sha256Uint32(`${gap?.cell}:${moved.name}:${cellText(value)}`);
+        const apart = gap && eventApart(value, moved, hash, gap.mayStay, direction);
+        return apart !== undefined && propertyValueIsValid(moved, apart) ? apart : value;
+    };
+    const earlierMoves = !fixed(before) && propertyValueIsValid(before, last);
+    const laterMoves = !fixed(after) && propertyValueIsValid(after, first);
+    if (earlierMoves) {
+        row[before.name] = laterMoves ? last : beside(last, before, -1);
     }
+    if (laterMoves) {
+        row[after.name] = earlierMoves ? first : beside(first, after, 1);
+    }
+    return earlierMoves || laterMoves;
 }
 
 /**
@@ -926,23 +983,18 @@ export function reconcileTemporalPlan(
             )
         );
     }
+    const kept = new Map(graph.entities.map((entity) => [entity.entitySetName, coherenceFixedNames(graph, entity)]));
     const fixedIn = (entitySet: string, property: SchemaProperty): boolean =>
-        isKeyOrEnumerated(property) || Boolean(protectedProperties.get(entitySet)?.has(property.name));
+        [kept, protectedProperties].some((names) => names.get(entitySet)?.has(property.name) === true);
     followParentCreation(graph, plan.constraints, generated, fixedIn, diagnostics);
     for (const entity of graph.entities) {
-        const ordered = new Set(
-            plan.constraints
-                .filter(({ resource }) => resource === entity.entitySetName)
-                .map(({ before, after }) => `${before}|${after}`)
-        );
-        spreadDeclaredEvents(entity, generated[entity.entitySetName] ?? [], ordered, (property) =>
-            fixedIn(entity.entitySetName, property)
-        );
-    }
-    for (const constraint of plan.constraints) {
-        spreadLaterEvents(graph, generated[constraint.resource] ?? [], constraint, (property) =>
-            fixedIn(constraint.resource, property)
-        );
+        const rows = generated[entity.entitySetName] ?? [];
+        const fixed = (property: SchemaProperty): boolean => fixedIn(entity.entitySetName, property);
+        const parts = eventParts(entity.properties, fixed);
+        const constraints = plan.constraints.filter(({ resource }) => resource === entity.entitySetName);
+        const ordered = new Set(constraints.map(({ before, after }) => `${before}|${after}`));
+        spreadDeclaredEvents(entity, rows, ordered, parts, fixed);
+        constraints.forEach((constraint) => spreadLaterEvents(entity, rows, constraint, parts, fixed));
     }
     repairOrder(graph, plan.constraints, generated, fixedIn);
     for (const entity of graph.entities) {

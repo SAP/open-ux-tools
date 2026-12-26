@@ -7,7 +7,9 @@ import {
     contributorFillsUnreadably,
     protectedPropertyNames,
     pushUniqueDiagnostic,
-    sameValue
+    refersToNothing,
+    sameValue,
+    tupleFixedPropertyNames
 } from '../../src/generation/rows.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../../src/schema/graph.js';
 import type { ExistingMockData, MockDataGeneratorDiagnostic } from '../../src/types.js';
@@ -118,6 +120,22 @@ describe('generation row helpers', () => {
         expect([...protectedPropertyNames(graph, owner)].sort()).toEqual([...perField].sort());
     });
 
+    it('lets a value-help row change a field closed by the supplied rows of its value help, unless it is a key', () => {
+        // Given an entity whose key and status take their values from supplied value-help rows, and a declared kind
+        const bound: SchemaEntity = {
+            ...owner,
+            properties: owner.properties.map((field) =>
+                field.name === 'ID' || field.name === 'Status'
+                    ? { ...field, enumValues: ['open'], enumFromValueHelp: true }
+                    : field
+            )
+        };
+        // When the fields a value-help row must keep are computed
+        // Then the status is free next to the fields of its row, but protected from every other step
+        expect([...tupleFixedPropertyNames(graph, bound)].sort()).toEqual(['CustomerID', 'ID', 'Kind']);
+        expect([...protectedPropertyNames(graph, bound)].sort()).toEqual(['CustomerID', 'ID', 'Kind', 'Status']);
+    });
+
     it('fixes keys and enumerations with members, but not an empty enumeration, for coherence rules', () => {
         // Given the same entity
         // When the coherence predicate is applied
@@ -134,6 +152,18 @@ describe('generation row helpers', () => {
         expect(Object.isFrozen(frozen)).toBe(true);
         expect(frozen.every((row) => Object.isFrozen(row))).toBe(true);
         expect(frozen[0]).toBe(rows[0]);
+    });
+
+    it('takes a reference for empty without values, and one to its own set without any of them', () => {
+        // Given a reference of two fields to another set, and one of a set to itself that shares a key part
+        const mappings = ['Tree', 'Parent'].map((name) => ({ sourceProperty: name, targetProperty: name }));
+        const other = { name: 'to_Node', fromEntitySet: 'Notes', toEntitySet: 'Nodes', mappings };
+        const own = { ...other, fromEntitySet: 'Nodes' };
+        // When rows with all, some and no values are looked at
+        const rows = [{ Tree: 'T1', Parent: 'N1' }, { Tree: 'T1', Parent: null }, { Tree: 'T1' }, { Tree: null }];
+        // Then a root, which keeps its own tree, refers to nothing, while half a reference to another set does not
+        expect(rows.map((row) => refersToNothing(other, row))).toEqual([false, false, false, true]);
+        expect(rows.map((row) => refersToNothing(own, row))).toEqual([false, true, true, true]);
     });
 
     it('reports a code once per target', () => {

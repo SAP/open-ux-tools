@@ -54,6 +54,100 @@ describe('service-wide temporal constraints', () => {
         );
     });
 
+    test.each([
+        { names: ['PersonnelNumber', 'ValidityStartDate', 'ValidityEndDate'], type: 'date', temporalConstraints: [] },
+        {
+            names: ['Resource', 'ShiftBeginDateTime', 'ShiftEndDateTime'],
+            type: 'datetimeoffset',
+            temporalConstraints: []
+        },
+        { names: ['PriceList', 'ValidFrom', 'ValidTo'], type: 'date', temporalConstraints: [] },
+        {
+            names: ['Zub', 'Wom', 'Qax'],
+            type: 'date',
+            temporalConstraints: [{ resource: 'Records', before: 'Wom', after: 'Qax' }]
+        }
+    ] as const)('orders the key dates of $names for every row and every row that refers to them', (example) => {
+        // Given records keyed by a code and both dates of an interval, and items that refer to them by that key
+        const { names, type, temporalConstraints } = example;
+        const [code, before, after] = names;
+        const key = (name: string, primitiveType: SchemaProperty['primitiveType']): SchemaProperty => ({
+            name,
+            primitiveType,
+            nullable: false,
+            isKey: true,
+            annotations: [],
+            ...(primitiveType === 'string' ? { maxLength: 8 } : {})
+        });
+        const properties = [key(code, 'string'), key(before, type), key(after, type)];
+        const graph: SchemaGraph = {
+            namespace: 'test',
+            entities: [
+                { name: 'Record', entitySetName: 'Records', properties },
+                {
+                    name: 'Item',
+                    entitySetName: 'Items',
+                    properties: [key('ItemID', 'int'), ...properties.map((property) => ({ ...property, isKey: false }))]
+                }
+            ],
+            relationships: [
+                {
+                    name: 'to_Record',
+                    fromEntitySet: 'Items',
+                    toEntitySet: 'Records',
+                    targetCardinality: 'one',
+                    mappings: names.map((name) => ({ sourceProperty: name, targetProperty: name }))
+                }
+            ]
+        };
+        const targets = ['Records', 'Items'].map((name) => ({ name, kind: 'entity-set' as const }));
+        // When rows are generated with several seeds
+        for (const seed of [1, 2, 3, 4, 5]) {
+            const { resources } = generateDeterministicResources(graph, targets, {
+                seed,
+                rowsPerEntity: 40,
+                syntheticScenario: { id: 'test', version: '1', domains: {}, temporalConstraints }
+            });
+            const tuple = (row: Readonly<Record<string, unknown>>): string =>
+                JSON.stringify(names.map((name) => row[name]));
+            // Then every interval ends after it starts, the keys stay unique, and every item refers to a record
+            const records = new Set(resources.Records.map(tuple));
+            expect(resources.Records.filter((row) => String(row[before]) >= String(row[after]))).toEqual([]);
+            expect(records.size).toBe(40);
+            expect(resources.Items.filter((row) => !records.has(tuple(row)))).toEqual([]);
+        }
+    });
+
+    test.each([
+        ['AssignmentUUID', 'guid', 'ValidityStartDate', 'ValidityEndDate', []],
+        ['PersonnelNumber', 'int', 'ValidFrom', 'ValidTo', []],
+        ['TourID', 'guid', 'ActualStartDate', 'ActualEndDate', []],
+        ['Zub', 'int', 'Wom', 'Qax', [{ resource: 'Records', before: 'Wom', after: 'Qax' }]]
+    ] as const)('orders dates that are keys beside the identifying key %s', (id, type, before, after, constraints) => {
+        // Given rows an integer or UUID key identifies, whose key also lists both dates of an interval
+        const graph = graphFor(['', '', '']);
+        graph.entities[0].properties = graph.entities[0].properties.map((property, index) => ({
+            ...property,
+            name: [id, before, after][index],
+            label: undefined,
+            isKey: true,
+            primitiveType: index === 0 ? type : 'date'
+        }));
+        const targets = [{ name: 'Records', kind: 'entity-set' as const }];
+        const { resources } = generateDeterministicResources(graph, targets, { seed: 3, rowsPerEntity: 40 });
+        // When the service world is finalised
+        const rows = finalizeSemanticServiceWorld({
+            graph,
+            resources,
+            existingData: {},
+            seed: 3,
+            temporalConstraints: constraints
+        }).Records;
+        // Then no interval ends before it starts and every row keeps its identifying key
+        expect(rows.filter((row) => String(row[before]) > String(row[after]))).toEqual([]);
+        expect(rows.map((row) => row[id])).toEqual(resources.Records.map((row) => row[id]));
+    });
+
     test('explicit temporal ordering disables conflicting deterministic inference', () => {
         const graph = graphFor(['Start Date', 'End Date']);
         graph.entities[0].properties = [
@@ -88,6 +182,40 @@ describe('service-wide temporal constraints', () => {
     });
     test.each(['Birth Date', 'Unknown Date'])('does not infer ordering against unrelated %s', (label) => {
         expect(compileTemporalPlan(graphFor(['Booking Date', label])).constraints).toEqual([]);
+    });
+
+    test.each([
+        {
+            fields: { ValidFrom: 'Valid From', ValidTo: 'Valid To', ValidToForEdit: 'Valid To' },
+            pairs: ['ValidFrom<ValidTo']
+        },
+        {
+            fields: { LocalCreatedAt: 'Created On', LocalLastChangedAt: 'Changed On', LastChangedAt: 'Changed On' },
+            pairs: ['LocalCreatedAt<LocalLastChangedAt']
+        },
+        { fields: { ShiftBeginDate: 'Valid to', ShiftEndDate: 'Valid to' }, pairs: ['ShiftBeginDate<ShiftEndDate'] },
+        { fields: { HDMCreatedAt: 'Time Stamp', HDMChangedAt: 'Time Stamp' }, pairs: ['HDMCreatedAt<HDMChangedAt'] },
+        { fields: { VatStartZel: 'Wom', VatEndZel: 'Wom', EndRuk: 'Wom' }, pairs: ['VatStartZel<VatEndZel'] },
+        { fields: { SpanEndDate: 'Start Date', SpanStartDate: 'End Date' }, pairs: ['SpanStartDate<SpanEndDate'] }
+    ])('pairs $pairs where labels are shared, copied, silent or swapped against the names', ({ fields, pairs }) => {
+        // Given fields whose names form one pair that the labels hide or reverse
+        const graph = graphFor(Object.values(fields));
+        graph.entities[0].properties.forEach((property, index) => (property.name = Object.keys(fields)[index]));
+        // When the plan is compiled
+        const { constraints, diagnostics } = compileTemporalPlan(graph);
+        // Then it orders that pair and nothing else
+        expect(constraints.map(({ before, after }) => `${before}<${after}`)).toEqual(pairs);
+        expect(diagnostics).toEqual([]);
+    });
+
+    test('pairs dates with dates and timestamps with timestamps that share their labels', () => {
+        // Given a creation and a change, each as a date and as a timestamp under one label
+        const graph = graphFor(['Created On', 'Changed On', 'Created On', 'Changed On']);
+        graph.entities[0].properties.slice(2).forEach((property) => (property.primitiveType = 'datetimeoffset'));
+        // When the plan is compiled
+        const { constraints } = compileTemporalPlan(graph);
+        // Then each pair is of one type
+        expect(constraints.map(({ before, after }) => `${before}<${after}`)).toEqual(['D0<D1', 'D2<D3']);
     });
 
     test('honors explicitly disabled inferred temporal coherence', () => {
@@ -186,6 +314,55 @@ describe('service-wide temporal constraints', () => {
         expect(rows.filter((row) => String(row.D1) <= String(row.D0))).toEqual([]);
     });
 
+    test.each([
+        ['date', 'D0', (day: number): string => `2024-05-${String(day).padStart(2, '0')}`],
+        ['date', 'D1', (day: number): string => `2024-05-${String(day).padStart(2, '0')}`],
+        ['datetimeoffset', 'D0', (day: number): string => `2024-05-${String(day).padStart(2, '0')}T08:15:00.000Z`],
+        ['datetimeoffset', 'D1', (day: number): string => `2024-05-${String(day).padStart(2, '0')}T08:15:00.000Z`],
+        ['time', 'D0', (hour: number): string => `${String(hour).padStart(2, '0')}:15:00`],
+        ['time', 'D1', (hour: number): string => `${String(hour).padStart(2, '0')}:15:00`]
+    ] as const)('gives a %s interval a length when only %s may not move', (type, kept, at) => {
+        // Given intervals that end before they start, one end of which is a key
+        const graph = graphFor(['Start', 'End']);
+        graph.entities[0].properties.forEach((property) => {
+            property.primitiveType = type;
+            property.isKey = property.name === kept;
+        });
+        const resources = {
+            Records: Array.from({ length: 18 }, (_row, index) => ({ D0: at(index + 4), D1: at(index + 3) }))
+        };
+        // When the temporal plan reconciles them
+        const rows = reconcileTemporalPlan(graph, resources, new Map(), []).Records;
+        // Then no interval ends before it starts, only a minority of day intervals end on their first day, and the key
+        // kept its value
+        expect(rows.filter((row) => String(row.D0) > String(row.D1))).toEqual([]);
+        expect(rows.filter((row) => row.D0 === row.D1).length).toBeLessThan(type === 'date' ? rows.length / 2 : 1);
+        expect(rows.map((row) => row[kept])).toEqual(resources.Records.map((row) => row[kept]));
+    });
+
+    test.each([
+        ['between two fixed events', ['2024-03-10', '2024-01-01', '2024-03-12'], ['D0', 'D2']],
+        ['between two fixed events of one day', ['2024-03-10', '2024-05-01', '2024-03-10'], ['D0', 'D2']],
+        ['after a fixed event', ['2024-03-10', '2024-01-01', '2024-01-02'], ['D0']],
+        ['before a fixed event', ['2024-03-10', '2024-05-01', '2024-01-02'], ['D2']]
+    ])('settles a chain %s', (_position, days, fixed) => {
+        // Given three chained events, some of which may not move, in the wrong order in every row
+        const graph = graphFor(['Opaque A', 'Opaque B', 'Opaque C']);
+        const constraints = [
+            { resource: 'Records', before: 'D0', after: 'D1' },
+            { resource: 'Records', before: 'D1', after: 'D2' }
+        ];
+        const row = Object.fromEntries(days.map((day, index) => [`D${index}`, day]));
+        const resources = { Records: Array.from({ length: 30 }, () => ({ ...row })) };
+        // When the temporal plan reconciles them
+        const diagnostics: MockDataGeneratorDiagnostic[] = [];
+        const protectedProperties = new Map([['Records', new Set(fixed)]]);
+        const result = reconcileTemporalPlan(graph, resources, protectedProperties, diagnostics, constraints);
+        // Then every row is in order and the fixed events kept their day
+        expect(diagnostics).toEqual([]);
+        expect(result.Records.every((ordered) => fixed.every((name) => ordered[name] === row[name]))).toBe(true);
+    });
+
     test('lets a change keep the instant of its creation in some rows', () => {
         // Given a creation and a change timestamp, written at one instant in every row
         const graph = graphFor(['Created At', 'Changed At']);
@@ -231,7 +408,7 @@ describe('service-wide temporal constraints', () => {
             protectedProperties,
             diagnostics
         );
-        expect(result.Records[0]).toEqual({ D0: '2025-01-01', D1: '2025-01-01' });
+        expect(result.Records[0].D0).toBe('2025-01-01');
         expect(validateTemporalPlan(graph, result)).toEqual([]);
     });
 

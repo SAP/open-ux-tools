@@ -451,6 +451,47 @@ describe('whole-service relationship invariants', () => {
         ).toBe(5);
     });
 
+    test('does not try the other references again for a row whose key is taken', () => {
+        // Given children keyed by their parent and a kind, more of them than keys, that also reference seven other sets
+        const others = Array.from({ length: 7 }, (_unused, index) => `Other${index}`);
+        const constrained: SchemaGraph = {
+            namespace: 'review',
+            entities: [
+                { name: 'Parent', entitySetName: 'Parent', properties: [property('ID')] },
+                ...others.map((name) => ({ name, entitySetName: name, properties: [property('ID')] })),
+                {
+                    name: 'Child',
+                    entitySetName: 'Children',
+                    properties: [
+                        property('ParentID', { isKey: true }),
+                        stringProperty('Kind', { isKey: true, enumValues: ['A', 'B'] }),
+                        ...others.map((name) => property(`${name}ID`))
+                    ]
+                }
+            ],
+            relationships: ['Parent', ...others].map((name) => ({
+                name: `Child_${name}`,
+                fromEntitySet: 'Children',
+                toEntitySet: name,
+                mappings: [{ sourceProperty: `${name}ID`, targetProperty: 'ID' }]
+            }))
+        };
+
+        // When rows are generated
+        const result = generateDeterministicResources(
+            constrained,
+            constrained.entities.map(({ entitySetName }) => ({ name: entitySetName, kind: 'entity-set' })),
+            { rowsPerEntity: { Parent: 2, ...Object.fromEntries(others.map((name) => [name, 10])), Children: 8 } }
+        );
+
+        // Then every free key is used, and the rows left out stay far below the search limit
+        const keys = result.resources.Children.map((row) => `${String(row.ParentID)}${String(row.Kind)}`);
+        expect([...keys].sort()).toEqual(['1A', '1B', '2A', '2B']);
+        expect(result.diagnostics.filter(({ target }) => target === 'Children').map(({ code }) => code)).toEqual([
+            'ROW_COUNT_REDUCED_UNSATISFIABLE_RELATIONSHIP_CONSTRAINTS'
+        ]);
+    });
+
     test('propagates parent reductions to earlier dependants until the graph is stable', () => {
         const constrained: SchemaGraph = {
             namespace: 'review',

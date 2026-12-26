@@ -556,7 +556,13 @@ describe('the key parts rows added to earlier rows draw at their position', () =
         return {
             name: entitySetName,
             entitySetName,
-            properties: keys.map((name) => ({ name, primitiveType: 'string', nullable: false, isKey: true }))
+            properties: keys.map((name) => ({
+                name,
+                primitiveType: 'string',
+                nullable: false,
+                isKey: true,
+                annotations: []
+            }))
         };
     }
 
@@ -632,7 +638,8 @@ describe('the parent view of its children', () => {
                 name,
                 primitiveType: 'string',
                 nullable: false,
-                isKey: index < keyCount
+                isKey: index < keyCount,
+                annotations: []
             }))
         };
     }
@@ -761,7 +768,8 @@ describe('the key plan', () => {
                 nullable: false,
                 isKey: true,
                 numericMinimum: 1,
-                numericMaximum: size
+                numericMaximum: size,
+                annotations: []
             }))
         };
     }

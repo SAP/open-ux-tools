@@ -1,8 +1,8 @@
 import type { SchemaEntity, SchemaGraph } from '../schema/graph.js';
 import type { ExistingMockData, MockDataGeneratorDiagnostic, MockDataRow } from '../types.js';
 import { MAX_ROWS_PER_ENTITY } from '../limits.js';
-import { canonicalJson } from '../hash.js';
 import { keySignature } from './rows.js';
+import { valueListOwners } from './value-list-context.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 
 /**
@@ -86,11 +86,7 @@ export function generatedResources(
  * @returns The value-list collections.
  */
 export function valueListDomains(graph: SchemaGraph): ReadonlySet<string> {
-    return new Set(
-        graph.entities.flatMap((entity) =>
-            entity.properties.flatMap(({ links }) => (links?.valueListCollection ? [links.valueListCollection] : []))
-        )
-    );
+    return new Set(valueListOwners(graph).keys());
 }
 
 /**
@@ -130,9 +126,9 @@ export function withRequestedValueListGrowth(
 }
 
 /**
- * The rows an entity set publishes (as `preserveAuthoredRows` does), for resolving references while generating:
- * only the supplied rows for a value-list domain, else the supplied rows followed by generated rows that repeat
- * no identifier of a supplied row.
+ * The rows an entity set will publish once `preserveAuthoredRows` merges the caller's rows, for planning references
+ * before that: only the supplied rows for a value-list domain, else the supplied rows followed by generated rows that
+ * repeat no identifier of a supplied row.
  *
  * @param graph - Service schema.
  * @param resource - Entity set.
@@ -170,37 +166,27 @@ export function publishedRows(
             return values.every((value) => value != null && value !== '') ? [`${index}:${JSON.stringify(values)}`] : [];
         });
     const suppliedIdentifiers = new Set(supplied.flatMap(signatures));
-    // A supplied row without a complete key, already published by an earlier pass, is recognised by its content.
-    const suppliedContents = new Set(
-        supplied.filter((row) => !signatures(row).some((signature) => signature.startsWith('0:'))).map(canonicalJson)
-    );
     // Generated rows fill the generated size less the supplied keys' slots; one repeating an identifier (key,
     // semantic key or alternate key) of a supplied row would merge two rows, so the next takes its place.
     const additional = generated
-        .filter(
-            (row) =>
-                (suppliedContents.size === 0 || !suppliedContents.has(canonicalJson(row))) &&
-                !signatures(row).some((signature) => suppliedIdentifiers.has(signature))
-        )
+        .filter((row) => !signatures(row).some((signature) => suppliedIdentifiers.has(signature)))
         .slice(0, Math.max(0, generated.length - suppliedRowSlots(entity, supplied)));
     return [...supplied, ...additional];
 }
 
 /**
  * The schema entity of an authored resource, after checking the supplied rows can stand: the resource is
- * declared, holds at most the maximum row count and, as a finite value-help domain, gives every field.
+ * declared and holds at most the maximum row count.
  *
  * @param resource the authored resource
  * @param entity its schema entity, if the schema declares it
  * @param authored the supplied rows
- * @param finiteDomain whether the rows are the whole domain of a value help
  * @returns the entity
  */
 function authoredEntity(
     resource: string,
     entity: SchemaEntity | undefined,
-    authored: ReadonlyArray<MockDataRow>,
-    finiteDomain: boolean
+    authored: ReadonlyArray<MockDataRow>
 ): SchemaEntity {
     if (!entity) {
         throw new MockGenError(
@@ -213,9 +199,6 @@ function authoredEntity(
             MOCKGEN_ERROR_CODE.REQUEST_INVALID,
             `Authored resource ${resource} exceeds the maximum row count`
         );
-    }
-    if (finiteDomain && authored.some((row) => entity.properties.some(({ name }) => !Object.hasOwn(row, name)))) {
-        throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, `SEMANTIC_AUTHORED_DOMAIN_INCOMPLETE: ${resource}`);
     }
     return entity;
 }
@@ -247,7 +230,9 @@ function reportDuplicatedSuppliedKeys(
 }
 
 /**
- * Keep authored target rows and finite value-help domains authoritative in the new snapshot.
+ * Merge the caller's rows into the generated ones: they lead each entity set, as written, and finite value-help domains
+ * hold nothing else. This decides once which rows are published. References are planned against these rows, so a step
+ * after it takes none out again (see `mergedRows`, `restoreSuppliedRows`).
  *
  * @param graph service schema
  * @param resources generated rows by entity set
@@ -270,7 +255,7 @@ export function preserveAuthoredRows(
             continue;
         }
         const finiteDomain = referencedDomains.has(resource);
-        const entity = authoredEntity(resource, entities.get(resource), authored, finiteDomain);
+        const entity = authoredEntity(resource, entities.get(resource), authored);
         // Supplied rows are published as the caller wrote them; a field a row leaves out stays out.
         const merged = authored.map((row) => Object.freeze({ ...row }));
         reportDuplicatedSuppliedKeys(entity, resource, merged, diagnostics);
@@ -299,4 +284,45 @@ export function preserveAuthoredRows(
         output[resource] = Object.freeze(rows);
     }
     return Object.freeze(output);
+}
+
+/**
+ * The rows of an entity set after `preserveAuthoredRows` merged the caller's rows, or the supplied rows of a set that
+ * is not generated.
+ *
+ * @param resource - Entity set.
+ * @param resources - The merged rows by entity set.
+ * @param existingData - Rows the caller supplied, by entity set.
+ * @returns The rows references to the entity set resolve against.
+ */
+export function mergedRows(
+    resource: string,
+    resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
+    existingData: Readonly<Record<string, ExistingMockData>>
+): ReadonlyArray<MockDataRow> {
+    return resources[resource] ?? authoredRows(existingData[resource]);
+}
+
+/**
+ * Put the caller's rows back as written, after steps that rewrite whole entity sets.
+ *
+ * @param resources - The merged rows by entity set, which the caller's rows lead.
+ * @param existingData - Rows the caller supplied, by entity set.
+ * @returns The rows by entity set.
+ */
+export function restoreSuppliedRows(
+    resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
+    existingData: Readonly<Record<string, ExistingMockData>>
+): Readonly<Record<string, ReadonlyArray<MockDataRow>>> {
+    return Object.freeze(
+        Object.fromEntries(
+            Object.entries(resources).map(([resource, rows]) => {
+                const supplied = authoredRows(existingData[resource]).map((row) => Object.freeze({ ...row }));
+                return [
+                    resource,
+                    supplied.length === 0 ? rows : Object.freeze([...supplied, ...rows.slice(supplied.length)])
+                ];
+            })
+        )
+    );
 }

@@ -10,7 +10,7 @@ import {
 } from './value-list-context.js';
 import type { ValueListTupleMember } from './value-list-context.js';
 import { sharingComponent, solveTupleChoice } from './tuple-solver.js';
-import { protectedPropertyNames, pushUniqueDiagnostic, sameValue } from './rows.js';
+import { protectedPropertyNames, pushUniqueDiagnostic, sameValue, tupleFixedPropertyNames } from './rows.js';
 import { generatedRowFlags } from './authored.js';
 
 /**
@@ -324,17 +324,17 @@ export function validateTupleDomains(
         const check: TupleRowCheck = {
             entity,
             constraints,
-            protectedProperties: protectedPropertyNames(graph, entity),
+            protectedProperties: tupleFixedPropertyNames(graph, entity),
             fits: fieldFit(entity, semanticRoles)
         };
-        for (const list of lists) {
-            for (const row of rows) {
-                const diagnostic = tupleRowDiagnostic(check, list, row);
-                if (diagnostic) {
-                    add(diagnostic);
-                }
-            }
-        }
+        // A supplied row adopts no tuple; it is published as written.
+        const suppliedCheck: TupleRowCheck = { ...check, protectedProperties: protectedPropertyNames(graph, entity) };
+        const generated = generatedRowFlags(entity, rows, existingData);
+        lists
+            .flatMap((list) =>
+                rows.map((row, index) => tupleRowDiagnostic(generated[index] ? check : suppliedCheck, list, row))
+            )
+            .forEach((diagnostic) => diagnostic && add(diagnostic));
     }
     return diagnostics;
 }
@@ -471,7 +471,7 @@ function adoptEntityTuples(
     if (lists.length === 0) {
         return 0;
     }
-    const protectedProperties = protectedPropertyNames(graph, entity);
+    const protectedProperties = tupleFixedPropertyNames(graph, entity);
     const fits = fieldFit(entity, semanticRoles);
     const generated = generatedRowFlags(entity, rows, existingData);
     const adoptions = rows.map((row, index) =>

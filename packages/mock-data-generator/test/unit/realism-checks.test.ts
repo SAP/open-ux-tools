@@ -164,6 +164,33 @@ describe('realism checks', () => {
             expect(failing(graph, resources, REALISM_CHECK.codeText)).toEqual([]);
         });
 
+        it('accepts a declared year as its own text, and no other code', () => {
+            // Given a year and a month whose longer text fields repeat them
+            const declares = (term: string, text: string): Partial<SchemaProperty> => ({
+                maxLength: 6,
+                annotations: [{ term: `com.sap.vocabularies.Common.v1.${term}` }],
+                links: { text }
+            });
+            const graph = graphOf(
+                entity('Qh', [
+                    property('Ry', declares('IsCalendarYear', 'Ryt')),
+                    property('Ryt', { maxLength: 40 }),
+                    property('Mz', declares('IsCalendarYearMonth', 'Mzt')),
+                    property('Mzt', { maxLength: 40 })
+                ])
+            );
+            const resources = {
+                Qh: rowsOf(4, (index) => ({
+                    Ry: `202${index}`,
+                    Ryt: `202${index}`,
+                    Mz: `20240${index + 1}`,
+                    Mzt: `20240${index + 1}`
+                }))
+            };
+            // When the rows are checked, Then only the month lacks a text of its own
+            expect(failing(graph, resources, REALISM_CHECK.codeText)).toEqual(['Qh.Mzt:4']);
+        });
+
         it('checks a name field its own value list writes where the list declares the column', () => {
             // Given a name-form field whose value list writes it from a short code column of the list
             const graph = graphOf(

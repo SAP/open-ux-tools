@@ -21,7 +21,7 @@ const metadata = `<?xml version="1.0"?>
 </edmx:Edmx>`;
 
 describe('tuple-domain semantics', () => {
-    it('uses authored empty rows and non-enumerable precedence over generated rows', () => {
+    it('reads the generated rows next to an empty authored file, and none next to rows it cannot enumerate', () => {
         const graph = parseCsn(JSON.stringify({ definitions: {} }));
         const generatedRows = [{ Code: 'GEN', Caption: 'Generated' }];
         const authoredEmpty = resolveValueListContext(
@@ -35,8 +35,9 @@ describe('tuple-domain semantics', () => {
                 }
             }
         );
-        expect(authoredEmpty.source).toBe('authored');
-        expect(authoredEmpty.rows).toEqual([]);
+        // The run adds these rows to the empty file, so they are the list that is published
+        expect(authoredEmpty.source).toBe('generated');
+        expect(authoredEmpty.rows).toEqual(generatedRows);
         const nonEnumerable = resolveValueListContext(
             graph,
             'References',

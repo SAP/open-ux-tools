@@ -38,8 +38,9 @@ import { contributorFillsUnreadably } from './rows.js';
 import { semanticValueIsValid } from './semantic-plan.js';
 import { cellText, errorMessage } from '../guards.js';
 import { compareCodePoints } from '../ordering.js';
+import { periodTextNames } from './code-texts.js';
 import { withReservedHost } from '../spec/reserved-domains.js';
-import { inFacetForm } from '../spec/facets.js';
+import { inFacetForm, stringFacets } from '../spec/facets.js';
 import { phrase } from '../quality/field-words.js';
 import { identifierForm, lastDigitRun, renumbered } from './identifier-form.js';
 
@@ -388,7 +389,7 @@ function isAbstained(property: SchemaProperty, fallbackRows: ReadonlyArray<MockD
 /**
  * The fields the model is asked to propose for an entity: non-enumerated fields of a supported type whose
  * classification is residual or that no deterministic tier filled. Keys, other than a generated domain key or a
- * descriptive key, and structural fields are left out.
+ * descriptive key, structural fields, and declared periods and their texts are left out.
  *
  * @param graph the service schema
  * @param entity the resource's entity
@@ -407,12 +408,15 @@ function residualFields(
     generatedDomainKey?: string
 ): ReadonlyArray<SftFieldRequest> {
     const descriptiveKeys = descriptiveKeyNames(graph, entity);
+    const periodTexts = periodTextNames(entity);
     return Object.freeze(
         entity.properties
             .filter(
                 (property) =>
                     (!property.isKey || property.name === generatedDomainKey || descriptiveKeys.has(property.name)) &&
                     property.enumValues === undefined &&
+                    stringFacets(property).period === undefined &&
+                    !periodTexts.has(property.name) &&
                     SFT_PRIMITIVE_TYPES.has(property.primitiveType) &&
                     !(property.primitiveType === 'string' && property.maxLength === 0) &&
                     !structuralProperties.has(property.name) &&

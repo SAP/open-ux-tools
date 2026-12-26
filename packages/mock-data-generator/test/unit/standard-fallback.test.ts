@@ -218,9 +218,212 @@ describe('standard fallback', () => {
         const result = fill(resources);
 
         // Then each flight shows its carrier's text, filled or not, and a flight whose carrier has no value-help
-        // row keeps its empty text rather than one no carrier has
-        expect(result.resources.Flights.map((row) => row.CarrierLabel)).toEqual(['Blue Bird', 'CarrierName_0', null]);
+        // row takes a listed carrier together with its text
+        expect(result.resources.Flights.map((row) => [row.CarrierID, row.CarrierLabel])).toEqual([
+            ['BB', 'Blue Bird'],
+            ['AA', 'CarrierName_0'],
+            ['AA', 'CarrierName_0']
+        ]);
         expect(result.resources.Carriers.map((row) => row.CarrierName)).toEqual(['CarrierName_0', 'Blue Bird']);
+    });
+
+    it.each([
+        {
+            reason: 'the service lacks the value help',
+            code: 'CarrierID',
+            text: 'CarrierLabel',
+            help: undefined
+        },
+        {
+            reason: 'the value help lacks the column of the text',
+            code: 'DocumentType',
+            text: 'DocumentTypeName',
+            help: { columns: ['DocumentType'], rows: [{ DocumentType: 'KR' }] }
+        },
+        {
+            reason: 'no row lists the code',
+            code: 'WardCode',
+            text: 'WardName',
+            help: { columns: ['WardCode', 'WardName'], rows: [{ WardCode: 'W9', WardName: 'Maternity' }] }
+        },
+        {
+            reason: 'no row lists the code, under names without a meaning',
+            code: 'Vk',
+            text: 'Vt',
+            help: { columns: ['Vk', 'Vt'], rows: [{ Vk: 'Q9', Vt: 'Zor' }] }
+        }
+    ])('gives each code a text of its own when $reason', ({ code, text, help }) => {
+        // Given rows whose key names a code of a value list that cannot tell its text
+        const reader: SchemaEntity = {
+            name: 'Reader',
+            entitySetName: 'Readers',
+            properties: [
+                property('Position', { primitiveType: 'int', isKey: true, nullable: false }),
+                property(code, {
+                    isKey: true,
+                    nullable: false,
+                    links: {
+                        text,
+                        valueListCollection: 'Helps',
+                        valueListParameters: [
+                            { direction: 'InOut', localProperty: code, valueListProperty: code },
+                            { direction: 'Out', localProperty: text, valueListProperty: text }
+                        ]
+                    }
+                }),
+                property(text, { maxLength: 40 })
+            ]
+        };
+        const helps: SchemaEntity[] = help
+            ? [
+                  {
+                      name: 'Help',
+                      entitySetName: 'Helps',
+                      properties: help.columns.map((name) =>
+                          property(name, name === code ? { isKey: true, nullable: false } : {})
+                      )
+                  }
+              ]
+            : [];
+        const rows = ['A1', 'B2', 'A1'].map((value, Position) => ({ Position, [code]: value, [text]: null }));
+
+        // When the fallback runs
+        const result = applyStandardFallback(
+            graphOf(reader, ...helps),
+            { Readers: rows, ...(help ? { Helps: help.rows } : {}) },
+            {},
+            {}
+        );
+
+        // Then no text is empty, and rows of one code share it
+        expect(result.resources.Readers.map((row) => [row[code], row[text]])).toEqual([
+            ['A1', `${text}_0`],
+            ['B2', `${text}_1`],
+            ['A1', `${text}_0`]
+        ]);
+    });
+
+    it('takes the text the value help gives the code when another field of the list disagrees', () => {
+        // Given flights keyed by a system the carrier value help does not list, whose carrier it does
+        const systemField = property('System', { isKey: true, nullable: false, maxLength: 3 });
+        const bySystem: SchemaEntity = {
+            ...flights,
+            properties: [
+                systemField,
+                ...flights.properties.map((field) =>
+                    field.name === 'CarrierID'
+                        ? {
+                              ...field,
+                              isKey: true,
+                              links: {
+                                  ...field.links,
+                                  valueListParameters: [
+                                      ...(field.links?.valueListParameters ?? []),
+                                      {
+                                          direction: 'In' as const,
+                                          localProperty: 'System',
+                                          valueListProperty: 'System'
+                                      }
+                                  ]
+                              }
+                          }
+                        : field
+                )
+            ]
+        };
+        const systems: SchemaEntity = { ...carriers, properties: [systemField, ...carriers.properties] };
+        const resources = {
+            Carriers: [
+                { System: 'S1', CarrierID: 'AA', CarrierName: 'Ash Air', Note: 'x', Flag: 'X' },
+                { System: 'S1', CarrierID: 'BB', CarrierName: 'Blue Bird', Note: 'y', Flag: 'X' }
+            ],
+            Flights: [
+                { System: 'S9', FlightID: 1, CarrierID: 'BB', CarrierLabel: null, Remark: 'a' },
+                { System: 'S9', FlightID: 2, CarrierID: 'AA', CarrierLabel: null, Remark: 'b' }
+            ]
+        };
+
+        // When the fallback runs
+        const result = applyStandardFallback(graphOf(systems, bySystem), resources, {}, {});
+
+        // Then each flight shows the name of its carrier, though not from a row of its system
+        expect(result.resources.Flights.map((row) => row.CarrierLabel)).toEqual(['Blue Bird', 'Ash Air']);
+    });
+
+    it.each([
+        { reason: 'its own kind lists it too', listed: 'BB', expected: 'Blue Bird' },
+        { reason: 'only the other kind lists it', listed: 'AA', expected: 'CarrierLabel_0' }
+    ])('never takes a text from a row of another constant when $reason', ({ listed, expected }) => {
+        // Given carriers of two kinds in one table, and a flight that reads those of one kind
+        const kind = property('Kind', { nullable: false, maxLength: 4 });
+        const byKind: SchemaEntity = { ...carriers, properties: [kind, ...carriers.properties] };
+        const airOnly: SchemaEntity = {
+            ...flights,
+            properties: flights.properties.map((field) =>
+                field.name === 'CarrierID'
+                    ? {
+                          ...field,
+                          isKey: true,
+                          links: {
+                              ...field.links,
+                              valueListParameters: [
+                                  ...(field.links?.valueListParameters ?? []),
+                                  { direction: 'In' as const, valueListProperty: 'Kind', constant: 'AIR' }
+                              ]
+                          }
+                      }
+                    : field
+            )
+        };
+        const resources = {
+            Carriers: [
+                { Kind: 'RAIL', CarrierID: 'BB', CarrierName: 'Blue Rail', Note: 'x', Flag: 'X' },
+                { Kind: 'AIR', CarrierID: listed, CarrierName: 'Blue Bird', Note: 'y', Flag: 'X' }
+            ],
+            Flights: [{ FlightID: 1, CarrierID: 'BB', CarrierLabel: null, Remark: 'a' }]
+        };
+
+        // When the fallback runs
+        const result = applyStandardFallback(graphOf(byKind, airOnly), resources, {}, {});
+
+        // Then the flight shows the text of that kind, or one of its own
+        expect(result.resources.Flights[0].CarrierLabel).toBe(expected);
+    });
+
+    it('repeats the text another generated row gives a code, and never one of a supplied row', () => {
+        // Given flights without a carrier value help, one supplied and one generated with a carrier text
+        const ownText: SchemaEntity = {
+            ...flights,
+            properties: flights.properties.map((field) =>
+                field.name === 'CarrierID' ? { ...field, links: { text: 'CarrierLabel' } } : field
+            )
+        };
+        const supplied = { FlightID: 1, CarrierID: 'BB', CarrierLabel: 'As supplied', Remark: 'a' };
+        const existingData: Record<string, ExistingMockData> = {
+            Flights: {
+                contributor: { present: false },
+                initialRows: { source: 'json', present: true, rows: [supplied] }
+            }
+        };
+        const resources = {
+            Flights: [
+                supplied,
+                { FlightID: 2, CarrierID: 'AA', CarrierLabel: null, Remark: 'b' },
+                { FlightID: 3, CarrierID: 'BB', CarrierLabel: null, Remark: 'c' },
+                { FlightID: 4, CarrierID: 'AA', CarrierLabel: 'Ash Air', Remark: 'd' }
+            ]
+        };
+
+        // When the fallback runs
+        const result = applyStandardFallback(graphOf(ownText), resources, existingData, {});
+
+        // Then the code named by a generated row has that text, and the other one a text of its own
+        expect(result.resources.Flights.map((row) => row.CarrierLabel)).toEqual([
+            'As supplied',
+            'Ash Air',
+            'CarrierLabel_0',
+            'Ash Air'
+        ]);
     });
 
     it('spreads empty value-list fields over the value-help rows instead of copying the first into every row', () => {
@@ -261,7 +464,7 @@ describe('standard fallback', () => {
         expect(result.filled).toBe(2);
     });
 
-    it('leaves a field several value lists determine, and the columns it reads, as they are', () => {
+    it('gives a field several value lists determine the text of the first of them', () => {
         // Given flights whose carrier text is the display text of the carrier list and an output of a second list
         const labels: SchemaEntity = {
             name: 'Label',
@@ -296,10 +499,53 @@ describe('standard fallback', () => {
         // When the fallback runs
         const result = applyStandardFallback(graphOf(carriers, labels, twoLists), resources, {}, {});
 
-        // Then the shared text and both value-help columns it reads stay empty, so neither list disagrees with it
-        expect(result.resources.Flights[0].CarrierLabel).toBeNull();
-        expect(result.resources.Carriers[0].CarrierName).toBeNull();
-        expect(result.resources.Labels[0].Caption).toBeNull();
+        // Then both value helps show a text, and the shared field the one its own code has
+        expect(result.resources.Carriers[0].CarrierName).toBe('CarrierName_0');
+        expect(result.resources.Labels[0].Caption).toBe('Caption_0');
+        expect(result.resources.Flights[0].CarrierLabel).toBe('CarrierName_0');
+    });
+
+    it('moves a row to one value-help row when two of its codes determine the same text', () => {
+        // Given flights whose carrier text is the text of the carrier and an output of the partner carrier's list
+        const partnered: SchemaEntity = {
+            ...flights,
+            properties: [
+                ...flights.properties,
+                property('PartnerID', {
+                    maxLength: 3,
+                    links: {
+                        valueListCollection: 'Carriers',
+                        valueListParameters: [
+                            { direction: 'InOut', localProperty: 'PartnerID', valueListProperty: 'CarrierID' },
+                            { direction: 'Out', localProperty: 'CarrierLabel', valueListProperty: 'CarrierName' }
+                        ]
+                    }
+                })
+            ]
+        };
+        const resources = {
+            Carriers: ['AA', 'BB'].map((CarrierID) => ({ CarrierID, CarrierName: null, Note: null, Flag: 'X' })),
+            Flights: [{ FlightID: 1, CarrierID: 'AA', CarrierLabel: null, Remark: null, PartnerID: 'BB' }]
+        };
+
+        // When the fallback runs
+        const result = applyStandardFallback(graphOf(carriers, partnered), resources, {}, {});
+
+        // Then the partner is the carrier, as one text cannot name two of them, and nothing stays empty
+        expect(result.resources.Flights).toEqual([
+            { FlightID: 1, CarrierID: 'AA', CarrierLabel: 'CarrierName_0', Remark: 'Remark_0', PartnerID: 'AA' }
+        ]);
+        expect(result.resources.Carriers.map((row) => [row.CarrierName, row.Note])).toEqual([
+            ['CarrierName_0', 'Note_0'],
+            ['CarrierName_1', 'Note_1']
+        ]);
+        expect(result.filled).toBe(6);
+        expect(Object.fromEntries(result.filledByField)).toEqual({
+            'Carriers.CarrierName': 2,
+            'Carriers.Note': 2,
+            'Flights.CarrierLabel': 1,
+            'Flights.Remark': 1
+        });
     });
 
     it('never changes a supplied row', () => {

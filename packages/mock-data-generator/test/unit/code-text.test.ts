@@ -228,6 +228,77 @@ describe('codes and their texts', () => {
         expect(named.get('Tasks')).toBeUndefined();
     });
 
+    it.each([
+        { type: 'Edm.Boolean', code: 'IsBlocked', text: 'BlockStateName', values: [true, false] },
+        { type: 'Edm.Boolean', code: 'Vx', text: 'Vy', values: [false, true] },
+        {
+            type: 'Edm.Guid',
+            code: 'ProjectUUID',
+            text: 'ProjectTitle',
+            values: ['39b0ad15-051d-4924-aea4-d9c4af7c876a', '7c0f0b93-938e-4b7a-9a3e-1b2f5a4c6d70']
+        },
+        {
+            type: 'Edm.Guid',
+            code: 'Zk',
+            text: 'Zt',
+            values: ['0e2f3dca-28bb-4f0e-8a52-05e0e2fde8e5', '6cd5e78a-4132-4c1f-9c0e-d2755880a41a']
+        }
+    ])('gives each value of the $type $code one $text', ({ type, code, text, values }) => {
+        // Given rows that repeat two values of a declared code, each row with a generated text of its own
+        const request = service(
+            `<EntityType Name="Row"><Key><PropertyRef Name="ID"/></Key>
+<Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+<Property Name="${code}" Type="${type}"><Annotation Term="Common.Text" Path="${text}"/></Property>
+<Property Name="${text}" Type="Edm.String" MaxLength="40"/>
+</EntityType>`,
+            ['Row']
+        );
+        const [first, second] = values;
+        const rows = [first, second, first, second].map((value, ID) => ({
+            ID,
+            [code]: value,
+            [text]: ['Alder', 'Birch', 'Cedar', 'Dogwood'][ID]
+        }));
+
+        // When the texts of codes are reconciled
+        const { resources } = reconcileCodeTexts({
+            graph: parseServiceMetadata(request.metadata, request.service),
+            resources: { Rows: rows },
+            existingData: {},
+            classifications: new Map()
+        });
+
+        // Then both rows of a value show its first text
+        expect(resources.Rows.map((row) => row[text])).toEqual(['Alder', 'Birch', 'Alder', 'Birch']);
+    });
+
+    it.each([
+        { type: 'Country', role: 'country' },
+        { type: 'Currency', role: 'currency' }
+    ])('keeps the codes of a $type list whose key and name name each other', async ({ type, role }) => {
+        // Given a code list that declares the name as the text of the code and the code as the text of the name
+        const request = service(
+            `<EntityType Name="${type}"><Key><PropertyRef Name="${type}Code"/></Key>
+<Property Name="${type}Code" Type="Edm.String" MaxLength="3" Nullable="false"><Annotation Term="Common.Text" Path="Name"/></Property>
+<Property Name="Name" Type="Edm.String" MaxLength="50"><Annotation Term="Common.Text" Path="${type}Code"/></Property>
+</EntityType>`,
+            [type]
+        );
+
+        // When it is generated
+        const { resources, semanticRoles } = await generateServiceForTesting(request, {
+            ...options,
+            mode: 'deterministic'
+        });
+
+        // Then the key holds codes of the list, each with its own name
+        expect(semanticRoles?.[`${type}s.${type}Code`]).toBe(role);
+        const names = new Intl.DisplayNames('en', { type: role === 'country' ? 'region' : 'currency' });
+        for (const row of resources[`${type}s`]) {
+            expect(row.Name).toBe(names.of(String(row[`${type}Code`])));
+        }
+    });
+
     it('keeps one text per value of a number code whose text is declared', async () => {
         // Given a readable number that names its description and repeats across rows
         const request = service(

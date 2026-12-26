@@ -88,3 +88,82 @@ describe('the text of a code', () => {
         expect(() => validateGeneratedResult(request, result, options)).not.toThrow();
     });
 });
+
+describe('the text of a code about dates', () => {
+    it.each([
+        { code: 'DueDateRule', text: 'DueDateRuleName', other: 'ChangedOnText' },
+        { code: 'ArrivalDateType', text: 'ArrivalDateTypeText', other: 'BoardingDayText' },
+        { code: 'DischargeDateStatus', text: 'DischargeDateStatusDescription', other: 'VisitDayText' },
+        { code: 'Zq', text: 'ZqText', other: 'WomRukText' }
+    ])('names the $code, while the text $other of no code still holds a date', async ({ code, text, other }) => {
+        // given a code whose text the classifier takes for a date, as it does another field in the form of a text
+        const { dated, runtime } = serviceWithTexts({ code, text, other, role: 'date' });
+
+        // when rows are generated
+        const { resources } = await generateServiceForTesting(dated, options, runtime);
+
+        // then the text of the code holds no date and is not empty, and the other text holds dates
+        const isDate = (value: unknown): boolean => /^\d{4}-\d{2}-\d{2}/u.test(String(value));
+        expect(resources.Qxs.filter((row) => isDate(row[text]) || !row[text])).toEqual([]);
+        expect(resources.Qxs.filter((row) => !isDate(row[other]))).toEqual([]);
+    });
+
+    it.each([
+        { code: 'CropYear_ID', text: 'CropYearText' },
+        { code: 'SeasonYear_ID', text: 'SeasonYearName' },
+        { code: 'VintageYear_ID', text: 'VintageYearText' },
+        { code: 'Zq', text: 'ZqText' }
+    ])('keeps the year in the text of the $code, as a year is a text of its own', async ({ code, text }) => {
+        // given a code whose text the classifier takes for a year
+        const { dated, runtime } = serviceWithTexts({ code, text, other: 'WomRuk', role: 'year' });
+
+        // when rows are generated
+        const { resources } = await generateServiceForTesting(dated, options, runtime);
+
+        // then every text is a year
+        expect(resources.Qxs.filter((row) => !/^\d{4}$/u.test(String(row[text])))).toEqual([]);
+    });
+});
+
+/**
+ * A service with one code, its text and another text, and a classifier that gives both texts one role.
+ *
+ * @param names the names of the fields and the role
+ * @param names.code the code
+ * @param names.text the text of the code
+ * @param names.other the text of no code
+ * @param names.role the role
+ * @returns the request and the runtime
+ */
+function serviceWithTexts({ code, text, other, role }: Record<'code' | 'text' | 'other' | 'role', string>): {
+    dated: MockDataServiceRequest;
+    runtime: MockDataGeneratorRuntime;
+} {
+    return {
+        dated: {
+            ...request,
+            metadata: {
+                format: 'edmx',
+                content: `<edmx:Edmx Version="1.0" xmlns:edmx="http://schemas.microsoft.com/ado/2007/06/edmx" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" xmlns:sap="http://www.sap.com/Protocols/SAPData"><edmx:DataServices m:DataServiceVersion="2.0">
+<Schema Namespace="Z" xmlns="http://schemas.microsoft.com/ado/2008/09/edm">
+<EntityType Name="Qx"><Key><PropertyRef Name="Qk"/></Key>
+<Property Name="Qk" Type="Edm.String" Nullable="false" MaxLength="10"/>
+<Property Name="${code}" Type="Edm.String" MaxLength="4" sap:text="${text}"/>
+<Property Name="${text}" Type="Edm.String" MaxLength="60"/>
+<Property Name="${other}" Type="Edm.String" MaxLength="60"/>
+</EntityType>
+<EntityContainer Name="C" m:IsDefaultEntityContainer="true"><EntitySet Name="Qxs" EntityType="Z.Qx"/></EntityContainer>
+</Schema></edmx:DataServices></edmx:Edmx>`
+            }
+        },
+        runtime: {
+            classifier: {
+                fingerprint: `code-text-${role}`,
+                classify: async ({ propertyName }): Promise<SemanticClassification> =>
+                    propertyName === text || propertyName === other
+                        ? { role, confidence: 1, source: 'classifier' }
+                        : unknown
+            }
+        }
+    };
+}

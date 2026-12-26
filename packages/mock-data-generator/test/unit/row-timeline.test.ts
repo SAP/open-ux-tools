@@ -149,6 +149,27 @@ describe('one timeline per row', () => {
         }
     });
 
+    it.each([
+        { before: 'CreationDate', after: 'LastChangeDate', timestamp: 'LastChangeDateTime' },
+        { before: 'ShiftStartDate', after: 'ShiftEndDate', timestamp: 'ShiftEndDateTime' },
+        { before: 'createdDate', after: 'modifiedDate', timestamp: 'modifiedDateTime' }
+    ])('dates $after past $before in most rows although $timestamp gives it its day', async (names) => {
+        // Given two ordered dates and the timestamp of the later event
+        const { before, after, timestamp } = names;
+        const rows = await records(
+            `<Property Name="${before}" Type="Edm.Date"/>
+<Property Name="${after}" Type="Edm.Date"/>
+<Property Name="${timestamp}" Type="Edm.DateTimeOffset"/>`,
+            { [before]: 'date', [after]: 'date', [timestamp]: 'datetime' }
+        );
+
+        // Then the later date is the day of its timestamp, never precedes the earlier one and follows it in most rows
+        const pairs = rows.map((row) => [String(row[before]), String(row[after])]);
+        expect(rows.map((row) => row[after])).toEqual(rows.map((row) => String(row[timestamp]).slice(0, 10)));
+        expect(pairs.every(([earlier, later]) => later >= earlier)).toBe(true);
+        expect(pairs.filter(([earlier, later]) => later > earlier).length).toBeGreaterThan(rows.length / 2);
+    });
+
     it('keeps a date that names no event apart from the date of an earlier-declared timestamp', async () => {
         // Given a date that names no event, declared before a timestamp and the date of the timestamp's event
         const rows = await records(

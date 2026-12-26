@@ -2,6 +2,7 @@ import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.
 import type { ExistingMockData, JsonValue, MockDataRow, SyntheticCoherenceRule } from '../types.js';
 import { generatedRowFlags } from './authored.js';
 import { codeTextPairs } from './code-texts.js';
+import { suppliedContainedRows } from './containment.js';
 import { coherencePropertyNames } from './coherence.js';
 import { propertyValueIsValid } from './constraints.js';
 import { protectedPropertyNames, relationshipEndNames, sameValue } from './rows.js';
@@ -11,6 +12,7 @@ import { inFacetForm, stringFacets } from '../spec/facets.js';
 import { standardFallbackValue } from '../spec/standard-mockserver.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { undoChangesBreakingFinalChecks } from './final-checks.js';
+import { adoptCompatibleTuples } from './tuple-domain.js';
 import { semanticValueIsValid } from './semantic-plan.js';
 import { codeShaped } from './deterministic.js';
 import { sha256Uint32 } from '../hash.js';
@@ -30,6 +32,8 @@ interface OwnedValueList {
     entity: SchemaEntity;
     collection: string;
     members: ReadonlyArray<ValueListTupleMember>;
+    /** The members that are the owner's code and the text of that code; undefined when the value help names none. */
+    named: Readonly<{ code: ValueListTupleMember; text: ValueListTupleMember }> | undefined;
     constants: ReadonlyArray<Readonly<{ valueListProperty: string; constant: JsonValue }>>;
     /** Owner fields another value list of the same entity set also determines. */
     shared: ReadonlySet<string>;
@@ -44,6 +48,8 @@ interface EntityFallbackFill {
     rows: ReadonlyArray<MockDataRow>;
     /** Whether each row was generated, not supplied. */
     generated: ReadonlyArray<boolean>;
+    /** How many earlier rows of a contained entity the caller's containers hold; the new rows count on after them. */
+    heldRows: number;
     /** The code field of each code text, by text field name. */
     codeOf: ReadonlyMap<string, string>;
     fits: FallbackFit;
@@ -53,35 +59,62 @@ interface EntityFallbackFill {
 
 /**
  * Fill a field's empty generated cells with the standard fallback; a code text uses the ordinal of the first row
- * with the same code, so equal codes get equal texts.
+ * with the same code, or the text another generated row gives the code, so equal codes get equal texts. A field that
+ * identifies the row (semantic key, alternate key) takes a value that makes the identifier the row's own, unless it is
+ * the text of a code an earlier row holds.
  *
  * @param fill the entity being filled
  * @param property the fillable string field
- * @returns the number of cells filled
  */
-function fillPropertyFallbacks(fill: EntityFallbackFill, property: SchemaProperty): number {
+function fillPropertyFallbacks(fill: EntityFallbackFill, property: SchemaProperty): void {
     const { entity, rows, generated, fits, replacements } = fill;
     const code = fill.codeOf.get(property.name);
-    const firstRowOfCode = new Map<string, number>();
-    rows.forEach((row, index) => {
-        const key = code === undefined ? undefined : JSON.stringify(row[code] ?? null);
-        if (key !== undefined && !firstRowOfCode.has(key)) {
-            firstRowOfCode.set(key, index);
+    const identifiers = [entity.semanticKey ?? [], ...(entity.alternateKeys ?? [])].filter((names) =>
+        names.includes(property.name)
+    );
+    // What identifies a row as filled so far, or with a candidate for the field.
+    const identity = (index: number, candidate?: string): string[] =>
+        identifiers.map((names) => {
+            const row = { ...rows[index], ...replacements.get(index) };
+            return JSON.stringify(
+                names.map((name) => (name === property.name && candidate ? candidate : (row[name] ?? null)))
+            );
+        });
+    const taken = new Set(rows.flatMap((_, index) => identity(index)));
+    const codeOfRow = (row: MockDataRow): string | undefined =>
+        code === undefined ? undefined : JSON.stringify(row[code] ?? null);
+    const firstRowOfCode = new Map<string | undefined, number>();
+    const textOfCode = new Map<string | undefined, JsonValue>();
+    for (const [index, row] of code === undefined ? [] : rows.entries()) {
+        const key = codeOfRow(row);
+        const text = row[property.name];
+        firstRowOfCode.set(key, firstRowOfCode.get(key) ?? index);
+        if (generated[index] && !isEmpty(text) && !textOfCode.has(key)) {
+            textOfCode.set(key, text);
         }
-    });
-    let filled = 0;
+    }
     for (const [index, row] of rows.entries()) {
         if (!generated[index] || !isEmpty(row[property.name])) {
             continue;
         }
-        const ordinal = code === undefined ? index : (firstRowOfCode.get(JSON.stringify(row[code] ?? null)) ?? index);
-        const value = fallbackValue(entity, property, ordinal);
+        const key = codeOfRow(row);
+        const first = firstRowOfCode.get(key) ?? index;
+        const value =
+            textOfCode.get(key) ??
+            freeFallbackValue(
+                entity,
+                property,
+                fill.heldRows + first,
+                (candidate) => first === index && identity(index, candidate).some((identifier) => taken.has(identifier))
+            );
         if (value !== undefined && fits(entity, property, value)) {
             replacements.set(index, { ...replacements.get(index), [property.name]: value });
-            filled += 1;
+            identity(index).forEach((identifier) => taken.add(identifier));
+            if (code !== undefined) {
+                textOfCode.set(key, value);
+            }
         }
     }
-    return filled;
 }
 
 /**
@@ -93,7 +126,6 @@ function fillPropertyFallbacks(fill: EntityFallbackFill, property: SchemaPropert
  * @param output the rows by resource, updated in place
  * @param existingData the caller's existing rows
  * @param fits whether a value fits a field
- * @returns the number of cells filled
  */
 function copyValueHelpFallbacks(
     graph: SchemaGraph,
@@ -101,8 +133,7 @@ function copyValueHelpFallbacks(
     output: Record<string, ReadonlyArray<MockDataRow>>,
     existingData: Readonly<Record<string, ExistingMockData>>,
     fits: FallbackFit
-): number {
-    let filled = 0;
+): void {
     for (let pass = 0; pass <= lists.length; pass++) {
         let copiedInPass = 0;
         for (const list of lists) {
@@ -114,12 +145,10 @@ function copyValueHelpFallbacks(
             output[list.entity.entitySetName] = copied.rows;
             copiedInPass += copied.filled;
         }
-        filled += copiedInPass;
         if (copiedInPass === 0) {
             break;
         }
     }
-    return filled;
 }
 
 /**
@@ -142,13 +171,47 @@ export function applyStandardFallback(
     coherence: Readonly<Record<string, readonly SyntheticCoherenceRule[]>> = {}
 ): StandardFallbackResult {
     const lists = ownedValueLists(graph, existingData);
+    // Each round is checked on its own, so it undoes no value filled before: first the lists agree, then a text several
+    // lists determine follows one of them, and what no value-help row determines gets a value of its own.
+    const rounds = [lists, lists.map((list) => ({ ...list, shared: new Set<string>() })), []];
+    const output = rounds.reduce(
+        (rows, held) => fillRound(graph, held, rows, existingData, roles, coherence),
+        resources
+    );
+    const filledByField = filledCells(resources, output);
+    return {
+        resources: output,
+        filled: [...filledByField.values()].reduce((total, count) => total + count, 0),
+        filledByField
+    };
+}
+
+/**
+ * Fill the empty generated string cells the value lists do not hold back, copy the values into the fields that read
+ * them, and undo what breaks a final check.
+ *
+ * @param graph service schema
+ * @param lists the owned value lists
+ * @param resources the rows by resource
+ * @param existingData the caller's existing rows
+ * @param roles planned semantic roles by field
+ * @param coherence the coherence rules by entity set
+ * @returns the rows by resource
+ */
+function fillRound(
+    graph: SchemaGraph,
+    lists: ReadonlyArray<OwnedValueList>,
+    resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
+    existingData: Readonly<Record<string, ExistingMockData>>,
+    roles: Readonly<Record<string, string>>,
+    coherence: Readonly<Record<string, readonly SyntheticCoherenceRule[]>>
+): Readonly<Record<string, ReadonlyArray<MockDataRow>>> {
     const held = heldPropertyNames(graph, lists);
     const fits = (entity: SchemaEntity, property: SchemaProperty, value: JsonValue): boolean => {
         const role = roles[semanticPropertyKey(entity.entitySetName, property.name)];
         return propertyValueIsValid(property, value) && (!role || semanticValueIsValid(role, property, value));
     };
     const output: Record<string, ReadonlyArray<MockDataRow>> = { ...resources };
-    let filled = 0;
     for (const entity of graph.entities) {
         const rows = resources[entity.entitySetName];
         if (rows === undefined) {
@@ -160,6 +223,7 @@ export function applyStandardFallback(
             entity,
             rows,
             generated: generatedRowFlags(entity, rows, existingData),
+            heldRows: suppliedContainedRows(graph, entity.entitySetName, existingData).length,
             codeOf: new Map(codeTextPairs(entity).map(({ code, text }) => [text.name, code.name])),
             fits,
             replacements: new Map<number, Record<string, JsonValue>>()
@@ -173,17 +237,17 @@ export function applyStandardFallback(
                 !holdsTruthValue(roles[semanticPropertyKey(entity.entitySetName, property.name)])
         );
         for (const property of fillable) {
-            filled += fillPropertyFallbacks(entityFill, property);
+            fillPropertyFallbacks(entityFill, property);
         }
         output[entity.entitySetName] = withReplacements(rows, entityFill.replacements);
     }
-    filled += copyValueHelpFallbacks(graph, lists, output, existingData, fits);
-    const checked = undoChangesBreakingFinalChecks(graph, resources, output, existingData, roles);
-    return {
-        resources: checked.resources,
-        filled: filled - checked.reverted,
-        filledByField: filledCells(resources, checked.resources)
-    };
+    copyValueHelpFallbacks(graph, lists, output, existingData, fits);
+    if (Object.entries(output).every(([name, rows]) => rows === resources[name])) {
+        return resources;
+    }
+    // A filled text may take a row out of its value list, so rows rejoin a tuple before what still fails is undone.
+    const rejoined = adoptCompatibleTuples(graph, output, existingData, roles).resources;
+    return undoChangesBreakingFinalChecks(graph, resources, rejoined, existingData, roles).resources;
 }
 
 /**
@@ -216,8 +280,44 @@ function filledCells(
 }
 
 /**
- * Copy empty owner string fields of a value list from the value-help row that matches the list's constants and every
- * member the owner row already holds.
+ * The value-help row an owner row copies its empty fields from: one that matches every member the row already holds.
+ * When no row does, the text of the owner's code is still the one a row with that code shows.
+ *
+ * @param list the value list
+ * @param rows the owner rows
+ * @param index the owner row's position; rows start their search at successive value-help rows, so empty fields spread
+ * over the list
+ * @param empty the empty members of the row
+ * @param candidates the value-help rows with the list's constants
+ * @returns the row and the members it fills, or undefined when no row fills any
+ */
+function fillingRow(
+    list: OwnedValueList,
+    rows: ReadonlyArray<MockDataRow>,
+    index: number,
+    empty: ReadonlyArray<ValueListTupleMember>,
+    candidates: ReadonlyArray<MockDataRow>
+): { source: MockDataRow; fills: ReadonlyArray<ValueListTupleMember> } | undefined {
+    const { members, named } = list;
+    const row = rows[index];
+    const holds = (member: ValueListTupleMember, candidate: MockDataRow): boolean =>
+        sameValue(row[member.localProperty.name], memberValue(member, candidate));
+    const start = candidates.length === 0 ? 0 : index % candidates.length;
+    const match = [...candidates.slice(start), ...candidates.slice(0, start)].find((candidate) =>
+        members.every((member) => empty.includes(member) || holds(member, candidate))
+    );
+    if (match) {
+        return { source: match, fills: empty };
+    }
+    if (!named || !empty.includes(named.text) || empty.includes(named.code)) {
+        return undefined;
+    }
+    const namesake = candidates.find((candidate) => holds(named.code, candidate));
+    return namesake && { source: namesake, fills: [named.text] };
+}
+
+/**
+ * Copy empty owner string fields of a value list from the value-help row {@link fillingRow} finds for each row.
  *
  * @param graph service schema
  * @param list the value list
@@ -239,6 +339,9 @@ function copyFromValueHelp(
     if (context.source === 'unavailable') {
         return { rows, filled: 0 };
     }
+    const candidates = context.rows.filter((candidate) =>
+        list.constants.every(({ valueListProperty, constant }) => sameValue(candidate[valueListProperty], constant))
+    );
     const generated = generatedRowFlags(list.entity, rows, existingData);
     // A relationship end keeps the value relationship assignment chose, an empty reference included.
     const relationshipEnds = relationshipEndNames(graph, list.entity);
@@ -252,27 +355,12 @@ function copyFromValueHelp(
                 !relationshipEnds.has(localProperty.name) &&
                 isEmpty(row[localProperty.name])
         );
-        if (!generated[index] || empty.length === 0) {
+        const found = generated[index] && empty.length > 0 && fillingRow(list, rows, index, empty, candidates);
+        if (!found) {
             return;
         }
-        // Rows start their search at successive value-help rows, so empty fields spread over the list.
-        const start = context.rows.length === 0 ? 0 : index % context.rows.length;
-        const match = [...context.rows.slice(start), ...context.rows.slice(0, start)].find(
-            (candidate) =>
-                list.constants.every(({ valueListProperty, constant }) =>
-                    sameValue(candidate[valueListProperty], constant)
-                ) &&
-                list.members.every(
-                    (member) =>
-                        empty.includes(member) ||
-                        sameValue(row[member.localProperty.name], memberValue(member, candidate))
-                )
-        );
-        if (!match) {
-            return;
-        }
-        for (const member of empty) {
-            const value = memberValue(member, match);
+        for (const member of found.fills) {
+            const value = memberValue(member, found.source);
             if (value !== undefined && !isEmpty(value) && fits(list.entity, member.localProperty, value)) {
                 replacements.set(index, { ...replacements.get(index), [member.localProperty.name]: value });
                 filled += 1;
@@ -280,6 +368,25 @@ function copyFromValueHelp(
         }
     });
     return { rows: withReplacements(rows, replacements), filled };
+}
+
+/**
+ * The members of a value list that are the owner's code and the text of that code.
+ *
+ * @param owner the owner field
+ * @param members the members of its value list
+ * @param targetEntity the value-help entity
+ * @returns the two members, or undefined when the value help gives the code no text the owner's entity shows
+ */
+function namedCode(
+    owner: SchemaProperty,
+    members: ReadonlyArray<ValueListTupleMember>,
+    targetEntity: SchemaEntity | undefined
+): OwnedValueList['named'] {
+    const code = members.find(({ localProperty }) => localProperty.name === owner.name);
+    const column = targetEntity?.properties.find(({ name }) => name === code?.valueListProperty);
+    const text = members.find(({ valueListProperty }) => valueListProperty === column?.links?.text);
+    return code && text && { code, text };
 }
 
 /**
@@ -308,7 +415,7 @@ function ownedValueLists(
                 valueListProperty !== undefined && constant !== undefined ? [{ valueListProperty, constant }] : []
             );
             if (members.length > 0) {
-                lists.push({ entity, collection, members, constants });
+                lists.push({ entity, collection, members, named: namedCode(owner, members, targetEntity), constants });
             }
         }
     }
@@ -362,17 +469,51 @@ function heldPropertyNames(graph: SchemaGraph, lists: ReadonlyArray<OwnedValueLi
 }
 
 /**
+ * The fallback value of one cell, or the next one in order that is not taken; its own value when all are, as in a
+ * field of a few characters.
+ *
+ * @param entity the field's entity
+ * @param property the string field
+ * @param ordinal the zero-based ordinal of the value
+ * @param isTaken whether another row holds what the value would make of this one
+ * @returns the value, or undefined when not even a code fits
+ */
+function freeFallbackValue(
+    entity: SchemaEntity,
+    property: SchemaProperty,
+    ordinal: number,
+    isTaken: (candidate: string) => boolean
+): string | undefined {
+    const own = fallbackValue(entity, property, ordinal, 0);
+    let value = own;
+    // The codes start over after as many steps, those of a few characters sooner.
+    for (let step = 1; value !== undefined && isTaken(value); step++) {
+        value = fallbackValue(entity, property, ordinal, step);
+        if (value === own || step === semanticRules().typedFloor.codeOrdinals) {
+            return own;
+        }
+    }
+    return value ?? own;
+}
+
+/**
  * The fallback value of one cell: the standard mock server's value when the whole field name fits, else a code of the
  * field's initials, which suits a short field better than a cut-off name (`Addr_0`).
  *
  * @param entity the field's entity
  * @param property the string field
  * @param ordinal the zero-based ordinal of the value
+ * @param step how many values after the ordinal's own
  * @returns the value, or undefined when not even a code fits
  */
-function fallbackValue(entity: SchemaEntity, property: SchemaProperty, ordinal: number): string | undefined {
+function fallbackValue(
+    entity: SchemaEntity,
+    property: SchemaProperty,
+    ordinal: number,
+    step: number
+): string | undefined {
     const { digits } = stringFacets(property);
-    const value = standardFallbackValue(property, ordinal);
+    const value = standardFallbackValue(property, ordinal + step);
     const standard = value?.startsWith(`${property.name}_`) && !digits ? inFacetForm(property, value) : undefined;
     if (standard !== undefined) {
         return standard;
@@ -380,7 +521,7 @@ function fallbackValue(entity: SchemaEntity, property: SchemaProperty, ordinal: 
     const hash = sha256Uint32(`${entity.entitySetName}:${property.name}:${ordinal}`);
     const code = codeShaped(
         property.name,
-        (hash % semanticRules().typedFloor.codeOrdinals) + 1,
+        ((hash + step) % semanticRules().typedFloor.codeOrdinals) + 1,
         property.maxLength,
         digits
     );

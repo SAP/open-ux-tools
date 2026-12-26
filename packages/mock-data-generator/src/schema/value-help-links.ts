@@ -1,4 +1,4 @@
-import { stringFacets } from '../spec/facets.js';
+import { stringFacets, type StringFacets } from '../spec/facets.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from './graph.js';
 
 /** Where a field takes its values from: a collection and the column of it that holds them. */
@@ -113,8 +113,9 @@ export function withDerivedValueHelpLinks(graph: SchemaGraph): SchemaGraph {
 
 /**
  * Give a value-list column the facets of the fields that take their values from it: digits when one of them holds
- * digits, upper case when one holds upper case. The column's codes are the only values those fields may hold, so a
- * code outside their form breaks every field that copies it. A column of another type keeps its declaration.
+ * digits, upper case when one holds upper case, and the period the first that declares one holds. The column's codes
+ * are the only values those fields may hold, so a code outside their form breaks every field that copies it. A column
+ * of another type keeps its declaration.
  *
  * @param graph the parsed schema, with its derived value lists
  * @returns the schema, with the inherited facets
@@ -123,14 +124,18 @@ export function withDerivedValueHelpLinks(graph: SchemaGraph): SchemaGraph {
  * stringFacets(codeColumnOf(withInheritedValueListFacets(graph))); // { digits: true, upperCase: false }
  */
 export function withInheritedValueListFacets(graph: SchemaGraph): SchemaGraph {
-    const inherited = new Map<string, { digits: boolean; upperCase: boolean }>();
+    const inherited = new Map<string, StringFacets>();
     for (const field of graph.entities.flatMap(({ properties }) => properties)) {
         const source = ownValueSource(field);
-        const { digits, upperCase } = stringFacets(field);
-        if (source && (digits || upperCase)) {
+        const { digits, upperCase, period } = stringFacets(field);
+        if (source && (digits || upperCase || period)) {
             const key = `${source.collection}\u0000${source.column}`;
             const known = inherited.get(key) ?? { digits: false, upperCase: false };
-            inherited.set(key, { digits: known.digits || digits, upperCase: known.upperCase || upperCase });
+            inherited.set(key, {
+                digits: known.digits || digits,
+                upperCase: known.upperCase || upperCase,
+                period: known.period ?? period
+            });
         }
     }
     if (inherited.size === 0) {
@@ -143,11 +148,14 @@ export function withInheritedValueListFacets(graph: SchemaGraph): SchemaGraph {
             const declared = stringFacets(column);
             const merged = {
                 digits: declared.digits || (facets?.digits ?? false),
-                upperCase: declared.upperCase || (facets?.upperCase ?? false)
+                upperCase: declared.upperCase || (facets?.upperCase ?? false),
+                period: declared.period ?? facets?.period
             };
             if (
                 column.primitiveType !== 'string' ||
-                (merged.digits === declared.digits && merged.upperCase === declared.upperCase)
+                (merged.digits === declared.digits &&
+                    merged.upperCase === declared.upperCase &&
+                    merged.period === declared.period)
             ) {
                 return column;
             }

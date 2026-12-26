@@ -8,7 +8,7 @@ import type {
     SchemaRelationship,
     SchemaValueListParameter
 } from './graph.js';
-import { inheritedNameSkipReason, valueListParameterDirection } from './graph.js';
+import { inheritedNameSkipReason, valueListParameterDirection, withMappedDisplayColumns } from './graph.js';
 import { compareCodePoints } from '../ordering.js';
 import { errorMessage, isRecord } from '../guards.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
@@ -458,7 +458,7 @@ function valueListParameters(element: CsnRecord): SchemaProperty['links'] | unde
         return undefined;
     }
     const records = Array.isArray(annotation.Parameters) ? annotation.Parameters.filter(isRecord) : [];
-    const parameters: SchemaValueListParameter[] = records.flatMap((record) => {
+    const declared: SchemaValueListParameter[] = records.flatMap((record) => {
         const type = typeof record.$Type === 'string' ? record.$Type : '';
         const direction = valueListParameterDirection(type);
         if (!direction) {
@@ -478,6 +478,7 @@ function valueListParameters(element: CsnRecord): SchemaProperty['links'] | unde
             }
         ];
     });
+    const parameters = withMappedDisplayColumns(declared);
     const mappings = parameters.flatMap(({ localProperty, valueListProperty }) =>
         localProperty && valueListProperty ? [{ localProperty, valueListProperty }] : []
     );

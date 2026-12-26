@@ -36,7 +36,13 @@ export function applyApplicationDomains(
             return {
                 ...entity,
                 properties: entity.properties.map((property) =>
-                    domains.has(property.name) ? { ...property, enumValues: domains.get(property.name) } : property
+                    domains.has(property.name)
+                        ? {
+                              ...property,
+                              enumValues: domains.get(property.name),
+                              enumFromValueHelp: property.enumValues === undefined
+                          }
+                        : property
                 )
             };
         })

@@ -13,8 +13,14 @@ import type {
 import { VALUE_TIER } from '../types.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaRelationship } from '../schema/graph.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
-import { semanticRoleKeyCardinality } from '../semantics/role-registry.js';
-import { authoredRows, completeValueListDomains, publishedRows, suppliedRowSlots } from './authored.js';
+import {
+    isStringDateRole,
+    semanticRoleHasFormat,
+    semanticRoleIsStandardCode,
+    semanticRoleKeyCardinality
+} from '../semantics/role-registry.js';
+import { authoredRows, completeValueListDomains, mergedRows, publishedRows, suppliedRowSlots } from './authored.js';
+import { suppliedContainedRows } from './containment.js';
 import {
     cyclicIndex,
     entityRowDraw,
@@ -27,19 +33,22 @@ import { applySemanticCoherence } from './coherence.js';
 import { conceptValue } from './concept-values.js';
 import { propertyValueIsValid } from './constraints.js';
 import { standardFallbackValue } from '../spec/standard-mockserver.js';
-import { inferredCoherenceRules } from './temporal-plan.js';
+import { compileTemporalPlan, inferredCoherenceRules, type TemporalConstraint } from './temporal-plan.js';
 import { compareCodePoints } from '../ordering.js';
 import { DRAFT_KEY_PROPERTY_NAMES } from '../spec/draft.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import { KEY_DATE_SPREAD_DAYS, MAX_ROWS_PER_ENTITY, SATURATED_KEY_CAPACITY } from '../limits.js';
-import { createDateWindow, type DateWindow } from '../date-window.js';
+import { createDateWindow, DEFAULT_DATE_WINDOW, LAST_YEAR, type DateWindow } from '../date-window.js';
 import { sha256, sha256Uint32 } from '../hash.js';
 import { identifierTokens, identifierWords } from '../naming.js';
-import { freezeRows, hasAuthoritativeRows, isKeyOrEnumerated, keySignature } from './rows.js';
+import { freezeRows, keySignature, refersToNothing, sameValue } from './rows.js';
 import { codeFormProperties, holdsWords, isNameForm, textOfCodeProperties } from './code-texts.js';
-import { descriptiveKeyNames } from './key-identity.js';
+import { coherenceFixedNames, descriptiveKeyNames } from './key-identity.js';
 import { activeDraftValue } from './draft-state.js';
-import { stringFacets } from '../spec/facets.js';
+import { siblingOffsets } from './sibling-references.js';
+import { valueListOwners } from './value-list-context.js';
+import { inFacetForm, stringFacets } from '../spec/facets.js';
+import { CALENDAR_DATE_FORM, periodText, successivePeriods } from '../spec/calendar-periods.js';
 import { timeOfDayJson } from '../spec/odata.js';
 
 /**
@@ -229,11 +238,21 @@ function serialNumberKeyDomain(property: SchemaProperty): GovernedStringKeyDomai
  * Keep governed key formatting and declared capacity on the same domain definition.
  *
  * @param property the key property
+ * @param dateWindow the calendar window that key periods run through
  * @returns the key domain, or undefined when no format governs the key
  */
-function governedStringKeyDomain(property: SchemaProperty): GovernedStringKeyDomain | undefined {
+function governedStringKeyDomain(
+    property: SchemaProperty,
+    dateWindow: DateWindow
+): GovernedStringKeyDomain | undefined {
+    const { digits, period } = stringFacets(property);
+    // A key that metadata declares a period takes the periods of the date window, one after the other.
+    if (period !== undefined) {
+        const { count, period: value } = successivePeriods(period, new Date(dateWindow.startMs), dateWindow.years);
+        return { cardinality: count, value };
+    }
     // A key that metadata declares a digit sequence is a zero-padded number, whatever its name.
-    if (stringFacets(property).digits) {
+    if (digits) {
         return digitSequenceKeyDomain(property);
     }
     const words = new Set(identifierTokens(property.name, { splitAcronyms: false }));
@@ -314,37 +333,34 @@ const MILLISECONDS_PER_DAY = SECONDS_PER_DAY * MILLISECONDS_PER_SECOND;
 
 /**
  * The first instant of a seeded key-date sequence: midnight of a seeded day within the key-date spread
- * of the window.
+ * of the window, or, for a key that follows another, the longest gap of an ordered pair after that key's sequence.
  *
  * @param dateWindow the calendar window
  * @param seed the generation seed
- * @param scope the key scope
+ * @param profile the key's generation profile
  * @returns epoch milliseconds
  */
-function keyDateStartMs(dateWindow: DateWindow, seed: number, scope: string): number {
+function keyDateStartMs(dateWindow: DateWindow, seed: number, profile: KeyGenerationProfile): number {
+    const { scope, earlierScope } = profile;
     const spreadDays = Math.min(KEY_DATE_SPREAD_DAYS, dateWindow.days);
-    return dateWindow.startMs + (sha256Uint32(`${seed}:${scope}:date-key`) % spreadDays) * MILLISECONDS_PER_DAY;
+    const gapDays = earlierScope === undefined ? 0 : semanticRules().temporalSpread.maximumGapDays;
+    const firstDay = sha256Uint32(`${seed}:${earlierScope ?? scope}:date-key`) % spreadDays;
+    return dateWindow.startMs + (firstDay + gapDays) * MILLISECONDS_PER_DAY;
 }
 
 /**
  * The key value of an ordinal for a key property, by type: an enum member, a counter, a hash-derived guid, a
  * consecutive date or timestamp, a time of day, binary bytes or a string in the key's governed format.
  *
- * @param property the key property
+ * @param profile the key's generation profile, whose scope separates the domains of unrelated keys
  * @param ordinal the ordinal of the row within the key's domain
  * @param seed the generation seed
- * @param scope the key scope, which separates the domains of unrelated keys
  * @param dateWindow the calendar window that key dates start in
  * @returns the key value
  * @throws {TypeError} when the property type cannot be a key
  */
-function keyValue(
-    property: SchemaProperty,
-    ordinal: number,
-    seed: number,
-    scope: string,
-    dateWindow: DateWindow
-): JsonValue {
+function keyValue(profile: KeyGenerationProfile, ordinal: number, seed: number, dateWindow: DateWindow): JsonValue {
+    const { property, scope } = profile;
     const values = uniqueEnumValues(property);
     if (values.length > 0) {
         return values[ordinal % values.length];
@@ -369,12 +385,14 @@ function keyValue(
             )}-${value.slice(20, 32)}`;
         }
         case 'date':
-            return new Date(keyDateStartMs(dateWindow, seed, scope) + ordinal * MILLISECONDS_PER_DAY)
+            return new Date(keyDateStartMs(dateWindow, seed, profile) + ordinal * MILLISECONDS_PER_DAY)
                 .toISOString()
                 .slice(0, 10);
         case 'datetime':
         case 'datetimeoffset':
-            return new Date(keyDateStartMs(dateWindow, seed, scope) + ordinal * MILLISECONDS_PER_SECOND).toISOString();
+            return new Date(
+                keyDateStartMs(dateWindow, seed, profile) + ordinal * MILLISECONDS_PER_SECOND
+            ).toISOString();
         case 'time': {
             const hours = Math.floor(ordinal / 3_600);
             const minutes = Math.floor((ordinal % 3_600) / 60);
@@ -387,7 +405,7 @@ function keyValue(
         case 'binary':
             return binaryOrdinal(ordinal, property.maxLength);
         case 'string': {
-            const governed = governedStringKeyDomain(property);
+            const governed = governedStringKeyDomain(property, dateWindow);
             if (governed) {
                 return governed.value(ordinal, sha256Uint32(`${seed}:${scope}`));
             }
@@ -407,10 +425,15 @@ function keyValue(
 
 interface KeyGenerationProfile {
     scope: string;
+    /** The key, or the common property of its shared domain, narrowed to the fields that copy it. */
     property: SchemaProperty;
+    /** The same before narrowing. */
+    declared: SchemaProperty;
     shared: boolean;
     /** The routed role every key of a shared domain is generated with, so all of them hold the same values. */
     role?: string;
+    /** The scope of the key that starts the interval this date key ends. */
+    earlierScope?: string;
 }
 
 /**
@@ -426,7 +449,8 @@ function propertyReference(entitySetName: string, propertyName: string): string 
 
 /**
  * One property that stands for a group of shared keys: their common type with the facets every member accepts (the
- * shortest length, the tightest numeric range and the enum members all of them allow).
+ * shortest length, the tightest numeric range, the enum members all of them allow, and digits or upper case only where
+ * one of them requires it).
  *
  * @param properties the keys of the group
  * @returns the common property, or undefined when the types differ or the facets leave no value
@@ -478,7 +502,12 @@ function commonKeyProperty(properties: ReadonlyArray<SchemaProperty>): SchemaPro
         scale: decimalScale,
         numericMinimum,
         numericMaximum,
-        enumValues
+        enumValues,
+        inheritedFacets: {
+            digits: properties.some((property) => stringFacets(property).digits),
+            upperCase: properties.some((property) => stringFacets(property).upperCase),
+            period: properties.map((property) => stringFacets(property).period).find((period) => period !== undefined)
+        }
     };
 }
 
@@ -495,6 +524,9 @@ function relationshipSignature(relationship: SchemaRelationship): string {
         .join('|')}`;
 }
 
+/** The oriented relationships of each service schema, found once per schema. */
+const orientedRelationships = new WeakMap<SchemaGraph, ReadonlyArray<SchemaRelationship>>();
+
 /**
  * Orient navigation edges as child-to-parent dependencies for generation and validation.
  *
@@ -502,6 +534,22 @@ function relationshipSignature(relationship: SchemaRelationship): string {
  * @returns the oriented relationships, one per distinct source, target and mapping
  */
 export function generationRelationships(graph: SchemaGraph): ReadonlyArray<SchemaRelationship> {
+    const known = orientedRelationships.get(graph);
+    if (known) {
+        return known;
+    }
+    const relationships = orientRelationships(graph);
+    orientedRelationships.set(graph, relationships);
+    return relationships;
+}
+
+/**
+ * Find the oriented relationships of a service schema (see {@link generationRelationships}).
+ *
+ * @param graph service schema
+ * @returns the oriented relationships
+ */
+function orientRelationships(graph: SchemaGraph): ReadonlyArray<SchemaRelationship> {
     const entities = new Map(graph.entities.map((entity) => [entity.entitySetName, entity]));
     const oriented = graph.relationships.map((relationship) => {
         if (relationship.provenance !== 'inferred') {
@@ -589,6 +637,8 @@ interface KeyReferenceLinks {
     directKeyMappings: Array<readonly [string, string]>;
     /** Key reference to the foreign-key properties that copy its values. */
     referencingProperties: Map<string, SchemaProperty[]>;
+    /** Key reference to the fields that take its values through a value list. */
+    readingProperties: Map<string, SchemaProperty[]>;
 }
 
 /**
@@ -626,7 +676,43 @@ function keyReferenceLinks(graph: SchemaGraph, entities: ReadonlyMap<string, Sch
         }
     }
     directKeyMappings.push(...valueListKeyMappings(graph, entities));
-    return { groupedTargets, directKeyMappings, referencingProperties };
+    return {
+        groupedTargets,
+        directKeyMappings,
+        referencingProperties,
+        readingProperties: valueListReaders(graph, entities)
+    };
+}
+
+/**
+ * The fields that take the values of a key through a value list. No other code of the value help can be chosen for
+ * them, so a key wider than such a field would leave it without one. Only their form counts: the values such a field
+ * enumerates may be those of the supplied value-help rows, which new rows must not repeat.
+ *
+ * @param graph - The service schema.
+ * @param entities - Entities by entity set name.
+ * @returns The reading fields of the key's type, by key reference.
+ */
+function valueListReaders(
+    graph: SchemaGraph,
+    entities: ReadonlyMap<string, SchemaEntity>
+): Map<string, SchemaProperty[]> {
+    const readers = new Map<string, SchemaProperty[]>();
+    for (const { properties } of graph.entities) {
+        for (const { links } of properties) {
+            const listed = entities.get(links?.valueListCollection ?? '');
+            for (const { direction, localProperty, valueListProperty } of links?.valueListParameters ?? []) {
+                const key = listed?.properties.find(({ isKey, name }) => isKey && name === valueListProperty);
+                const reader = properties.find(({ name }) => name === localProperty);
+                if (listed && key && direction !== 'DisplayOnly' && reader?.primitiveType === key.primitiveType) {
+                    const reference = propertyReference(listed.entitySetName, key.name);
+                    const form = { ...reader, enumValues: undefined };
+                    readers.set(reference, [...(readers.get(reference) ?? []), form]);
+                }
+            }
+        }
+    }
+    return readers;
 }
 
 /**
@@ -707,7 +793,7 @@ function sharedKeyComponents(links: KeyReferenceLinks): Map<string, string[]> {
 
 /**
  * The key generation profile of every key that relationships connect: keys generated from one shared
- * domain, and keys narrowed to the facets of the foreign keys that copy them.
+ * domain, and keys narrowed to the facets of the foreign keys and value-list fields that copy them.
  *
  * @param graph - The service schema.
  * @returns Profiles by property reference.
@@ -715,7 +801,16 @@ function sharedKeyComponents(links: KeyReferenceLinks): Map<string, string[]> {
 function relationshipKeyProfiles(graph: SchemaGraph): ReadonlyMap<string, KeyGenerationProfile> {
     const entities = new Map(graph.entities.map((entity) => [entity.entitySetName, entity]));
     const links = keyReferenceLinks(graph, entities);
-    const { referencingProperties } = links;
+    const { referencingProperties, readingProperties } = links;
+    const narrowedBy = (property: SchemaProperty, references: ReadonlyArray<string>): SchemaProperty =>
+        [referencingProperties, readingProperties].reduce(
+            (narrowed, fields) =>
+                narrowedKeyProperty(
+                    narrowed,
+                    references.flatMap((reference) => fields.get(reference) ?? [])
+                ),
+            property
+        );
     const components = sharedKeyComponents(links);
     const profiles = new Map<string, KeyGenerationProfile>();
     const propertyAt = (reference: string): SchemaProperty | undefined => {
@@ -739,22 +834,24 @@ function relationshipKeyProfiles(graph: SchemaGraph): ReadonlyMap<string, KeyGen
         }
         const sortedReferences = [...references].sort(compareCodePoints);
         const scope = `relationship:${sha256(sortedReferences.join('|'))}`;
-        const referencing = sortedReferences.flatMap((reference) => referencingProperties.get(reference) ?? []);
-        const narrowed = narrowedKeyProperty(property, referencing);
-        sortedReferences.forEach((reference) => profiles.set(reference, { scope, property: narrowed, shared: true }));
+        const narrowed = narrowedBy(property, sortedReferences);
+        sortedReferences.forEach((reference) =>
+            profiles.set(reference, { scope, property: narrowed, declared: property, shared: true })
+        );
     }
-    for (const [reference, referencing] of referencingProperties) {
+    for (const reference of new Set([...referencingProperties.keys(), ...readingProperties.keys()])) {
         const property = propertyAt(reference);
         if (profiles.has(reference) || !property) {
             continue;
         }
-        const narrowed = narrowedKeyProperty(property, referencing);
+        const narrowed = narrowedBy(property, [reference]);
         if (narrowed !== property) {
             const [entitySetName, propertyName] = reference.split('\u0000');
             // The scope stays the key's own, so only keys that must narrow change their values.
             profiles.set(reference, {
                 scope: `entity:${entitySetName}:${propertyName}`,
                 property: narrowed,
+                declared: property,
                 shared: false
             });
         }
@@ -763,10 +860,10 @@ function relationshipKeyProfiles(graph: SchemaGraph): ReadonlyMap<string, KeyGen
 }
 
 /**
- * Restrict a key's generation facets to those of the foreign keys that copy its values.
+ * Restrict a key's generation facets to those of the fields that copy its values.
  *
  * @param property the key, or the shared profile of keys generated together
- * @param referencing the foreign-key properties whose values are drawn from the key
+ * @param referencing the properties whose values are drawn from the key
  * @returns the narrowed property, or the input when no referencing facet is tighter or the facets share no value
  * (relationship assignment then keeps incompatible values out)
  */
@@ -782,6 +879,7 @@ function narrowedKeyProperty(property: SchemaProperty, referencing: ReadonlyArra
             narrowed.scale === property.scale &&
             narrowed.numericMinimum === property.numericMinimum &&
             narrowed.numericMaximum === property.numericMaximum &&
+            JSON.stringify(stringFacets(narrowed)) === JSON.stringify(stringFacets(property)) &&
             JSON.stringify(narrowed.enumValues) === JSON.stringify(property.enumValues))
     ) {
         return property;
@@ -791,7 +889,8 @@ function narrowedKeyProperty(property: SchemaProperty, referencing: ReadonlyArra
 
 /**
  * Give every shared key domain the routed role of its first key, in reference order, that has one: keys a
- * relationship connects hold the same values, so they share one role.
+ * relationship connects hold the same values, so they share one role. A role with a format goes before one without:
+ * its values also serve the other keys, while other values would break the format.
  *
  * @param profiles - Key generation profiles by property reference.
  * @param classifications - Planned semantic roles by `EntitySet.Property`.
@@ -806,7 +905,11 @@ function withSharedKeyRoles(
         const profile = profiles.get(reference);
         const [entitySetName, propertyName] = reference.split('\u0000');
         const role = routedRole(classifications.get(semanticPropertyKey(entitySetName, propertyName)));
-        if (profile?.shared && role !== undefined && !roles.has(profile.scope)) {
+        if (!profile?.shared || role === undefined) {
+            continue;
+        }
+        const shared = roles.get(profile.scope);
+        if (shared === undefined || (semanticRoleHasFormat(role) && !semanticRoleHasFormat(shared))) {
             roles.set(profile.scope, role);
         }
     }
@@ -819,7 +922,44 @@ function withSharedKeyRoles(
 }
 
 /**
- * The routed role a key is generated with: the role of its shared domain, or its own.
+ * Tell every date key that ends an interval which key starts it. Keys are ordered where their values are first drawn,
+ * as other rows refer to them afterwards.
+ *
+ * @param graph - The service schema.
+ * @param profiles - Key generation profiles by property reference.
+ * @param constraints - The ordered pairs of the temporal plan.
+ * @returns The profiles, with one for each such key; keys of one shared domain follow the same key.
+ */
+function withKeyIntervals(
+    graph: SchemaGraph,
+    profiles: ReadonlyMap<string, KeyGenerationProfile>,
+    constraints: ReadonlyArray<TemporalConstraint>
+): ReadonlyMap<string, KeyGenerationProfile> {
+    const earlierScopes = new Map<string, string>();
+    const ordered = new Map(profiles);
+    for (const { resource, before, after } of constraints) {
+        const entity = graph.entities.find(({ entitySetName }) => entitySetName === resource);
+        const keyNamed = (name: string): KeyGenerationProfile | undefined => {
+            const key = entity?.properties.find((property) => property.isKey && property.name === name);
+            return entity && key && keyProfile(entity, key, profiles);
+        };
+        const [earlier, later] = [keyNamed(before), keyNamed(after)];
+        if (earlier && later && earlier.scope !== later.scope && !earlierScopes.has(later.scope)) {
+            earlierScopes.set(later.scope, earlier.scope);
+            ordered.set(propertyReference(resource, after), later);
+        }
+    }
+    return new Map(
+        [...ordered].map(([reference, profile]) => {
+            const earlierScope = earlierScopes.get(profile.scope);
+            return [reference, earlierScope === undefined ? profile : { ...profile, earlierScope }];
+        })
+    );
+}
+
+/**
+ * The routed role a key is generated with: the role of its shared domain, or its own. A key that declares a period
+ * needs none.
  *
  * @param entity - The key's entity.
  * @param property - The key.
@@ -833,6 +973,9 @@ function keyRole(
     profile: KeyGenerationProfile,
     classifications: ReadonlyMap<string, SemanticClassification>
 ): string | undefined {
+    if (stringFacets(profile.property).period !== undefined) {
+        return undefined;
+    }
     return profile.shared
         ? profile.role
         : routedRole(classifications.get(semanticPropertyKey(entity.entitySetName, property.name)));
@@ -855,6 +998,7 @@ function keyProfile(
         profiles.get(propertyReference(entity.entitySetName, property.name)) ?? {
             scope: `entity:${entity.entitySetName}:${property.name}`,
             property,
+            declared: property,
             shared: false
         }
     );
@@ -881,6 +1025,26 @@ function stringValue(property: SchemaProperty, hash: number, isCode: boolean): s
     return property.nullable ? null : '';
 }
 
+/**
+ * The period a field declares, of the row's date, so all periods of a row agree. A declared date whose role is a
+ * date role takes the day that role gives it instead.
+ *
+ * @param role the field's routed role
+ * @param property the field
+ * @param rowContext the coherent per-row context shared by the value banks
+ * @returns the period, or undefined for a field that declares none
+ */
+function periodValue(
+    role: string | undefined,
+    property: SchemaProperty,
+    rowContext: SemanticRowContext
+): string | undefined {
+    const { period } = stringFacets(property);
+    return period === undefined || (period === CALENDAR_DATE_FORM && isStringDateRole(role))
+        ? undefined
+        : periodText(period, rowContext.startDate);
+}
+
 /** The cell a generated value fills: its entity, property and row, and the generation seed. */
 interface GeneratedCell {
     entity: SchemaEntity;
@@ -888,6 +1052,45 @@ interface GeneratedCell {
     /** The zero-based row. */
     rowIndex: number;
     seed: number;
+}
+
+/**
+ * The value the routed role of a key gives it, in the form that every field sharing or copying the key accepts.
+ *
+ * @param cell the entity, property, row and seed of the key
+ * @param role the routed semantic role, when one was accepted
+ * @param rowContext the coherent per-row context shared by the value banks
+ * @param keyOrdinal the planned ordinal of the key
+ * @param profile the key profile shared across a relationship
+ * @returns the value, or undefined when the role has none that fits
+ */
+function roleKeyValue(
+    cell: GeneratedCell,
+    role: string | undefined,
+    rowContext: SemanticRowContext,
+    keyOrdinal: number,
+    profile: KeyGenerationProfile
+): JsonValue | undefined {
+    const { property, seed } = cell;
+    const scope = sha256Uint32(`${seed}:${profile.scope}`);
+    const context = semanticRowContext(
+        scope + keyOrdinal,
+        rowContext.dataset,
+        rowContext.ibanCountry,
+        rowContext.dateWindow,
+        { scope, position: keyOrdinal }
+    );
+    const hash = sha256Uint32(`${seed}:${profile.scope}:${role ?? property.name}`) + keyOrdinal;
+    const value = semanticValue(role, property, context, hash, keyOrdinal);
+    // The profile carries the facets of every property that shares or copies this key.
+    const facets = roleKeyFacets(role, profile);
+    const hasFormat = role !== undefined && semanticRoleHasFormat(role);
+    const semanticKey = typeof value === 'string' && !hasFormat ? inFacetForm(facets, value) : value;
+    return semanticKey !== undefined &&
+        propertyValueIsValid(property, semanticKey) &&
+        propertyValueIsValid(facets, semanticKey)
+        ? semanticKey
+        : undefined;
 }
 
 /**
@@ -916,28 +1119,12 @@ function sourcedValueFor(
     }
     if (property.isKey && keyOrdinal !== undefined) {
         const profile = generationProfile ?? keyProfile(entity, property, new Map());
-        if (!property.enumValues) {
-            const semanticKeyOrdinal = sha256Uint32(`${seed}:${profile.scope}`) + keyOrdinal;
-            const semanticKeyContext = semanticRowContext(
-                semanticKeyOrdinal,
-                rowContext.dataset,
-                rowContext.ibanCountry,
-                rowContext.dateWindow,
-                { scope: sha256Uint32(`${seed}:${profile.scope}`), position: keyOrdinal }
-            );
-            const semanticKeyHash = sha256Uint32(`${seed}:${profile.scope}:${role ?? property.name}`) + keyOrdinal;
-            const semanticKey = semanticValue(role, property, semanticKeyContext, semanticKeyHash, keyOrdinal);
-            // The profile carries the facets of every property that shares or copies this key.
-            if (
-                semanticKey !== undefined &&
-                propertyValueIsValid(property, semanticKey) &&
-                propertyValueIsValid(profile.property, semanticKey)
-            ) {
-                return { value: semanticKey, tier: VALUE_TIER.recognised };
-            }
+        const semanticKey = property.enumValues ? undefined : roleKeyValue(cell, role, rowContext, keyOrdinal, profile);
+        if (semanticKey !== undefined) {
+            return { value: semanticKey, tier: VALUE_TIER.recognised };
         }
         return {
-            value: keyValue(profile.property, keyOrdinal, seed, profile.scope, rowContext.dateWindow),
+            value: keyValue(profile, keyOrdinal, seed, rowContext.dateWindow),
             tier: VALUE_TIER.typed
         };
     }
@@ -951,7 +1138,8 @@ function sourcedValueFor(
             tier: VALUE_TIER.declared
         };
     }
-    const governedValue = semanticValue(role, property, rowContext, hash, rowIndex);
+    const governedValue =
+        periodValue(role, property, rowContext) ?? semanticValue(role, property, rowContext, hash, rowIndex);
     if (governedValue !== undefined && propertyValueIsValid(property, governedValue)) {
         return { value: governedValue, tier: VALUE_TIER.recognised };
     }
@@ -1047,9 +1235,10 @@ function typedValue(
  * or binary capacity. Types with no such bound have none.
  *
  * @param property the key property
+ * @param dateWindow the calendar window that key periods run through
  * @returns the cardinality, or undefined when it is unbounded
  */
-function finiteKeyCardinality(property: SchemaProperty): number | undefined {
+function finiteKeyCardinality(property: SchemaProperty, dateWindow: DateWindow): number | undefined {
     if (property.enumValues) {
         return uniqueEnumValues(property).length;
     }
@@ -1065,7 +1254,7 @@ function finiteKeyCardinality(property: SchemaProperty): number | undefined {
         return Math.min(SATURATED_KEY_CAPACITY, range.maximum - range.minimum + 1);
     }
     if (property.primitiveType === 'string') {
-        return stringKeyCardinality(property);
+        return stringKeyCardinality(property, dateWindow);
     }
     if (property.primitiveType === 'decimal' && property.precision !== undefined) {
         return property.precision >= 4 ? SATURATED_KEY_CAPACITY : 10 ** property.precision;
@@ -1084,16 +1273,17 @@ function finiteKeyCardinality(property: SchemaProperty): number | undefined {
  * its declared length.
  *
  * @param property the string key property
+ * @param dateWindow the calendar window that key periods run through
  * @returns the cardinality, or undefined for an unbounded key
  */
-function stringKeyCardinality(property: SchemaProperty): number | undefined {
+function stringKeyCardinality(property: SchemaProperty, dateWindow: DateWindow): number | undefined {
     if (property.maxLength === undefined) {
-        return governedStringKeyDomain(property)?.cardinality;
+        return governedStringKeyDomain(property, dateWindow)?.cardinality;
     }
     if (property.maxLength === 0) {
         return 0;
     }
-    return governedStringKeyDomain(property)?.cardinality ?? cappedPower(36, property.maxLength);
+    return governedStringKeyDomain(property, dateWindow)?.cardinality ?? cappedPower(36, property.maxLength);
 }
 
 /**
@@ -1108,6 +1298,19 @@ function binaryKeyCardinality(maxLength: number): number {
         return 0;
     }
     return Math.min(256 ** Math.min(maxLength, 4), SATURATED_KEY_CAPACITY);
+}
+
+/**
+ * The facets the values of a key's routed role must keep. A role with a checked format keeps its values where a field
+ * that copies the key is too narrow for them, as any other value would break the format; other roles, such as an
+ * identifier, yield to those fields.
+ *
+ * @param role the key's routed role
+ * @param profile the key's generation profile
+ * @returns the property whose facets apply
+ */
+function roleKeyFacets(role: string | undefined, profile: KeyGenerationProfile): SchemaProperty {
+    return role !== undefined && semanticRoleHasFormat(role) ? profile.declared : profile.property;
 }
 
 /**
@@ -1165,7 +1368,8 @@ function coprimeMultiplier(atLeast: number, modulus: number): number {
  * stay unique. Each block of the first key takes its values in an order of its own (the first block in order), and
  * a later key steps by at least its block size rather than by one, so rows added after an earlier run's rows neither
  * take the first key's values in the order that run took them nor shift the later keys' values by one; the row
- * count is capped at the capacity of every key together.
+ * count is capped at the capacity of every key together. A key that holds a period stays within the date window as
+ * long as the window has enough periods for the rows, and goes on after it otherwise.
  *
  * @param entity the entity
  * @param requestedRows the rows asked for
@@ -1174,6 +1378,7 @@ function coprimeMultiplier(atLeast: number, modulus: number): number {
  * @param descriptiveKeys keys that describe rather than identify and so get no ordinal
  * @param seed the generation seed, which fixes the order of each block
  * @param sampleDataset the sample dataset in effect, whose role samples bound the keys drawn from them
+ * @param dateWindow the calendar window that key periods run through
  * @returns the row count and the ordinal of each key by row index
  */
 export function keyPlan(
@@ -1183,7 +1388,8 @@ export function keyPlan(
     classifications: ReadonlyMap<string, SemanticClassification>,
     descriptiveKeys: ReadonlySet<string>,
     seed: number,
-    sampleDataset?: SyntheticSampleDataset
+    sampleDataset?: SyntheticSampleDataset,
+    dateWindow: DateWindow = DEFAULT_DATE_WINDOW
 ): { rowCount: number; ordinals: ReadonlyMap<string, (rowIndex: number) => number> } {
     // Descriptive keys get no ordinal, as another key tells rows apart; a descriptive string keeps one so no key
     // cell is empty when no role names it.
@@ -1206,13 +1412,13 @@ export function keyPlan(
     // A draft key holds one value in every row (all rows are active), so the other keys tell the rows apart.
     const cardinalities = keys.map(({ property, profile }) => {
         const role = profile.property.enumValues ? undefined : keyRole(entity, property, profile, classifications);
-        const roleCardinality = roleKeyCardinality(role, profile.property, sampleDataset);
+        const roleCardinality = roleKeyCardinality(role, roleKeyFacets(role, profile), sampleDataset);
         return {
             property,
             cardinality:
                 (activeDraftValue(entity, property) !== undefined ? 1 : undefined) ??
                 roleCardinality ??
-                finiteKeyCardinality(profile.property),
+                finiteKeyCardinality(profile.property, dateWindow),
             // The provider of a routed role without a known key domain may write fewer values than the column
             // holds, so its cardinality bounds the plan but is not exact.
             exact: role === undefined || roleCardinality !== undefined
@@ -1228,6 +1434,20 @@ export function keyPlan(
               1
           )
         : requestedRows;
+    const yearsLeft = LAST_YEAR - dateWindow.startYear + 1;
+    if (capacity < requestedRows && dateWindow.years < yearsLeft) {
+        const wholeCalendar = { ...dateWindow, years: yearsLeft };
+        return keyPlan(
+            entity,
+            requestedRows,
+            profiles,
+            classifications,
+            descriptiveKeys,
+            seed,
+            sampleDataset,
+            wholeCalendar
+        );
+    }
     // Each block of the first finite key is read in an order of its own: a permutation of the row index within the
     // block, so every row index keeps a distinct planned index. The order depends on the seed and the block size
     // only, so sets whose keys a relationship aligns (a child that references two parents keyed alike) plan the
@@ -1310,38 +1530,39 @@ export function retagValueTier(
 }
 
 /**
- * The rows of a relationship's target that references must resolve against: the published rows when the caller supplied
- * authoritative rows, otherwise the generated rows.
+ * Whether an entity set gains rows, or for a contained entity the entity set that holds its rows at any depth.
  *
- * @param graph service schema
- * @param relationship the relationship
- * @param resources generated rows by entity set
- * @param existingData rows the caller supplied, by entity set
- * @returns the target rows, or undefined when the target has none
+ * @param graph - Service schema.
+ * @param entitySetName - The entity set, or the containment path of a contained entity.
+ * @param resources - Generated rows by entity set.
+ * @param existingData - Rows the caller supplied, by entity set.
+ * @returns True when it publishes more rows than the caller supplied.
  */
-function authoritativeTargetRows(
+function containerGainsRows(
     graph: SchemaGraph,
-    relationship: SchemaGraph['relationships'][number],
+    entitySetName: string,
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
     existingData: Readonly<Record<string, ExistingMockData>>
-): ReadonlyArray<MockDataRow> | undefined {
-    const initialRows = existingData[relationship.toEntitySet]?.initialRows;
-    return hasAuthoritativeRows(initialRows)
-        ? publishedRows(graph, relationship.toEntitySet, resources, existingData)
-        : resources[relationship.toEntitySet];
+): boolean {
+    const containment = graph.entities.find((entity) => entity.entitySetName === entitySetName)?.containedBy;
+    return containment
+        ? containerGainsRows(graph, containment.entitySetName, resources, existingData)
+        : publishedRows(graph, entitySetName, resources, existingData).length >
+              authoredRows(existingData[entitySetName]).length;
 }
 
 /**
  * The rows a generated row of a relationship's source may reference: the target's new rows, so no supplied row is
  * copied. The caller's target rows are tried last (see `indexedRelationshipDomain`) when the target gains no new rows,
- * the source has supplied rows, or the relationship maps the source's whole key.
+ * the source has supplied rows, or the relationship maps the source's whole key. The new rows of a contained target
+ * whose container set gains none are not published, so only the rows the caller's containers hold can be referenced.
  *
  * @param graph - Service schema.
  * @param relationship - The relationship.
  * @param resources - Generated rows by entity set.
  * @param existingData - Rows the caller supplied, by entity set.
  * @param sourceEntity - The relationship's source entity.
- * @returns The target rows to reference, or none when the target has no rows.
+ * @returns The target rows to reference.
  */
 function assignableTargetRows(
     graph: SchemaGraph,
@@ -1349,20 +1570,21 @@ function assignableTargetRows(
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
     existingData: Readonly<Record<string, ExistingMockData>>,
     sourceEntity: SchemaEntity
-): ReadonlyArray<MockDataRow> | undefined {
-    const published = authoritativeTargetRows(graph, relationship, resources, existingData);
+): ReadonlyArray<MockDataRow> {
+    const isContained = graph.entities.some(
+        ({ entitySetName, containedBy }) => containedBy !== undefined && entitySetName === relationship.toEntitySet
+    );
+    if (isContained && !containerGainsRows(graph, relationship.toEntitySet, resources, existingData)) {
+        return suppliedContainedRows(graph, relationship.toEntitySet, existingData);
+    }
+    const published = publishedRows(graph, relationship.toEntitySet, resources, existingData);
     const supplied = authoredRows(existingData[relationship.toEntitySet]);
     const mapped = new Set(relationship.mappings.map(({ sourceProperty }) => sourceProperty));
     const identityKeys = sourceEntity.properties.filter(
         ({ isKey, name }) => isKey && !DRAFT_KEY_PROPERTY_NAMES.has(name.toLowerCase())
     );
     const sharesIdentity = identityKeys.length > 0 && identityKeys.every(({ name }) => mapped.has(name));
-    if (
-        !published ||
-        supplied.length === 0 ||
-        sharesIdentity ||
-        authoredRows(existingData[relationship.fromEntitySet]).length > 0
-    ) {
+    if (supplied.length === 0 || sharesIdentity || authoredRows(existingData[relationship.fromEntitySet]).length > 0) {
         return published;
     }
     const added = published.slice(supplied.length);
@@ -1407,17 +1629,6 @@ function relationshipAssignmentCandidates(
             : [Object.freeze(Object.fromEntries(entries))];
     });
     return candidates.length === 0 ? relationshipAssignmentCandidates(relationship, [], sourceEntity) : candidates;
-}
-
-/**
- * Whether two JSON values are the same, by identity or by their serialization.
- *
- * @param left the first value
- * @param right the second value
- * @returns true when they are the same
- */
-function sameJsonValue(left: JsonValue, right: JsonValue): boolean {
-    return Object.is(left, right) || JSON.stringify(left) === JSON.stringify(right);
 }
 
 export interface IndexedRelationshipDomain {
@@ -1488,13 +1699,15 @@ function compareDomains(left: IndexedRelationshipDomain, right: IndexedRelations
  * @param existingRows - The rows of the source entity set already in the mock data folder.
  * @param suppliedCandidates - The references the caller's parent rows offer.
  * @param assignsKey - Whether the relationship assigns a key part of the source rows.
+ * @param offset - How many places the parents tried alike move forward (see `siblingOffsets`).
  * @returns The indexed domain.
  */
 export function indexedRelationshipDomain(
     candidates: ReadonlyArray<Readonly<Record<string, JsonValue>>>,
     existingRows: ReadonlyArray<MockDataRow>,
     suppliedCandidates: ReadonlyArray<Readonly<Record<string, JsonValue>>> = [],
-    assignsKey = false
+    assignsKey = false,
+    offset = 0
 ): IndexedRelationshipDomain {
     const propertyNames = Object.keys(candidates[0] ?? {}).sort(compareCodePoints);
     const referenceCounts = new Map<string, number>();
@@ -1515,17 +1728,44 @@ export function indexedRelationshipDomain(
         existingRows.length === 0 || (assignsKey && isSupplied(candidate) === 0)
             ? 0
             : sha256Uint32(`${existingRows.length}:${assignmentSignature(candidate, propertyNames)}`);
+    const ordered = [...candidates].sort(
+        (left, right) =>
+            isSupplied(left) - isSupplied(right) ||
+            references(left) - references(right) ||
+            tieOrder(left) - tieOrder(right) ||
+            compareCodePoints(assignmentSignature(left, propertyNames), assignmentSignature(right, propertyNames))
+    );
+    const rankOf = (candidate: Readonly<Record<string, JsonValue>>): string =>
+        `${isSupplied(candidate)}:${references(candidate)}`;
     return {
-        candidates: [...candidates].sort(
-            (left, right) =>
-                isSupplied(left) - isSupplied(right) ||
-                references(left) - references(right) ||
-                tieOrder(left) - tieOrder(right) ||
-                compareCodePoints(assignmentSignature(left, propertyNames), assignmentSignature(right, propertyNames))
-        ),
+        candidates: offset === 0 ? ordered : rotatedWithinRanks(ordered, rankOf, offset),
         propertyNames,
         indexes: new Map()
     };
+}
+
+/**
+ * Move the parents of each rank forward by an offset, the first ones to the rank's end, so that new and childless
+ * parents still come first.
+ *
+ * @param ordered - The candidate references, rank after rank.
+ * @param rankOf - The rank of a candidate.
+ * @param offset - How many places to move.
+ * @returns The candidates, rank after rank.
+ */
+function rotatedWithinRanks<Candidate>(
+    ordered: ReadonlyArray<Candidate>,
+    rankOf: (candidate: Candidate) => string,
+    offset: number
+): Candidate[] {
+    const rotated: Candidate[] = [];
+    while (rotated.length < ordered.length) {
+        const rank = rankOf(ordered[rotated.length]);
+        const tied = ordered.filter((candidate) => rankOf(candidate) === rank);
+        const first = offset % tied.length;
+        rotated.push(...tied.slice(first), ...tied.slice(0, first));
+    }
+    return rotated;
 }
 
 /**
@@ -1647,39 +1887,47 @@ function compatibleDomainCandidates(
 }
 
 /**
- * The order the relationship search assigns domains in: connected components, each most-constrained first.
+ * The groups of domains the relationship search assigns one after the other. No property belongs to two groups, so
+ * what one group takes never rules out a choice in another. The domains that assign a key part form the first group,
+ * as they alone decide whether the key of a row is free.
  *
  * @param domains - The domains of one source entity set.
- * @returns The domains in search order.
+ * @param keys - The key properties of the set.
+ * @returns The groups, each in search order; the first is empty when no domain assigns a key part.
  */
-function relationshipSearchOrder(
-    domains: ReadonlyArray<IndexedRelationshipDomain>
-): ReadonlyArray<IndexedRelationshipDomain> {
-    return connectedDomainComponents(domains).flatMap((component) => orderConnectedDomains(component));
+function relationshipSearchGroups(
+    domains: ReadonlyArray<IndexedRelationshipDomain>,
+    keys: ReadonlyArray<SchemaProperty>
+): ReadonlyArray<ReadonlyArray<IndexedRelationshipDomain>> {
+    const components = connectedDomainComponents(domains).map((component) => orderConnectedDomains(component));
+    const assignsKey = (component: ReadonlyArray<IndexedRelationshipDomain>): boolean =>
+        component.some(({ propertyNames }) => keys.some(({ name }) => propertyNames.includes(name)));
+    return [components.filter(assignsKey).flat(), ...components.filter((component) => !assignsKey(component))];
 }
 
 /**
  * Search for one assignment that takes a candidate from every domain, agreeing where domains share a property and
- * accepted by the caller. The candidates are tried from a start rotated by the row index, with backtracking.
+ * with a key accepted by the caller. The candidates are tried from a start rotated by the row index, with backtracking
+ * inside a group of domains.
  *
- * @param ordered the domains in search order
+ * @param groups the domains in search order, by group (see `relationshipSearchGroups`)
  * @param rowIndex the row, which rotates the first candidate tried
  * @param budget the relationship search budget, marked exhausted when exceeded
- * @param accept whether a complete assignment is acceptable
+ * @param accept whether the assignment of the first group is acceptable
  * @returns the assignment, or undefined when none is found
  */
 function findCompatibleRelationshipAssignment(
-    ordered: ReadonlyArray<IndexedRelationshipDomain>,
+    groups: ReadonlyArray<ReadonlyArray<IndexedRelationshipDomain>>,
     rowIndex: number,
     budget: RelationshipSearchBudget,
     accept: (assignment: Readonly<Record<string, JsonValue>>) => boolean
 ): Readonly<Record<string, JsonValue>> | undefined {
     const assignment: Record<string, JsonValue> = {};
-    const visit = (domainIndex: number): boolean => {
-        if (domainIndex === ordered.length) {
-            return accept(assignment);
+    const visit = (group: ReadonlyArray<IndexedRelationshipDomain>, isFirst: boolean, domainIndex = 0): boolean => {
+        if (domainIndex === group.length) {
+            return !isFirst || accept(assignment);
         }
-        const candidates = compatibleDomainCandidates(ordered[domainIndex], assignment, budget);
+        const candidates = compatibleDomainCandidates(group[domainIndex], assignment, budget);
         for (let offset = 0; offset < candidates.length && !budget.exhausted; offset += 1) {
             budget.steps += 1;
             if (budget.steps > MAX_RELATIONSHIP_SEARCH_STEPS) {
@@ -1690,21 +1938,21 @@ function findCompatibleRelationshipAssignment(
             const entries = Object.entries(candidate);
             const added = entries.filter(([name]) => !Object.hasOwn(assignment, name));
             entries.forEach(([name, value]) => (assignment[name] = value));
-            if (visit(domainIndex + 1)) {
+            if (visit(group, isFirst, domainIndex + 1)) {
                 return true;
             }
             added.forEach(([name]) => delete assignment[name]);
         }
         return false;
     };
-    return visit(0) ? Object.freeze({ ...assignment }) : undefined;
+    return groups.every((group, index) => visit(group, index === 0)) ? Object.freeze({ ...assignment }) : undefined;
 }
 
 /**
- * Validate every generated relationship against the final authoritative parent domains.
+ * Validate every generated relationship against the parent rows as published.
  *
  * @param graph service schema
- * @param resources generated rows by entity set
+ * @param resources the merged rows by entity set (see `preserveAuthoredRows`)
  * @param existingData rows the caller supplied, by entity set
  * @param failures unresolved references when the caller has already computed them
  * @throws {TypeError} when a generated reference does not resolve to a target row
@@ -1733,7 +1981,7 @@ export function assertRelationshipIntegrity(
  * published as written and reported as `supplied`; every generated reference must resolve.
  *
  * @param graph - Service schema.
- * @param resources - Final rows by entity set.
+ * @param resources - The merged rows by entity set (see `preserveAuthoredRows`).
  * @param existingData - Rows the caller supplied, by entity set.
  * @returns The unresolved references, in relationship and row order.
  */
@@ -1749,17 +1997,18 @@ export function relationshipIntegrityFailures(
         targetRows: number;
     }> = [];
     for (const relationship of generationRelationships(graph)) {
-        const targetRows = authoritativeTargetRows(graph, relationship, resources, existingData) ?? [];
+        const targetRows = [
+            ...mergedRows(relationship.toEntitySet, resources, existingData),
+            ...suppliedContainedRows(graph, relationship.toEntitySet, existingData)
+        ];
         const suppliedRows = authoredRows(existingData[relationship.fromEntitySet]);
         for (const [rowIndex, sourceRow] of (resources[relationship.fromEntitySet] ?? []).entries()) {
-            const sourceValues = relationship.mappings.map(({ sourceProperty }) => sourceRow[sourceProperty]);
-            // A row without the reference properties, like one with null values, references nothing
-            if (sourceValues.every((value) => value === null || value === undefined)) {
+            if (refersToNothing(relationship, sourceRow)) {
                 continue;
             }
             const resolved = targetRows.some((targetRow) =>
                 relationship.mappings.every(({ sourceProperty, targetProperty }) =>
-                    sameJsonValue(sourceRow[sourceProperty], targetRow[targetProperty])
+                    sameValue(sourceRow[sourceProperty], targetRow[targetProperty])
                 )
             );
             if (!resolved) {
@@ -1768,7 +2017,7 @@ export function relationshipIntegrityFailures(
                 const supplied =
                     rowIndex < suppliedRows.length &&
                     relationship.mappings.every(({ sourceProperty }) =>
-                        sameJsonValue(suppliedRows[rowIndex][sourceProperty] ?? null, sourceRow[sourceProperty] ?? null)
+                        sameValue(suppliedRows[rowIndex][sourceProperty] ?? null, sourceRow[sourceProperty] ?? null)
                     );
                 failures.push({ relationship, rowIndex, supplied, targetRows: targetRows.length });
             }
@@ -1920,11 +2169,8 @@ function columnsReadByOthers(graph: SchemaGraph, entity: SchemaEntity): Map<stri
             mappings.forEach(({ targetProperty }) => read.set(targetProperty, { readBy: 'reference', constants: [] }));
         }
     }
-    for (const owner of graph.entities.flatMap(({ properties }) => properties)) {
-        if (owner.links?.valueListCollection !== entity.entitySetName) {
-            continue;
-        }
-        for (const { direction, valueListProperty, constant } of owner.links.valueListParameters ?? []) {
+    for (const owner of valueListOwners(graph).get(entity.entitySetName) ?? []) {
+        for (const { direction, valueListProperty, constant } of owner.links?.valueListParameters ?? []) {
             // A display-only column is shown beside the value, never read into the owner.
             if (valueListProperty === undefined || (direction === 'DisplayOnly' && constant === undefined)) {
                 continue;
@@ -1996,7 +2242,8 @@ type RelationshipsBySource = Map<string, SchemaGraph['relationships'][number][]>
  * whose key takes a part from its parent publishes the rows that take the new parents first (see
  * `relationshipSearchStarts`). The parts it takes stay aligned with the parent's planned keys, and so do parts another set references, whose
  * references are planned against them. Its other own parts move: they continue across runs as they do within one,
- * rather than repeat the earlier run's own key parts (and their texts) under the new parents.
+ * rather than repeat the earlier run's own key parts (and their texts) under the new parents. So do the own parts of a
+ * contained set, whose earlier rows stay in the caller's containers and need no stand-ins.
  *
  * @param graph - Service schema.
  * @param entity - The entity.
@@ -2023,10 +2270,20 @@ export function keyPartsAtPosition(graph: SchemaGraph, entity: SchemaEntity): Re
                     (toEntitySet === entity.entitySetName && isKey(targetProperty))
             )
     );
-    if (toMany || !keys.some(({ name }) => assigned.has(name))) {
+    if (toMany || (!entity.containedBy && !keys.some(({ name }) => assigned.has(name)))) {
         return new Set();
     }
     return new Set(keys.filter(({ name }) => !assigned.has(name) && !referenced.has(name)).map(({ name }) => name));
+}
+
+/** What every row of an entity set shares. */
+interface RowPlan {
+    /** Key ordinal of a row, by key property name. */
+    ordinals: ReadonlyMap<string, (rowIndex: number) => number>;
+    /** The fields that hold the text of a code. */
+    textsOfCodes: ReadonlySet<string>;
+    /** How another entity set reads a column, by property name. */
+    readByOthers: ReadonlyMap<string, ReadColumn>;
 }
 
 /**
@@ -2036,7 +2293,7 @@ export function keyPartsAtPosition(graph: SchemaGraph, entity: SchemaEntity): Re
  * @param context - The generation context.
  * @param target - The requested resource.
  * @param entity - Its entity.
- * @param ordinals - Key ordinal of a row, by key property name.
+ * @param plan - What every row of the entity set shares.
  * @param position - The row's position in its entity set, after the rows already there; it draws the other values.
  * @param keyIndexOf - Where a key property is drawn and its planned ordinal read (see `keyPartsAtPosition`).
  * @returns The row.
@@ -2045,11 +2302,12 @@ function initialRow(
     context: DeterministicGenerationContext,
     target: MockDataTarget,
     entity: SchemaEntity,
-    ordinals: ReadonlyMap<string, (rowIndex: number) => number>,
+    plan: RowPlan,
     position: number,
     keyIndexOf: (propertyName: string) => number
 ): Record<string, JsonValue> {
     const { options, classifications, conceptBank, generationProfiles, valueTiers } = context;
+    const { ordinals, textsOfCodes, readByOthers } = plan;
     const seed = options.seed ?? 1;
     const contextAt = (index: number): SemanticRowContext =>
         semanticRowContext(
@@ -2073,13 +2331,13 @@ function initialRow(
         keyContexts.set(index, drawn);
         return drawn;
     };
-    const textsOfCodes = textOfCodeProperties(context.graph, entity);
-    const readByOthers = columnsReadByOthers(context.graph, entity);
     return Object.fromEntries(
         entity.properties.map((property) => {
             const decision = classifications.get(semanticPropertyKey(entity.entitySetName, property.name));
             const bank =
-                decision?.source === 'concept' && decision.concept ? conceptBank?.(decision.concept.id) : undefined;
+                decision?.source === 'concept' && decision.concept && stringFacets(property).period === undefined
+                    ? conceptBank?.(decision.concept.id)
+                    : undefined;
             const drawAt = property.isKey ? keyIndexOf(property.name) : position;
             const fromConcept = bank ? conceptValue(bank, entity, property, drawAt, seed) : undefined;
             // The text of a code takes a concept value only when it holds a word, not a bare code (`0004`).
@@ -2123,14 +2381,17 @@ function generateTargetRows(
 ): Array<Record<string, JsonValue>> {
     const { options, diagnostics, valueTiers } = context;
     const { rows: requestedRows, standIns } = appendedRowCount(context, target, entity);
+    // The earlier rows of a contained entity stay in the caller's containers; its new rows continue after them.
+    const heldRows = suppliedContainedRows(context.graph, target.name, context.existingData).length;
     const plannedKeys = keyPlan(
         entity,
-        requestedRows,
+        requestedRows + heldRows,
         context.generationProfiles,
         context.classifications,
         descriptiveKeyNames(context.graph, entity),
         options.seed ?? 1,
-        options.sampleDataset
+        options.sampleDataset,
+        context.dateWindow
     );
     // Independent contained keys identify rows within a parent. The placement pass checks those tuples
     // after assigning parents, so a finite key domain can be reused across different parents.
@@ -2139,7 +2400,8 @@ function generateTargetRows(
         !context.graph.relationships.some(
             ({ fromEntitySet, toEntitySet }) => fromEntitySet === target.name || toEntitySet === target.name
         );
-    const rowCount = scopedKeys && plannedKeys.rowCount > 0 ? requestedRows : plannedKeys.rowCount;
+    const rowCount =
+        scopedKeys && plannedKeys.rowCount > 0 ? requestedRows : Math.min(requestedRows, plannedKeys.rowCount);
     if (rowCount < requestedRows) {
         diagnostics.push(
             Object.freeze({
@@ -2153,8 +2415,12 @@ function generateTargetRows(
     const reconciledProperties = new Set<string>();
     // Values are drawn at positions after the rows already in the set. The rows an earlier run added took the
     // positions before, so a run that adds to them draws new values rather than the same ones again.
-    const firstPosition = authoredRows(context.existingData[target.name]).length;
-    const atPosition = keyPartsAtPosition(context.graph, entity);
+    const firstPosition = authoredRows(context.existingData[target.name]).length + heldRows;
+    // A contained key domain without room for the held keys too is reused from its start: other containers hold them.
+    const atPosition =
+        heldRows > 0 && plannedKeys.rowCount < requestedRows + heldRows
+            ? new Set<string>()
+            : keyPartsAtPosition(context.graph, entity);
     const keyIsAssigned = generationRelationships(context.graph).some(
         ({ fromEntitySet, mappings }) =>
             fromEntitySet === entity.entitySetName &&
@@ -2164,9 +2430,14 @@ function generateTargetRows(
     );
     // A row is drawn at its key index throughout: moving the new rows first permutes the rows and nothing else.
     const drawIndex = appendedKeyIndex(rowCount, keyIsAssigned ? 0 : standIns);
+    const rowPlan: RowPlan = {
+        ordinals: plannedKeys.ordinals,
+        textsOfCodes: textOfCodeProperties(context.graph, entity),
+        readByOthers: columnsReadByOthers(context.graph, entity)
+    };
     const rows = Array.from({ length: rowCount }, (_unused, rowIndex) => {
         const drawnAt = drawIndex(rowIndex);
-        return initialRow(context, target, entity, plannedKeys.ordinals, firstPosition + drawnAt, (propertyName) =>
+        return initialRow(context, target, entity, rowPlan, firstPosition + drawnAt, (propertyName) =>
             atPosition.has(propertyName) ? firstPosition + drawnAt : drawnAt
         );
     });
@@ -2174,7 +2445,7 @@ function generateTargetRows(
         entity,
         rows,
         options.seed ?? 1,
-        new Set(entity.properties.filter(isKeyOrEnumerated).map(({ name }) => name)),
+        coherenceFixedNames(context.graph, entity),
         inferredCoherenceRules(
             target.name,
             options.syntheticScenario?.coherence?.[target.name],
@@ -2286,7 +2557,20 @@ function assignSourceRelationships(
 ): Array<Record<string, JsonValue>> {
     const sourceName = sourceEntity.entitySetName;
     const existingRows = authoredRows(context.existingData[sourceName]);
-    const domains = relationships.map((relationship) => {
+    const references = relationships.map(({ mappings, toEntitySet }) => {
+        const fields = sourceEntity.properties.filter(({ name }) =>
+            mappings.some(({ sourceProperty }) => sourceProperty === name)
+        );
+        const assignsKey = fields.some(({ isKey }) => isKey);
+        const standardCodes = mappings.every(({ targetProperty }) =>
+            semanticRoleIsStandardCode(
+                context.classifications.get(semanticPropertyKey(toEntitySet, targetProperty))?.role
+            )
+        );
+        return { fields, target: toEntitySet, assignsKey, fixed: assignsKey || standardCodes };
+    });
+    const offsets = siblingOffsets(references);
+    const domains = relationships.map((relationship, index) => {
         const suppliedParents = authoredRows(context.existingData[relationship.toEntitySet]);
         return indexedRelationshipDomain(
             relationshipAssignmentCandidates(
@@ -2298,9 +2582,8 @@ function assignSourceRelationships(
             suppliedParents.length > 0
                 ? relationshipAssignmentCandidates(relationship, suppliedParents, sourceEntity)
                 : [],
-            relationship.mappings.some(({ sourceProperty }) =>
-                sourceEntity.properties.some(({ isKey, name }) => isKey && name === sourceProperty)
-            )
+            references[index].assignsKey,
+            offsets[index]
         );
     });
     const budget: RelationshipSearchBudget = { steps: 0, exhausted: false };
@@ -2308,12 +2591,12 @@ function assignSourceRelationships(
     // A keyless resource has no key to keep unique: every row's signature would be the same.
     const uniqueKeys = keys.length > 0;
     const seenKeys = new Set<string>();
-    const searchOrder = relationshipSearchOrder(domains);
+    const searchGroups = relationshipSearchGroups(domains, keys);
     const candidateRows = baseRows;
     const searchStarts = relationshipSearchStarts(sourceEntity, relationships, existingRows, candidateRows);
     const resolvedRows = candidateRows.flatMap((baseRow, rowIndex) => {
         const start = searchStarts[rowIndex];
-        const assignment = findCompatibleRelationshipAssignment(searchOrder, start, budget, (candidate) => {
+        const assignment = findCompatibleRelationshipAssignment(searchGroups, start, budget, (candidate) => {
             const candidateRow = { ...baseRow, ...candidate };
             return !uniqueKeys || !seenKeys.has(keySignature(keys, candidateRow));
         });
@@ -2352,56 +2635,75 @@ function assignSourceRelationships(
             target: sourceName
         });
     }
-    return acyclicSelfReferences(sourceEntity, relationships, resolvedRows);
+    return acyclicSelfReferences(context, sourceEntity, relationships, resolvedRows);
 }
 
 /**
  * Give every row of a self-referencing set an earlier row as its parent, so the hierarchy has no cycles; the first row
- * is the root. A key reference, a shared property or a parent value that does not fit keeps its assignment.
+ * is the root. A field of the reference that is a key part, or that another relationship assigns too, keeps its value:
+ * the parent is an earlier row that agrees in it, as a node and its parent belong to one hierarchy, and a row without
+ * such a row is a root. A parent value that does not fit keeps its assignment. Published rows refer to published rows
+ * only, and come first where a key tells them apart.
  *
+ * @param context - The generation context.
  * @param sourceEntity - The entity of the rows.
  * @param relationships - The relationships the rows hold.
  * @param rows - The rows with their assigned references.
  * @returns The rows, each self-reference pointing to an earlier row.
  */
 function acyclicSelfReferences(
+    context: DeterministicGenerationContext,
     sourceEntity: SchemaEntity,
     relationships: ReadonlyArray<SchemaRelationship>,
     rows: Array<Record<string, JsonValue>>
 ): Array<Record<string, JsonValue>> {
+    const name = sourceEntity.entitySetName;
+    const selfReferences = relationships.filter(
+        ({ fromEntitySet, toEntitySet, mappings }) =>
+            fromEntitySet === name && toEntitySet === name && mappings.length > 0
+    );
+    if (selfReferences.length === 0) {
+        return rows;
+    }
     const properties = new Map(sourceEntity.properties.map((property) => [property.name, property]));
-    let result = rows;
-    for (const relationship of relationships) {
-        if (
-            relationship.fromEntitySet !== sourceEntity.entitySetName ||
-            relationship.toEntitySet !== sourceEntity.entitySetName ||
-            relationship.mappings.length === 0
-        ) {
+    const published = new Set(publishedRows(context.graph, name, { [name]: rows }, context.existingData));
+    // Without a key the published rows are told by their place, so they keep it.
+    const hasKey = sourceEntity.properties.some(({ isKey }) => isKey);
+    let result = hasKey
+        ? [...rows.filter((row) => published.has(row)), ...rows.filter((row) => !published.has(row))]
+        : rows;
+    const publication = result.map((row) => published.has(row));
+    for (const relationship of selfReferences) {
+        const isKept = ({ sourceProperty }: SchemaRelationship['mappings'][number]): boolean =>
+            properties.get(sourceProperty)?.isKey !== false ||
+            relationships.some(
+                (other) => other !== relationship && other.mappings.some((own) => own.sourceProperty === sourceProperty)
+            );
+        const kept = relationship.mappings.filter(isKept);
+        const free = relationship.mappings.filter((mapping) => !isKept(mapping));
+        if (free.length === 0) {
             continue;
         }
-        const referencing = relationship.mappings.map(({ sourceProperty }) => properties.get(sourceProperty));
-        const shared = relationships.some(
-            (other) =>
-                other !== relationship &&
-                other.mappings.some(({ sourceProperty }) =>
-                    relationship.mappings.some((own) => own.sourceProperty === sourceProperty)
-                )
-        );
-        if (shared || referencing.some((property) => property === undefined || property.isKey)) {
-            continue;
-        }
-        const nullable = referencing.every((property) => property?.nullable === true);
-        const current = result;
-        const rewritten = current.map((row, index) => {
+        const nullable = free.every(({ sourceProperty }) => properties.get(sourceProperty)?.nullable === true);
+        // The earlier rows by what a child must agree with.
+        const earlier = new Map<string, Array<Record<string, JsonValue>>>();
+        const rewritten = result.map((row, index) => {
+            const [wanted, offered] = (['sourceProperty', 'targetProperty'] as const).map((end) =>
+                JSON.stringify([publication[index], ...kept.map((mapping) => row[mapping[end]])])
+            );
+            // A mandatory reference makes the root its own parent, which only a row that agrees with itself can be.
+            const candidates = earlier.get(wanted) ?? (nullable || wanted !== offered ? [] : [row]);
             // A binary tree over the row order: row i's parent is row (i - 1) / 2, always an earlier row.
-            const root = nullable ? undefined : row;
-            const parent = index === 0 ? root : current[Math.floor((index - 1) / 2)];
-            const values = relationship.mappings.map(
+            const parent = candidates[Math.floor((candidates.length - 1) / 2)];
+            const alike = earlier.get(offered) ?? [];
+            alike.push(row);
+            earlier.set(offered, alike);
+            const values = free.map(
                 ({ sourceProperty, targetProperty }) =>
                     [sourceProperty, parent ? parent[targetProperty] : null] as const
             );
-            return values.every(([name, value]) => {
-                const property = properties.get(name);
+            return values.every(([propertyName, value]) => {
+                const property = properties.get(propertyName);
                 return property !== undefined && value !== undefined && propertyValueIsValid(property, value);
             })
                 ? { ...row, ...Object.fromEntries(values) }
@@ -2496,7 +2798,7 @@ function applyFinalCoherence(
                 relationship.mappings.map(({ sourceProperty }) => sourceProperty)
             )
         );
-        entity.properties.filter(isKeyOrEnumerated).forEach(({ name }) => relationshipProperties.add(name));
+        coherenceFixedNames(context.graph, entity).forEach((name) => relationshipProperties.add(name));
         resources[resourceName] = applySemanticCoherence(
             entity,
             rows,
@@ -2557,8 +2859,9 @@ function freezeValidatedResources(
  * @param classifications - Planned semantic roles by `EntitySet.Property`.
  * @param existingData - The caller's own rows by entity set.
  * @param conceptBank - Resolves the value bank of a routed concept.
- * @returns The frozen rows, the diagnostics and the tier of every cell.
- * @throws {TypeError} when a generated value or key tuple violates the schema, or a relationship is broken
+ * @returns The frozen rows, not yet merged with the caller's (see `preserveAuthoredRows`), the diagnostics and the tier
+ * of every cell.
+ * @throws {TypeError} when a generated value or key tuple violates the schema
  */
 export function generateDeterministicResources(
     graph: SchemaGraph,
@@ -2576,7 +2879,15 @@ export function generateDeterministicResources(
         existingData,
         conceptBank,
         entities,
-        generationProfiles: withSharedKeyRoles(relationshipKeyProfiles(graph), classifications),
+        generationProfiles: withKeyIntervals(
+            graph,
+            withSharedKeyRoles(relationshipKeyProfiles(graph), classifications),
+            compileTemporalPlan(
+                graph,
+                options.syntheticScenario?.temporalConstraints,
+                options.syntheticScenario?.coherence
+            ).constraints
+        ),
         dateWindow: createDateWindow(options.referenceDate, options.windowYears),
         valueTiers: new Map(),
         diagnostics: []
@@ -2598,7 +2909,6 @@ export function generateDeterministicResources(
             retagValueTier(context.valueTiers, relationship.fromEntitySet, sourceProperty, VALUE_TIER.structural);
         }
     }
-    assertRelationshipIntegrity(graph, frozenResources, existingData);
     return Object.freeze({
         resources: frozenResources,
         diagnostics: Object.freeze(context.diagnostics),

@@ -9,7 +9,7 @@ import {
 } from '../spec/odata.js';
 import { capCodeListField } from './cap-code-lists.js';
 import { semanticPropertyKey } from './classifier.js';
-import { routedRoleCompatibility, semanticRoleDefinition } from './role-registry.js';
+import { routedRoleCompatibility, semanticRoleDefinition, semanticRoleIsStandardCode } from './role-registry.js';
 import { semanticRules, type WordLexicalRule } from './rule-store.js';
 import { identifierTokens } from '../naming.js';
 
@@ -61,16 +61,15 @@ function wordRuleMatches(
     tokens: ReadonlyArray<string>,
     primitiveType: SchemaProperty['primitiveType']
 ): boolean {
-    const words = new Set(tokens);
     const last = tokens.at(-1);
-    const groupsMatch = rule.adjacent
-        ? tokens.some((_, start) => rule.all.every((group, offset) => group.has(tokens[start + offset] ?? '')))
-        : rule.all.every((group) => has(words, ...group));
+    const holdsOneOf = (words: ReadonlySet<string>): boolean => tokens.some((token) => words.has(token));
     return (
         (rule.primitiveTypes === undefined || rule.primitiveTypes.has(primitiveType)) &&
         (rule.lastWord === undefined || (last !== undefined && rule.lastWord.has(last))) &&
-        groupsMatch &&
-        !has(words, ...rule.none)
+        (rule.adjacent
+            ? tokens.some((_, start) => rule.all.every((group, offset) => group.has(tokens[start + offset] ?? '')))
+            : rule.all.every(holdsOneOf)) &&
+        !holdsOneOf(rule.none)
     );
 }
 
@@ -687,7 +686,7 @@ export function arbitrateSemanticClassifications(
     }
     acceptConcepts(graph, learned, resolved);
     alignUnitDimensions(graph, learned, resolved);
-    alignReferencedUnitKeys(graph, resolved);
+    alignReferencedCodeKeys(graph, resolved);
     return resolved;
 }
 
@@ -823,32 +822,63 @@ function acceptConcepts(
 const UNIT_ROLES: ReadonlySet<string> = new Set(['unit_of_measure', ...Object.values(UNIT_ROLE_OF_MEASURE)]);
 
 /**
- * Give a key without a role, referenced from unit fields, their unit role when all references agree.
+ * Every field a relationship or a value list lets refer to another field, with the field it refers to.
+ *
+ * @param graph schema graph
+ * @returns the pairs of semantic keys
+ */
+function fieldReferences(graph: SchemaGraph): Array<{ source: string; target: string }> {
+    const related = graph.relationships.flatMap(({ fromEntitySet, toEntitySet, mappings }) =>
+        mappings.map(({ sourceProperty, targetProperty }) => ({
+            source: semanticPropertyKey(fromEntitySet, sourceProperty),
+            target: semanticPropertyKey(toEntitySet, targetProperty)
+        }))
+    );
+    const listed = graph.entities.flatMap(({ entitySetName, properties }) =>
+        properties.flatMap(({ links }) =>
+            (links?.valueListParameters ?? []).flatMap(({ direction, localProperty, valueListProperty }) =>
+                links?.valueListCollection && direction !== 'DisplayOnly' && localProperty && valueListProperty
+                    ? [
+                          {
+                              source: semanticPropertyKey(entitySetName, localProperty),
+                              target: semanticPropertyKey(links.valueListCollection, valueListProperty)
+                          }
+                      ]
+                    : []
+            )
+        )
+    );
+    return [...related, ...listed];
+}
+
+/**
+ * Give a key without a role the role of the fields that refer to it when those agree on one unit or other standard
+ * code. A unit needs one such field; a country or a currency, whose word also names what belongs to it (a country's
+ * chart of accounts), needs half of the referring fields.
  *
  * @param graph schema graph
  * @param resolved arbitrated decisions, updated in place
  */
-function alignReferencedUnitKeys(graph: SchemaGraph, resolved: Map<string, SemanticClassification>): void {
+function alignReferencedCodeKeys(graph: SchemaGraph, resolved: Map<string, SemanticClassification>): void {
     const referencing = new Map<string, Set<string>>();
-    for (const { fromEntitySet, toEntitySet, mappings } of graph.relationships) {
-        for (const { sourceProperty, targetProperty } of mappings) {
-            const role = resolved.get(semanticPropertyKey(fromEntitySet, sourceProperty))?.role;
-            const target = semanticPropertyKey(toEntitySet, targetProperty);
-            if (role !== undefined && UNIT_ROLES.has(role)) {
-                referencing.set(target, (referencing.get(target) ?? new Set()).add(role));
-            }
-        }
+    for (const { source, target } of fieldReferences(graph)) {
+        referencing.set(target, (referencing.get(target) ?? new Set()).add(source));
     }
+    const codeRole = (source: string): string[] => {
+        const role = resolved.get(source)?.role;
+        return role !== undefined && (UNIT_ROLES.has(role) || semanticRoleIsStandardCode(role)) ? [role] : [];
+    };
     for (const entity of graph.entities) {
         for (const key of entity.properties.filter(({ isKey }) => isKey)) {
             const target = semanticPropertyKey(entity.entitySetName, key.name);
-            const roles = referencing.get(target);
-            const decision = resolved.get(target);
-            const [role] = roles ?? [];
+            const sources = [...(referencing.get(target) ?? [])];
+            const held = sources.flatMap(codeRole);
+            const [role] = held;
             if (
-                roles?.size === 1 &&
                 role &&
-                decision?.role === 'unknown' &&
+                new Set(held).size === 1 &&
+                (UNIT_ROLES.has(role) || held.length * 2 >= sources.length) &&
+                resolved.get(target)?.role === 'unknown' &&
                 routedRoleCompatibility(role, key) === 'compatible'
             ) {
                 resolved.set(target, acceptedClassification(role, 'metadata'));

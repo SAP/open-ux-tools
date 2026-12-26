@@ -6,7 +6,7 @@ import type {
     MockDataRow,
     MockDataTarget
 } from '../types.js';
-import { generatedRowFlags } from './authored.js';
+import { authoredRows, generatedRowFlags } from './authored.js';
 import { keySignature } from './rows.js';
 
 type Resources = Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
@@ -39,6 +39,34 @@ export function containedTargets(graph: SchemaGraph, targets: ReadonlyArray<Mock
         }
     }
     return contained;
+}
+
+/**
+ * The rows of a contained entity that the caller's container rows hold, at any depth. Supplied rows may hold anything
+ * under a navigation; what is no row is left out.
+ *
+ * @param graph - Service schema.
+ * @param entitySetName - The containment path of a contained entity, or an entity set.
+ * @param existingData - The caller's existing rows.
+ * @returns The contained rows; none for an entity set.
+ */
+export function suppliedContainedRows(
+    graph: SchemaGraph,
+    entitySetName: string,
+    existingData: Readonly<Record<string, ExistingMockData>>
+): MockDataRow[] {
+    const containment = graph.entities.find((entity) => entity.entitySetName === entitySetName)?.containedBy;
+    if (!containment) {
+        return [];
+    }
+    const containers = [
+        ...authoredRows(existingData[containment.entitySetName]),
+        ...suppliedContainedRows(graph, containment.entitySetName, existingData)
+    ];
+    return containers.flatMap((row) => {
+        const held = row[containment.navigation];
+        return (Array.isArray(held) ? held : [held]).filter(isRow);
+    });
 }
 
 /** The properties a contained row copies from its container, and whether a declared constraint links them. */

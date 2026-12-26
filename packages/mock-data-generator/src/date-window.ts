@@ -14,6 +14,9 @@ export interface DateWindow {
     readonly days: number;
 }
 
+/** The last year a date may fall in: OData dates have four-digit years. */
+export const LAST_YEAR = 9999;
+
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/u;
 const MILLISECONDS_PER_DAY = 86_400_000;
 
@@ -55,9 +58,9 @@ export function validateDateWindowOptions(referenceDate: unknown, windowYears: u
             t('options.windowYears', { maximum: MAX_WINDOW_YEARS })
         );
     }
-    // OData dates have four-digit years: the window's last day may be 9999-12-31 at the latest.
+    // The window's last day may be 9999-12-31 at the latest.
     const lastDay = new Date(Date.UTC(start.year + years, start.month, start.day) - MILLISECONDS_PER_DAY);
-    if (lastDay.getUTCFullYear() > 9999) {
+    if (lastDay.getUTCFullYear() > LAST_YEAR) {
         throw new MockGenError(MOCKGEN_ERROR_CODE.REQUEST_INVALID, t('options.dateWindowEnd'));
     }
 }

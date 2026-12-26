@@ -3,13 +3,15 @@ import { packagedBanks } from '../semantics/bank-store.js';
 import { identifierTokens } from '../naming.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRules } from '../semantics/rule-store.js';
+import { writtenPeriod } from '../spec/calendar-periods.js';
+import { stringFacets } from '../spec/facets.js';
 import { VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
 import type { ExistingMockData, JsonValue, MockDataRow, SemanticClassification } from '../types.js';
 import { authoredRows, generatedRowFlags, valueListDomains } from './authored.js';
 import { displayName } from './code-list-metadata.js';
 import { propertyValueIsValid } from './constraints.js';
 import { protectedPropertyNames } from './rows.js';
-import { effectiveValueListParameters } from './value-list-context.js';
+import { effectiveValueListParameters, valueListOwners } from './value-list-context.js';
 
 /** A code and the field that holds its text. */
 export interface CodeTextPair {
@@ -26,7 +28,7 @@ const VALUE_HELP_TERM_SUFFIXES: ReadonlyArray<string> = [
 ];
 
 /** The types a code is written in. */
-const CODE_TYPES: ReadonlySet<PrimitiveType> = new Set<PrimitiveType>(['string', 'int']);
+const CODE_TYPES: ReadonlySet<PrimitiveType> = new Set<PrimitiveType>(['string', 'int', 'guid', 'bool']);
 
 /**
  * A field name as one lower-case run of letters and digits, so `Payment_Group` and `PaymentGroup` compare equal.
@@ -71,9 +73,8 @@ function isTextSibling(code: SchemaProperty, text: SchemaProperty): boolean {
 const pairCache = new WeakMap<SchemaEntity, ReadonlyArray<CodeTextPair>>();
 
 /**
- * The codes of an entity and the fields holding their texts: the string field a `Common.Text` or `sap:text`
- * annotation of a string or integer code names, or else a string sibling named as a string code followed by
- * a text word.
+ * The codes of an entity and the fields holding their texts: the string field a `Common.Text` or `sap:text` annotation
+ * of a code names, or else a string sibling named as a string code followed by a text word.
  *
  * @param entity the entity
  * @returns the pairs, at most one per code
@@ -142,16 +143,10 @@ export function codeFormProperties(entity: SchemaEntity): ReadonlySet<string> {
  * @returns true for a value-list code
  */
 function isValueListCode(graph: SchemaGraph, entity: SchemaEntity, code: SchemaProperty): boolean {
-    return graph.entities.some((owner) =>
-        owner.properties.some(
-            (field) =>
-                field.links?.valueListCollection === entity.entitySetName &&
-                ((field.links.valueListMappings ?? []).some(
-                    ({ valueListProperty }) => valueListProperty === code.name
-                ) ||
-                    effectiveValueListParameters(field).some(
-                        ({ valueListProperty }) => valueListProperty === code.name
-                    ))
+    const owners = valueListOwners(graph).get(entity.entitySetName) ?? [];
+    return owners.some((field) =>
+        [...(field.links?.valueListMappings ?? []), ...effectiveValueListParameters(field)].some(
+            ({ valueListProperty }) => valueListProperty === code.name
         )
     );
 }
@@ -211,13 +206,42 @@ function recordName(role: string | undefined, code: string, locale: string): str
 }
 
 /**
- * A code value as the key of its texts: a non-empty string or a finite number, in its string form.
+ * The fields of an entity that hold the text of a declared date or period, which follows from the period alone.
+ *
+ * @param entity the entity
+ * @returns the text field names
+ */
+export function periodTextNames(entity: SchemaEntity): ReadonlySet<string> {
+    return new Set(
+        codeTextPairs(entity)
+            .filter(({ code }) => stringFacets(code).period !== undefined)
+            .map(({ text }) => text.name)
+    );
+}
+
+/**
+ * The text of a code that is a declared date or period: the period as a reader sees it, or as an English one does where
+ * the locale writes it longer than the field.
+ *
+ * @param pair the code and its text field
+ * @param code the code
+ * @param locale display locale
+ * @returns the text, or undefined for any other code and for a field too short for both
+ */
+function periodName(pair: CodeTextPair, code: string, locale: string): string | undefined {
+    const { period } = stringFacets(pair.code);
+    const names = period === undefined ? [] : [locale, 'en'].map((language) => writtenPeriod(period, code, language));
+    return names.find((name) => name !== undefined && name.length <= (pair.text.maxLength ?? name.length));
+}
+
+/**
+ * A code value as the key of its texts: a non-empty string, a finite number or a truth value, in its string form.
  *
  * @param value cell value
  * @returns the key, or undefined when the cell holds no code
  */
 function codeKey(value: JsonValue | undefined): string | undefined {
-    if (typeof value === 'number' && Number.isFinite(value)) {
+    if (typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))) {
         return String(value);
     }
     return typeof value === 'string' && value !== '' ? value : undefined;
@@ -395,8 +419,8 @@ function nameFrom(sites: ReadonlyArray<PairSite>, known: KnownTexts, source: Tex
 }
 
 /**
- * The text of every code without a fixed text: its record name or its first generated text. A code with
- * neither keeps what it holds.
+ * The text of every code without a fixed text: the date or period it is, its record name or its first generated text.
+ * A code with none of them keeps what it holds.
  *
  * @param input the reconciliation
  * @param sites the pair sites
@@ -416,6 +440,7 @@ function completeTexts(input: CodeTextReconciliation, sites: ReadonlyArray<PairS
         ({ entity, pair }, _row, code) => {
             const textRole = roleOf(entity, pair.text);
             return (
+                periodName(pair, code, locale) ??
                 recordName(roleOf(entity, pair.code), code, locale) ??
                 recordName(textRole === undefined ? undefined : codeRoleNamedBy.get(textRole), code, locale)
             );

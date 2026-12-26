@@ -13,7 +13,7 @@ import type {
     SchemaStructuredProperty,
     SchemaValueListParameter
 } from './graph.js';
-import { inheritedNameSkipReason, valueListParameterDirection } from './graph.js';
+import { inheritedNameSkipReason, valueListParameterDirection, withMappedDisplayColumns } from './graph.js';
 import { MAX_CONTAINED_ENTITIES } from '../limits.js';
 import { compareCodePoints } from '../ordering.js';
 import { errorMessage, isRecord } from '../guards.js';
@@ -211,7 +211,7 @@ function metadataLinks(
     )?.String;
     const parameters = valueListPropertyValues.find((propertyValue) => propertyValue.Property === 'Parameters');
     const parameterRecords = asArray(isRecord(parameters?.Collection) ? parameters.Collection.Record : undefined);
-    const valueListParameters: SchemaValueListParameter[] = parameterRecords.map(valueListParameter);
+    const valueListParameters = withMappedDisplayColumns(parameterRecords.map(valueListParameter));
     const valueListMappings = valueListParameters.flatMap(({ localProperty, valueListProperty }) =>
         localProperty && valueListProperty ? [{ localProperty, valueListProperty }] : []
     );

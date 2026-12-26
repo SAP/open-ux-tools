@@ -83,3 +83,40 @@ describe('self-referencing entity sets', () => {
         }
     );
 });
+
+describe('supplied rows of a hierarchy whose key has a part its parent reference shares', () => {
+    it.each([
+        { tree: 'CostCenterTree', node: 'CostCenter' },
+        { tree: 'Building', node: 'Room' },
+        { tree: 'Course', node: 'Chapter' },
+        { tree: 'Zek', node: 'Wux' }
+    ])('may hold a $node without a parent in its $tree', async ({ tree, node }) => {
+        // Given nodes keyed by their tree and a name, whose parent is a node of the same tree, and a supplied tree
+        const text = (name: string, nullable: boolean): string =>
+            `<Property Name="${name}" Type="Edm.String" MaxLength="10" Nullable="${nullable}"/>`;
+        const content = `<?xml version="1.0"?><edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="D"><EntityType Name="Node"><Key><PropertyRef Name="${tree}"/><PropertyRef Name="${node}"/></Key>${text(tree, false)}${text(node, false)}${text(`Parent${node}`, true)}<NavigationProperty Name="Superior" Type="D.Node"><ReferentialConstraint Property="${tree}" ReferencedProperty="${tree}"/><ReferentialConstraint Property="Parent${node}" ReferencedProperty="${node}"/></NavigationProperty></EntityType><EntityContainer Name="C"><EntitySet Name="Nodes" EntityType="D.Node"><NavigationPropertyBinding Path="Superior" Target="Nodes"/></EntitySet></EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`;
+        const rows = [
+            { [tree]: 'T1', [node]: 'ROOT', [`Parent${node}`]: null },
+            { [tree]: 'T1', [node]: 'LEAF', [`Parent${node}`]: 'ROOT' }
+        ];
+
+        // When rows are added to them
+        const result = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content },
+                service: { urlPath: '/hierarchy', odataVersion: '4.0' },
+                targets: [{ name: 'Nodes', kind: 'entity-set' }],
+                existingData: {
+                    Nodes: { contributor: { present: false }, initialRows: { source: 'json', present: true, rows } }
+                }
+            },
+            { seed: 1, rowsPerEntity: 5 }
+        );
+
+        // Then the supplied tree is kept, no reference is reported, and no new row is its own parent
+        expect(result.resources.Nodes.slice(0, rows.length)).toEqual(rows);
+        expect(result.resources.Nodes).toHaveLength(rows.length + 5);
+        expect(result.diagnostics.map(({ code }) => code)).not.toContain('SUPPLIED_REFERENCE_UNRESOLVED');
+        expect(result.resources.Nodes.filter((row) => row[`Parent${node}`] === row[node])).toEqual([]);
+    });
+});

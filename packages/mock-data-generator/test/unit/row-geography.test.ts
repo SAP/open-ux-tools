@@ -125,6 +125,66 @@ describe('geography anchored on the row country', () => {
     });
 });
 
+describe('places a value help lists', () => {
+    const list = (
+        field: string,
+        collection: string,
+        parameters: ReadonlyArray<readonly [string, string, string]>
+    ): string =>
+        `<Property Name="${field}" Type="Edm.String" MaxLength="3"><Annotation Term="Common.ValueList"><Record><PropertyValue Property="CollectionPath" String="${collection}"/><PropertyValue Property="Parameters"><Collection>${parameters
+            .map(
+                ([direction, local, column]) =>
+                    `<Record Type="Common.ValueListParameter${direction}"><PropertyValue Property="LocalDataProperty" PropertyPath="${local}"/><PropertyValue Property="ValueListProperty" String="${column}"/></Record>`
+            )
+            .join('')}</Collection></PropertyValue></Record></Annotation></Property>`;
+
+    it.each([
+        { type: 'Contact', country: 'Country', region: 'Region', name: 'RegionName' },
+        { type: 'Warehouse', country: 'SiteCountry', region: 'SiteArea', name: 'SiteAreaName' },
+        { type: 'Vessel', country: 'FlagCountry', region: 'Vr', name: 'Vn' }
+    ])('name a region of the country beside it in a $type', async ({ type, country, region, name }) => {
+        // Given regions whose country comes from a country list, and records that choose a region of their country
+        const request = service(
+            `<EntityType Name="Land"><Key><PropertyRef Name="Code"/></Key><Property Name="Code" Type="Edm.String" MaxLength="3" Nullable="false"/></EntityType>
+<EntityType Name="Region"><Key><PropertyRef Name="Code"/><PropertyRef Name="RegionCountry"/></Key>
+<Property Name="Code" Type="Edm.String" MaxLength="3" Nullable="false"/>
+${list('RegionCountry', 'Lands', [['InOut', 'RegionCountry', 'Code']]).replace('MaxLength="3"', 'MaxLength="3" Nullable="false"')}
+<Property Name="Name" Type="Edm.String" MaxLength="40"/></EntityType>
+<EntityType Name="${type}"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+${list(country, 'Lands', [['InOut', country, 'Code']])}
+${list(region, 'Regions', [
+    ['In', country, 'RegionCountry'],
+    ['InOut', region, 'Code'],
+    ['Out', name, 'Name']
+])}
+<Property Name="${name}" Type="Edm.String" MaxLength="40"/></EntityType>`,
+            `<EntitySet Name="Lands" EntityType="Demo.Land"/><EntitySet Name="Regions" EntityType="Demo.Region"/><EntitySet Name="Records" EntityType="Demo.${type}"/>`,
+            ['Lands', 'Regions', 'Records']
+        );
+
+        // When the service is generated
+        const { resources } = await generateServiceForTesting(
+            request,
+            { mode: 'auto', seed: 1, rowsPerEntity: 10 },
+            routing({
+                Code: 'unknown',
+                RegionCountry: 'country',
+                [country]: 'country',
+                Name: 'region_name',
+                [name]: 'region_name'
+            })
+        );
+
+        // Then the value help and the records name a region of the country each row holds
+        expect(resources.Regions.map((row) => row.Name)).toEqual(
+            resources.Regions.map((row) => locationOf(row.RegionCountry)?.regionName)
+        );
+        expect(resources.Records.map((row) => row[name])).toEqual(
+            resources.Records.map((row) => locationOf(row[country])?.regionName)
+        );
+    });
+});
+
 describe('anchorRowGeography', () => {
     // The country is an ordinary field here, not the end of a reference, so the pass may set it.
     const graph = parseServiceMetadata(

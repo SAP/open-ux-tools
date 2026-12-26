@@ -214,15 +214,15 @@ function typeCompatible(concept: ConceptBank, primitiveType: string): boolean {
  */
 export function matchConcept(
     head: ConceptHead,
-    vector: ReadonlyArray<number>,
+    vector: ArrayLike<number>,
     primitiveType: string
 ): ConceptMatch | undefined {
     if (vector.length !== head.dim) {
         return undefined;
     }
     let norm = 0;
-    for (const entry of vector) {
-        norm += entry * entry;
+    for (let index = 0; index < vector.length; index++) {
+        norm += vector[index] * vector[index];
     }
     norm = Math.sqrt(norm);
     // A vector holding NaN has a NaN norm and is rejected as well.

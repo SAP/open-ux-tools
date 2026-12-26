@@ -43,6 +43,8 @@ export interface SchemaProperty {
     description?: string;
     dataElement?: string;
     enumValues?: ReadonlyArray<SchemaScalar>;
+    /** The `enumValues` are what the supplied rows of its value help hold, not an enumeration the metadata declares. */
+    enumFromValueHelp?: boolean;
     /**
      * A value help without an inline collection (V2 `sap:value-list`): values come from a code list. Kept apart
      * from `annotations`, which feed the classifier.
@@ -52,7 +54,7 @@ export interface SchemaProperty {
      * Facets the field takes from the fields that draw their values from it through a value list
      * (`withInheritedValueListFacets` in `value-help-links.ts`). Kept apart from `annotations`, which feed the classifier.
      */
-    inheritedFacets?: Readonly<{ digits: boolean; upperCase: boolean }>;
+    inheritedFacets?: Readonly<{ digits: boolean; upperCase: boolean; period?: string }>;
     links?: Readonly<{
         text?: string;
         unit?: string;
@@ -86,6 +88,26 @@ export interface SchemaValueListParameter {
     localProperty?: string;
     valueListProperty?: string;
     constant?: SchemaScalar;
+}
+
+/**
+ * The value-list parameters with the display-only ones that name a local property turned into output parameters. The
+ * vocabulary gives a display-only parameter no local property; one that names it shows the column in that field.
+ *
+ * @param parameters the declared parameters
+ * @returns the parameters; a display-only one stays as it is when another parameter maps its field
+ */
+export function withMappedDisplayColumns(
+    parameters: ReadonlyArray<SchemaValueListParameter>
+): ReadonlyArray<SchemaValueListParameter> {
+    const mapped = new Set(
+        parameters.flatMap(({ direction, localProperty }) => (direction === 'DisplayOnly' ? [] : [localProperty]))
+    );
+    return parameters.map((parameter) =>
+        parameter.direction === 'DisplayOnly' && parameter.localProperty && !mapped.has(parameter.localProperty)
+            ? { ...parameter, direction: 'Out' }
+            : parameter
+    );
 }
 
 export interface SchemaStructuredProperty {

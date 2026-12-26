@@ -35,23 +35,21 @@ const request: MockDataServiceRequest = {
 
 function deferredHandle(diagnostics: LearnedRuntimeHandle['diagnostics'] = []): {
     handle: LearnedRuntimeHandle & { dispose: ReturnType<typeof jest.fn> };
+    started: Promise<void>;
     resolve: () => void;
 } {
     const handle = { runtime: {}, diagnostics, dispose: jest.fn(async () => undefined) };
     let resolve: () => void = () => undefined;
-    createLearnedRuntime.mockImplementationOnce(
-        () =>
-            new Promise((done) => {
-                resolve = () => done(handle);
-            })
-    );
-    return { handle, resolve: () => resolve() };
-}
-
-async function untilLoadStarts(): Promise<void> {
-    for (let attempt = 0; attempt < 200 && createLearnedRuntime.mock.calls.length === 0; attempt++) {
-        await new Promise((next) => setImmediate(next));
-    }
+    const loaded = new Promise<LearnedRuntimeHandle>((done) => {
+        resolve = () => done(handle);
+    });
+    const started = new Promise<void>((begin) => {
+        createLearnedRuntime.mockImplementationOnce(() => {
+            begin();
+            return loaded;
+        });
+    });
+    return { handle, started, resolve };
 }
 
 beforeEach(() => {
@@ -66,7 +64,7 @@ describe('MockGen session runtime lifecycle', () => {
         // When two requests start before the load finishes
         const first = generator.generateService(request, { seed: 1, rowsPerEntity: 1 });
         const second = generator.generateService(request, { seed: 2, rowsPerEntity: 1 });
-        await untilLoadStarts();
+        await load.started;
         load.resolve();
         await Promise.all([first, second]);
         // Then exactly one runtime was loaded and it is released once on dispose
@@ -80,7 +78,7 @@ describe('MockGen session runtime lifecycle', () => {
         const generator = await createMockDataGenerator();
         const load = deferredHandle();
         const pending = generator.generateService(request, { seed: 1, rowsPerEntity: 1 });
-        await untilLoadStarts();
+        await load.started;
         // When the session is disposed before the load completes
         const disposed = generator.dispose();
         load.resolve();

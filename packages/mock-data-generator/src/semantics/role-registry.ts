@@ -7,6 +7,7 @@ import {
     ISO_DATETIME_LENGTH,
     ISO_TIME_LENGTH
 } from '../spec/abap.js';
+import { CALENDAR_DATE_FORM, declaredPeriodForm } from '../spec/calendar-periods.js';
 import { packagedBanks } from './bank-store.js';
 import { assertKeys, nonEmptyString, nonEmptyStrings, objectRecord } from './strict-json.js';
 import { canonicalJson, sha256 } from '../hash.js';
@@ -238,6 +239,28 @@ export function semanticRoleDefinition(role: string): SemanticRoleDefinition | u
 }
 
 /**
+ * Whether the values of a role must have a format that is checked, such as a country code or an email address.
+ *
+ * @param role the role name
+ * @returns false for a role whose values only have to fit their field, and for an unknown role
+ */
+export function semanticRoleHasFormat(role: string): boolean {
+    const validator = semanticRoleDefinition(role)?.validator;
+    return validator !== undefined && validator !== 'structural';
+}
+
+/**
+ * Whether the keys of a role are standard codes, such as countries, currencies or units. A field holding one describes
+ * its record, while a field holding any other key refers to a record of its own.
+ *
+ * @param role the role name, if any
+ * @returns true for a role whose keys come from a bank of standard codes
+ */
+export function semanticRoleIsStandardCode(role: string | undefined): boolean {
+    return role !== undefined && semanticRoleDefinition(role)?.keyDomain !== undefined;
+}
+
+/**
  * Whether a role fits a field's type and key status.
  *
  * @param role the role name
@@ -264,22 +287,39 @@ function semanticRoleCompatibility(
 /** Date roles whose values a string column can carry in a fixed-width date format. */
 const STRING_DATE_ROLES: ReadonlySet<string> = new Set(['date', 'datetime', 'start_date', 'end_date']);
 
+/**
+ * Whether a role's provider writes a date into a string column.
+ *
+ * @param role the routed role
+ * @returns true for the date roles
+ */
+export function isStringDateRole(role: string | undefined): boolean {
+    return role !== undefined && STRING_DATE_ROLES.has(role);
+}
+
 type StringDateFormat = 'yyyymmdd' | 'iso-date' | 'yyyymmddhhmmss' | 'iso-datetime';
 
 /**
- * The date format a string column's length implies: 8 `yyyymmdd`, 10 ISO date, 14 `yyyymmddhhmmss`, 19 or more (or
- * no limit) ISO date-time; none for other lengths.
+ * The date format of a string column: `yyyymmdd` when the metadata declares a calendar date, else what the length
+ * implies: 8 `yyyymmdd`, 10 ISO date, 14 `yyyymmddhhmmss`, 19 or more (or no limit) ISO date-time; none for other
+ * lengths.
  *
  * @param property the string column
  * @returns the format, or undefined
  */
 export function stringDateFormat(
-    property: Pick<SchemaProperty, 'primitiveType' | 'maxLength'>
+    property: Pick<SchemaProperty, 'primitiveType' | 'maxLength'> & Partial<Pick<SchemaProperty, 'annotations'>>
 ): StringDateFormat | undefined {
     if (property.primitiveType !== 'string') {
         return undefined;
     }
     const length = property.maxLength;
+    if (
+        (length === undefined || length >= ABAP_DATS_LENGTH) &&
+        property.annotations?.some((annotation) => declaredPeriodForm(annotation) === CALENDAR_DATE_FORM)
+    ) {
+        return 'yyyymmdd';
+    }
     if (length === undefined || length >= ISO_DATETIME_LENGTH) {
         return 'iso-datetime';
     }
@@ -325,7 +365,8 @@ const DATE_OR_DATETIME_COLUMNS: ReadonlySet<SchemaProperty['primitiveType']> = n
  */
 export function routedRoleCompatibility(
     role: string,
-    property: Pick<SchemaProperty, 'primitiveType' | 'isKey' | 'maxLength'>
+    property: Pick<SchemaProperty, 'primitiveType' | 'isKey' | 'maxLength'> &
+        Partial<Pick<SchemaProperty, 'annotations'>>
 ): ReturnType<typeof semanticRoleCompatibility> {
     const compatibility = semanticRoleCompatibility(role, property);
     if (compatibility !== 'incompatible-type' || property.isKey) {

@@ -1,10 +1,11 @@
+import { generateDeterministicResources } from '../../src/generation/deterministic.js';
 import { putInFacetForm } from '../../src/generation/facet-form.js';
 import { assessRealism, REALISM_CHECK } from '../../src/quality/realism.js';
 import type { SchemaGraph, SchemaProperty } from '../../src/schema/graph.js';
 import { inFacetForm, stringFacets } from '../../src/spec/facets.js';
 import { countryNumericCode, ISO_3166_NUMERIC } from '../../src/spec/iso3166.js';
 import { createRequire } from 'node:module';
-import type { MockDataRow } from '../../src/types.js';
+import type { MockDataRow, SemanticClassification } from '../../src/types.js';
 
 const field = (name: string, annotations: SchemaProperty['annotations'], extra: Partial<SchemaProperty> = {}) =>
     ({ name, primitiveType: 'string', nullable: true, isKey: false, annotations, ...extra }) as SchemaProperty;
@@ -132,9 +133,8 @@ describe('putting generated values in facet form', () => {
 });
 
 describe('digit-sequence keys', () => {
-    it('uses every number of the key length, not a ninth of them', async () => {
+    it('uses every number of the key length, not a ninth of them', () => {
         // given a two-digit digit-sequence key, which holds the 90 numbers 10 to 99
-        const { generateDeterministicResources } = await import('../../src/generation/deterministic.js');
         const graph: SchemaGraph = {
             namespace: 'Ms',
             entities: [
@@ -164,4 +164,62 @@ describe('digit-sequence keys', () => {
         expect(new Set(keys).size).toBe(60);
         expect(result.diagnostics.map(({ code }) => code)).not.toContain('ROW_COUNT_REDUCED_UNSATISFIABLE_KEY_DOMAIN');
     });
+
+    it.each([
+        { owner: 'Articles', key: 'NewsId', referencing: 'ArticleTexts' },
+        { owner: 'Pictures', key: 'ImageID', referencing: 'PictureTags' },
+        { owner: 'Groups', key: 'MatchGroupID', referencing: 'GroupRecords' },
+        { owner: 'Qe', key: 'Qk', referencing: 'Qf' }
+    ])(
+        'hold digits in the key of $owner and of $referencing, whichever of them declares it and whatever role it has',
+        ({ owner, key, referencing }) => {
+            for (const declaring of [owner, referencing]) {
+                // given a key that only one of two related sets declares a digit sequence, planned as an identifier
+                const keyOf = (name: string): SchemaProperty =>
+                    field(key, name === declaring ? [{ term: 'Common.IsDigitSequence', value: true }] : [], {
+                        isKey: true,
+                        nullable: false,
+                        maxLength: 10
+                    });
+                const line = field('Line', [], { isKey: true, nullable: false, maxLength: 4 });
+                const graph: SchemaGraph = {
+                    namespace: 'Ms',
+                    entities: [
+                        { name: 'Ma', entitySetName: owner, properties: [keyOf(owner)] },
+                        { name: 'Mb', entitySetName: referencing, properties: [keyOf(referencing), line] }
+                    ],
+                    relationships: [
+                        {
+                            name: 'toOwner',
+                            fromEntitySet: referencing,
+                            toEntitySet: owner,
+                            mappings: [{ sourceProperty: key, targetProperty: key }],
+                            provenance: 'explicit',
+                            confidence: 1
+                        }
+                    ]
+                };
+                const sets = [owner, referencing];
+                const role: SemanticClassification = {
+                    role: 'business_identifier',
+                    source: 'classifier',
+                    confidence: 0.99
+                };
+
+                // when both sets are generated
+                const { resources } = generateDeterministicResources(
+                    graph,
+                    sets.map((name) => ({ name, kind: 'entity-set' as const })),
+                    { rowsPerEntity: 5, seed: 1 },
+                    new Map(sets.map((name) => [`${name}.${key}`, role]))
+                );
+
+                // then every key is a distinct digit sequence, and every reference exists
+                const keys = resources[owner].map((row) => String(row[key]));
+                expect(keys.filter((value) => !/^\d{10}$/u.test(value))).toEqual([]);
+                expect(new Set(keys).size).toBe(5);
+                expect(resources[referencing].filter((row) => !keys.includes(String(row[key])))).toEqual([]);
+            }
+        }
+    );
 });

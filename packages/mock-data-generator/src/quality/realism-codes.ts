@@ -1,6 +1,8 @@
 import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
 import { ownValueSource } from '../schema/value-help-links.js';
 import { semanticRules } from '../semantics/rule-store.js';
+import { CALENDAR_YEAR_FORM } from '../spec/calendar-periods.js';
+import { stringFacets } from '../spec/facets.js';
 import type { JsonValue, MockDataRow } from '../types.js';
 import { propertyNamed, textWords } from './field-words.js';
 import { namesOwnRow } from './realism-references.js';
@@ -36,7 +38,8 @@ function isTextForm(property: SchemaProperty): boolean {
 }
 
 /**
- * Each code has a single text, which is not the code itself when the text field is longer than the code field.
+ * Each code has a single text, which is not the code itself when the text field is longer than the code field, unless
+ * the code is a declared year.
  *
  * @param rows generated rows
  * @param code code property
@@ -59,11 +62,13 @@ function linkedTextFailures(
         const key = JSON.stringify(codeValue);
         textsByCode.set(key, (textsByCode.get(key) ?? new Set()).add(textValue));
     }
+    const mayRepeatCode =
+        (text.maxLength ?? Infinity) <= (code.maxLength ?? 0) || stringFacets(code).period === CALENDAR_YEAR_FORM;
     const failing = pairs
         .filter(
             ([codeValue, textValue]) =>
                 (textsByCode.get(JSON.stringify(codeValue))?.size ?? 0) > 1 ||
-                (textValue === codeValue && (text.maxLength ?? Infinity) > (code.maxLength ?? 0))
+                (textValue === codeValue && !mayRepeatCode)
         )
         .map(([, textValue]) => textValue);
     return { checked: pairs.length, failing };

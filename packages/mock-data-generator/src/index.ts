@@ -34,9 +34,11 @@ import {
 } from './generation/sft.js';
 import {
     authoredRows,
+    completeValueListDomains,
     generatedResources,
     generatedRowFlags,
     preserveAuthoredRows,
+    restoreSuppliedRows,
     withRequestedValueListGrowth
 } from './generation/authored.js';
 import { withholdUnrealisticValues } from './generation/realism-guard.js';
@@ -50,6 +52,7 @@ import { reconcileCodeTexts } from './generation/code-texts.js';
 import { alignReferencedValues } from './generation/referenced-values.js';
 import { alignRecordRows } from './generation/record-rows.js';
 import { putInFacetForm } from './generation/facet-form.js';
+import { alignPeriods } from './generation/period-alignment.js';
 import { validateTemporalPlan } from './generation/temporal-plan.js';
 import { parseServiceMetadata } from './schema/parse-metadata.js';
 import { classifySchema, semanticPropertyKey } from './semantics/classifier.js';
@@ -131,7 +134,7 @@ function fingerprint(value: unknown): string {
     return sha256(canonicalJson(value));
 }
 
-const GENERATOR_LOGIC_VERSION = 54;
+const GENERATOR_LOGIC_VERSION = 55;
 
 /**
  * The tier that wrote most of a property's cells during the first generation sweep.
@@ -508,13 +511,14 @@ function assertAuthoredRowsPreserved(
     request: MockDataServiceRequest,
     result: MockDataGeneratorResult
 ): void {
-    const authoredPreserved = preserveAuthoredRows(graph, result.resources, request.existingData, []);
-    for (const [resourceName, rows] of Object.entries(authoredPreserved)) {
-        const published = result.resources[resourceName] ?? [];
-        const changedRow = rows.findIndex((row, index) => canonicalJson(row) !== canonicalJson(published[index]));
-        if (changedRow >= 0 || rows.length !== published.length) {
-            const changedProperty = Object.keys(rows[changedRow] ?? {}).find(
-                (name) => canonicalJson(rows[changedRow][name]) !== canonicalJson(published[changedRow]?.[name])
+    const completeDomains = completeValueListDomains(graph);
+    for (const [resourceName, published] of Object.entries(result.resources)) {
+        const supplied = authoredRows(request.existingData[resourceName]);
+        const changedRow = supplied.findIndex((row, index) => canonicalJson(row) !== canonicalJson(published[index]));
+        const grown = completeDomains.has(resourceName) && supplied.length > 0 && published.length > supplied.length;
+        if (changedRow >= 0 || grown) {
+            const changedProperty = Object.keys(supplied[changedRow] ?? {}).find(
+                (name) => canonicalJson(supplied[changedRow][name]) !== canonicalJson(published[changedRow]?.[name])
             );
             throw new TypeError(
                 `Authored evidence was not preserved in the generated result for ${resourceName}` +
@@ -1193,6 +1197,7 @@ function generateDeterministicTier(
 
     resources = preserveAuthoredRows(graph, resources, request.existingData, diagnostics);
 
+    assertRelationshipIntegrity(graph, resources, request.existingData);
     assertSemanticValues(graph, generatedResources(graph, resources, request.existingData), plannedRoles);
 
     diagnostics.push(...deterministic.diagnostics);
@@ -1256,6 +1261,7 @@ function finalizeGeneratedResources(
             retagValueTier(valueTiers, resourceName, propertyName, VALUE_TIER.recognised);
         }
     }
+    finalResources = alignPeriods(graph, finalResources, request.existingData, projectedProperties);
     // Projection and coherence can leave a code with several texts or none; make texts a function of codes again.
     const reconciled = reconcileCodeTexts({
         graph,
@@ -1277,7 +1283,7 @@ function finalizeGeneratedResources(
     finalResources = applyCountryMetadata(graph, finalResources, diagnostics, options.locale, classifications);
     finalResources = applyCapCodeListMetadata(graph, finalResources, valueTiers, options.locale);
     // The passes above rewrite whole resources, so restore supplied cells; later steps treat them as fixed.
-    finalResources = preserveAuthoredRows(graph, finalResources, request.existingData, []);
+    finalResources = restoreSuppliedRows(finalResources, request.existingData);
     const plannedRoles = plannedSemanticRoles(classifications);
     // Rows whose value-list field was rewritten rejoin a tuple they can still adopt.
     finalResources = adoptCompatibleTuples(graph, finalResources, request.existingData, plannedRoles).resources;

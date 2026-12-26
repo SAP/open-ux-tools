@@ -1,4 +1,4 @@
-import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaRelationship } from '../schema/graph.js';
 import type {
     ExistingInitialRows,
     ExistingMockData,
@@ -27,7 +27,11 @@ export function relationshipsResolve(diagnostics: ReadonlyArray<MockDataGenerato
  * @returns true when both are the same value
  */
 export function sameValue(left: JsonValue | undefined, right: JsonValue | undefined): boolean {
-    return Object.is(left, right) || JSON.stringify(left) === JSON.stringify(right);
+    if (Object.is(left, right)) {
+        return true;
+    }
+    // A string has the JSON text of no other value, so only the remaining types need the comparison.
+    return typeof left !== 'string' && typeof right !== 'string' && JSON.stringify(left) === JSON.stringify(right);
 }
 
 /**
@@ -42,6 +46,23 @@ export function keySignature(
     row: Readonly<Record<string, JsonValue | undefined>>
 ): string {
     return JSON.stringify(keys.map(({ name }) => row[name]));
+}
+
+/**
+ * Whether a row refers to nothing through a relationship: every field of the reference is empty, or, in a reference to
+ * the row's own set, one of them is. A root keeps the key part it shares with the rows below it, such as the hierarchy
+ * they belong to.
+ *
+ * @param relationship the relationship
+ * @param row a row of its source
+ * @returns true when the row refers to no row
+ */
+export function refersToNothing(
+    relationship: SchemaRelationship,
+    row: Readonly<Record<string, JsonValue | undefined>>
+): boolean {
+    const empty = relationship.mappings.map(({ sourceProperty }) => (row[sourceProperty] ?? null) === null);
+    return relationship.fromEntitySet === relationship.toEntitySet ? empty.includes(true) : empty.every(Boolean);
 }
 
 /** Initial rows the caller supplied in full: a JSON file, or a contributor that can enumerate its rows. */
@@ -137,6 +158,23 @@ export function isProtectedProperty(graph: SchemaGraph, entity: SchemaEntity, pr
 export function protectedPropertyNames(graph: SchemaGraph, entity: SchemaEntity): Set<string> {
     const names = relationshipEndNames(graph, entity);
     entity.properties.filter(isKeyOrDeclaredEnumeration).forEach(({ name }) => names.add(name));
+    return names;
+}
+
+/**
+ * The names of an entity's fields that adopting a value-help row must not change: its protected fields
+ * ({@link protectedPropertyNames}) but those closed only by the supplied rows of their value help. These hold no
+ * assignment of their own: each value was drawn alone, and only a whole value-help row makes them belong together.
+ *
+ * @param graph the schema graph
+ * @param entity the entity
+ * @returns the property names a value-list tuple keeps
+ */
+export function tupleFixedPropertyNames(graph: SchemaGraph, entity: SchemaEntity): Set<string> {
+    const names = relationshipEndNames(graph, entity);
+    entity.properties
+        .filter((property) => property.isKey || (property.enumValues !== undefined && !property.enumFromValueHelp))
+        .forEach(({ name }) => names.add(name));
     return names;
 }
 

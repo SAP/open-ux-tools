@@ -7,14 +7,20 @@ import type {
     SyntheticScenario
 } from '../types.js';
 import { propertyValueIsValid } from './constraints.js';
-import { authoredDomainValues, effectiveValueListParameters, valueListDisplayLinks } from './value-list-context.js';
+import {
+    authoredDomainValues,
+    effectiveValueListParameters,
+    valueListDisplayLinks,
+    valueListOwners
+} from './value-list-context.js';
 import { generationRelationships } from './deterministic.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
-import { routedRoleCompatibility, semanticRoleDefinition } from '../semantics/role-registry.js';
+import { routedRoleCompatibility, semanticRoleDefinition, semanticRoleHasFormat } from '../semantics/role-registry.js';
 import { URL_ORIGIN, providerCapableRoles } from '../semantics/value-banks.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import { packagedBanks, isIbanCountry } from '../semantics/bank-store.js';
 import { codeTextPairs, isNameForm, textOfCodeProperties } from './code-texts.js';
+import { referencedValueLinks } from './referenced-values.js';
 import { stringFacets } from '../spec/facets.js';
 import { isCountryNumericCode } from '../spec/iso3166.js';
 import { isImageDataUrl, isImageUrlField } from '../spec/image-url.js';
@@ -151,14 +157,11 @@ function unevidencedLinkedFields(
  * @returns true for a value-help code
  */
 function isValueHelpDomainCode(graph: SchemaGraph, entity: SchemaEntity, code: SchemaProperty): boolean {
+    const owners = valueListOwners(graph).get(entity.entitySetName) ?? [];
     return (
         code.links?.valueListCollection !== undefined ||
-        graph.entities.some((owner) =>
-            owner.properties.some(
-                (field) =>
-                    field.links?.valueListCollection === entity.entitySetName &&
-                    field.links.valueListMappings?.some(({ valueListProperty }) => valueListProperty === code.name)
-            )
+        owners.some(({ links }) =>
+            links?.valueListMappings?.some(({ valueListProperty }) => valueListProperty === code.name)
         )
     );
 }
@@ -246,8 +249,9 @@ function withdrawCodeRolesFromTexts(review: EntityPlanReview): void {
 }
 
 /**
- * The role a field keeps given its form. A narrative role never fills the text of a code; a code role on a
- * name form (`ShelfName`) or a code's text becomes the role naming those codes, or is withdrawn.
+ * The role a field keeps given its form. A narrative role never fills the text of a code, nor a role made for date
+ * and time fields one in a name form (`DeliveryDateTypeText` names a type, while a year is a text of its own); a code
+ * role on a name form (`ShelfName`) or a code's text becomes the role naming those codes, or is withdrawn.
  *
  * @param review the entity being reviewed
  * @param property the field
@@ -255,12 +259,34 @@ function withdrawCodeRolesFromTexts(review: EntityPlanReview): void {
  * @returns the role to keep, or undefined when the field's form withdraws it
  */
 function roleForForm(review: EntityPlanReview, property: SchemaProperty, role: string): string | undefined {
-    if (review.textsOfCodes.has(property.name) && semanticRoleDefinition(role)?.family === 'narrative') {
+    const nameForm = isNameForm(property);
+    const textOfCode = review.textsOfCodes.has(property.name);
+    const { family, compatiblePrimitiveTypes } = semanticRoleDefinition(role) ?? {};
+    const writesDates = family === 'temporal' && !compatiblePrimitiveTypes?.includes('string');
+    if (textOfCode && (family === 'narrative' || (writesDates && nameForm))) {
         return undefined;
     }
     const { codeRoles, nameRoleOf } = semanticRules().codeTexts;
-    const holdsWords = isNameForm(property) || review.textsOfCodes.has(property.name);
+    const holdsWords = nameForm || textOfCode;
     return holdsWords && codeRoles.has(role) ? nameRoleOf.get(role) : role;
+}
+
+/**
+ * Whether metadata gives a field a value its role rejects: a member of its enumeration, or a constant that a value list
+ * reading the field restricts it to.
+ *
+ * @param review the entity being reviewed
+ * @param property the field
+ * @param role its planned role
+ * @returns true when the declared values contradict the role
+ */
+function declaredValuesContradict(review: EntityPlanReview, property: SchemaProperty, role: string): boolean {
+    const constants = (valueListOwners(review.graph).get(review.entity.entitySetName) ?? []).flatMap((owner) =>
+        effectiveValueListParameters(owner).flatMap(({ valueListProperty, constant }) =>
+            valueListProperty === property.name && constant !== undefined ? [constant] : []
+        )
+    );
+    return [...(property.enumValues ?? []), ...constants].some((value) => !semanticValueIsValid(role, property, value));
 }
 
 /**
@@ -278,22 +304,18 @@ function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): 
         return;
     }
     const definition = semanticRoleDefinition(candidate.role);
+    if (definition && declaredValuesContradict(review, property, candidate.role)) {
+        plan.set(key, { role: 'unknown', source: 'unknown', confidence: 0, abstentionReason: 'unsupported-domain' });
+        diagnostics.push({
+            code: 'SEMANTIC_ROLE_DOMAIN_CONFLICT',
+            severity: 'warning',
+            target: key,
+            message:
+                'The declared domain conflicts with the inferred format. Preserve its values without claiming semantic coverage.'
+        });
+        return;
+    }
     if (definition && property.enumValues?.length) {
-        if (!property.enumValues.every((value) => semanticValueIsValid(candidate.role, property, value))) {
-            plan.set(key, {
-                role: 'unknown',
-                source: 'unknown',
-                confidence: 0,
-                abstentionReason: 'unsupported-domain'
-            });
-            diagnostics.push({
-                code: 'SEMANTIC_ROLE_DOMAIN_CONFLICT',
-                severity: 'warning',
-                target: key,
-                message:
-                    'The declared domain conflicts with the inferred format. Preserve its values without claiming semantic coverage.'
-            });
-        }
         return;
     }
     const formRole = roleForForm(review, property, candidate.role);
@@ -304,7 +326,7 @@ function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): 
             severity: 'warning',
             target: key,
             message:
-                'The field holds the text or name of a code; the inferred role writes sentences or codes, so it is not claimed.'
+                'The field holds the text or name of a code; the inferred role writes sentences, dates or codes, so it is not claimed.'
         });
         return;
     }
@@ -562,8 +584,8 @@ function bindValueList(
 }
 
 /**
- * Collect every field whose value another field supplies: foreign keys, value-list parameters, their
- * display texts, and declared text companions.
+ * Collect every field whose value another field supplies: foreign keys, copies of a referenced row's values, value-list
+ * parameters, their display texts, and declared text companions.
  *
  * @param graph - Service schema.
  * @returns The bound fields with the semantic keys of their suppliers.
@@ -582,6 +604,14 @@ function supplierBindings(graph: SchemaGraph): SupplierBindings {
             );
         }
     }
+    for (const { relationship, sourceField, targetField } of referencedValueLinks(graph)) {
+        bindSupplier(
+            bindings,
+            relationship.fromEntitySet,
+            entities.get(relationship.fromEntitySet)?.properties.find(({ name }) => name === sourceField),
+            semanticPropertyKey(relationship.toEntitySet, targetField)
+        );
+    }
     for (const entity of graph.entities) {
         for (const property of entity.properties) {
             const valueList = entities.get(property.links?.valueListCollection ?? '');
@@ -595,7 +625,8 @@ function supplierBindings(graph: SchemaGraph): SupplierBindings {
 }
 
 /**
- * Bind every declared text companion that no value list supplies, with no supplying field.
+ * Bind every declared text companion that no value list supplies, with no supplying field. A key is no text: a code list
+ * may declare its key and its name as each other's text.
  *
  * @param bindings - Receives the bindings; existing value-list bindings are kept.
  * @param graph - Service schema.
@@ -605,7 +636,7 @@ function bindTextCompanions(bindings: SupplierBindings, graph: SchemaGraph): voi
         for (const code of entity.properties) {
             const text = entity.properties.find(({ name }) => name === code.links?.text);
             const key = text ? semanticPropertyKey(entity.entitySetName, text.name) : undefined;
-            if (text && key && !bindings.has(key)) {
+            if (text && !text.isKey && key && !bindings.has(key)) {
                 bindings.set(key, { property: text, sources: [] });
             }
         }
@@ -628,14 +659,9 @@ export function demoteBoundSemanticRoles(
 ): ReadonlyMap<string, SemanticClassification> {
     const bindings = supplierBindings(graph);
     const result = new Map(plan);
-    const holds = (role: string, sources: ReadonlyArray<string>): boolean => {
-        const validator = semanticRoleDefinition(role)?.validator;
-        return (
-            validator === undefined ||
-            validator === 'structural' ||
-            (sources.length > 0 && sources.every((source) => result.get(source)?.role === role))
-        );
-    };
+    const holds = (role: string, sources: ReadonlyArray<string>): boolean =>
+        !semanticRoleHasFormat(role) ||
+        (sources.length > 0 && sources.every((source) => result.get(source)?.role === role));
     // A withdrawn role can invalidate a field it supplies, so repeat until no role changes.
     let changed = true;
     while (changed) {

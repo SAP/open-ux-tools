@@ -373,7 +373,8 @@ describe('derived child-domain alignment', () => {
     });
 
     it('reports temporal conflicts that alignment copies from protected parent keys', async () => {
-        // Given a parameter set keyed by a date range and a derived child with the same date fields
+        // Given a parameter set with supplied rows whose date range runs backwards, and a derived child with the same
+        // date fields
         const content = v4(`
       <EntityType Name="DayView">
         <Key><PropertyRef Name="P_StartDate"/><PropertyRef Name="P_EndDate"/></Key>
@@ -391,7 +392,13 @@ describe('derived child-domain alignment', () => {
         <EntitySet Name="DayViews" EntityType="Club.DayView"/>
         <EntitySet Name="DayViewEntries" EntityType="Club.DayViewEntry"/>
       </EntityContainer>`);
-        const serviceRequest = request(content, ['DayViews', 'DayViewEntries']);
+        const rows = ['01', '02', '03'].map((day) => ({ P_StartDate: `2024-05-${day}`, P_EndDate: `2024-04-${day}` }));
+        const serviceRequest: MockDataServiceRequest = {
+            ...request(content, ['DayViews', 'DayViewEntries']),
+            existingData: {
+                DayViews: { contributor: { present: false }, initialRows: { source: 'json', present: true, rows } }
+            }
+        };
         const options: MockDataGeneratorOptions = { ...semanticV2, seed: 1 };
 
         // When the service is generated
@@ -540,6 +547,132 @@ describe('format roles on fields another field supplies', () => {
         for (const row of result.resources.Permits) {
             expect(row.ReviewStatusText).toBe(names.of(String(row.ReviewStatus)));
         }
+        expect(() => validateGeneratedResult(serviceRequest, result, options)).not.toThrow();
+    });
+
+    it.each([
+        { parent: 'Member', child: 'Booking', field: 'MemberMail', role: 'email' },
+        { parent: 'Carrier', child: 'Shipment', field: 'Hotline', role: 'phone' },
+        { parent: 'Tariff', child: 'Charge', field: 'TariffCurrency', role: 'currency' },
+        { parent: 'Qab', child: 'Rof', field: 'Wux', role: 'country' }
+    ])('withdraws a $role role from the semantic key a $child repeats of its $parent', async (names) => {
+        // Given a parent whose semantic key is the text of its code, which takes no format, and a child that repeats it
+        const { parent, child, field, role } = names;
+        const content = v4(
+            `
+      <EntityType Name="${parent}">
+        <Key><PropertyRef Name="Code"/></Key>
+        <Property Name="Code" Type="Edm.String" MaxLength="12" Nullable="false"/>
+        <Property Name="${field}" Type="Edm.String" MaxLength="40"/>
+      </EntityType>
+      <EntityType Name="${child}">
+        <Key><PropertyRef Name="No"/></Key>
+        <Property Name="No" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="Owner" Type="Edm.String" MaxLength="12"/>
+        <Property Name="${field}" Type="Edm.String" MaxLength="40"/>
+        <NavigationProperty Name="toOwner" Type="Club.${parent}">
+          <ReferentialConstraint Property="Owner" ReferencedProperty="Code"/>
+        </NavigationProperty>
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="${parent}s" EntityType="Club.${parent}"/>
+        <EntitySet Name="${child}s" EntityType="Club.${child}">
+          <NavigationPropertyBinding Path="toOwner" Target="${parent}s"/>
+        </EntitySet>
+      </EntityContainer>`,
+            `
+      <Annotations Target="Club.${parent}">
+        <Annotation Term="com.sap.vocabularies.Common.v1.SemanticKey">
+          <Collection><PropertyPath>${field}</PropertyPath></Collection>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="Club.${parent}/Code">
+        <Annotation Term="com.sap.vocabularies.Common.v1.Text" Path="${field}"/>
+      </Annotations>`
+        );
+        const serviceRequest = request(content, [`${parent}s`, `${child}s`]);
+        const options: MockDataGeneratorOptions = { seed: 3, rowsPerEntity: 4 };
+
+        // When the service is generated with the role on the field of that name
+        const result = await generateServiceForTesting(serviceRequest, options, classifierRuntime({ [field]: role }));
+
+        // Then every child repeats the semantic key of its parent, and neither field claims the role
+        const parents = new Map((result.resources[`${parent}s`] ?? []).map((row) => [row.Code, row[field]]));
+        const children = result.resources[`${child}s`] ?? [];
+        expect(parents.size).toBe(4);
+        expect(children).toHaveLength(4);
+        expect(children.map((row) => row[field])).toEqual(children.map((row) => parents.get(row.Owner)));
+        expect(result.semanticRoles?.[`${parent}s.${field}`]).toBeUndefined();
+        expect(result.semanticRoles?.[`${child}s.${field}`]).toBeUndefined();
+        expect(() => validateGeneratedResult(serviceRequest, result, options)).not.toThrow();
+    });
+
+    it.each([
+        { list: 'RateType', owner: 'Offer', column: 'TypeCurrency', role: 'currency', constant: '*' },
+        { list: 'Depot', owner: 'Delivery', column: 'DepotCountry', role: 'country', constant: '00' },
+        { list: 'Ward', owner: 'Admission', column: 'DutyPhone', role: 'phone', constant: 'N/A' },
+        { list: 'Qab', owner: 'Rof', column: 'Wux', role: 'email', constant: 'X' }
+    ])('withdraws a $role role from a column of a $list that a value list restricts to $constant', async (names) => {
+        // Given an owner whose value list offers only the rows with a constant that has not the format of the role
+        const { list, owner, column: restricted, role, constant } = names;
+        const content = v4(
+            `
+      <EntityType Name="${list}">
+        <Key><PropertyRef Name="Code"/></Key>
+        <Property Name="Code" Type="Edm.String" MaxLength="6" Nullable="false"/>
+        <Property Name="${restricted}" Type="Edm.String" MaxLength="30"/>
+      </EntityType>
+      <EntityType Name="${owner}">
+        <Key><PropertyRef Name="No"/></Key>
+        <Property Name="No" Type="Edm.Int32" Nullable="false"/>
+        <Property Name="Choice" Type="Edm.String" MaxLength="6"/>
+      </EntityType>
+      <EntityContainer Name="Container">
+        <EntitySet Name="${list}s" EntityType="Club.${list}"/>
+        <EntitySet Name="${owner}s" EntityType="Club.${owner}"/>
+      </EntityContainer>`,
+            `
+      <Annotations Target="Club.${owner}/Choice">
+        <Annotation Term="com.sap.vocabularies.Common.v1.ValueList">
+          <Record>
+            <PropertyValue Property="CollectionPath" String="${list}s"/>
+            <PropertyValue Property="Parameters">
+              <Collection>
+                <Record Type="com.sap.vocabularies.Common.v1.ValueListParameterInOut">
+                  <PropertyValue Property="LocalDataProperty" PropertyPath="Choice"/>
+                  <PropertyValue Property="ValueListProperty" String="Code"/>
+                </Record>
+                <Record Type="com.sap.vocabularies.Common.v1.ValueListParameterConstant">
+                  <PropertyValue Property="ValueListProperty" String="${restricted}"/>
+                  <PropertyValue Property="Constant" String="${constant}"/>
+                </Record>
+              </Collection>
+            </PropertyValue>
+          </Record>
+        </Annotation>
+      </Annotations>`
+        );
+        const serviceRequest = request(content, [`${list}s`, `${owner}s`]);
+        const options: MockDataGeneratorOptions = { seed: 3, rowsPerEntity: 4 };
+
+        // When the service is generated with the role on the column
+        const result = await generateServiceForTesting(
+            serviceRequest,
+            options,
+            classifierRuntime({ [restricted]: role })
+        );
+
+        // Then every owner has a code listed with the constant, the conflict is reported and the role is not claimed
+        const offered = new Set(
+            (result.resources[`${list}s`] ?? []).filter((row) => row[restricted] === constant).map((row) => row.Code)
+        );
+        const owners = result.resources[`${owner}s`] ?? [];
+        expect(owners).toHaveLength(4);
+        expect(owners.filter((row) => !offered.has(row.Choice))).toEqual([]);
+        expect(result.semanticRoles?.[`${list}s.${restricted}`]).toBeUndefined();
+        expect(result.diagnostics).toContainEqual(
+            expect.objectContaining({ code: 'SEMANTIC_ROLE_DOMAIN_CONFLICT', target: `${list}s.${restricted}` })
+        );
         expect(() => validateGeneratedResult(serviceRequest, result, options)).not.toThrow();
     });
 });
