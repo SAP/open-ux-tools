@@ -25,6 +25,7 @@ import { semanticRoleHasFormat, semanticRoleIsStandardCode } from '../semantics/
 import { semanticValueIsValid } from './semantic-plan.js';
 import {
     effectiveValueListParameters,
+    holdsConstants,
     memberValue,
     resolveValueListContext,
     valueListTupleMembers
@@ -333,20 +334,6 @@ function extendGeneratedValueListDomain(
         }
     }
     return changed;
-}
-
-/**
- * Whether a value-help row holds every constant its value list declares.
- *
- * @param parameters the value list's parameters
- * @param row the value-help row
- * @returns true when the row satisfies every constant parameter
- */
-function holdsConstants(parameters: ReadonlyArray<SchemaValueListParameter>, row: MockDataRow): boolean {
-    return parameters.every(
-        ({ constant, valueListProperty }) =>
-            constant === undefined || !valueListProperty || sameValue(row[valueListProperty], constant)
-    );
 }
 
 /**

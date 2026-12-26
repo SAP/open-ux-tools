@@ -46,7 +46,7 @@ import { codeFormProperties, holdsWords, isNameForm, textOfCodeProperties } from
 import { coherenceFixedNames, descriptiveKeyNames } from './key-identity.js';
 import { activeDraftValue } from './draft-state.js';
 import { siblingOffsets } from './sibling-references.js';
-import { valueListOwners } from './value-list-context.js';
+import { effectiveValueListParameters, holdsConstants, valueListOwners } from './value-list-context.js';
 import { inFacetForm, stringFacets } from '../spec/facets.js';
 import { CALENDAR_DATE_FORM, periodText, successivePeriods } from '../spec/calendar-periods.js';
 import { timeOfDayJson } from '../spec/odata.js';
@@ -1631,6 +1631,60 @@ function relationshipAssignmentCandidates(
     return candidates.length === 0 ? relationshipAssignmentCandidates(relationship, [], sourceEntity) : candidates;
 }
 
+/**
+ * The references whose values the value lists of the source fields hold, where the caller's rows are the whole of such a
+ * list (see `completeValueListDomains`): it does not grow, so it misses the parents a run adds unless it holds them.
+ *
+ * @param context - The generation context.
+ * @param relationship - The relationship.
+ * @param references - The references its parent rows offer, the caller's included.
+ * @param sourceEntity - The relationship's source entity.
+ * @returns The listed references, each once; none when no supplied list restricts the source fields.
+ */
+function listedReferences(
+    context: DeterministicGenerationContext,
+    relationship: SchemaRelationship,
+    references: ReadonlyArray<Readonly<Record<string, JsonValue>>>,
+    sourceEntity: SchemaEntity
+): ReadonlyArray<Readonly<Record<string, JsonValue>>> {
+    const mapped = new Set(relationship.mappings.map(({ sourceProperty }) => sourceProperty));
+    const completeLists = completeValueListDomains(context.graph);
+    const lists = sourceEntity.properties.flatMap((owner) => {
+        const collection = owner.links?.valueListCollection;
+        const rows = collection && completeLists.has(collection) ? authoredRows(context.existingData[collection]) : [];
+        const parameters = effectiveValueListParameters(owner);
+        const members = parameters.flatMap(({ direction, localProperty, valueListProperty }) =>
+            (direction === 'In' || direction === 'InOut') &&
+            valueListProperty &&
+            localProperty &&
+            mapped.has(localProperty)
+                ? [{ localProperty, valueListProperty }]
+                : []
+        );
+        if (rows.length === 0 || members.length === 0 || collection === relationship.toEntitySet) {
+            return [];
+        }
+        const listed = rows.filter((row) => holdsConstants(parameters, row));
+        return [
+            {
+                members,
+                tuples: new Set(
+                    listed.map((row) => JSON.stringify(members.map((member) => row[member.valueListProperty])))
+                )
+            }
+        ];
+    });
+    if (lists.length === 0) {
+        return [];
+    }
+    const distinct = new Map(references.map((reference) => [JSON.stringify(reference), reference]));
+    return [...distinct.values()].filter((reference) =>
+        lists.every(({ members, tuples }) =>
+            tuples.has(JSON.stringify(members.map(({ localProperty }) => reference[localProperty])))
+        )
+    );
+}
+
 export interface IndexedRelationshipDomain {
     candidates: ReadonlyArray<Readonly<Record<string, JsonValue>>>;
     propertyNames: ReadonlyArray<string>;
@@ -2536,8 +2590,9 @@ export function relationshipSearchStarts(
 /**
  * Assign the foreign keys of one source resource from the current target rows, keeping key tuples unique. Every
  * pass assigns all of the source rows before any assignment, so a row an earlier pass could not keep, while its
- * parents were still being assigned, is kept once they are. Reports a bounded search that stopped early and rows
- * that no assignment could keep.
+ * parents were still being assigned, is kept once they are. A reference that assigns no part of a key, semantic key or
+ * alternate key takes a parent the supplied value lists of its fields hold, if one fits (see `listedReferences`).
+ * Reports a bounded search that stopped early and rows that no assignment could keep.
  *
  * @param context - The generation context.
  * @param sourceEntity - The source entity.
@@ -2557,34 +2612,47 @@ function assignSourceRelationships(
 ): Array<Record<string, JsonValue>> {
     const sourceName = sourceEntity.entitySetName;
     const existingRows = authoredRows(context.existingData[sourceName]);
+    const otherKeys = new Set([sourceEntity.semanticKey ?? [], ...(sourceEntity.alternateKeys ?? [])].flat());
     const references = relationships.map(({ mappings, toEntitySet }) => {
         const fields = sourceEntity.properties.filter(({ name }) =>
             mappings.some(({ sourceProperty }) => sourceProperty === name)
         );
         const assignsKey = fields.some(({ isKey }) => isKey);
+        const identifies = assignsKey || fields.some(({ name }) => otherKeys.has(name));
         const standardCodes = mappings.every(({ targetProperty }) =>
             semanticRoleIsStandardCode(
                 context.classifications.get(semanticPropertyKey(toEntitySet, targetProperty))?.role
             )
         );
-        return { fields, target: toEntitySet, assignsKey, fixed: assignsKey || standardCodes };
+        return { fields, target: toEntitySet, assignsKey, identifies, fixed: assignsKey || standardCodes };
     });
     const offsets = siblingOffsets(references);
+    const listedDomains = new Map<IndexedRelationshipDomain, IndexedRelationshipDomain>();
     const domains = relationships.map((relationship, index) => {
         const suppliedParents = authoredRows(context.existingData[relationship.toEntitySet]);
-        return indexedRelationshipDomain(
-            relationshipAssignmentCandidates(
-                relationship,
-                assignableTargetRows(context.graph, relationship, resources, context.existingData, sourceEntity),
-                sourceEntity
-            ),
-            existingRows,
+        const candidates = relationshipAssignmentCandidates(
+            relationship,
+            assignableTargetRows(context.graph, relationship, resources, context.existingData, sourceEntity),
+            sourceEntity
+        );
+        const supplied =
             suppliedParents.length > 0
                 ? relationshipAssignmentCandidates(relationship, suppliedParents, sourceEntity)
-                : [],
-            references[index].assignsKey,
-            offsets[index]
-        );
+                : [];
+        const { assignsKey, identifies } = references[index];
+        const domain = indexedRelationshipDomain(candidates, existingRows, supplied, assignsKey, offsets[index]);
+        // The parents of a hierarchy are chosen last, among the rows before each row (see `acyclicSelfReferences`).
+        const listed =
+            identifies || relationship.toEntitySet === sourceName
+                ? []
+                : listedReferences(context, relationship, [...candidates, ...supplied], sourceEntity);
+        if (listed.length > 0) {
+            listedDomains.set(
+                domain,
+                indexedRelationshipDomain(listed, existingRows, supplied, assignsKey, offsets[index])
+            );
+        }
+        return domain;
     });
     const budget: RelationshipSearchBudget = { steps: 0, exhausted: false };
     const keys = sourceEntity.properties.filter(({ isKey }) => isKey);
@@ -2592,14 +2660,22 @@ function assignSourceRelationships(
     const uniqueKeys = keys.length > 0;
     const seenKeys = new Set<string>();
     const searchGroups = relationshipSearchGroups(domains, keys);
+    const listedGroups =
+        listedDomains.size > 0
+            ? relationshipSearchGroups(
+                  domains.map((domain) => listedDomains.get(domain) ?? domain),
+                  keys
+              )
+            : undefined;
     const candidateRows = baseRows;
     const searchStarts = relationshipSearchStarts(sourceEntity, relationships, existingRows, candidateRows);
     const resolvedRows = candidateRows.flatMap((baseRow, rowIndex) => {
         const start = searchStarts[rowIndex];
-        const assignment = findCompatibleRelationshipAssignment(searchGroups, start, budget, (candidate) => {
-            const candidateRow = { ...baseRow, ...candidate };
-            return !uniqueKeys || !seenKeys.has(keySignature(keys, candidateRow));
-        });
+        const isFree = (candidate: Readonly<Record<string, JsonValue>>): boolean =>
+            !uniqueKeys || !seenKeys.has(keySignature(keys, { ...baseRow, ...candidate }));
+        const assignment =
+            (listedGroups && findCompatibleRelationshipAssignment(listedGroups, start, budget, isFree)) ??
+            findCompatibleRelationshipAssignment(searchGroups, start, budget, isFree);
         if (!assignment) {
             return [];
         }

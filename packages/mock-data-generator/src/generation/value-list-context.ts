@@ -1,7 +1,7 @@
 import type { ExistingMockData, JsonValue, MockDataRow } from '../types.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaValueListParameter } from '../schema/graph.js';
 import { propertyValueIsValid } from './constraints.js';
-import { hasAuthoritativeRows } from './rows.js';
+import { hasAuthoritativeRows, sameValue } from './rows.js';
 import { inFacetForm } from '../spec/facets.js';
 
 type ValueListContextSource = 'authored' | 'generated' | 'unavailable';
@@ -135,6 +135,20 @@ export function authoredDomainValues(
  */
 export function effectiveValueListParameters(owner: SchemaProperty): ReadonlyArray<SchemaValueListParameter> {
     return owner.links?.valueListParameters ?? [];
+}
+
+/**
+ * Whether a value-help row holds every constant its value list declares.
+ *
+ * @param parameters the value list's parameters
+ * @param row the value-help row
+ * @returns true when the row satisfies every constant parameter
+ */
+export function holdsConstants(parameters: ReadonlyArray<SchemaValueListParameter>, row: MockDataRow): boolean {
+    return parameters.every(
+        ({ constant, valueListProperty }) =>
+            constant === undefined || !valueListProperty || sameValue(row[valueListProperty], constant)
+    );
 }
 
 /**

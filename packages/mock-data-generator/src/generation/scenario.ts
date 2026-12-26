@@ -72,19 +72,11 @@ type ValueListMapping = Readonly<{ localProperty: string; valueListProperty: str
  * @param owner the field that declares the value list
  */
 function bindOwnerDomains(context: DomainBindingContext, owner: SchemaProperty): void {
-    const { entity, existingData, diagnostics } = context;
+    const { existingData } = context;
     const collection = owner.links?.valueListCollection;
     const initial = collection ? existingData[collection]?.initialRows : undefined;
-    if (!hasAuthoritativeRows(initial)) {
-        return;
-    }
-    if (initial.rows?.length === 0) {
-        diagnostics.push({
-            code: 'SEMANTIC_DOMAIN_CONFLICT',
-            severity: 'warning',
-            target: `${entity.entitySetName}.${owner.name}`,
-            message: `Authored value-list collection ${collection} is present but empty; no scalar domain was bound.`
-        });
+    // A file without rows is no list (see `resolveValueListContext`), so it neither binds nor conflicts.
+    if (!hasAuthoritativeRows(initial) || initial.rows.length === 0) {
         return;
     }
     for (const mapping of owner.links?.valueListMappings ?? []) {

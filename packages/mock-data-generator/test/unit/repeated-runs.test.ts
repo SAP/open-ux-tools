@@ -300,6 +300,100 @@ describe('rows added to sets that contain rows', () => {
     });
 });
 
+describe('rows added next to a value list that holds none of the new parents', () => {
+    const REFERENCES = [
+        { parent: 'Contracts', key: 'ContractID', child: 'Invoices', list: 'ContractHelps' },
+        { parent: 'Wards', key: 'WardID', child: 'Patients', list: 'WardHelps' },
+        { parent: 'Vessels', key: 'VesselID', child: 'Voyages', list: 'VesselHelps' },
+        { parent: 'Qabs', key: 'Zek', child: 'Rofs', list: 'Wuxes' }
+    ];
+    const entitiesOf = ({ parent, key, child, list }: (typeof REFERENCES)[number]): Record<string, string> => ({
+        [parent]: stringKey(key),
+        [child]: `${guidKey('ID')}${code(key, 8, listedIn(list, key, 'Code'))}${referenceTo('Owner', parent, key, key)}`,
+        [list]: stringKey('Code')
+    });
+
+    it.each(REFERENCES)('reference the $parent the list holds', async (names) => {
+        // Given parents of an earlier run and a list that holds three of them
+        const { parent, key, child, list } = names;
+        const parents = (await run(entitiesOf(names)))[parent];
+        const listed = parents.slice(0, 3).map((row) => ({ Code: row[key] }));
+
+        // When a run adds parents and children
+        const result = await run(entitiesOf(names), { [parent]: parents, [list]: listed });
+
+        // Then both sets gain rows, and the children are spread over the listed parents
+        expect(result[parent]).toHaveLength(2 * ROWS_PER_RUN);
+        expect(result[child]).toHaveLength(ROWS_PER_RUN);
+        expect(new Set(result[child].map((row) => row[key]))).toEqual(new Set(listed.map((row) => row.Code)));
+
+        // And a further run spreads its children over them again
+        const further = await run(entitiesOf(names), result);
+        expect(further[child]).toHaveLength(2 * ROWS_PER_RUN);
+        expect(new Set(further[child].slice(ROWS_PER_RUN).map((row) => row[key]))).toEqual(
+            new Set(listed.map((row) => row.Code))
+        );
+    });
+
+    it.each(REFERENCES)('keep every $child where the reference is their semantic key', async (names) => {
+        // Given an earlier run and a list that holds three of its parents
+        const { parent, key, child, list } = names;
+        const entities = entitiesOf(names);
+        entities[child] += semanticKey(key);
+        const first = await run(entities);
+        const listed = first[parent].slice(0, 3).map((row) => ({ Code: row[key] }));
+
+        // When a run adds parents and children
+        const result = await run(entities, { ...first, [list]: listed });
+
+        // Then the children gain the requested rows, each with a semantic key of its own
+        expect(result[child]).toHaveLength(2 * ROWS_PER_RUN);
+        expect(new Set(result[child].map((row) => row[key])).size).toBe(2 * ROWS_PER_RUN);
+    });
+
+    it.each(REFERENCES)('reference new $parent where the list holds no parent at all', async (names) => {
+        // Given parents of an earlier run and a list of other codes
+        const { parent, key, child, list } = names;
+        const parents = (await run(entitiesOf(names)))[parent];
+
+        // When a run adds parents and children
+        const result = await run(entitiesOf(names), { [parent]: parents, [list]: [{ Code: 'A1' }, { Code: 'B2' }] });
+
+        // Then every child references a parent of its own, all of them new
+        const added = result[parent].slice(ROWS_PER_RUN).map((row) => row[key]);
+        expect(added).toHaveLength(ROWS_PER_RUN);
+        expect(new Set(result[child].map((row) => row[key]))).toEqual(new Set(added));
+    });
+});
+
+describe('rows added next to a value list that is asked for rows too', () => {
+    it.each([
+        { parent: 'Contracts', key: 'ContractID', child: 'Invoices', list: 'ContractHelps' },
+        { parent: 'Wards', key: 'WardID', child: 'Patients', list: 'WardHelps' },
+        { parent: 'Vessels', key: 'VesselID', child: 'Voyages', list: 'VesselHelps' },
+        { parent: 'Qabs', key: 'Zek', child: 'Rofs', list: 'Wuxes' }
+    ])('reference new $parent', async ({ parent, key, child, list }) => {
+        // Given parents of an earlier run and a list that holds three of them
+        const entities = {
+            [parent]: stringKey(key),
+            [child]: `${guidKey('ID')}${code(key, 8, listedIn(list, key, 'Code'))}${referenceTo('Owner', parent, key, key)}`,
+            [list]: stringKey('Code')
+        };
+        const parents = (await run(entities))[parent];
+        const listed = parents.slice(0, 3).map((row) => ({ Code: row[key] }));
+
+        // When a run adds rows to every set, the list included
+        const request = { [parent]: ROWS_PER_RUN, [child]: ROWS_PER_RUN, [list]: ROWS_PER_RUN };
+        const result = await run(entities, { [parent]: parents, [list]: listed }, request);
+
+        // Then the list gains rows, and every child references a new parent
+        expect(result[list].length).toBeGreaterThan(listed.length);
+        const added = result[parent].slice(ROWS_PER_RUN).map((row) => row[key]);
+        expect(result[child]).toHaveLength(ROWS_PER_RUN);
+        expect(result[child].map((row) => row[key]).filter((value) => !added.includes(value))).toEqual([]);
+    });
+});
+
 describe('rows added to a set whose semantic key is the text of its key', () => {
     it.each([
         { set: 'Memos', key: 'MemoID', name: 'Memo' },
@@ -452,11 +546,12 @@ describe('rows added next to a value-list file that is not complete', () => {
         const { owner, field, list } = names;
 
         // When rows are generated
-        const resources = await run(listedEntities(names), { [list]: [] });
+        const { resources, diagnostics } = await generate(listedEntities(names), { [list]: [] });
 
-        // Then the list has rows, and every row has one of their codes
+        // Then the list has rows, every row has one of their codes, and no conflict is reported
         expect(resources[list]).toHaveLength(ROWS_PER_RUN);
         expect(resources[owner]).toHaveLength(ROWS_PER_RUN);
         expect(dangling(resources[owner], field, resources[list], 'Code')).toEqual([]);
+        expect(diagnostics.map(({ code }) => code)).not.toContain('SEMANTIC_DOMAIN_CONFLICT');
     });
 });
