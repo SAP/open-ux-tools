@@ -72,6 +72,10 @@ This is the minimal custom task configuration for deployment using package `$TMP
       - /test/
 ```
 
+#### SAP S/4HANA Cloud Public Edition
+
+When using `authenticationType: reentranceTicket`, set `target.url` to the API host, for example `https://my11111-api.s4hana.ondemand.com`. If you use the launchpad host (`my11111.s4hana.ondemand.com`), the UI5 task and the deploy CLI log a warning before authentication and leave the URL unchanged.
+
 #### Configuration with logging enabled
 Set the level of detail for log messages, default is `Info`;
 ```json

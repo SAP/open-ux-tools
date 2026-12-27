@@ -9,7 +9,12 @@ import ProcessEnv = NodeJS.ProcessEnv;
 const __testdirname = dirname(fileURLToPath(import.meta.url));
 
 // Import mock setup (this sets up jest.unstable_mockModule for @sap-ux/axios-extension and @sap-ux/store)
-import { mockedUi5RepoService, mockedLrepService, mockedProvider } from '../../__mocks__/index.js';
+import {
+    mockCreateForAbapOnCloud,
+    mockedUi5RepoService,
+    mockedLrepService,
+    mockedProvider
+} from '../../__mocks__/index.js';
 
 // Mock node:fs writeFileSync
 const mockWriteFileSync = jest.fn<typeof realFs.writeFileSync>();
@@ -54,6 +59,45 @@ describe('cli', () => {
     afterAll(() => {
         process.env = env;
     });
+
+    test.each([
+        { command: 'deploy', run: runDeploy, expectedWarnings: 1 },
+        { command: 'undeploy', run: runUndeploy, expectedWarnings: 0 }
+    ])(
+        'logs $expectedWarnings S/4HANA Cloud API host warnings on $command',
+        async ({ command, run, expectedWarnings }) => {
+            const warn = jest.spyOn(ToolsLogger.prototype, 'warn');
+            const originalArgv = process.argv;
+            try {
+                process.argv = [
+                    'node',
+                    'test',
+                    '--url',
+                    'https://my22222.s4hana.ondemand.com',
+                    '--authentication-type',
+                    'reentranceTicket',
+                    '--name',
+                    'Z_TEST',
+                    '--yes',
+                    ...(command === 'deploy' ? ['--archive-folder', join(appFixture, 'webapp')] : [])
+                ];
+
+                await run();
+
+                expect(warn).toHaveBeenCalledTimes(expectedWarnings);
+                if (command === 'deploy') {
+                    expect(warn).toHaveBeenCalledWith(expect.stringContaining('my22222-api.s4hana.ondemand.com'));
+                    expect(warn.mock.invocationCallOrder[0]).toBeLessThan(
+                        mockCreateForAbapOnCloud.mock.invocationCallOrder[0]
+                    );
+                    expect(mockedUi5RepoService.deploy).toHaveBeenCalled();
+                }
+            } finally {
+                warn.mockRestore();
+                process.argv = originalArgv;
+            }
+        }
+    );
 
     describe('runDeploy', () => {
         // Command for deploying with a configuration file, assumes 'dist' is the target archive folder if no archive-folder or archive-path is specified;

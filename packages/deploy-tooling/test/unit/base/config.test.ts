@@ -60,6 +60,7 @@ describe('base/config', () => {
         const mockLogger = { warn: jest.fn() } as any;
 
         beforeEach(() => {
+            mockIsAppStudio.mockReset().mockReturnValue(false);
             mockLogger.warn.mockClear();
         });
 
@@ -96,6 +97,84 @@ describe('base/config', () => {
             config.target.client = '1';
             validateConfig(config);
             expect(config.target.client).toBe('001');
+        });
+
+        test('warns once about the S/4HANA Cloud API host without changing the URL or logging query data', () => {
+            const url = 'https://my11111.s4hana.ondemand.com:8443/sap?client=private-value';
+            const config: AbapDeployConfig = {
+                app: { ...validConfig.app, package: '$TMP' },
+                target: { url, authenticationType: 'reentranceTicket' }
+            };
+
+            validateConfig(config, mockLogger);
+
+            expect(mockLogger.warn).toHaveBeenCalledTimes(1);
+            expect(mockLogger.warn).toHaveBeenCalledWith(
+                expect.stringContaining(
+                    "change the host in 'target.url' from 'my11111.s4hana.ondemand.com' to 'my11111-api.s4hana.ondemand.com'"
+                )
+            );
+            expect(mockLogger.warn).not.toHaveBeenCalledWith(expect.stringContaining('private-value'));
+            expect(config.target.url).toBe(url);
+            expect(() => validateConfig(config)).not.toThrow();
+        });
+
+        test.each<AbapDeployConfig['target']>([
+            { url: 'https://my11111-api.s4hana.ondemand.com', authenticationType: 'reentranceTicket' },
+            { url: 'https://my11111.s4hana.ondemand.com', authenticationType: 'basic' },
+            { url: 'https://my11111.s4hana.ondemand.com' },
+            { destination: '~dest', authenticationType: 'reentranceTicket' },
+            { url: 'https://other.s4hana.ondemand.com', authenticationType: 'reentranceTicket' },
+            { url: 'https://my11111.test.s4hana.ondemand.com', authenticationType: 'reentranceTicket' },
+            { url: 'not a URL', authenticationType: 'reentranceTicket' },
+            { url: 'https://erp.example', authenticationType: 'reentranceTicket' },
+            { url: 'https://my11111.s4hana.ondemand.com.example', authenticationType: 'reentranceTicket' },
+            { url: 'env:SAP_UX_UNSET_DEPLOY_TEST_URL', authenticationType: 'reentranceTicket' },
+            { url: 'https://my11111.s4hana.ondemand.com', authenticationType: 'reentranceTicket', systemType: 'OnPrem' }
+        ])('does not warn for target %o', (target) => {
+            const config = { app: { ...validConfig.app, package: '$TMP' }, target };
+
+            validateConfig(config, mockLogger);
+
+            expect(mockLogger.warn).not.toHaveBeenCalled();
+        });
+
+        test('checks the host of an environment URL without replacing the reference', () => {
+            const env = jest.replaceProperty(process, 'env', {
+                ...process.env,
+                SAP_UX_DEPLOY_TEST_URL: 'https://my33333.s4hana.ondemand.com'
+            });
+            try {
+                const config: AbapDeployConfig = {
+                    app: { ...validConfig.app, package: '$TMP' },
+                    target: { url: 'env:SAP_UX_DEPLOY_TEST_URL', authenticationType: 'reentranceTicket' }
+                };
+
+                validateConfig(config, mockLogger);
+
+                expect(mockLogger.warn).toHaveBeenCalledWith(
+                    expect.stringContaining('my33333-api.s4hana.ondemand.com')
+                );
+                expect(config.target.url).toBe('env:SAP_UX_DEPLOY_TEST_URL');
+            } finally {
+                env.restore();
+            }
+        });
+
+        test('does not warn when Business Application Studio uses the destination instead of the URL', () => {
+            mockIsAppStudio.mockReturnValueOnce(true);
+            const config: AbapDeployConfig = {
+                app: { ...validConfig.app, package: '$TMP' },
+                target: {
+                    destination: '~dest',
+                    url: 'https://my11111.s4hana.ondemand.com',
+                    authenticationType: 'reentranceTicket'
+                }
+            };
+
+            validateConfig(config, mockLogger);
+
+            expect(mockLogger.warn).not.toHaveBeenCalled();
         });
 
         test('lowercase package is normalized to uppercase and warning is logged', () => {
