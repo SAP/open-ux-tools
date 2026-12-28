@@ -1,4 +1,6 @@
 import * as React from 'react';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { render, fireEvent } from '@testing-library/react';
 import type { UIDropdownProps } from '../../../src/components/UIDropdown';
 import { UIDropdown, getCalloutCollisionTransformationProps } from '../../../src/components/UIDropdown';
@@ -535,6 +537,47 @@ describe('<UIDropdown />', () => {
         );
         openDropdown(container);
         expect(document.querySelectorAll('.custom-render-item').length).toBeGreaterThan(0);
+    });
+
+    describe('Custom option content does not break native tooltip', () => {
+        const scssPath = path.resolve(process.cwd(), 'src/components/UIDropdown/UIDropdown.scss');
+        const optionContentSelector =
+            '.ts-Callout-Dropdown .ms-Dropdown-items .ms-Dropdown-item .ms-Button-flexContainer';
+
+        it('Test css selectors which are used in scss - option content and blocker', () => {
+            const { container } = render(
+                <UIDropdown
+                    options={data}
+                    selectedKey="EE"
+                    onRenderOption={(
+                        props?: UISelectableOption,
+                        defaultRender?: (props?: UISelectableOption) => JSX.Element | null
+                    ) => {
+                        // Same as consumers which replace content of empty option and do not call default renderer
+                        return props && !props.text ? (
+                            <span className="empty-option-placeholder">no selection</span>
+                        ) : (
+                            (defaultRender?.(props) ?? null)
+                        );
+                    }}
+                />
+            );
+            openDropdown(container);
+            // Item with replaced content - option button is the only element which can be hit by mouse
+            const placeholder = document.querySelector('.empty-option-placeholder') as Element;
+            expect(placeholder).not.toBeNull();
+            expect(placeholder.closest('.ms-Button-flexContainer')?.matches(optionContentSelector)).toBe(true);
+            // Item with default content - blocker is inside of option content and should still intercept events
+            const blocker = document.querySelector('.ts-dropdown-item-blocker') as Element;
+            expect(blocker).not.toBeNull();
+            expect(blocker.closest('.ms-Button-flexContainer')?.matches(optionContentSelector)).toBe(true);
+        });
+
+        it('Scss disables pointer events for option content, but not for blocker', () => {
+            const scss = fs.readFileSync(scssPath, 'utf8').replace(/\s+/g, ' ');
+            expect(scss).toContain(`${optionContentSelector} { pointer-events: none; }`);
+            expect(scss).toMatch(/\.ts-dropdown-item-blocker \{[^}]*pointer-events: auto;/);
+        });
     });
 
     it('Test "calloutProps"', () => {
