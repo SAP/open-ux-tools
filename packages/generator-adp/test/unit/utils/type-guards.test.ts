@@ -24,6 +24,14 @@ describe('isString', () => {
 });
 
 describe('isAbapJsonInput', () => {
+    it.each([undefined, true, false])('accepts enableTypeScript %s', (enableTypeScript) => {
+        expect(isAbapJsonInput({ system: 'system', application: 'application', enableTypeScript })).toBe(true);
+    });
+
+    it.each(['true', 'false', 1, null, {}, []])('rejects invalid enableTypeScript %j', (enableTypeScript) => {
+        expect(isAbapJsonInput({ system: 'system', application: 'application', enableTypeScript })).toBe(false);
+    });
+
     it('should return true when all required fields are passed', () => {
         const inputWithRequiredFields = {
             system: 'system',
@@ -116,6 +124,14 @@ describe('isCfJsonInput', () => {
 
     it('should return true for a valid serviceInstanceName CF input', () => {
         expect(isCfJsonInput(validServiceInstanceInput)).toBe(true);
+    });
+
+    it('accepts an explicit JavaScript preference', () => {
+        expect(isCfJsonInput({ ...validServiceInstanceInput, enableTypeScript: false })).toBe(true);
+    });
+
+    it.each([true, 'true', 'false', 1, null])('rejects unsupported enableTypeScript %j', (enableTypeScript) => {
+        expect(isCfJsonInput({ ...validServiceInstanceInput, enableTypeScript })).toBe(false);
     });
 
     it('should return true when all optional fields are present', () => {

@@ -22,6 +22,8 @@ ABAP-specific `projectType`, `client`, and `importKeyUserChanges` are ignored fo
 
 ## Preflight and recovery
 
+Cloud Foundry adaptation projects support JavaScript. An explicit `enableTypeScript: true` request returns a validation error. Follow the main skill's clarification guidance before changing an explicit language preference.
+
 The tool validates local MTA/project inputs before remote application lookup. It then checks the selected service instance, service credentials and application catalog, downloads the base manifest/routes, and runs the same application and OData validators as the standalone generator. No project files are generated when preflight fails. Metadata access may create service keys or provision the HTML5 repository runtime service.
 
 For validation errors, use the returned field/code/message and available choices. Do not infer a valid service from its display name or from a previous choice alone; every call checks the current space again. Use the common status/phase handling in [SKILL.md](../SKILL.md).

@@ -49,6 +49,7 @@ const adpTools = [
         description: `Generates SAP Fiori adaptation projects for ABAP or CF with @sap-ux/generator-adp.
 Require application, absolute appPath, and targetEnvironment selected for this request; never infer it.
 ABAP: system required (list_sap_systems fallback). Unset projectType resolves or returns InputRequired.
+Use optional enableTypeScript (boolean, default false). Pass true for requested TypeScript on ABAP Cloud Ready or Classic. CF rejects true. Preserve the user's language preference during retries. Clarify ambiguous values or unsupported requests before changing that preference.
 CF: requires CLI login to an org/space; never logs in. Existing MTA needs its root; new needs mtaId/existing parent. Validates serviceInstanceName; auto-selects one match only from complete discovery. Multiple/partial results need selection; complete/no match is Error.
 InputRequired: no project files; ask using missingFields/choices, retry with answers, preserve selections.
 Error: inspect issues; phase validation precedes creation, generation may leave partial files.
