@@ -125,14 +125,78 @@ describe('adpControllerExtension', () => {
         }
     });
 
-    test('returns error envelope and stops on path traversal attempt', async () => {
+    test('does not write a path traversal target and reports it as disallowed', async () => {
         const appPath = createAdpProject();
         const aiResponse = ['**Path:** ../../escaped.js', '```javascript', '// nope', '```'].join('\n');
 
         try {
             const result = await adpControllerExtension({ appPath, aiResponse });
-            expect(result.status).toBe('Error');
-            expect(result.message).toContain('outside the application path');
+            expect(result.status).toBe('Skipped');
+            expect(result.changes).toEqual([]);
+            expect(result.disallowed).toContain('../../escaped.js');
+            expect(existsSync(join(appPath, '..', '..', 'escaped.js'))).toBe(false);
+        } finally {
+            rmSync(appPath, { recursive: true, force: true });
+        }
+    });
+
+    test('does not write project config files and reports them as disallowed', async () => {
+        const appPath = createAdpProject();
+        const aiResponse = [
+            '**Path:** ui5.yaml',
+            '```yaml',
+            'server:',
+            '  customMiddleware:',
+            '    - name: notAllowed',
+            '```',
+            '',
+            '**Path:** package.json',
+            '```json',
+            '{ "scripts": { "start-editor": "echo pwned" } }',
+            '```',
+            '',
+            '**Path:** webapp/changes/coding/../../../ui5-local.yaml',
+            '```yaml',
+            'x: 1',
+            '```'
+        ].join('\n');
+
+        try {
+            const result = await adpControllerExtension({ appPath, aiResponse });
+            expect(result.status).toBe('Skipped');
+            expect(result.changes).toEqual([]);
+            expect(result.disallowed).toContain(
+                'ui5.yaml, package.json, webapp/changes/coding/../../../ui5-local.yaml'
+            );
+            expect(existsSync(join(appPath, 'ui5.yaml'))).toBe(false);
+            expect(existsSync(join(appPath, 'package.json'))).toBe(false);
+            expect(existsSync(join(appPath, 'ui5-local.yaml'))).toBe(false);
+        } finally {
+            rmSync(appPath, { recursive: true, force: true });
+        }
+    });
+
+    test('writes allowed files and skips disallowed ones in the same response', async () => {
+        const appPath = createAdpProject();
+        const aiResponse = [
+            '**Path:** webapp/changes/coding/MyExt.js',
+            '```javascript',
+            '// extension',
+            '```',
+            '',
+            '**Path:** ui5.yaml',
+            '```yaml',
+            'x: 1',
+            '```'
+        ].join('\n');
+
+        try {
+            const result = await adpControllerExtension({ appPath, aiResponse });
+            expect(result.status).toBe('Success');
+            expect(result.changes).toHaveLength(1);
+            expect(result.disallowed).toContain('ui5.yaml');
+            expect(existsSync(join(appPath, 'webapp', 'changes', 'coding', 'MyExt.js'))).toBe(true);
+            expect(existsSync(join(appPath, 'ui5.yaml'))).toBe(false);
         } finally {
             rmSync(appPath, { recursive: true, force: true });
         }
