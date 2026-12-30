@@ -9,6 +9,7 @@ import {
     getCAPServicePrompt,
     getEntityPrompt,
     getFilterBarIdPrompt,
+    getStaticChoicePrompt,
     getViewOrFragmentPathPrompt,
     isCapProject
 } from '../utils/index.js';
@@ -134,7 +135,7 @@ export async function getChartBuildingBlockPrompts(context: PromptContext): Prom
                     creation: { placeholder: t('filterBar.inputPlaceholder') as string }
                 }
             }),
-            {
+            getStaticChoicePrompt({
                 type: 'checkbox',
                 name: 'buildingBlockData.personalization',
                 message: t('personalization.message') as string,
@@ -145,20 +146,18 @@ export async function getChartBuildingBlockPrompts(context: PromptContext): Prom
                 ],
                 guiOptions: {
                     groupId: groupIds.chartVisualizationProperties,
-                    placeholder: t('personalization.placeholder') as string,
-                    selectType: 'static'
+                    placeholder: t('personalization.placeholder') as string
                 }
-            },
-            {
-                type: 'list',
+            }),
+            getStaticChoicePrompt({
                 name: 'buildingBlockData.selectionMode',
                 message: t('selectionMode.message') as string,
                 choices: [
                     { name: t('selectionMode.choices.single') as string, value: 'Single' },
                     { name: t('selectionMode.choices.multiple') as string, value: 'Multiple' }
                 ],
-                guiOptions: { groupId: groupIds.chartConfigureEvents, selectType: 'static' }
-            },
+                guiOptions: { groupId: groupIds.chartConfigureEvents }
+            }),
             {
                 type: 'input',
                 name: 'buildingBlockData.selectionChange',

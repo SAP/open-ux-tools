@@ -50,7 +50,8 @@ export function buildBuildingBlockMembers(): Record<BuildingBlockType, BuildingB
         [BuildingBlockType.CustomFormField]: baseSchema(BuildingBlockType.CustomFormField),
         [BuildingBlockType.CustomColumn]: baseSchema(BuildingBlockType.CustomColumn),
         [BuildingBlockType.CustomFilterField]: baseSchema(BuildingBlockType.CustomFilterField),
-        [BuildingBlockType.Action]: baseSchema(BuildingBlockType.Action)
+        [BuildingBlockType.Action]: baseSchema(BuildingBlockType.Action),
+        [BuildingBlockType.KPITag]: baseSchema(BuildingBlockType.KPITag)
         // if adding a new type to fe-fpm-writer, update the add building block MCP tool as well.
         // Run the skill: .agents/skills/mcp-add-bb-support/SKILL.md
     } satisfies Record<BuildingBlockType, BuildingBlockMemberSchema>;

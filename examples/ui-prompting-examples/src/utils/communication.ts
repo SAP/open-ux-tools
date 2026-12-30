@@ -32,6 +32,7 @@ import {
     SET_FORM_QUESTIONS,
     SET_TABLE_QUESTIONS,
     SET_TREE_TABLE_QUESTIONS,
+    SET_KPI_TAG_QUESTIONS,
     SET_PAGE_QUESTIONS,
     SET_VALIDATION_RESULTS,
     SET_RICH_TEXT_EDITOR_QUESTIONS,
@@ -134,6 +135,7 @@ export function onMessageDetach(type: string, listener: Listener): void {
 const QUESTIONS_TYPE_MAP = new Map([
     [PromptsType.Table, SET_TABLE_QUESTIONS],
     [PromptsType.TreeTable, SET_TREE_TABLE_QUESTIONS],
+    [PromptsType.KPITag, SET_KPI_TAG_QUESTIONS],
     [PromptsType.Chart, SET_CHART_QUESTIONS],
     [PromptsType.FilterBar, SET_FILTERBAR_QUESTIONS],
     [PromptsType.Form, SET_FORM_QUESTIONS],
