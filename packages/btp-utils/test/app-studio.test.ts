@@ -364,11 +364,44 @@ describe('App Studio', () => {
                 .replyWithFile(200, join(__dirname, 'mockResponses/destinations.json'));
             const actualDestinations = await listDestinations();
             destinationList.forEach((destination) => {
-                expect(!!actualDestinations[destination.Name]).toBe(destination.WebIDEEnabled === 'true');
+                expect(!!actualDestinations[destination.Name]).toBe(
+                    destination.WebIDEEnabled?.toLowerCase() === 'true'
+                );
             });
             // test host remains unchanged when no opts passed to api
             expect(actualDestinations['S4HC'].Host).toBe('https://s4hc-example-api.sap.example');
         });
+
+        const devDestination = {
+            Name: 'DEV',
+            Type: 'HTTP',
+            Authentication: 'NoAuthentication',
+            ProxyType: 'Internet',
+            Description: '',
+            Host: 'https://dev.example'
+        };
+
+        test.each(['true', 'TRUE', 'True', ' true ', true])(
+            'returns the destination when WebIDEEnabled is %p',
+            async (WebIDEEnabled) => {
+                nock(server)
+                    .get('/api/listDestinations')
+                    .reply(200, [{ ...devDestination, WebIDEEnabled }]);
+                const actualDestinations = await listDestinations();
+                expect(Object.keys(actualDestinations)).toEqual(['DEV']);
+            }
+        );
+
+        test.each(['false', 'False', 'FALSE', '', 'yes', false, undefined])(
+            'does not return the destination when WebIDEEnabled is %p',
+            async (WebIDEEnabled) => {
+                nock(server)
+                    .get('/api/listDestinations')
+                    .reply(200, [{ ...devDestination, WebIDEEnabled }]);
+                const actualDestinations = await listDestinations();
+                expect(Object.keys(actualDestinations)).toEqual([]);
+            }
+        );
 
         test('nothing returned', async () => {
             nock(server).get('/api/listDestinations').reply(200);
@@ -519,6 +552,25 @@ describe('App Studio', () => {
             process.env['WS_BASE_URL'] = server;
             nock(server).post('/api/createDestination').reply(200);
             nock(server).get('/api/listDestinations').reply(200);
+            await expect(
+                createOAuth2UserTokenExchangeDest(serviceInstanceName, {
+                    uaaCredentials: uaaCredentialsMock.credentials.uaa,
+                    hostUrl: uaaCredentialsMock.credentials.url
+                })
+            ).rejects.toThrow(/Destination not found on SAP BTP./);
+        });
+
+        test('throw exception if the existing destination has WebIDEEnabled set to false', async () => {
+            process.env['WS_BASE_URL'] = server;
+            nock(server).post('/api/createDestination').reply(200);
+            nock(server)
+                .get('/api/listDestinations')
+                .reply(200, [
+                    {
+                        ...destinations['abap-cloud-my-abap-env-testorg-testspace'],
+                        WebIDEEnabled: 'false'
+                    }
+                ]);
             await expect(
                 createOAuth2UserTokenExchangeDest(serviceInstanceName, {
                     uaaCredentials: uaaCredentialsMock.credentials.uaa,
