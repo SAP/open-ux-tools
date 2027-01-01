@@ -26,7 +26,6 @@ type Domain = (typeof DOMAINS)[number];
 
 /**
  * An EDMX document of one schema.
- *
  * @param content the elements of the schema
  * @returns the document
  */
@@ -35,7 +34,6 @@ const edmx = (content: string): string =>
 
 /**
  * The value list of a field.
- *
  * @param term the vocabulary term that declares it
  * @param field the field
  * @param collection the entity set it reads
@@ -47,7 +45,6 @@ const valueList = (term: 'ValueList' | 'ValueListMapping', field: string, collec
 
 /**
  * The service of a domain.
- *
  * @param names the names of the domain
  * @param term the vocabulary term that declares the value list of the reference
  * @param identifies whether the caption is the semantic key of the record
@@ -77,7 +74,6 @@ const bank = (size: number): ConceptBank => ({
 
 /**
  * Generate the sets of a service, whose caption the classifier gives a bank.
- *
  * @param content the EDMX document
  * @param caption the field with the bank
  * @param size how many values the bank has

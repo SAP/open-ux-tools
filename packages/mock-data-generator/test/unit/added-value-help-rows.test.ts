@@ -15,7 +15,6 @@ interface ListedService {
 
 /**
  * The metadata of a service whose value help `Codes` lists the code the set `Records` is keyed by.
- *
  * @param service names of the service
  * @param service.record the type of the records
  * @param service.code the code
@@ -38,7 +37,6 @@ const NAMES = ['Northwind', 'Lakeside', 'Hillcrest', 'Stonebridge', 'Maplewood',
 
 /**
  * The text of each code of a set.
- *
  * @param rows the rows
  * @param service names of the service
  * @param service.code the code
@@ -153,7 +151,6 @@ interface ClassifiedService {
 
 /**
  * A property with its annotations.
- *
  * @param name the property
  * @param annotations the annotations
  * @returns the element
@@ -164,7 +161,6 @@ function field(name: string, annotations = ''): string {
 
 /**
  * A value list annotation whose parameters all go both ways.
- *
  * @param collection the entity set it reads
  * @param names the fields it maps to columns of the same name
  * @returns the annotation
@@ -179,7 +175,6 @@ function listOf(collection: string, names: ReadonlyArray<string>): string {
 
 /**
  * A `Common.Text` annotation.
- *
  * @param text the field that holds the text
  * @returns the annotation
  */
@@ -189,7 +184,6 @@ function textIn(text: string): string {
 
 /**
  * A service of entity sets that are each keyed by their first field.
- *
  * @param sets the properties of each entity set, by name
  * @returns the EDMX document
  */

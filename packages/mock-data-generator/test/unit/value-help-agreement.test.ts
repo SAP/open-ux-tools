@@ -15,7 +15,6 @@ interface PricedService {
 
 /**
  * A value list annotation that maps fields of the same name.
- *
  * @param collection the entity set it reads
  * @param fields the owner's fields with the column each takes
  * @returns the annotation
@@ -30,7 +29,6 @@ function valueList(collection: string, fields: Readonly<Record<string, string>>)
 
 /**
  * The metadata of a priced service.
- *
  * @param service names of the service
  * @returns the EDMX document
  */

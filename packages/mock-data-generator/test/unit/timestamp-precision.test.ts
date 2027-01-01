@@ -7,7 +7,6 @@ const WHOLE_SECONDS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u;
 
 /**
  * Rows of one entity set with a created and a changed timestamp.
- *
  * @param type the entity type, also the entity set
  * @param fields the names of the two timestamps
  * @param precision the `Precision` attribute of both, if any

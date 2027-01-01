@@ -27,7 +27,6 @@ const document = ({ list, code, width }: Domain, facets = '', textWidth = 60): s
 
 /**
  * A classifier that finds the type of every text field and nothing else, unless told the role of the codes.
- *
  * @param type the type
  * @param told what else it finds
  * @param told.uncertain the type is only likely

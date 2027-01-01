@@ -3,7 +3,6 @@ import type { MockDataGeneratorRuntime, MockDataRow, SemanticClassification } fr
 
 /**
  * A classifier that names the role of one field.
- *
  * @param field the field
  * @param role its role
  * @returns the runtime
@@ -22,7 +21,6 @@ function classifierRuntime(field: string, role: string): MockDataGeneratorRuntim
 
 /**
  * Generate an entity set `Places` keyed by a number, whose country code has its text in another field.
- *
  * @param service what the metadata declares
  * @param service.odataVersion the protocol version
  * @param service.code the name of the code

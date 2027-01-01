@@ -2,7 +2,6 @@ import { referencedFirst } from '../../src/schema/reference-order.js';
 
 /**
  * Order names by the names they refer to.
- *
  * @param references the names each name refers to
  * @returns the names in order
  */

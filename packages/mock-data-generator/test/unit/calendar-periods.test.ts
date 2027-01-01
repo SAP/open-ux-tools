@@ -134,7 +134,6 @@ interface Field {
 
 /**
  * Generate ten rows (or as many as asked) of every entity set of a V4 service.
- *
  * @param entities the string properties by entity set name
  * @param rowsPerEntity the rows of each set
  * @param sft the model, if any; a classifier that knows no field leaves them all to it
@@ -190,7 +189,6 @@ async function generateResult(
 
 /**
  * Generate the rows of every entity set of a V4 service (see `generateResult`).
- *
  * @param entities the string properties by entity set name
  * @param rowsPerEntity the rows of each set
  * @returns the rows by entity set

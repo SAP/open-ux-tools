@@ -9,7 +9,6 @@ const VALUE_LIST = 'com.sap.vocabularies.Common.v1.ValueList';
 
 /**
  * Show the text of every code of the rows.
- *
  * @param input the rows, the plan and what is fixed
  * @returns the rows and the properties written, by entity set
  */
@@ -19,7 +18,6 @@ function reconcileCodeTexts(input: CodeTextReconciliation): CodeTextResult {
 
 /**
  * A value list annotation that maps fields of the same name.
- *
  * @param collection the entity set it reads
  * @param fields the owner's fields with the column each takes
  * @param shown the columns the list only displays
@@ -44,7 +42,6 @@ function valueList(
 
 /**
  * A string field.
- *
  * @param name the field
  * @param annotations its annotations
  * @param maxLength its length
@@ -56,7 +53,6 @@ function field(name: string, annotations = '', maxLength = 10): string {
 
 /**
  * A field that holds a text.
- *
  * @param name the field
  * @returns the property element
  */
@@ -66,7 +62,6 @@ function textField(name: string): string {
 
 /**
  * The `Common.Text` annotation of a code.
- *
  * @param path the text field
  * @returns the annotation
  */
@@ -76,7 +71,6 @@ function textOf(path: string): string {
 
 /**
  * A schema of entity sets named like their types.
- *
  * @param types the keys and the property elements of each type
  * @returns the EDMX document
  */
@@ -91,7 +85,6 @@ function schemaOf(types: Readonly<Record<string, { keys: ReadonlyArray<string>; 
 
 /**
  * The rows after linking.
- *
  * @param metadata the EDMX document
  * @param resources the rows as the tiers wrote them
  * @param supplied the rows the caller supplied

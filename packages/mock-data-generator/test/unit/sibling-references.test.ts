@@ -14,7 +14,6 @@ interface Referencing {
 
 /**
  * The planned roles of a service: that of the code that keys the referenced set, when the example gives one.
- *
  * @param example the record, its reference fields and the set
  * @returns the classifications by field
  */
@@ -35,7 +34,6 @@ const property = (name: string, options: Partial<SchemaProperty> = {}): SchemaPr
 
 /**
  * A service of one record type whose fields all reference the same set.
- *
  * @param example the record, its reference fields and the set
  * @returns the graph
  */
@@ -67,7 +65,6 @@ function graphOf(example: Referencing): SchemaGraph {
 
 /**
  * Generate ten rows of each set.
- *
  * @param example the record, its reference fields and the set
  * @param seed the generation seed
  * @param existingData rows supplied by the caller
@@ -128,7 +125,6 @@ describe('several references of one record to the same set', () => {
 
 /**
  * Generate ten rows of each set of a service whose fields refer to the set by value lists rather than relationships.
- *
  * @param example the record, its reference fields and the set
  * @param seed the generation seed
  * @returns the rows by entity set

@@ -20,7 +20,6 @@ type Domain = (typeof DOMAINS)[number];
 
 /**
  * The service of a domain.
- *
  * @param names the names of the domain
  * @param names.set the entity set
  * @param names.narrow the field of six characters
@@ -60,7 +59,6 @@ describe.each(DOMAINS)('a column with no room for a description ($domain)', (nam
 
     /**
      * The type a field takes when its likeliest type is `heading`, whose values have more than six characters.
-     *
      * @param field the field
      * @param alternatives the likeliest types of the field in its entity
      * @returns the id of the type

@@ -18,7 +18,6 @@ const DOMAINS: ReadonlyArray<Names> = [
 
 /**
  * A nullable string field.
- *
  * @param name field name
  * @param overrides what differs
  * @returns the field
@@ -38,7 +37,6 @@ function field(name: string, overrides: Partial<SchemaProperty> = {}): SchemaPro
 
 /**
  * The value help `Choices`, and two sets that read it: `Firsts` the codes of kind 1 and `Seconds` those of kind 2.
- *
  * @param names the names of the service
  * @param names.kind the kind of a code
  * @param names.code the code

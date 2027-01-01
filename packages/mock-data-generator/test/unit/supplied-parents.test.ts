@@ -19,7 +19,6 @@ interface TestSet {
 
 /**
  * The metadata of entity sets named like their types.
- *
  * @param sets the sets; a field ending in `No` is a number, any other a string
  * @returns the EDMX document
  */
@@ -61,7 +60,6 @@ function metadataOf(sets: Readonly<Record<string, TestSet>>): string {
 
 /**
  * Generate rows for every set of a service beside the rows the caller supplied.
- *
  * @param sets the sets of the service
  * @param supplied the supplied rows by entity set
  * @param seed the generation seed
@@ -96,7 +94,6 @@ async function generate(
 
 /**
  * The values of some fields of rows, one text per row.
- *
  * @param rows the rows
  * @param fields the fields
  * @returns the texts
@@ -288,7 +285,6 @@ describe('rows named by the codes of a value help the caller supplied', () => {
     ];
     /**
      * Items that refer to a party by its code, which they choose from the value help `Choices`.
-     *
      * @param names the names of the service
      * @param names.item the name of an item
      * @param names.party the name of a party

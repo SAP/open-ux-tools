@@ -12,7 +12,6 @@ interface UnlinkedService {
 
 /**
  * The metadata of a service whose entries repeat the keys of their run, an amount next to them.
- *
  * @param service names of the service
  * @param service.run the key of a run
  * @param service.entries the entity set of the entries

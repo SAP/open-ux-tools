@@ -13,7 +13,6 @@ import type {
 
 /**
  * Show the text of every code of the rows.
- *
  * @param input the rows, the plan and what is fixed
  * @returns the rows and the properties written, by entity set
  */

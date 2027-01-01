@@ -47,7 +47,6 @@ const DECISIONS = new Map<string, SemanticClassification>(
 
 /**
  * The values of every field of the bank.
- *
  * @param size the size of the bank
  * @param rows how many rows
  * @param seed the generation seed

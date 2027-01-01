@@ -90,7 +90,6 @@ const PATH = '/srv/root/a/b/c/0001/';
 
 /**
  * An EDMX document around the content of one schema.
- *
  * @param namespace the schema namespace
  * @param schema the schema content
  * @returns the document
@@ -103,7 +102,6 @@ function edmx(namespace: string, schema: string): string {
 
 /**
  * A value list that writes columns of a set into fields.
- *
  * @param term the vocabulary term that declares it
  * @param set the value help
  * @param pairs local fields with the columns they take
@@ -120,7 +118,6 @@ function valueList(term: string, set: string, pairs: ReadonlyArray<readonly [str
 
 /**
  * Rows the caller supplies for an entity set.
- *
  * @param rows the rows
  * @returns the existing data of the set
  */
@@ -130,7 +127,6 @@ function supplied(rows: ReadonlyArray<MockDataRow>): ExistingMockData {
 
 /**
  * The request for the documents and persons of a domain, whose value helps are part of the service or of another one.
- *
  * @param domain names of the domain
  * @param external whether another service holds the value helps
  * @param listed the stored dates of the value help
@@ -200,7 +196,6 @@ function request(domain: Domain, external: boolean, listed: ReadonlyArray<string
 
 /**
  * A classifier that knows the fields of persons and dates, so names carry no meaning in any domain.
- *
  * @param domain names of the domain
  * @returns the runtime
  */
@@ -227,7 +222,6 @@ function runtimeOf(domain: Domain): MockDataGeneratorRuntime {
 
 /**
  * Generate the rows of a domain.
- *
  * @param domain names of the domain
  * @param external whether another service holds the value helps
  * @param listed the stored dates of the value help
@@ -418,7 +412,6 @@ const DRAWN: MockDataRow = {
 
 /**
  * The drawn row after value lists wrote into it.
- *
  * @param values the listed values
  * @param fixed fields that may not be written
  * @returns the row

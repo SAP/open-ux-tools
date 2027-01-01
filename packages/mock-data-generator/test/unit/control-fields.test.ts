@@ -106,7 +106,6 @@ const CAPABILITIES = 'Org.OData.Capabilities.V1';
 
 /**
  * One restriction of a change to rows of an entity set.
- *
  * @param term the capability term without namespace
  * @param property the record property that holds the decision
  * @param path the field that holds it
@@ -120,7 +119,6 @@ function restriction(term: string, property: string, path: string): string {
 
 /**
  * The service of a domain.
- *
  * @param domain the domain
  * @returns the EDMX document
  */
@@ -185,7 +183,6 @@ function service(domain: Domain): string {
 
 /**
  * Generate the rows of a service.
- *
  * @param content the EDMX document
  * @param existing the caller's rows by entity set
  * @returns the result

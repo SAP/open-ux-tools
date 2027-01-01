@@ -26,7 +26,6 @@ const DOMAINS: ReadonlyArray<Names> = [
 /**
  * A service of three sets that show one code with its text: `Items` refer to `Parties` by it, and the same field of
  * `Items` reads the value help `Choices`.
- *
  * @param names the names of the service
  * @param names.item the key of an item
  * @param names.code the code
@@ -49,7 +48,6 @@ function linkedGraph({ item, code, text }: Names): SchemaGraph {
 
 /**
  * One row of every set, all with the same code.
- *
  * @param names the names of the service
  * @param names.item the key of an item
  * @param names.code the code

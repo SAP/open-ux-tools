@@ -22,7 +22,6 @@ const DOMAINS: ReadonlyArray<Names> = [
 
 /**
  * The service of the record and its value help.
- *
  * @param names the names of the service
  * @param names.code the code
  * @param names.text the text of the record
@@ -45,7 +44,6 @@ function listedGraph({ code, text, listedText }: Names, direction: 'Out' | 'InOu
 
 /**
  * The record after its value list was applied, over a value help with one row the caller supplied.
- *
  * @param names the names of the service
  * @param direction how the value list maps the text
  * @param held the text the row of the value help holds

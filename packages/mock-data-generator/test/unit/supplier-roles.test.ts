@@ -22,7 +22,6 @@ const SERVICES: Record<'finance' | 'health' | 'logistics' | 'meaningless', Liste
 
 /**
  * The metadata of a listed service. The owner's text comes from the text the value help gives its key.
- *
  * @param service names of the service
  * @returns the EDMX document
  */
@@ -45,7 +44,6 @@ const decision = (role: string): SemanticClassification => ({ role, source: 'lex
 
 /**
  * The role the value-help text gets when only some fields have one.
- *
  * @param service names of the service
  * @param roles detected roles by `EntitySet.Property`
  * @returns the role, or undefined without one

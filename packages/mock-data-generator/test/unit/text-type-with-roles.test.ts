@@ -79,7 +79,6 @@ const typeHead = parseTextTypeHead(
 
 /**
  * A classifier of both heads.
- *
  * @param vectorOf the vector of a field text
  * @returns the classifier and the texts it embedded
  */

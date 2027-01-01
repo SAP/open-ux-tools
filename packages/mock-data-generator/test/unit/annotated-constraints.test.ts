@@ -24,7 +24,6 @@ type Placement = 'inline' | 'external';
 
 /**
  * A service whose navigation declares its constraint only as `Common.ReferentialConstraint`.
- *
  * @param service names of the service
  * @param placement where the annotation is written
  * @param referenced writes the referenced property's path; by default a path through the navigation

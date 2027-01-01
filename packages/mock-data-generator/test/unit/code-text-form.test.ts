@@ -127,7 +127,6 @@ describe('the text of a code about dates', () => {
 
 /**
  * A service with one code, its text and another text, and a classifier that gives both texts one role.
- *
  * @param names the names of the fields and the role
  * @param names.code the code
  * @param names.text the text of the code

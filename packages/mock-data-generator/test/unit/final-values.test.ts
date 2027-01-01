@@ -7,7 +7,6 @@ const COMMON = 'com.sap.vocabularies.Common.v1';
 
 /**
  * An OData V4 document with one entity set `<Name>s` per entity type.
- *
  * @param types entity type name to its properties; the first property is the key
  * @returns the EDMX document
  */
@@ -22,7 +21,6 @@ function edmx(types: Readonly<Record<string, ReadonlyArray<string>>>): string {
 
 /**
  * A string property.
- *
  * @param name the property name
  * @param maxLength its maximum length
  * @param annotations its annotations
@@ -34,7 +32,6 @@ function text(name: string, maxLength: number, annotations = ''): string {
 
 /**
  * A value list on the set `Helps` that shows only the rows of one kind.
- *
  * @param local the field the list belongs to
  * @param column the value-help column with its values
  * @param kindColumn the value-help column that holds the kind
@@ -50,7 +47,6 @@ function listOfKind(local: string, column: string, kindColumn: string, kind: str
 
 /**
  * The rows generated for every entity set of a document.
- *
  * @param content the EDMX document
  * @returns the rows by entity set
  */

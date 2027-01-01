@@ -26,7 +26,6 @@ const referenceTo = (name: string, target: string, property: string, referenced:
 /**
  * Generate rows of every entity set of a service next to the rows it already has, each set named after its type; a
  * type whose name starts with `CONTAINED` has no entity set.
- *
  * @param entities the content of the entity types by entity set name
  * @param existing the rows the service already has
  * @param rowsPerEntity the new rows of each set
@@ -65,7 +64,6 @@ async function generate(
 
 /**
  * The rows of a generation run.
- *
  * @param request the parameters of `generate`
  * @returns the rows by entity set
  */
@@ -75,7 +73,6 @@ async function run(...request: Parameters<typeof generate>): Promise<Rows> {
 
 /**
  * The values of a property that no row of the referenced set holds.
- *
  * @param rows the referencing rows
  * @param property the referencing property
  * @param targets the referenced rows
@@ -94,7 +91,6 @@ function dangling(
 
 /**
  * Whether a value is a row.
- *
  * @param value the value
  * @returns true for a JSON object
  */

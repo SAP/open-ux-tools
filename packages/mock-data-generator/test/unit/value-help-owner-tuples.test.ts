@@ -26,7 +26,6 @@ const entity = (name: string, keys: ReadonlyArray<string>, properties: string): 
 
 /**
  * Generate ten rows of every entity set of a service, each set named after its entity type.
- *
  * @param entities the entity types by entity set name
  * @param supplied the rows the caller supplies, by entity set name; no rows are generated for these sets
  * @returns the rows by entity set

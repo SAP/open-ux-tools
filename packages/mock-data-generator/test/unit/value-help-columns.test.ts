@@ -27,7 +27,6 @@ const DOMAINS: ReadonlyArray<Names> = [
 
 /**
  * Generate a service whose reader maps its field to two columns of the value help.
- *
  * @param names the names of the service
  * @param names.reader the set of the field
  * @param names.field the field

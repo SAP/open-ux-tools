@@ -89,7 +89,6 @@ const MATCHING = 'com.sap.vocabularies.Common.v1';
 
 /**
  * EDMX document around the content of one schema.
- *
  * @param namespace the schema namespace
  * @param schema the schema content
  * @returns the document
@@ -106,7 +105,6 @@ function edmx(namespace: string, schema: string): string {
 
 /**
  * The requested service of a domain.
- *
  * @param domain the domain
  * @param valueList the annotation that gives the field its value help
  * @param extra further schema content
@@ -133,7 +131,6 @@ function mainService(domain: Domain, valueList: string, extra = '', extraSet = '
 
 /**
  * The entity type of a domain's value help, with its text link.
- *
  * @param domain the domain
  * @returns the schema content
  */
@@ -149,7 +146,6 @@ function listType(domain: Domain): string {
 
 /**
  * The value list of a domain's field.
- *
  * @param domain the domain
  * @param term the vocabulary term that declares it
  * @returns the annotation
@@ -175,7 +171,6 @@ const reference = `<Annotation Term="${MATCHING}.ValueListReferences"><Collectio
 
 /**
  * The request for a domain whose value help another service holds.
- *
  * @param domain the domain
  * @param existingRows the stored rows of the value help, when the host passes the service
  * @returns the request
@@ -203,7 +198,6 @@ function referencingRequest(domain: Domain, existingRows?: ReadonlyArray<MockDat
 
 /**
  * The stored rows of a domain's value help.
- *
  * @param domain the domain
  * @returns the rows as the system returned them
  */

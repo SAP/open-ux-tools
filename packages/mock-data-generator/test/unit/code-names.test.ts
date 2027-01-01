@@ -22,7 +22,6 @@ const DOMAINS: ReadonlyArray<Names> = [
 
 /**
  * A service whose readers take a code from the value help `Codes` and show its text.
- *
  * @param names the names of the service
  * @param names.reader the reading set
  * @param names.code the code
@@ -48,7 +47,6 @@ ${type('Codes', `${key(code)}${property(code, named)}${property(text)}`)}
 
 /**
  * The names collected from a value help that knows one code, before any reader has rows.
- *
  * @param names the names of the service
  * @param drawValue draws further texts
  * @returns the names
@@ -61,7 +59,6 @@ function namesOf(names: Names, drawValue?: DrawValue): CodeNames {
 describe('a code that turns up after the texts were collected', () => {
     /**
      * Rows that all hold the new code, the reader without its text.
-     *
      * @param names the names of the service
      * @param held the text beside the code in the value help
      * @returns the rows by entity set
@@ -116,7 +113,6 @@ describe('a code that turns up after the texts were collected', () => {
 describe('a code that took its text from a cell that can be written', () => {
     /**
      * Rows whose value help and reader hold a generated text of the one code.
-     *
      * @param names the names of the service
      * @param held the texts the reader rows hold
      * @returns the rows by entity set
@@ -127,7 +123,6 @@ describe('a code that took its text from a cell that can be written', () => {
     });
     /**
      * The texts of the code after the reader's were fixed.
-     *
      * @param names the names of the service
      * @param shown the names of the codes
      * @param held the texts the reader rows hold

@@ -31,7 +31,6 @@ const ambiguous = `<?xml version="1.0"?>
 
 /**
  * EDMX document around the content of one schema.
- *
  * @param namespace the schema namespace
  * @param schema the schema content
  * @returns the document
@@ -81,7 +80,6 @@ const linkedText = edmx(
 
 /**
  * A service whose field takes its codes from an entity set of another service, which the host passes along.
- *
  * @returns the request
  */
 async function requestWithValueHelpOfAnotherService(): Promise<MockDataServiceRequest> {
