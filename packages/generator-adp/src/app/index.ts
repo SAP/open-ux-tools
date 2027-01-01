@@ -895,6 +895,7 @@ export default class extends Generator {
             username = '',
             password = '',
             projectType,
+            enableTypeScript = false,
             application: baseApplicationName,
             applicationTitle,
             targetFolder = '/home/user/projects',
@@ -954,7 +955,7 @@ export default class extends Generator {
             targetFolder,
             // If not provided, latest ui5 version will be used. See getConfig() for a reference.
             ui5Version: '',
-            enableTypeScript: false
+            enableTypeScript
         };
     }
 

@@ -883,6 +883,43 @@ describe('Adaptation Project Generator Integration Test', () => {
                 rimraf.sync(jsonTmpOutputDir);
             });
 
+            it.each([
+                [AdaptationProjectType.CLOUD_READY, true],
+                [AdaptationProjectType.CLOUD_READY, false],
+                [AdaptationProjectType.CLOUD_READY, undefined],
+                [AdaptationProjectType.ON_PREMISE, true],
+                [AdaptationProjectType.ON_PREMISE, false],
+                [AdaptationProjectType.ON_PREMISE, undefined]
+            ] as const)('generates %s with enableTypeScript %s from JSON', async (projectType, enableTypeScript) => {
+                mockGetSupportedProject.mockResolvedValue(SupportedProject.CLOUD_READY_AND_ON_PREM);
+                const projectName = ['typescript', projectType.toLowerCase(), String(enableTypeScript)].join('.');
+                const jsonInput: JsonInput = {
+                    ...baseJsonInput,
+                    projectName,
+                    projectType,
+                    enableTypeScript
+                };
+                const runContext = yeomanTest
+                    .create(adpGenerator, { resolved: generatorPath }, { cwd: jsonTmpOutputDir })
+                    .withOptions({ shouldInstallDeps: false, vscode: vscodeMock } as AdpGeneratorOptions)
+                    .withArguments([JSON.stringify(jsonInput)]);
+
+                await expect(runContext.run()).resolves.not.toThrow();
+
+                const projectFolder = join(jsonTmpOutputDir, projectName);
+                const typeScriptEnabled = enableTypeScript === true;
+                const packageJson = JSON.parse(fs.readFileSync(join(projectFolder, 'package.json'), 'utf8'));
+                const ui5Yaml = fs.readFileSync(join(projectFolder, 'ui5.yaml'), 'utf8');
+                expect(fs.existsSync(join(projectFolder, 'tsconfig.json'))).toBe(typeScriptEnabled);
+                expect(!!packageJson.devDependencies.typescript).toBe(typeScriptEnabled);
+                expect(!!packageJson.devDependencies['ui5-tooling-transpile']).toBe(typeScriptEnabled);
+                expect(ui5Yaml.includes('ui5-tooling-transpile-task')).toBe(typeScriptEnabled);
+                expect(ui5Yaml.includes('ui5-tooling-transpile-middleware')).toBe(typeScriptEnabled);
+                expect(mockCreateTelemetryData).toHaveBeenCalledWith(
+                    expect.objectContaining({ wasTypeScriptChosen: typeScriptEnabled })
+                );
+            });
+
             it('should generate key user changes from a matching JSON input file', async () => {
                 const id = `adp-app-test-changes-${process.pid}`;
                 tempFileIds.push(id);

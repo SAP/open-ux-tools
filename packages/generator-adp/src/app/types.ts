@@ -343,6 +343,10 @@ export interface JsonInput {
     projectName?: string;
     namespace?: string;
     projectType?: AdaptationProjectType;
+    /**
+     * Enable TypeScript for ABAP adaptation projects. Defaults to false.
+     */
+    enableTypeScript?: boolean;
 }
 
 /**
@@ -352,6 +356,10 @@ export interface JsonInput {
  * the apps discovered for the given service instance. A `serviceInstanceName` is always required.
  */
 export interface CfJsonInput {
+    /**
+     * Cloud Foundry adaptation projects support JavaScript only.
+     */
+    enableTypeScript?: false;
     /**
      * Orchestrator correlation id. Keys the result file.
      */

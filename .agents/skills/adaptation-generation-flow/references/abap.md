@@ -16,6 +16,8 @@ The `generate_adaptation_project` tool validates backend access, application ava
 
 Collect any supplied SAP client, project name/title/namespace preferences, and whether the user wants to import key user changes.
 
+TypeScript is available for both Cloud Ready and Classic adaptation projects. Pass `enableTypeScript: true` when requested. The flag is optional and defaults to `false`.
+
 Pass an explicitly requested Cloud Ready or Classic type as `projectType`. Otherwise leave it unset: a single supported type resolves automatically. If the tool returns both choices, present `choices.projectType` and pass the selected value. Do not choose a default on the user's behalf.
 
 If importing key user changes, explain that the tool fetches the DEFAULT adaptation from the selected backend. A fetch failure stops preflight before the creation command; use the field-level diagnostic to recover.

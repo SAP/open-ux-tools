@@ -43,7 +43,8 @@ export function isAbapJsonInput(value: unknown): value is JsonInput {
         isOptionalString(value.password) &&
         isOptionalString(value.targetFolder) &&
         isOptionalString(value.projectName) &&
-        isOptionalString(value.namespace)
+        isOptionalString(value.namespace) &&
+        (value.enableTypeScript === undefined || typeof value.enableTypeScript === 'boolean')
     );
 }
 
@@ -86,6 +87,7 @@ export function isCfJsonInput(value: unknown): value is CfJsonInput {
         isOptionalString(value.targetFolder) &&
         isOptionalString(value.projectName) &&
         isOptionalString(value.namespace) &&
+        (value.enableTypeScript === undefined || value.enableTypeScript === false) &&
         isValidApprouter &&
         isValidMtaMode
     );

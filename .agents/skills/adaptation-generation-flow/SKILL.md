@@ -76,6 +76,8 @@ Leave backend access and application compatibility checks to `generate_adaptatio
 
 Collect the destination and environment-specific choices described in the reference. Reuse values belonging to the current task. Offer optional project name, namespace, and application title; let the generator supply defaults when the user has no preference. Explain that an existing MTA will be updated, or a new project created, using the selected destination.
 
+Map an explicit request for TypeScript, including TypeScript controller extensions, to `enableTypeScript: true`. Map an explicit JavaScript preference to `false`. When the user supplies no language preference, omit the optional flag and use its `false` default without asking a language question. Preserve the preference through configuration changes and retries.
+
 ### Step 4 — Generate and handle structured results
 
 Call `generate_adaptation_project` with the collected inputs. The tool performs preflight on every call, including the first, and invokes the creation command only after all applicable checks pass. Keep the same configuration through recovery and adjust only the requested fields.
@@ -102,9 +104,13 @@ The input schema and shared code remain authoritative; do not copy their naming 
 
 The tool remains usable without this skill. Do not implement a second set of validation rules or override a tool validation error based on this document.
 
+For an invalid or misspelled TypeScript property, use the schema name `enableTypeScript` and a JSON boolean. Correct the tool arguments from the user's clear language preference. If the intended value is ambiguous, ask whether to enable TypeScript before retrying. If the selected environment rejects TypeScript, explain the diagnostic and ask whether the user wants JavaScript or a supported target before changing either preference.
+
 ### Step 5 — Verify and hand off
 
 Verify `webapp/manifest.appdescr_variant` and `package.json` inside the returned `projectPath`. For CF, also verify `mta.yaml` at `mtaRoot`. After verification, use the fixed success text above and show the application path on the next line. Include the selected environment separately when useful.
+
+When TypeScript was requested, also verify `tsconfig.json`, the TypeScript and `ui5-tooling-transpile` development dependencies, and the transpile task and middleware in `ui5.yaml` before reporting that TypeScript is configured.
 
 If the user requested UI changes, continue with [adp-controller-extension](../adp-controller-extension/SKILL.md), passing `projectPath` as `appPath`. Generation alone does not require opening the editor.
 

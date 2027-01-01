@@ -122,6 +122,7 @@ jest.unstable_mockModule('node:fs', () => ({
 }));
 
 const { generateAdaptationProject } = await import('../../../src/tools/generate-adaptation-project.js');
+const { GenerateAdaptationProjectInputSchema } = await import('../../../src/types/input.js');
 
 describe('generateAdaptationProject', () => {
     beforeEach(() => {
@@ -194,6 +195,70 @@ describe('generateAdaptationProject', () => {
         expect(payload.application).toEqual('manage.products.odata.lrop.local');
         expect(payload.applicationTitle).toEqual("O'Brien's App");
         expect(options.timeout).toBeGreaterThan(0);
+    });
+
+    test('advertises enableTypeScript as an optional boolean', () => {
+        const schema = actualUtils.convertToSchema(GenerateAdaptationProjectInputSchema);
+        expect(schema.properties?.enableTypeScript).toMatchObject({ type: 'boolean', default: false });
+        expect(schema.required).not.toContain('enableTypeScript');
+    });
+
+    test.each([
+        ['cloudReady', true],
+        ['cloudReady', false],
+        ['cloudReady', undefined],
+        ['onPremise', true],
+        ['onPremise', false],
+        ['onPremise', undefined]
+    ])('forwards the TypeScript preference for %s with enableTypeScript %s', async (projectType, enableTypeScript) => {
+        mockGetSupportedProject.mockResolvedValue(projectType);
+        const result = await generateAdaptationProject({
+            targetEnvironment: 'ABAP',
+            system: 'UYZ/200',
+            application: 'app.id',
+            appPath: '/tmp/app',
+            projectType,
+            enableTypeScript
+        });
+
+        expect(result.status).toBe('Success');
+        const args = (mockRunCmdArgs.mock.calls[0] as [string, string[]])[1];
+        expect(JSON.parse(args[3]).enableTypeScript).toBe(enableTypeScript ?? false);
+    });
+
+    test('preserves a TypeScript request when retrying with the selected project type', async () => {
+        mockGetSupportedProject.mockResolvedValue(SupportedProject.CLOUD_READY_AND_ON_PREM);
+        const input = {
+            targetEnvironment: 'ABAP',
+            system: 'UYZ/200',
+            application: 'app.id',
+            appPath: '/tmp/app',
+            enableTypeScript: true
+        };
+
+        expect((await generateAdaptationProject(input)).status).toBe('InputRequired');
+        expect(mockRunCmdArgs).not.toHaveBeenCalled();
+        expect((await generateAdaptationProject({ ...input, projectType: 'cloudReady' })).status).toBe('Success');
+        const args = (mockRunCmdArgs.mock.calls[0] as [string, string[]])[1];
+        expect(JSON.parse(args[3]).enableTypeScript).toBe(true);
+    });
+
+    test('rejects TypeScript for Cloud Foundry before backend access or creation', async () => {
+        const result = await generateAdaptationProject({
+            targetEnvironment: 'CF',
+            application: 'app.id',
+            appPath: '/tmp/app',
+            enableTypeScript: true
+        });
+
+        expect(result).toMatchObject({
+            status: 'Error',
+            phase: 'validation',
+            issues: [{ field: 'enableTypeScript', code: 'unsupported_option' }]
+        });
+        expect(mockLoadCfConfig).not.toHaveBeenCalled();
+        expect(mockRunCmdArgs).not.toHaveBeenCalled();
+        expect(mockMkdirSync).not.toHaveBeenCalled();
     });
 
     test('includes optional fields only when provided', async () => {
@@ -398,6 +463,11 @@ describe('generateAdaptationProject', () => {
             ['approuter', 'custom'],
             ['client', 200],
             ['importKeyUserChanges', 'true'],
+            ['enableTypeScript', 'true'],
+            ['enableTypeScript', 'false'],
+            ['enableTypeScript', 1],
+            ['enableTypeScript', null],
+            ['enableTypescript', true],
             ['serviceInastanceName', 'svc-1']
         ])('rejects invalid %s without calling creation', async (field, value) => {
             const result = await generateAdaptationProject({
@@ -1036,10 +1106,11 @@ describe('generateAdaptationProject', () => {
             expect(mockRunCmdArgs).not.toHaveBeenCalled();
         });
 
-        test('generates with the single matching service instance', async () => {
+        test.each([undefined, false])('generates CF with enableTypeScript %s', async (enableTypeScript) => {
             const result = await generateAdaptationProject({
                 application: 'app.id',
                 appPath: '/tmp/app',
+                enableTypeScript,
                 targetEnvironment: 'CF'
             } as any);
 

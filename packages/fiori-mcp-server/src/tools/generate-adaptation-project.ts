@@ -298,19 +298,25 @@ export async function generateAdaptationProject(input: unknown): Promise<Generat
     const params = parsed.data;
     const { targetEnvironment, appPath, targetFolder } = params;
 
+    if (targetEnvironment === 'CF' && params.enableTypeScript) {
+        return generationError(
+            'enableTypeScript',
+            'TypeScript is supported for ABAP Cloud Ready and Classic adaptation projects. ' +
+                'For Cloud Foundry, set enableTypeScript to false or omit it.',
+            'unsupported_option'
+        );
+    }
+
     const finalTargetFolder = targetFolder ?? appPath;
 
-    for (const [field, folder] of [
+    const paths = [
         ['appPath', appPath],
         ['targetFolder', targetFolder]
-    ] as const) {
-        if (folder !== undefined && !isAbsolute(folder)) {
-            return generationError(
-                field,
-                field + ' must be an absolute path. Received: "' + folder + '"',
-                'invalid_path'
-            );
-        }
+    ] as const;
+    const invalidPath = paths.find(([, folder]) => folder !== undefined && !isAbsolute(folder));
+    if (invalidPath) {
+        const [field, folder] = invalidPath;
+        return generationError(field, field + ' must be an absolute path. Received: "' + folder + '"', 'invalid_path');
     }
     const folderError = validateGenerationFolder(
         finalTargetFolder,
@@ -380,6 +386,7 @@ async function runAbapFlow(
             system,
             application,
             targetFolder: finalTargetFolder,
+            enableTypeScript: params.enableTypeScript ?? false,
             projectName: projectName ?? getDefaultProjectName(finalTargetFolder)
         };
         applyOptionalFields(jsonInput, { namespace, applicationTitle, client });

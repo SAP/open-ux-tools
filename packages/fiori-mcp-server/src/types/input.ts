@@ -227,6 +227,15 @@ export const GenerateAdaptationProjectInputSchema = zod.strictObject({
             'Application title. ABAP defaults to the base title with a variant suffix; CF uses the base manifest title or the generator fallback.'
         ),
     client: zod.string().trim().optional().describe('ABAP only. Optional SAP client number. Ignored for CF.'),
+    enableTypeScript: zod
+        .boolean({ error: 'enableTypeScript must be a boolean (true or false).' })
+        .default(false)
+        .optional()
+        .describe(
+            'Enable TypeScript configuration and transpilation for ABAP Cloud Ready or Classic adaptation projects. ' +
+                'Optional, defaults to false. Pass true for an explicit TypeScript request. ' +
+                'Cloud Foundry supports only false or omission. Invalid values return a validation Error.'
+        ),
     importKeyUserChanges: zod
         .boolean()
         .optional()
