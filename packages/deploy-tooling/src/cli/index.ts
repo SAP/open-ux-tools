@@ -137,7 +137,7 @@ async function prepareRun(cmd: Command) {
     if (logLevel >= LogLevel.Debug) {
         logger.debug(getConfigForLogging(config));
     }
-    validateConfig(config);
+    validateConfig(config, cmd.name() === 'deploy' ? logger : undefined);
     replaceEnvVariables(config);
 
     return { cmd, logger, config, options };
