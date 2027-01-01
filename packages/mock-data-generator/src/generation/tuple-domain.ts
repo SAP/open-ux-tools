@@ -1,14 +1,16 @@
 import type { ExistingMockData, JsonValue, MockDataGeneratorDiagnostic, MockDataRow } from '../types.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaValueListParameter } from '../schema/graph.js';
+import { valueListsOf } from '../schema/value-lists.js';
+import type { ValueListDisplayLink, ValueListTupleMember } from '../schema/value-lists.js';
 import { propertyValueIsValid } from './constraints.js';
 import { semanticValueIsValid } from './semantic-plan.js';
 import {
+    leavesTextOpen,
+    memberAgrees,
     memberValue,
-    resolveValueListContext,
-    valueListDisplayLinks,
-    valueListTupleMembers
+    readMembers,
+    resolveValueListContext
 } from './value-list-context.js';
-import type { ValueListTupleMember } from './value-list-context.js';
 import { sharingComponent, solveTupleChoice } from './tuple-solver.js';
 import { protectedPropertyNames, pushUniqueDiagnostic, sameValue, tupleFixedPropertyNames } from './rows.js';
 import { generatedRowFlags } from './authored.js';
@@ -53,7 +55,7 @@ function isMember(list: CheckedValueList, row: MockDataRow, candidate: MockDataR
         list.members.every(
             (member) =>
                 propertyValueIsValid(member.localProperty, row[member.localProperty.name]) &&
-                sameValue(row[member.localProperty.name], memberValue(member, candidate))
+                memberAgrees(member, row[member.localProperty.name], candidate)
         )
     );
 }
@@ -83,6 +85,9 @@ function isAdoptable(
     return (
         satisfiesConstants(list.parameters, candidate) &&
         list.members.every((member) => {
+            if (leavesTextOpen(member, candidate)) {
+                return true;
+            }
             const value = memberValue(member, candidate);
             const name = member.localProperty.name;
             if (value === undefined || !fits(member.localProperty, value)) {
@@ -169,33 +174,23 @@ function parameterContextGaps(
 }
 
 /**
- * Why a value list's display texts prevent validating tuple membership: an unresolved key text link, or value-help
- * rows without a linked text.
+ * Why a value list's display texts prevent validating tuple membership: value-help rows without the linked text. A text
+ * the value help does not name is no member of its tuples, so it prevents nothing.
  *
- * @param owner the field that declares the value list
  * @param displayLinks the resolved display links of the list
  * @param domain the value-help rows
- * @returns the messages of the gaps found, in check order
+ * @returns the messages of the gaps found
  */
 function displayContextGaps(
-    owner: SchemaProperty,
-    displayLinks: ReturnType<typeof valueListDisplayLinks>,
+    displayLinks: ReadonlyArray<ValueListDisplayLink>,
     domain: ReadonlyArray<MockDataRow>
 ): string[] {
-    const gaps: string[] = [];
-    if (owner.links?.text && displayLinks.length === 0) {
-        gaps.push(
-            `Value-list key text link for ${owner.links.text} could not be resolved; tuple membership was not validated.`
+    return displayLinks
+        .filter(({ targetTextProperty }) => domain.some((row) => !(targetTextProperty.name in row)))
+        .map(
+            ({ targetTextProperty }) =>
+                `Value-list rows do not expose ${targetTextProperty.name}; tuple membership was not validated.`
         );
-    }
-    for (const link of displayLinks) {
-        if (domain.some((row) => !(link.targetTextProperty.name in row))) {
-            gaps.push(
-                `Value-list rows do not expose ${link.targetTextProperty.name}; tuple membership was not validated.`
-            );
-        }
-    }
-    return gaps;
 }
 
 /**
@@ -219,10 +214,8 @@ function checkedValueLists(
     const properties = new Map(entity.properties.map((property) => [property.name, property]));
     const lists: CheckedValueList[] = [];
     const constraints: CheckedValueList[] = [];
-    for (const owner of entity.properties) {
-        const collection = owner.links?.valueListCollection;
-        const parameters = owner.links?.valueListParameters ?? [];
-        if (!collection || parameters.length === 0) {
+    for (const { owner, collection, parameters, members, displayLinks } of valueListsOf(graph, entity.entitySetName)) {
+        if (parameters.length === 0) {
             continue;
         }
         const target = `${entity.entitySetName}.${owner.name}`;
@@ -237,22 +230,16 @@ function checkedValueLists(
             continue;
         }
         const domain = context.rows;
-        const displayLinks = valueListDisplayLinks(owner, parameters, properties, context.targetEntity);
         const gaps = [
             ...parameters.flatMap((parameter) => parameterContextGaps(parameter, properties, domain)),
-            ...displayContextGaps(owner, displayLinks, domain)
+            ...displayContextGaps(displayLinks, domain)
         ];
         for (const message of gaps) {
             add({ code: 'SEMANTIC_TUPLE_CONTEXT_UNAVAILABLE', severity: 'warning', target, message });
         }
         const completeContext = gaps.length === 0;
-        const list: CheckedValueList = {
-            target,
-            collection,
-            parameters,
-            members: valueListTupleMembers(owner, parameters, properties, context.targetEntity),
-            domain
-        };
+        const read = readMembers(graph, collection, members, existingData);
+        const list: CheckedValueList = { target, collection, parameters, members: read, domain };
         constraints.push(list);
         if (completeContext) {
             lists.push(list);
@@ -499,7 +486,10 @@ function tupleAssignment(
     for (const member of component) {
         const choice = choices.get(member.target);
         for (const tupleMember of member.members) {
-            const value = choice === undefined ? undefined : memberValue(tupleMember, choice);
+            const value =
+                choice === undefined || leavesTextOpen(tupleMember, choice)
+                    ? undefined
+                    : memberValue(tupleMember, choice);
             if (value !== undefined) {
                 assignment[tupleMember.localProperty.name] = value;
             }

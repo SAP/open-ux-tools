@@ -14,28 +14,43 @@ import type {
     SchemaRelationship,
     SchemaValueListParameter
 } from '../schema/graph.js';
+import { codeTexts, isNameForm } from '../schema/code-texts.js';
+import { valueListsOf, valueListsReading } from '../schema/value-lists.js';
+import type { ValueListTupleMember } from '../schema/value-lists.js';
 import { applySemanticCoherence } from './coherence.js';
-import { reconcileCodeTexts } from './code-texts.js';
-import { anchorRowGeography } from './row-geography.js';
+import { codeNames } from './code-texts.js';
+import type { CodeNames, DrawValue } from './code-texts.js';
+import { anchorRowContext } from './row-context.js';
+import { alignPeriods } from './period-alignment.js';
+import { alignRecordRows } from './record-rows.js';
 import { propertyValueIsValid } from './constraints.js';
-import { generationRelationships } from './deterministic.js';
+import { generationRelationships, relationshipEndNames, suppliersFirst } from '../schema/relationships.js';
 import { generatedRowFlags, mergedRows, restoreSuppliedRows } from './authored.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRoleHasFormat, semanticRoleIsStandardCode } from '../semantics/role-registry.js';
 import { semanticValueIsValid } from './semantic-plan.js';
+import { repeatSemanticKeys } from './referenced-values.js';
+import { valueListedProperties } from './tuple-domain.js';
 import {
-    effectiveValueListParameters,
     holdsConstants,
+    leavesTextOpen,
+    memberAgrees,
     memberValue,
-    resolveValueListContext,
-    valueListTupleMembers
+    readMembers,
+    resolveValueListContext
 } from './value-list-context.js';
-import type { ValueListTupleMember } from './value-list-context.js';
 import { sharingComponent, solveTupleChoice } from './tuple-solver.js';
-import { inferredCoherenceRules, reconcileTemporalPlan, validateTemporalPlan } from './temporal-plan.js';
+import {
+    followListedDates,
+    inferredCoherenceRules,
+    reconcileTemporalPlan,
+    validateTemporalPlan
+} from './temporal-plan.js';
 import type { TemporalConstraint } from './temporal-plan.js';
+import { DEFAULT_DATE_WINDOW, type DateWindow } from '../date-window.js';
 import { compareCodePoints } from '../ordering.js';
 import { DRAFT_KEY_PROPERTY_NAMES } from '../spec/draft.js';
+import { keepsFacets } from '../spec/facets.js';
 import { MAX_ROWS_PER_ENTITY } from '../limits.js';
 import { identifierTokens } from '../naming.js';
 import { identifierForm, lastDigitRun, renumbered } from './identifier-form.js';
@@ -101,22 +116,28 @@ interface ValueListDomainExtension {
     /** The value-help rows, extended in place. */
     domain: Array<Record<string, JsonValue>>;
     targetEntity: SchemaEntity;
+    /** The value list's parameters, whose constants an added row holds. */
     parameters: ReadonlyArray<SchemaValueListParameter>;
-    ownerProperties: ReadonlyMap<string, SchemaProperty>;
+    /** The owner fields the value list determines. */
+    members: ReadonlyArray<ValueListTupleMember>;
     /** Whether an owner field's value must be kept, so the value help must hold it. */
     isProtected: (property: SchemaProperty) => boolean;
     classifications: ReadonlyMap<string, SemanticClassification>;
     maxRows: number;
     /** Whether the domain's descriptive values were verified for their codes. */
     relevanceVerifiedDomain: boolean;
-    preservesRelationships: (row: MockDataRow) => boolean;
+    keepsOwnLinks: OwnLinksCheck;
     /** Receives the fields each added row holds for its owner (see {@link ProjectionState.assignedFields}). */
     assignedFields: AssignedFields;
+    names: CodeNames;
     reportConflict: () => void;
 }
 
 /** The fields of added value-help rows that hold an owner's or a constant's value, by row. */
 type AssignedFields = WeakMap<object, ReadonlySet<string>>;
+
+/** Whether the references and value lists of a new value-help row allow the values it holds for its owner. */
+type OwnLinksCheck = (row: MockDataRow, held: ReadonlySet<string>) => boolean;
 
 /** Tries at most this many numbers for a new semantic-key value of one form. */
 const MAX_SEMANTIC_KEY_RENUMBERINGS = 10_000;
@@ -288,14 +309,13 @@ function extendGeneratedValueListDomain(
     ownerRows: ReadonlyArray<MockDataRow>,
     extension: ValueListDomainExtension
 ): boolean {
-    const { domain, targetEntity, parameters, ownerProperties, isProtected } = extension;
+    const { domain, targetEntity, members, isProtected } = extension;
     const targetProperties = new Map(targetEntity.properties.map((property) => [property.name, property]));
-    const columns = parameters.flatMap(({ direction, localProperty, valueListProperty }) => {
-        const local = localProperty === undefined ? undefined : ownerProperties.get(localProperty);
-        return local && valueListProperty && direction !== 'DisplayOnly' && targetProperties.has(valueListProperty)
-            ? [{ direction, local, property: valueListProperty }]
-            : [];
-    });
+    const columns = members.flatMap(({ direction, localProperty, valueListProperty, display }) =>
+        !display && targetProperties.has(valueListProperty)
+            ? [{ direction, local: localProperty, property: valueListProperty }]
+            : []
+    );
     const kept = columns.filter(({ direction, local }) => direction !== 'Out' && isProtected(local));
     // A field holds one value, so a row added for it holds that value in every column the field maps to.
     const assignments = columns.filter(({ local }) => kept.some((column) => column.local === local));
@@ -338,7 +358,7 @@ function extendGeneratedValueListDomain(
 
 /**
  * Add a value-help row holding the assigned values: the first copy of an existing row, from the owner row's
- * position on, that is valid, takes a new key when the copied one repeats, and keeps every relationship.
+ * position on, that is valid, takes a new key when the copied one repeats, and keeps its own links.
  *
  * @param extension the value help and how it may grow
  * @param values the values the owner row assigns
@@ -374,16 +394,19 @@ function addAssignedTuple(
         ) {
             continue;
         }
-        const semanticallyValid = targetEntity.properties.every((property) => {
-            const role = classifications.get(semanticPropertyKey(targetEntity.entitySetName, property.name))?.role;
-            return (
-                Object.hasOwn(clone, property.name) &&
-                propertyValueIsValid(property, clone[property.name]) &&
-                (!role || role === 'unknown' || semanticValueIsValid(role, property, clone[property.name]))
-            );
+        extension.names.nameAddedRow({
+            entity: targetEntity,
+            row: clone,
+            copied: base,
+            position: domain.length,
+            fixed
         });
         const cloneSignature = keys.signature(clone);
-        if (!keys.signatures.has(cloneSignature) && semanticallyValid && extension.preservesRelationships(clone)) {
+        if (
+            !keys.signatures.has(cloneSignature) &&
+            valueHelpRowIsValid(targetEntity, clone, classifications) &&
+            extension.keepsOwnLinks(clone, fixed)
+        ) {
             domain.push(clone);
             keys.signatures.add(cloneSignature);
             extension.assignedFields.set(clone, fixed);
@@ -412,6 +435,9 @@ interface ProjectedBinding {
 function membersAgree(members: ReadonlyArray<ValueListTupleMember>, candidate: MockDataRow): boolean {
     const values = new Map<string, JsonValue | undefined>();
     return members.every((member) => {
+        if (leavesTextOpen(member, candidate)) {
+            return true;
+        }
         const value = memberValue(member, candidate);
         const name = member.localProperty.name;
         if (!values.has(name)) {
@@ -435,13 +461,14 @@ interface RowExtension {
     fits: (local: SchemaProperty, value: JsonValue | undefined) => boolean;
     classifications: ReadonlyMap<string, SemanticClassification>;
     maxRows: number;
-    preservesRelationships: (row: MockDataRow) => boolean;
+    keepsOwnLinks: OwnLinksCheck;
     /** Receives the fields the added row holds for its owner (see {@link ProjectionState.assignedFields}). */
     assignedFields: AssignedFields;
+    names: CodeNames;
 }
 
 /**
- * Whether a new value-help row is valid for every property of the value-help entity and its planned role.
+ * Whether a new value-help row is valid for every property of the value-help entity, its facets and its planned role.
  *
  * @param targetEntity value-help entity
  * @param row the new value-help row
@@ -455,10 +482,12 @@ function valueHelpRowIsValid(
 ): boolean {
     return targetEntity.properties.every((property) => {
         const role = classifications.get(semanticPropertyKey(targetEntity.entitySetName, property.name))?.role;
+        const value = row[property.name];
         return (
             Object.hasOwn(row, property.name) &&
-            propertyValueIsValid(property, row[property.name]) &&
-            (!role || role === 'unknown' || semanticValueIsValid(role, property, row[property.name]))
+            propertyValueIsValid(property, value) &&
+            (typeof value !== 'string' || keepsFacets(property, value)) &&
+            (!role || role === 'unknown' || semanticValueIsValid(role, property, value))
         );
     });
 }
@@ -607,7 +636,8 @@ function extendValueListForRow(extension: RowExtension): Record<string, JsonValu
     };
     const tuple: OwnerTupleGroups = { groups, fixedValue, fits, ownerValue };
     for (let offset = 0; offset < domain.length; offset += 1) {
-        const clone: Record<string, JsonValue> = { ...domain[(rowIndex + offset) % domain.length] };
+        const copied = domain[(rowIndex + offset) % domain.length];
+        const clone: Record<string, JsonValue> = { ...copied };
         parameters.forEach(({ constant, valueListProperty }) => {
             if (constant !== undefined && valueListProperty) {
                 clone[valueListProperty] = constant;
@@ -630,11 +660,23 @@ function extendValueListForRow(extension: RowExtension): Record<string, JsonValu
         if (!keepSemanticKeyUnique(targetEntity, clone, domain, fixedFields)) {
             continue;
         }
+        extension.names.nameAddedRow({
+            entity: targetEntity,
+            row: clone,
+            copied,
+            position: domain.length,
+            fixed: fixedFields,
+            accepts: (field, value) =>
+                members.every(
+                    ({ valueListProperty, localProperty }) =>
+                        valueListProperty !== field.name || fits(localProperty, value)
+                )
+        });
         if (
             valueHelpRowIsValid(targetEntity, clone, extension.classifications) &&
             cloneFitsOwner(groups, clone, fixedValue, fits) &&
             !signatures.has(signature(clone)) &&
-            extension.preservesRelationships(clone)
+            extension.keepsOwnLinks(clone, fixedFields)
         ) {
             domain.push(clone);
             extension.assignedFields.set(clone, fixedFields);
@@ -767,22 +809,25 @@ function solveRowJointly(
 }
 
 /**
- * Copy refreshed companion values into the working rows.
+ * Copy refreshed companion values into the working rows. A field an added value-help row holds for its owner stays, or
+ * the owner's tuple would be missing again and be added on every pass.
  *
  * @param generated working rows by resource (mutated)
  * @param refreshed the same rows with recomputed companions, in the same order
+ * @param assignedFields the fields added value-help rows hold for their owners
  * @returns true when any value changed
  */
 function applyCompanions(
     generated: Record<string, Array<Record<string, JsonValue>>>,
-    refreshed: Readonly<Record<string, ReadonlyArray<MockDataRow>>>
+    refreshed: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
+    assignedFields: AssignedFields
 ): boolean {
     let changed = false;
     for (const [resource, rows] of Object.entries(generated)) {
         const refreshedRows = refreshed[resource] ?? [];
         for (const [rowIndex, row] of rows.entries()) {
             for (const [name, value] of Object.entries(refreshedRows[rowIndex] ?? {})) {
-                if (!sameValue(row[name], value)) {
+                if (!sameValue(row[name], value) && !assignedFields.get(row)?.has(name)) {
                     row[name] = value;
                     changed = true;
                 }
@@ -812,6 +857,7 @@ interface ValueListProjectionOptions {
     relevanceVerifiedResources: ReadonlySet<string>;
     /** Recomputes format-provider companions of codes after each projection pass. */
     refreshCompanions?: CompanionRefresh;
+    names: CodeNames;
 }
 
 /** Working rows and bindings shared by all passes of one value-list projection. */
@@ -819,8 +865,6 @@ interface ProjectionState {
     readonly options: ValueListProjectionOptions;
     /** Mutable copies of the rows, by entity set. */
     readonly generated: Record<string, Array<Record<string, JsonValue>>>;
-    /** Properties that take part in a relationship, by entity set. */
-    readonly relationshipProperties: ReadonlyMap<string, ReadonlySet<string>>;
     /** Projected owner fields by owner row (see bindingKey). */
     readonly projectedBindings: Map<string, Map<string, ProjectedBinding>>;
     /** Which value lists projected each owner field, so a list is not constrained by its own choice. */
@@ -873,8 +917,7 @@ interface ListProjection {
     readonly extensionEntity: SchemaEntity | undefined;
     /** Capacity of the value-help domain. */
     readonly maxRows: number;
-    /** Whether a value-help row keeps its outgoing relationships. */
-    readonly preservesRelationships: (row: MockDataRow) => boolean;
+    readonly keepsOwnLinks: OwnLinksCheck;
 }
 
 /**
@@ -935,26 +978,6 @@ function projectedByOther(state: ProjectionState, entitySet: string, localProper
 }
 
 /**
- * The properties that take part in a relationship, as source or target, by entity set.
- *
- * @param graph the service schema
- * @returns new sets of property names by entity set
- */
-function relationshipPropertiesByEntitySet(graph: SchemaGraph): Map<string, Set<string>> {
-    const relationshipProperties = new Map<string, Set<string>>();
-    const add = (entitySet: string, property: string): void => {
-        relationshipProperties.set(entitySet, (relationshipProperties.get(entitySet) ?? new Set()).add(property));
-    };
-    for (const { fromEntitySet, toEntitySet, mappings } of generationRelationships(graph)) {
-        mappings.forEach(({ sourceProperty, targetProperty }) => {
-            add(fromEntitySet, sourceProperty);
-            add(toEntitySet, targetProperty);
-        });
-    }
-    return relationshipProperties;
-}
-
-/**
  * A check that a row of a collection keeps its outgoing relationships against the current rows.
  *
  * @param state projection state
@@ -963,12 +986,13 @@ function relationshipPropertiesByEntitySet(graph: SchemaGraph): Map<string, Set<
  */
 function outgoingRelationshipCheck(state: ProjectionState, collection: string): (candidate: MockDataRow) => boolean {
     const { graph, existingData } = state.options;
+    const source = graph.entities.find(({ entitySetName }) => entitySetName === collection);
     const outgoing = generationRelationships(graph).filter(({ fromEntitySet }) => fromEntitySet === collection);
     return (candidate) =>
         outgoing.every((relationship) => {
             const targetRows = mergedRows(relationship.toEntitySet, state.generated, existingData);
             return (
-                refersToNothing(relationship, candidate) ||
+                refersToNothing(relationship, source, candidate) ||
                 targetRows.some((targetRow) =>
                     relationship.mappings.every(({ sourceProperty, targetProperty }) =>
                         sameValue(candidate[sourceProperty], targetRow[targetProperty])
@@ -979,31 +1003,39 @@ function outgoingRelationshipCheck(state: ProjectionState, collection: string): 
 }
 
 /**
- * The entity sets with every value help before the sets that read it, so that their rows choose among tuples that have
- * found their own values. Sets that read each other keep their order in the schema.
+ * A check that a row added to a collection can hold tuples of its own value lists: where its keys name a value-help
+ * row, that row has the other values the added row must keep. A row whose code names another text would be corrected
+ * back in the next pass, and its owner would lose the tuple again.
  *
- * @param graph the service schema
- * @returns the entity sets in projection order
+ * @param state projection state
+ * @param collection the entity set of the row
+ * @returns the check of a row and the fields it holds for its owner
  */
-function valueHelpsFirst(graph: SchemaGraph): ReadonlyArray<SchemaEntity> {
+function ownValueListCheck(state: ProjectionState, collection: string): OwnLinksCheck {
+    const { graph, existingData } = state.options;
     const entities = new Map(graph.entities.map((entity) => [entity.entitySetName, entity]));
-    const visited = new Set<SchemaEntity>();
-    const ordered: SchemaEntity[] = [];
-    const visit = (entity: SchemaEntity): void => {
-        if (visited.has(entity)) {
-            return;
-        }
-        visited.add(entity);
-        for (const { links } of entity.properties) {
-            const valueHelp = entities.get(links?.valueListCollection ?? '');
-            if (valueHelp) {
-                visit(valueHelp);
+    const entity = entities.get(collection);
+    const kept = entity ? tupleFixedPropertyNames(graph, entity) : new Set<string>();
+    const lists = valueListsOf(graph, collection).map(({ collection: valueHelp, members }) => ({
+        rows: mergedRows(valueHelp, state.generated, existingData),
+        keys: (entities.get(valueHelp)?.properties ?? []).filter(({ isKey }) => isKey).map(({ name }) => name),
+        members
+    }));
+    return (row, held) =>
+        lists.every(({ rows, keys, members }) => {
+            const fixed = members.filter(({ localProperty: { name } }) => kept.has(name) || held.has(name));
+            const agrees = (member: ValueListTupleMember, candidate: MockDataRow): boolean =>
+                memberAgrees(member, row[member.localProperty.name], candidate);
+            const naming = fixed.filter(({ valueListProperty }) => keys.includes(valueListProperty));
+            if (
+                keys.length === 0 ||
+                new Set(naming.map(({ valueListProperty }) => valueListProperty)).size < keys.length
+            ) {
+                return true;
             }
-        }
-        ordered.push(entity);
-    };
-    graph.entities.forEach(visit);
-    return ordered;
+            const named = rows.find((candidate) => naming.every((member) => agrees(member, candidate)));
+            return named === undefined || fixed.every((member) => agrees(member, named));
+        });
 }
 
 /**
@@ -1020,7 +1052,6 @@ function projectValueLists(options: ValueListProjectionOptions): Readonly<Record
         generated: Object.fromEntries(
             Object.entries(resources).map(([resource, rows]) => [resource, rows.map((row) => ({ ...row }))])
         ),
-        relationshipProperties: relationshipPropertiesByEntitySet(graph),
         projectedBindings: new Map<string, Map<string, ProjectedBinding>>(),
         projectedBy: new Map<string, Map<string, Set<string>>>(),
         pendingConflicts: new Map<string, string>(),
@@ -1028,7 +1059,7 @@ function projectValueLists(options: ValueListProjectionOptions): Readonly<Record
         assignedFields: new WeakMap<object, ReadonlySet<string>>()
     };
     const maxPasses = Math.max(1, graph.entities.length + 1);
-    const ordered = valueHelpsFirst(graph);
+    const ordered = suppliersFirst(graph);
     for (let pass = 0; pass < maxPasses; pass += 1) {
         let changed = false;
         state.pendingConflicts = new Map<string, string>();
@@ -1041,7 +1072,10 @@ function projectValueLists(options: ValueListProjectionOptions): Readonly<Record
         }
         // A projected or cloned code must carry its format-provider values before owners copy them, so
         // providers take part in the fixed point rather than rewriting value-help rows afterwards.
-        if (refreshCompanions && applyCompanions(state.generated, refreshCompanions(state.generated))) {
+        if (
+            refreshCompanions &&
+            applyCompanions(state.generated, refreshCompanions(state.generated), state.assignedFields)
+        ) {
             changed = true;
         }
         if (!changed) {
@@ -1120,38 +1154,31 @@ function ownerProjection(
         const role = classifications.get(semanticPropertyKey(entity.entitySetName, local.name))?.role;
         return !role || role === 'unknown' || semanticValueIsValid(role, local, value);
     };
-    const listed = entity.properties.flatMap((property) => {
-        const collection = property.links?.valueListCollection;
-        const parameters = effectiveValueListParameters(property);
-        return collection && parameters.length > 0 ? [{ property, collection, parameters }] : [];
-    });
+    const listed = valueListsOf(graph, entity.entitySetName).filter(({ parameters }) => parameters.length > 0);
     const offsets = siblingOffsets(
-        listed.map(({ property, collection, parameters }) => {
-            const own = parameters.find(({ localProperty }) => localProperty === property.name)?.valueListProperty;
+        listed.map(({ owner, collection, parameters }) => {
+            const own = parameters.find(({ localProperty }) => localProperty === owner.name)?.valueListProperty;
             const ownRole = classifications.get(semanticPropertyKey(collection, own ?? ''))?.role;
             return {
-                fields: [property],
+                fields: [owner],
                 target: `${collection}\u0000${own ?? ''}`,
-                fixed: protectedProperties.has(property.name) || semanticRoleIsStandardCode(ownRole)
+                fixed: protectedProperties.has(owner.name) || semanticRoleIsStandardCode(ownRole)
             };
         })
     );
-    const lists = listed.map(({ property, collection, parameters }, index): ProjectionList => {
-        const context = resolveValueListContext(graph, collection, state.generated, existingData);
-        return {
-            collection,
-            parameters,
-            target: `${entity.entitySetName}.${property.name}`,
-            members: valueListTupleMembers(property, parameters, properties, context.targetEntity),
-            offset: offsets[index]
-        };
-    });
+    const lists = listed.map(({ owner, collection, parameters, members }, index): ProjectionList => ({
+        collection,
+        parameters,
+        target: `${entity.entitySetName}.${owner.name}`,
+        members: readMembers(graph, collection, members, existingData),
+        offset: offsets[index]
+    }));
     return {
         entity,
         rows,
         properties,
         generated,
-        relationshipProtected: state.relationshipProperties.get(entity.entitySetName) ?? new Set<string>(),
+        relationshipProtected: relationshipEndNames(graph, entity),
         isProtected: (local, row) =>
             protectedProperties.has(local.name) || state.assignedFields.get(row)?.has(local.name) === true,
         fits,
@@ -1184,8 +1211,9 @@ function tupleIsAdoptable(
         list.members.every((member) => {
             const value = memberValue(member, candidate);
             return (
-                owner.fits(member.localProperty, value) &&
-                (!owner.isProtected(member.localProperty, row) || sameValue(row[member.localProperty.name], value))
+                leavesTextOpen(member, candidate) ||
+                (owner.fits(member.localProperty, value) &&
+                    (!owner.isProtected(member.localProperty, row) || sameValue(row[member.localProperty.name], value)))
             );
         }) &&
         membersAgree(list.members, candidate)
@@ -1268,6 +1296,7 @@ function adoptTuple(state: ProjectionState, owner: OwnerProjection, adoption: Tu
         const value = memberValue(member, selected);
         if (
             value !== undefined &&
+            !leavesTextOpen(member, selected) &&
             owner.fits(member.localProperty, value) &&
             adoptMember(state, owner, adoption, { member, value, bindings })
         ) {
@@ -1359,7 +1388,9 @@ function projectList(state: ProjectionState, owner: OwnerProjection, list: Proje
     const entitySet = owner.entity.entitySetName;
     const extensible = context.source === 'generated' && context.targetEntity !== undefined;
     const maxRows = targetKinds.get(collection) === 'singleton' ? 1 : MAX_ROWS_PER_ENTITY;
-    const preservesRelationships = outgoingRelationshipCheck(state, collection);
+    const keepsRelationships = outgoingRelationshipCheck(state, collection);
+    const keepsValueLists = ownValueListCheck(state, collection);
+    const keepsOwnLinks: OwnLinksCheck = (row, held) => keepsRelationships(row) && keepsValueLists(row, held);
     if (extensible && context.targetEntity) {
         // Only generated owner rows extend the value help; the caller's rows shape no generated row.
         changed = extendGeneratedValueListDomain(
@@ -1368,7 +1399,7 @@ function projectList(state: ProjectionState, owner: OwnerProjection, list: Proje
                 domain: state.generated[collection] ?? [],
                 targetEntity: context.targetEntity,
                 parameters,
-                ownerProperties: owner.properties,
+                members,
                 isProtected: (local) =>
                     local.isKey ||
                     owner.relationshipProtected.has(local.name) ||
@@ -1376,8 +1407,9 @@ function projectList(state: ProjectionState, owner: OwnerProjection, list: Proje
                 classifications,
                 maxRows,
                 relevanceVerifiedDomain: relevanceVerifiedResources.has(collection),
-                preservesRelationships,
+                keepsOwnLinks,
                 assignedFields: state.assignedFields,
+                names: state.options.names,
                 reportConflict: () =>
                     reportConflict(
                         state,
@@ -1401,7 +1433,7 @@ function projectList(state: ProjectionState, owner: OwnerProjection, list: Proje
                 ? context.targetEntity
                 : undefined,
         maxRows,
-        preservesRelationships
+        keepsOwnLinks
     };
     return projectOwnerRows(state, owner, projection) || changed;
 }
@@ -1453,7 +1485,7 @@ function suppliedTupleIsListed(
             list.members.every(
                 (member) =>
                     !Object.hasOwn(row, member.localProperty.name) ||
-                    sameValue(row[member.localProperty.name], memberValue(member, candidate))
+                    memberAgrees(member, row[member.localProperty.name], candidate)
             )
     );
 }
@@ -1507,7 +1539,7 @@ function projectRow(
         (member) => !owner.isProtected(member.localProperty, row) && foreignBinding(member) !== undefined
     );
     const agreesWithBindings = (candidate: MockDataRow): boolean =>
-        boundMembers.every((member) => sameValue(foreignBinding(member)?.value, memberValue(member, candidate)));
+        boundMembers.every((member) => memberAgrees(member, foreignBinding(member)?.value, candidate));
     const base = boundMembers.length > 0 ? compatible.filter(agreesWithBindings) : compatible;
     const candidatePool = rowCandidatePool(state, owner, projection, row, rowBindings, base);
     let changed = false;
@@ -1527,8 +1559,9 @@ function projectRow(
             fits: owner.fits,
             classifications: state.options.classifications,
             maxRows: projection.maxRows,
-            preservesRelationships: projection.preservesRelationships,
-            assignedFields: state.assignedFields
+            keepsOwnLinks: projection.keepsOwnLinks,
+            assignedFields: state.assignedFields,
+            names: state.options.names
         });
         changed = selected !== undefined;
     }
@@ -1670,18 +1703,18 @@ function matchingRelationship(
 /**
  * Whether a field is governed by a value list: annotated itself, or mapped as a non-DisplayOnly parameter.
  *
+ * @param graph schema graph
  * @param entity owning entity
  * @param property candidate field
  * @returns true when a value list determines the field's value
  */
-function isValueListField(entity: SchemaEntity, property: SchemaProperty): boolean {
-    return (
-        property.links?.valueListCollection !== undefined ||
-        entity.properties.some((owner) =>
-            effectiveValueListParameters(owner).some(
+function isValueListField(graph: SchemaGraph, entity: SchemaEntity, property: SchemaProperty): boolean {
+    return valueListsOf(graph, entity.entitySetName).some(
+        ({ owner, parameters }) =>
+            owner.name === property.name ||
+            parameters.some(
                 ({ direction, localProperty }) => direction !== 'DisplayOnly' && localProperty === property.name
             )
-        )
     );
 }
 
@@ -1694,18 +1727,9 @@ function isValueListField(entity: SchemaEntity, property: SchemaProperty): boole
  * @returns true when changing the column would invalidate owners' tuples
  */
 function isValueListDomainColumn(graph: SchemaGraph, entity: SchemaEntity, property: SchemaProperty): boolean {
-    return graph.entities.some((ownerEntity) => {
-        const ownerProperties = new Map(ownerEntity.properties.map((candidate) => [candidate.name, candidate]));
-        return ownerEntity.properties.some((owner) => {
-            if (owner.links?.valueListCollection !== entity.entitySetName) {
-                return false;
-            }
-            const parameters = effectiveValueListParameters(owner);
-            return valueListTupleMembers(owner, parameters, ownerProperties, entity).some(
-                ({ valueListProperty }) => valueListProperty === property.name
-            );
-        });
-    });
+    return valueListsReading(graph, entity.entitySetName).some(({ members }) =>
+        members.some(({ valueListProperty }) => valueListProperty === property.name)
+    );
 }
 
 /**
@@ -1743,7 +1767,7 @@ function derivedRelationshipForProperty(
             const mappings = parentKeys.flatMap((parentKey) => {
                 const childProperty = childProperties.get(parentKey.name);
                 return childProperty?.primitiveType === parentKey.primitiveType &&
-                    !isValueListField(child, childProperty)
+                    !isValueListField(graph, child, childProperty)
                     ? [{ sourceProperty: childProperty.name, targetProperty: parentKey.name }]
                     : [];
             });
@@ -1823,23 +1847,6 @@ function derivedRelationships(graph: SchemaGraph): ReadonlyArray<SchemaRelations
 }
 
 /**
- * Properties on either end of a generated relationship, which a derived-field pass must not rewrite.
- *
- * @param graph - Service schema.
- * @returns `entitySet\u0000property` references of every foreign key and referenced property.
- */
-function relationshipBoundProperties(graph: SchemaGraph): ReadonlySet<string> {
-    return new Set(
-        generationRelationships(graph).flatMap(({ fromEntitySet, toEntitySet, mappings }) =>
-            mappings.flatMap(({ sourceProperty, targetProperty }) => [
-                `${fromEntitySet}\u0000${sourceProperty}`,
-                `${toEntitySet}\u0000${targetProperty}`
-            ])
-        )
-    );
-}
-
-/**
  * Link the generated rows of derived child domains to parent rows, copying parent key values into the child's key
  * fields. A child entity whose keys would stop being unique is left as it was; supplied rows and relationship-bound
  * fields are not changed.
@@ -1847,18 +1854,19 @@ function relationshipBoundProperties(graph: SchemaGraph): ReadonlySet<string> {
  * @param graph schema graph
  * @param resources generated rows by resource
  * @param existingData authored data by resource
+ * @param linked receives the fields of the linked child rows that hold parent key values, by entity set
  * @returns the rows by resource with aligned child rows
  */
 function alignDerivedChildDomains(
     graph: SchemaGraph,
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
-    existingData: Readonly<Record<string, ExistingMockData>>
+    existingData: Readonly<Record<string, ExistingMockData>>,
+    linked: Map<string, Set<string>>
 ): Readonly<Record<string, ReadonlyArray<MockDataRow>>> {
     const generated = Object.fromEntries(
         Object.entries(resources).map(([resource, rows]) => [resource, rows.map((row) => ({ ...row }))])
     );
     const entities = new Map(graph.entities.map((entity) => [entity.entitySetName, entity]));
-    const bound = relationshipBoundProperties(graph);
     for (const relationship of derivedRelationships(graph)) {
         const childRows = generated[relationship.fromEntitySet];
         const parentRows = mergedRows(relationship.toEntitySet, resources, existingData);
@@ -1866,6 +1874,7 @@ function alignDerivedChildDomains(
         if (!childRows || parentRows.length === 0 || !childEntity) {
             continue;
         }
+        const ends = relationshipEndNames(graph, childEntity);
         const original = childRows.map((row) => ({ ...row }));
         // Supplied child rows are published as written; only generated ones are linked.
         const generatedFlags = generatedRowFlags(childEntity, childRows, existingData);
@@ -1880,7 +1889,7 @@ function alignDerivedChildDomains(
                 if (
                     property &&
                     value !== undefined &&
-                    !bound.has(`${relationship.fromEntitySet}\u0000${sourceProperty}`) &&
+                    !ends.has(sourceProperty) &&
                     propertyValueIsValid(property, value)
                 ) {
                     childRow[sourceProperty] = value;
@@ -1891,7 +1900,11 @@ function alignDerivedChildDomains(
         const signatures = new Set(childRows.map((row) => keySignature(keys, row)));
         if (signatures.size !== childRows.length) {
             generated[relationship.fromEntitySet] = original;
+            continue;
         }
+        const names = linked.get(relationship.fromEntitySet) ?? new Set<string>();
+        relationship.mappings.forEach(({ sourceProperty }) => names.add(sourceProperty));
+        linked.set(relationship.fromEntitySet, names);
     }
     return Object.freeze(
         Object.fromEntries(Object.entries(generated).map(([resource, rows]) => [resource, freezeRows(rows)]))
@@ -1916,13 +1929,12 @@ interface FieldDerivation {
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
     existingData: Readonly<Record<string, ExistingMockData>>;
     classifications: ReadonlyMap<string, SemanticClassification>;
-    /** `EntitySet\u0000Property` of the fields a relationship binds. */
-    bound: ReadonlySet<string>;
 }
 
 /**
- * Whether a field holds a derivable count or presence flag of related rows. Value-list fields, keys,
- * relationship ends, draft keys, format-validated fields and copied value-help columns are never derived.
+ * Whether a field holds a derivable count or presence flag of related rows. Value-list fields, keys, name fields, string
+ * codes with a declared text, texts of codes, relationship ends, draft keys, format-validated fields and copied value-help columns
+ * are never derived.
  *
  * @param derivation the schema, rows and planned roles
  * @param parent the entity of the field
@@ -1934,15 +1946,18 @@ function derivedFieldKind(
     parent: SchemaEntity,
     property: SchemaProperty
 ): { isCount: boolean; isPresence: boolean } | undefined {
-    // A derived count would replace a projected tuple value with one outside the domain.
-    if (isValueListField(parent, property)) {
+    const isCodeOrText =
+        property.primitiveType === 'string' &&
+        (property.links?.text !== undefined || codeTexts(parent).some(({ text }) => text === property));
+    // A derived count would replace a projected tuple value with one outside the domain, or a code and its text.
+    if (isCodeOrText || isValueListField(derivation.graph, parent, property)) {
         return undefined;
     }
     const propertyTokens = new Set(rawTokens(property.name));
     const isCount =
         (property.primitiveType === 'int' ||
             property.primitiveType === 'decimal' ||
-            property.primitiveType === 'string') &&
+            (property.primitiveType === 'string' && !isNameForm(property))) &&
         (propertyTokens.has('count') || (propertyTokens.has('number') && propertyTokens.has('of')));
     const isPresence = property.primitiveType === 'bool' && propertyTokens.has('has');
     // Keys and relationship ends identify rows, format-validated fields cannot hold a count, and copied
@@ -1952,7 +1967,7 @@ function derivedFieldKind(
         (!isCount && !isPresence) ||
         property.isKey ||
         DRAFT_KEY_PROPERTY_NAMES.has(property.name.toLowerCase()) ||
-        derivation.bound.has(`${parent.entitySetName}\u0000${property.name}`) ||
+        relationshipEndNames(derivation.graph, parent).has(property.name) ||
         (role !== undefined && semanticRoleHasFormat(role)) ||
         isValueListDomainColumn(derivation.graph, parent, property)
     ) {
@@ -2048,8 +2063,7 @@ function deriveRelationshipFields(
         graph,
         resources,
         existingData,
-        classifications,
-        bound: relationshipBoundProperties(graph)
+        classifications
     };
     const relationships = [...generationRelationships(graph), ...derivedRelationships(graph)];
     for (const parent of graph.entities) {
@@ -2094,13 +2108,12 @@ function deriveRelationshipFields(
  * @returns new sets of protected property names by entity set
  */
 function coherenceProtectedProperties(graph: SchemaGraph): Map<string, Set<string>> {
-    const protectedProperties = relationshipPropertiesByEntitySet(graph);
-    for (const entity of graph.entities) {
-        const fixed = protectedProperties.get(entity.entitySetName) ?? new Set<string>();
-        coherenceFixedNames(graph, entity).forEach((name) => fixed.add(name));
-        protectedProperties.set(entity.entitySetName, fixed);
-    }
-    return protectedProperties;
+    return new Map(
+        graph.entities.map((entity) => [
+            entity.entitySetName,
+            new Set([...relationshipEndNames(graph, entity), ...coherenceFixedNames(graph, entity)])
+        ])
+    );
 }
 
 /**
@@ -2157,6 +2170,12 @@ export interface SemanticServiceWorldFinalization {
     codeTextProperties?: Map<string, Set<string>>;
     /** The host's sample dataset, whose role samples take precedence when place fields are redrawn. */
     sampleDataset?: SyntheticSampleDataset;
+    /** Draws a further value of a field, for the texts of value-help rows added during projection. */
+    drawValue?: DrawValue;
+    /** The value a row was drawn with; the row's dates follow a list by it. Without it they stay as they are. */
+    drawnValueOf?: DrawValue;
+    /** The calendar window the dates were drawn in; the default window by default. */
+    dateWindow?: DateWindow;
 }
 
 /**
@@ -2183,52 +2202,41 @@ export function finalizeSemanticServiceWorld(
         refreshCompanions,
         locale,
         codeTextProperties = new Map<string, Set<string>>(),
-        sampleDataset
+        sampleDataset,
+        drawValue,
+        drawnValueOf,
+        dateWindow = DEFAULT_DATE_WINDOW
     } = world;
     const protectedProperties = coherenceProtectedProperties(graph);
-    const coherent = Object.freeze(
-        Object.fromEntries(
-            Object.entries(resources).map(([resource, rows]) => {
-                const entity = graph.entities.find((candidate) => candidate.entitySetName === resource);
-                return [
-                    resource,
-                    entity
-                        ? coherentGeneratedRows(entity, rows, existingData, (generated) =>
-                              applySemanticCoherence(
-                                  entity,
-                                  generated,
-                                  seed,
-                                  protectedProperties.get(resource) ?? new Set(),
-                                  inferredCoherenceRules(resource, coherence[resource], temporalConstraints)
-                              )
-                          )
-                        : rows
-                ];
-            })
-        )
+    // A child takes its codes from its parent, and a parent its counts from its children, before anything follows them;
+    // the child's copies then stay as they are, like the ends of a relationship.
+    const related = deriveRelationshipFields(
+        graph,
+        alignDerivedChildDomains(graph, resources, existingData, protectedProperties),
+        existingData,
+        diagnostics,
+        classifications
     );
     // Owners copy value-help dates, so order value-help rows before projection; the later pass reports
     // the final state.
     const temporallyOrdered = restoreSuppliedRows(
-        reconcileTemporalPlan(graph, coherent, protectedProperties, [], temporalConstraints, coherence),
+        reconcileTemporalPlan(graph, related, protectedProperties, [], temporalConstraints, coherence),
         existingData
     );
-    // Owners copy the texts of value-help codes, so every code carries one text before projection.
-    const textual = reconcileCodeTexts({
-        graph,
-        resources: temporallyOrdered,
-        existingData,
-        classifications,
-        locale
-    });
-    for (const [resource, properties] of textual.named) {
-        const received = codeTextProperties.get(resource) ?? new Set<string>();
-        properties.forEach((property) => received.add(property));
-        codeTextProperties.set(resource, received);
-    }
-    // Countries arrive through references and value lists after place fields were drawn; the places follow the country.
-    const anchorPlaces: CompanionRefresh = (rows) =>
-        anchorRowGeography({
+    // Child rows repeat the semantic keys of their parents, whose codes then have one text across the service.
+    const listedProperties = valueListedProperties(graph, temporallyOrdered, existingData);
+    const withSemanticKeys: CompanionRefresh = (rows) =>
+        repeatSemanticKeys({
+            graph,
+            resources: rows,
+            existingData,
+            fixedProperties: projectedProperties,
+            listedProperties
+        });
+    // Countries and names arrive through references and value lists after the row was drawn; its places follow the
+    // country, and the person it describes the name.
+    const anchorContext: CompanionRefresh = (rows) =>
+        anchorRowContext({
             graph,
             resources: rows,
             existingData,
@@ -2237,54 +2245,90 @@ export function finalizeSemanticServiceWorld(
             projectedProperties,
             sampleDataset
         }).resources;
+    // A code is named by the first row that shows it, so the names are read after the places follow their country: the
+    // bank of a bank code is one of the bank's country.
+    const keyed = anchorContext(withSemanticKeys(temporallyOrdered));
+    // Owners copy the texts of value-help codes, so every code carries one text before projection.
+    const names = codeNames({ graph, resources: keyed, existingData, classifications, locale }, drawValue);
+    // The periods of a row follow its fixed ones, a row of a country or currency entity describes the record its key
+    // names, and a text follows the code beside it.
+    const withCodeNames = (rows: Readonly<Record<string, ReadonlyArray<MockDataRow>>>): typeof rows => {
+        const records = alignRecordRows({
+            graph,
+            resources: alignPeriods(graph, rows, existingData, projectedProperties),
+            existingData,
+            classifications,
+            fixedProperties: projectedProperties,
+            locale
+        });
+        const shown = names.show(records, projectedProperties);
+        for (const [resource, properties] of shown.named) {
+            const received = codeTextProperties.get(resource) ?? new Set<string>();
+            properties.forEach((property) => received.add(property));
+            codeTextProperties.set(resource, received);
+        }
+        return shown.resources;
+    };
+    // A projected value belongs to its value help; the other fields of the row follow it.
+    const coherenceFixed = (entitySetName: string): Set<string> =>
+        new Set([...(protectedProperties.get(entitySetName) ?? []), ...(projectedProperties.get(entitySetName) ?? [])]);
+    // The fields of a row agree (an amount has the decimals of its currency) before other rows copy them.
+    const withRowAgreement: CompanionRefresh = (rowsBySet) =>
+        Object.fromEntries(
+            Object.entries(rowsBySet).map(([resource, rows]) => {
+                const entity = graph.entities.find((candidate) => candidate.entitySetName === resource);
+                const agreeing = (generated: ReadonlyArray<MockDataRow>): ReadonlyArray<MockDataRow> =>
+                    entity
+                        ? applySemanticCoherence(
+                              entity,
+                              generated,
+                              seed,
+                              coherenceFixed(resource),
+                              inferredCoherenceRules(resource, coherence[resource], temporalConstraints)
+                          )
+                        : generated;
+                return [resource, entity ? coherentGeneratedRows(entity, rows, existingData, agreeing) : rows];
+            })
+        );
+    // What a row shows beside a code follows the code: the semantic key of the row it refers to, its text, the columns
+    // a format provider knows, its place and person.
+    const followCodes: CompanionRefresh = (rows) => {
+        const named = withCodeNames(withSemanticKeys(rows));
+        return anchorContext(refreshCompanions ? refreshCompanions(named) : named);
+    };
     const projected = projectValueLists({
         graph,
-        resources: textual.resources,
+        resources: withCodeNames(keyed),
         existingData,
         diagnostics,
         classifications,
         targetKinds,
         projectedProperties,
         relevanceVerifiedResources,
-        refreshCompanions: (rows) => anchorPlaces(refreshCompanions ? refreshCompanions(rows) : rows)
+        names,
+        refreshCompanions: (rows) => withRowAgreement(followCodes(rows))
     });
-    const postProjectionCoherent = Object.freeze(
-        Object.fromEntries(
-            Object.entries(projected).map(([resource, rows]) => {
-                const entity = graph.entities.find((candidate) => candidate.entitySetName === resource);
-                if (!entity) {
-                    return [resource, rows];
-                }
-                const protectedAfterProjection = new Set(protectedProperties.get(resource) ?? []);
-                projectedProperties
-                    .get(resource)
-                    ?.forEach((propertyName) => protectedAfterProjection.add(propertyName));
-                protectedProperties.set(resource, protectedAfterProjection);
-                return [
-                    resource,
-                    coherentGeneratedRows(entity, rows, existingData, (generated) =>
-                        applySemanticCoherence(
-                            entity,
-                            generated,
-                            seed,
-                            protectedAfterProjection,
-                            inferredCoherenceRules(resource, coherence[resource], temporalConstraints)
-                        )
-                    )
-                ];
-            })
-        )
-    );
+    for (const { entitySetName } of graph.entities) {
+        protectedProperties.set(entitySetName, coherenceFixed(entitySetName));
+    }
+    // A column that others copy keeps the value they copied.
+    const dated = drawnValueOf
+        ? followListedDates({
+              graph,
+              resources: projected,
+              listedProperties: projectedProperties,
+              drawnValueOf,
+              isFixed: (entity, property) =>
+                  protectedProperties.get(entity.entitySetName)?.has(property.name) === true ||
+                  isValueListDomainColumn(graph, entity, property),
+              isYear: (entity, property) =>
+                  classifications.get(semanticPropertyKey(entity.entitySetName, property.name))?.role === 'year',
+              dateWindow
+          })
+        : projected;
     const orderingDiagnostics: MockDataGeneratorDiagnostic[] = [];
     const ordered = restoreSuppliedRows(
-        reconcileTemporalPlan(
-            graph,
-            postProjectionCoherent,
-            protectedProperties,
-            orderingDiagnostics,
-            temporalConstraints,
-            coherence
-        ),
+        reconcileTemporalPlan(graph, dated, protectedProperties, orderingDiagnostics, temporalConstraints, coherence),
         existingData
     );
     // The violations are those of the rows as published, the caller's rows as supplied included.
@@ -2292,7 +2336,5 @@ export function finalizeSemanticServiceWorld(
         ...orderingDiagnostics.filter(({ code }) => code !== 'TEMPORAL_CONSTRAINT_VIOLATION'),
         ...validateTemporalPlan(graph, ordered, temporalConstraints, coherence)
     );
-    const aligned = alignDerivedChildDomains(graph, ordered, existingData);
-    const related = deriveRelationshipFields(graph, aligned, existingData, diagnostics, classifications);
-    return anchorPlaces(related);
+    return ordered;
 }

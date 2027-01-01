@@ -62,6 +62,11 @@ export interface SchemaProperty {
         scale?: string;
         standardCode?: string;
         valueListCollection?: string;
+        /**
+         * Set when only a `Common.ValueListMapping` names the collection: it says where the values come from, not that
+         * the collection is the list a user picks from, whose supplied rows are all there is.
+         */
+        valueListIsMapping?: true;
         valueListMappings?: ReadonlyArray<Readonly<{ localProperty: string; valueListProperty: string }>>;
         valueListParameters?: ReadonlyArray<SchemaValueListParameter>;
     }>;
@@ -150,6 +155,9 @@ export interface SchemaContainment {
     readonly isCollection: boolean;
 }
 
+/** The offering value of a scalar control field, or of each control member of a complex one. */
+export type SchemaControlValue = boolean | number | Readonly<Record<string, boolean | number>>;
+
 export interface SchemaEntity {
     name: string;
     /** The entity set of the rows; a contained entity uses its path `Container/navigation`, which no set can take. */
@@ -162,6 +170,11 @@ export interface SchemaEntity {
     /** Further identifying property sets (`Core.AlternateKeys`); each is unique within the entity set. */
     alternateKeys?: ReadonlyArray<ReadonlyArray<string>>;
     properties: ReadonlyArray<SchemaProperty>;
+    /**
+     * The fields that decide what a user interface offers for a row, each with the value that offers it: a scalar
+     * property, or the members of a complex one. Absent when annotations read none.
+     */
+    controls?: Readonly<Record<string, SchemaControlValue>>;
     structuredProperties?: ReadonlyArray<SchemaStructuredProperty>;
     omittedProperties?: ReadonlyArray<SchemaOmittedProperty>;
 }
@@ -178,12 +191,42 @@ export interface SchemaRelationship {
     partner?: string;
 }
 
+/** A currency or unit-of-measure code list a service declares (`CodeList.CurrencyCodes`, `CodeList.UnitsOfMeasure`). */
+export interface SchemaCodeListReference {
+    kind: 'currency' | 'unit';
+    /** The `Url` of the service that holds the code list, relative to the declaring service; undefined for itself. */
+    url?: string;
+    /** The code-list entity set. */
+    collectionPath: string;
+}
+
+/** A field whose value lists live in other services (`Common.ValueListReferences`). */
+export interface SchemaValueListReference {
+    /** The unqualified name of the entity type that declares the field. */
+    entityType: string;
+    property: string;
+    /** The metadata addresses of the services, relative to the declaring service. */
+    urls: ReadonlyArray<string>;
+}
+
+/** The value list a value-help service declares for a field of the service that refers to it (`Common.ValueListMapping`). */
+export interface SchemaParentValueList {
+    /** The unqualified name of the entity type that declares the field. */
+    entityType: string;
+    property: string;
+    links: NonNullable<SchemaProperty['links']> & Readonly<{ valueListCollection: string }>;
+}
+
 export interface SchemaGraph {
     namespace: string;
     entities: ReadonlyArray<SchemaEntity>;
     relationships: ReadonlyArray<SchemaRelationship>;
     complexTypes?: ReadonlyArray<SchemaComplexType>;
     skippedEntitySets?: ReadonlyArray<SchemaSkippedEntitySet>;
+    /** The code lists the service declares in other services, in document order. */
+    externalCodeLists?: ReadonlyArray<SchemaCodeListReference>;
+    /** The value lists the document declares for fields of another service: a value-help service does for its parent. */
+    parentValueLists?: ReadonlyArray<SchemaParentValueList>;
     /** How many containment paths were left out because the service reached its limit of contained entities. */
     omittedContainmentPaths?: number;
     /**

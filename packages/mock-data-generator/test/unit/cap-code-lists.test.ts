@@ -2,7 +2,7 @@ import { generateServiceForTesting } from '../../src/index.js';
 import { parseEdmx } from '../../src/schema/edmx.js';
 import { capCodeList, capCodeListField } from '../../src/semantics/cap-code-lists.js';
 import { arbitrateSemanticClassifications } from '../../src/semantics/lexical-fallback.js';
-import type { SemanticClassification } from '../../src/types.js';
+import type { MockDataRow, SemanticClassification } from '../../src/types.js';
 
 // The shape `cds compile --to edmx` gives @sap/cds/common code lists exposed by a service.
 const metadata = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="CatalogService">
@@ -146,6 +146,40 @@ describe('CAP common code lists', () => {
         for (const row of result.resources.Languages) {
             expect(row.name).toBe(languages.of(String(row.code)));
         }
+    });
+
+    it.each([
+        { list: 'Currencies', type: 'currency' },
+        { list: 'Countries', type: 'region' },
+        { list: 'Languages', type: 'language' }
+    ] as const)('translates the names of $list, which itself keeps one language', async ({ list, type }) => {
+        // Given a code list and its translations whose code shows the name, with the link the CAP compiler adds between them
+        const field = (name: string, length: number): string =>
+            `<Property Name="${name}" Type="Edm.String" MaxLength="${length}" Nullable="false"/>`;
+        const code = `<Property Name="code" Type="Edm.String" MaxLength="14" Nullable="false"><Annotation Term="com.sap.vocabularies.Common.v1.Text" Path="name"/></Property>`;
+        const content = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="S">
+<EntityType Name="${list}"><Key><PropertyRef Name="code"/></Key>${code}${field('name', 255)}<NavigationProperty Name="localized" Type="S.${list}_texts"><ReferentialConstraint Property="code" ReferencedProperty="code"/></NavigationProperty></EntityType>
+<EntityType Name="${list}_texts"><Key><PropertyRef Name="locale"/><PropertyRef Name="code"/></Key>${field('locale', 14)}${code}${field('name', 255)}</EntityType>
+<EntityContainer Name="C"><EntitySet Name="${list}" EntityType="S.${list}"><NavigationPropertyBinding Path="localized" Target="${list}_texts"/></EntitySet><EntitySet Name="${list}_texts" EntityType="S.${list}_texts"/></EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`;
+        // When the service is generated
+        const { resources } = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content },
+                service: { urlPath: '/catalog', odataVersion: '4.0' },
+                targets: [list, `${list}_texts`].map((name) => ({ name, kind: 'entity-set' as const })),
+                existingData: {}
+            },
+            { mode: 'deterministic', seed: 3, rowsPerEntity: 6 }
+        );
+        // Then each translation is in the language of its row, and the list itself in the requested one
+        const nameIn = (locale: string, row: MockDataRow): string | undefined =>
+            new Intl.DisplayNames(locale, { type }).of(String(row.code));
+        const translations = resources[`${list}_texts`];
+        expect(translations.map(({ name }) => name)).toEqual(
+            translations.map((row) => nameIn(String(row.locale).replaceAll('_', '-'), row))
+        );
+        expect(new Set(translations.map(({ locale }) => locale)).size).toBeGreaterThan(1);
+        expect(resources[list].map(({ name }) => name)).toEqual(resources[list].map((row) => nameIn('en', row)));
     });
 });
 

@@ -1,5 +1,6 @@
 import type { SchemaGraph } from '../schema/graph.js';
 import type {
+    ConceptMatch,
     FieldContextV3,
     MockDataGeneratorDiagnostic,
     SemanticClassification,
@@ -28,6 +29,56 @@ interface ClassifierRunOptions {
  */
 export function semanticPropertyKey(entitySetName: string, propertyName: string): string {
     return `${entitySetName}.${propertyName}`;
+}
+
+/** The text type of fields that hold a code or number no bank has values for; they get a code in the form of the field. */
+export const CODE_TYPE = 'code';
+
+/**
+ * The decision of a field that takes its values from the bank of a concept instead of a role.
+ *
+ * @param concept the concept the classifier matched
+ * @param abstentionReason why the field has no role
+ * @returns the decision; a best effort when the concept is uncertain
+ */
+export function conceptDecision(
+    concept: ConceptMatch,
+    abstentionReason?: SemanticClassification['abstentionReason']
+): SemanticClassification {
+    return Object.freeze({
+        role: 'unknown',
+        confidence: concept.similarity,
+        source: 'concept',
+        concept,
+        ...(concept.uncertain ? { bestEffort: true, ...(abstentionReason ? { abstentionReason } : {}) } : {})
+    });
+}
+
+/**
+ * The decision of a string field known to hold a code, though not of which kind.
+ *
+ * @param confidence how sure the evidence is
+ * @param abstentionReason why the field has no role
+ * @returns the decision
+ */
+export function codeDecision(
+    confidence: number,
+    abstentionReason: NonNullable<SemanticClassification['abstentionReason']>
+): SemanticClassification {
+    return Object.freeze({
+        ...conceptDecision({ id: CODE_TYPE, similarity: confidence, margin: 0 }),
+        abstentionReason
+    });
+}
+
+/**
+ * Whether a decision says that the field holds a code, though not of which kind.
+ *
+ * @param decision the field's decision
+ * @returns true for a code without a bank
+ */
+export function decidesCode(decision: SemanticClassification | undefined): boolean {
+    return decision?.source === 'concept' && decision.concept?.id === CODE_TYPE;
 }
 
 /**

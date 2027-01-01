@@ -382,16 +382,17 @@ describe('semantic-v2 arbitration', () => {
         const baseline = await generateServiceForTesting(request, options, { classifier });
         const result = await generateServiceForTesting(request, options, { classifier, sft });
 
-        // The two echo rows keep every fallback value; the URL and path descriptions are rejected on
-        // their own, so their rows still take the model's notes.
-        expect(result.resources.Reviews.slice(0, 2)).toEqual(baseline.resources.Reviews.slice(0, 2));
-        expect(result.resources.Reviews.slice(2)).toEqual(
-            baseline.resources.Reviews.slice(2).map((row) => ({
+        // No proposed description is valid, so every row keeps its fallback description. The two echo rows give no
+        // value of their own and reuse the notes of the other rows.
+        expect(result.resources.Reviews).toEqual(
+            baseline.resources.Reviews.map((row) => ({
                 ...row,
                 Notes: 'A customer requested a revised itinerary.'
             }))
         );
-        expect(result.statistics.sft.acceptedSlots).toBe(3);
+        // Rejected: both fields of the two echo rows and the other three descriptions.
+        expect(result.statistics.sft.rejectedSlots).toBe(7);
+        expect(result.statistics.sft.acceptedSlots).toBe(5);
     });
 
     it('derives parent counts and Has flags from final child relationships', async () => {

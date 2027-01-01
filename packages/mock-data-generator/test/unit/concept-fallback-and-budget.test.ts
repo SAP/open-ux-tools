@@ -33,8 +33,8 @@ describe('concept fallback for demoted roles', () => {
         const diagnostics: Parameters<typeof compileSemanticPlan>[2] = [];
         const plan = compileSemanticPlan(graph, decisions, diagnostics);
         expect(plan.get('Addresses.PhoneExtensionNumber')).toMatchObject({ source: 'concept', concept });
-        // Without a concept the field still abstains as before.
-        expect(plan.get('Addresses.FaxExtensionNumber')).toMatchObject({ role: 'unknown', source: 'unknown' });
+        // Without a concept the field has no role, and its narrow column holds a code.
+        expect(plan.get('Addresses.FaxExtensionNumber')).toMatchObject({ role: 'unknown', concept: { id: 'code' } });
     });
 });
 

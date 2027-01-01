@@ -1,8 +1,8 @@
 import type { SchemaEntity, SchemaGraph } from '../schema/graph.js';
+import { valueLists } from '../schema/value-lists.js';
 import type { ExistingMockData, MockDataGeneratorDiagnostic, MockDataRow } from '../types.js';
 import { MAX_ROWS_PER_ENTITY } from '../limits.js';
 import { keySignature } from './rows.js';
-import { valueListOwners } from './value-list-context.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 
 /**
@@ -80,13 +80,15 @@ export function generatedResources(
 }
 
 /**
- * Entity sets that a value list reads: their supplied rows are the whole domain.
+ * Entity sets that serve as the list a user picks from: their supplied rows are the whole domain. A set that a
+ * `Common.ValueListMapping` only names as the source of a field's values, such as the products of an order, is no such
+ * list and gains rows like any other.
  *
  * @param graph - Service schema.
  * @returns The value-list collections.
  */
 export function valueListDomains(graph: SchemaGraph): ReadonlySet<string> {
-    return new Set(valueListOwners(graph).keys());
+    return new Set(valueLists(graph).flatMap(({ collection, isPicked }) => (isPicked ? [collection] : [])));
 }
 
 /**

@@ -1,8 +1,8 @@
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import { valueListsOf } from '../schema/value-lists.js';
 import type { JsonValue, MockDataGeneratorDiagnostic, MockDataRow } from '../types.js';
 import { currencyFractionDigits } from './coherence.js';
 import { propertyValueIsValid } from './constraints.js';
-import { effectiveValueListParameters, fitDisplayText, valueListDisplayLinks } from './value-list-context.js';
 import { SAP_V2_SEMANTICS_CURRENCY_CODE, SAP_V2_TERM, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
 import { isProtectedProperty, pushUniqueDiagnostic } from './rows.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
@@ -30,15 +30,9 @@ function currencyProperty(entity: SchemaEntity): SchemaProperty | undefined {
  * @returns true when a resolvable value-list display link writes the field
  */
 function isValueListDisplayText(graph: SchemaGraph, entity: SchemaEntity, field: SchemaProperty): boolean {
-    const properties = new Map(entity.properties.map((property) => [property.name, property]));
-    return entity.properties.some((owner) => {
-        const collection = owner.links?.valueListCollection;
-        if (!collection || owner.links?.text !== field.name) {
-            return false;
-        }
-        const targetEntity = graph.entities.find(({ entitySetName }) => entitySetName === collection);
-        return valueListDisplayLinks(owner, effectiveValueListParameters(owner), properties, targetEntity).length > 0;
-    });
+    return valueListsOf(graph, entity.entitySetName).some(({ displayLinks }) =>
+        displayLinks.some(({ localProperty }) => localProperty.name === field.name)
+    );
 }
 
 /**
@@ -66,17 +60,15 @@ export function assignmentIsProtected(graph: SchemaGraph, entity: SchemaEntity, 
  * @param graph schema graph
  * @param resources generated rows by resource
  * @param diagnostics sink for unsupported currency codes
- * @param locale locale of the currency names
  * @returns the rows by resource with the currency companions filled in
  */
 export function applyCurrencyMetadata(
     graph: SchemaGraph,
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
-    diagnostics: MockDataGeneratorDiagnostic[],
-    locale = 'en'
+    diagnostics: MockDataGeneratorDiagnostic[]
 ): Readonly<Record<string, ReadonlyArray<MockDataRow>>> {
     const generated = { ...resources };
-    const names = new Intl.DisplayNames(locale, { type: 'currency', fallback: 'none' });
+    const names = new Intl.DisplayNames('en', { type: 'currency', fallback: 'none' });
     for (const entity of graph.entities) {
         const codes = currencyCodeProperties(entity);
         const rows = resources[entity.entitySetName];
@@ -111,8 +103,8 @@ interface CurrencyFillContext {
 }
 
 /**
- * The currency code fields of an entity: the code-list currency property, and texted fields annotated as
- * currency codes.
+ * The currency code fields of an entity that name a scale or a standard code: the code-list currency property, and
+ * fields annotated as currency codes.
  *
  * @param entity the entity
  * @returns the currency code fields
@@ -121,7 +113,7 @@ function currencyCodeProperties(entity: SchemaEntity): SchemaProperty[] {
     return entity.properties.filter(
         (property) =>
             property === currencyProperty(entity) ||
-            (property.links?.text &&
+            ((property.links?.scale !== undefined || property.links?.standardCode !== undefined) &&
                 property.annotations.some(
                     ({ term, value }) =>
                         (term === SAP_V2_TERM.semantics && value === SAP_V2_SEMANTICS_CURRENCY_CODE) ||
@@ -151,7 +143,7 @@ function rowCurrency(context: CurrencyFillContext, code: SchemaProperty, row: Mo
 }
 
 /**
- * Write the scale, standard code and text that a row's currency code implies into its unprotected companions,
+ * Write the scale and standard code that a row's currency code implies into its unprotected companions,
  * reporting each companion that cannot hold its value.
  *
  * @param context the entity being filled
@@ -165,17 +157,14 @@ function fillCurrencyCompanions(
     row: MockDataRow,
     updated: Record<string, JsonValue>
 ): void {
-    const { graph, entity, fields, names } = context;
+    const { graph, entity, fields } = context;
     const currency = rowCurrency(context, code, row);
     if (typeof currency !== 'string' || !/^[A-Z]{3}$/u.test(currency)) {
         return;
     }
-    const textField = code.links?.text ? fields.get(code.links.text) : undefined;
-    const currencyName = names.of(currency);
     const expected: ReadonlyArray<readonly [string | undefined, JsonValue | undefined]> = [
         [code.links?.scale, currencyFractionDigits(currency)],
-        [code.links?.standardCode, currency],
-        [code.links?.text, textField ? fitDisplayText(textField, currencyName) : currencyName]
+        [code.links?.standardCode, currency]
     ];
     for (const [name, value] of expected) {
         const field = name ? fields.get(name) : undefined;

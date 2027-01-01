@@ -21,6 +21,12 @@ export interface IdentifierTokenOptions extends IdentifierWordOptions {
     lettersOnly?: boolean;
 }
 
+/** How many identifiers keep their words before the cache starts over, so a long-running host stays small. */
+const MAX_CACHED_IDENTIFIERS = 20_000;
+
+/** The words of the identifiers seen last, without and with split acronyms: every rule splits the same few names. */
+const wordsOf = { whole: new Map<string, ReadonlyArray<string>>(), split: new Map<string, ReadonlyArray<string>>() };
+
 /**
  * Split an identifier into its words, keeping their case.
  *
@@ -28,13 +34,25 @@ export interface IdentifierTokenOptions extends IdentifierWordOptions {
  * @param options how acronyms are split
  * @returns the non-empty words in order
  */
-export function identifierWords(identifier: string, options: IdentifierWordOptions = {}): string[] {
+export function identifierWords(identifier: string, options: IdentifierWordOptions = {}): ReadonlyArray<string> {
+    const cached = options.splitAcronyms === false ? wordsOf.whole : wordsOf.split;
+    const known = cached.get(identifier);
+    if (known) {
+        return known;
+    }
     const acronymsSplit = options.splitAcronyms === false ? identifier : identifier.replace(ACRONYM_BOUNDARY, ' ');
-    return acronymsSplit
-        .replace(/([a-z\d])([A-Z])/gu, '$1 $2')
-        .replace(/[_-]+/gu, ' ')
-        .split(/\s+/u)
-        .filter(Boolean);
+    const words = Object.freeze(
+        acronymsSplit
+            .replace(/([a-z\d])([A-Z])/gu, '$1 $2')
+            .replace(/[_-]+/gu, ' ')
+            .split(/\s+/u)
+            .filter(Boolean)
+    );
+    if (cached.size >= MAX_CACHED_IDENTIFIERS) {
+        cached.clear();
+    }
+    cached.set(identifier, words);
+    return words;
 }
 
 /**

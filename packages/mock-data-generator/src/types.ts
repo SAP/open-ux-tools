@@ -30,13 +30,19 @@ export interface ExistingMockData {
 }
 
 /**
- * A service the requested service references, such as the service that holds its currency and unit code lists,
+ * A service the requested service references, such as one that holds its currency and unit code lists or a value help,
  * as the host stores it locally. `describeReferencedServices` names the folders to read.
  */
 export interface MockDataReferencedService {
     /** Folder of the referenced service, relative to the folder of the requested service's metadata. */
     folder: string;
-    metadata: MockDataMetadata;
+    /** The metadata; without it, the host stores none and the generator supplies the metadata of a code list. */
+    metadata?: MockDataMetadata;
+    /**
+     * The metadata files of a value-help service by their path below the folder, as `describeReferencedServices` names
+     * them. Fields of the requested service then take their codes from its value helps.
+     */
+    metadataFiles?: Readonly<Record<string, MockDataMetadata>>;
     /** Rows already in the referenced service's data files, by entity set. They are kept as written. */
     existingRows?: Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
 }
@@ -45,7 +51,14 @@ export interface MockDataReferencedService {
 export interface MockDataReferencedServiceDescriptor {
     /** Folder of the referenced service, relative to the folder of the requested service's metadata. */
     folder: string;
+    /** The code lists to read, from `<folder>/metadata.xml` and `<folder>/<entity set>.json`. */
     entitySets: ReadonlyArray<string>;
+    /**
+     * The metadata files of a value-help service, below the folder. Read those that exist, and the rows of every data
+     * file `<folder>/<entity set>.json`: only the metadata files say which entity sets the service has. Empty for a
+     * service that holds code lists only.
+     */
+    metadataFiles: ReadonlyArray<string>;
 }
 
 /** The complete rows of one data file of a referenced service: existing rows first, then the added ones. */
@@ -53,6 +66,8 @@ export interface MockDataReferencedResource {
     folder: string;
     entitySet: string;
     rows: ReadonlyArray<MockDataRow>;
+    /** The EDMX to write to `<folder>/metadata.xml`, when the host stores none: a mock server serves no list without. */
+    metadata?: string;
 }
 
 export interface MockDataServiceRequest {
@@ -182,6 +197,8 @@ export interface ConceptBank {
     /** Primitive types the concept was observed with; only these can take its values. */
     readonly types: ReadonlyArray<string>;
     readonly values?: ReadonlyArray<string>;
+    /** The public code of each value, such as `FRA` of an airport, by value; for a bank whose values have one. */
+    readonly codes?: ReadonlyMap<string, string>;
     readonly pairs?: ReadonlyArray<Readonly<{ code: string; text: string }>>;
     readonly range?: Readonly<{ min: number; max: number; scale: number }>;
     /**
@@ -191,13 +208,26 @@ export interface ConceptBank {
     readonly minimumSimilarity?: number;
 }
 
-/** The closest concept of the prototype head, reported only when it clears the head's thresholds. */
+/** The concept whose bank fits a field: the closest one of the prototype head, else the type the text-type head names. */
 export interface ConceptMatch {
     readonly id: string;
-    /** Cosine similarity between the field vector and the concept prototype. */
+    /** Cosine similarity between the field vector and the concept prototype, or the probability of the text type. */
     readonly similarity: number;
-    /** Similarity gap to the runner-up concept. */
+    /** Gap to the runner-up. */
     readonly margin: number;
+    /** The type is likely but not certain: its values are a best effort the fine-tuned tier may replace. */
+    readonly uncertain?: true;
+    /**
+     * For a match of the text-type head: the roles that write the same kind of value, coherent with the rest of the
+     * row. A certain type outranks every other role the classifier or a word of the name suggests; a generic type has
+     * no roles and outranks none.
+     */
+    readonly roles?: ReadonlyArray<string>;
+    /**
+     * For a match of the text-type head: the likeliest types of the field in its entity, for a field the best type
+     * cannot fill. Absent when the head is certain of the field in its entity.
+     */
+    readonly alternatives?: ReadonlyArray<Pick<ConceptMatch, 'id' | 'similarity' | 'roles'>>;
 }
 
 export interface SemanticClassification {
@@ -209,6 +239,8 @@ export interface SemanticClassification {
     routeThreshold?: number;
     predictionSetSize?: number;
     predictionSet?: ReadonlyArray<string>;
+    /** Both heads of the classifier name the role, so it needs no further proof. */
+    confirmed?: true;
     top?: ReadonlyArray<Readonly<{ role: string; confidence: number }>>;
     abstentionReason?: MockDataGeneratorAbstentionReason;
     /**
@@ -379,7 +411,6 @@ export type MockDataGeneratorDiagnosticCode =
     | 'CLASSIFIER_INFERENCE_FAILED'
     | 'CLASSIFIER_RUNTIME_UNAVAILABLE'
     | 'CONTAINED_ROWS_FEWER_THAN_CONTAINERS'
-    | 'COUNTRY_METADATA_UNSUPPORTED'
     | 'CURRENCY_METADATA_UNSUPPORTED'
     | 'MODEL_CACHE_UNAVAILABLE'
     | 'OPTION_LOCALE_UNSUPPORTED'
@@ -393,6 +424,7 @@ export type MockDataGeneratorDiagnosticCode =
     | 'ROW_COUNT_REDUCED_UNSATISFIABLE_RELATIONSHIP_CONSTRAINTS'
     | 'REALISM_VALUE_WITHHELD'
     | 'REFERENCED_CODE_LIST_UNSUPPORTED'
+    | 'REFERENCED_VALUE_HELP_UNSUPPORTED'
     | 'REFERENCED_SERVICE_UNAVAILABLE'
     | 'SCHEMA_ENTITY_SET_SKIPPED'
     | 'SCHEMA_PROPERTY_OMITTED'
@@ -456,9 +488,9 @@ export interface SftFieldStatistics {
 }
 
 /**
- * How one resource's model attempt ended: `accepted` (every eligible slot has a model value), `partial` (some do),
- * `incomplete` (no row completed in time), `rejected` (no candidate passed validation), `unverified` (the relevance
- * check declined a candidate), or `timeout` / `failed`.
+ * How one resource's model attempt ended: `accepted` (every eligible slot has a model value, its own or one reused from
+ * another row), `partial` (some do), `incomplete` (no row completed in time), `rejected` (no candidate passed
+ * validation), `unverified` (the relevance check declined a candidate), or `timeout` / `failed`.
  */
 export type SftResourceOutcome =
     'accepted' | 'partial' | 'incomplete' | 'rejected' | 'unverified' | 'timeout' | 'failed';

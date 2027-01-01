@@ -72,7 +72,7 @@ function generateService(...[request, options, runtime]: Parameters<typeof gener
 }
 import { applySftGeneration } from '../../src/generation/sft.js';
 import type { SchemaGraph } from '../../src/schema/graph.js';
-import { packagedBanks } from '../../src/semantics/bank-store.js';
+import { packagedBanks, packagedConceptBank } from '../../src/semantics/bank-store.js';
 
 // Values must come from the governed banks; the patterns follow the banks as they grow.
 const alternation = (values: ReadonlyArray<string>): RegExp => new RegExp(`^(?:${values.join('|')})$`, 'u');
@@ -405,7 +405,7 @@ describe('semantic realism regressions', () => {
         expect(sft.generate).not.toHaveBeenCalled();
     });
 
-    it('rejects symbol-only SFT strings without counting them as accepted fills', async () => {
+    it('rejects symbol-only SFT strings and fills their rows from a valid answer', async () => {
         const sft: SftGenerator = {
             fingerprint: 'symbol-only-hostile-sft',
             generate: jest.fn(async () => ({
@@ -437,17 +437,17 @@ describe('semantic realism regressions', () => {
         );
 
         expect(result.resources.Record).toEqual([
-            { ID: 1, OpaqueText: 'OpaqueText_0' },
+            { ID: 1, OpaqueText: 'Quarterly liquidity forecast' },
             { ID: 2, OpaqueText: 'Quarterly liquidity forecast' }
         ]);
         expect(result.statistics.sft).toMatchObject({
             eligibleSlots: 2,
-            acceptedSlots: 1,
+            acceptedSlots: 2,
             assignments: [
                 expect.objectContaining({
                     resource: 'Record',
-                    outcome: 'partial',
-                    fields: [{ name: 'OpaqueText', eligibleSlots: 2, acceptedSlots: 1, invalidSlots: 1 }]
+                    outcome: 'accepted',
+                    fields: [{ name: 'OpaqueText', eligibleSlots: 2, acceptedSlots: 2, invalidSlots: 1 }]
                 })
             ]
         });
@@ -629,7 +629,9 @@ describe('semantic realism regressions', () => {
         );
 
         result.resources.Unit?.forEach((row) => {
-            expect(['TIME', 'LENGTH', 'MASS', 'TEMP', 'PRESSURE']).toContain(row.UnitOfMeasureDimension);
+            expect([...(packagedConceptBank('measurement-dimension-name')?.codes?.values() ?? [])]).toContain(
+                row.UnitOfMeasureDimension
+            );
             expect(['C', 'F', 'K']).toContain(row.UnitOfMeasureTemperatureUnit);
             expect(['BAR', 'PSI', 'PA', 'KPA']).toContain(row.UnitOfMeasurePressureUnit);
             expect(['C', 'F', 'K']).toContain(row.TemperatureUnit);

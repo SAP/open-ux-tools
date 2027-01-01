@@ -19,7 +19,7 @@ export interface ConceptHead {
     readonly prototypes: Float32Array;
 }
 
-interface ConceptHeadContract {
+export interface ConceptHeadContract {
     dim: number;
     encoderSha256: string;
     tokenizerSha256: string;
@@ -34,7 +34,7 @@ interface ConceptHeadContract {
  * @returns the value as a record
  * @throws {TypeError} when the value is not an object
  */
-function record(value: unknown, label: string): Record<string, unknown> {
+export function record(value: unknown, label: string): Record<string, unknown> {
     if (!isRecord(value)) {
         throw new TypeError(`${label} must be an object`);
     }
@@ -134,6 +134,33 @@ function parsePrototypes(value: unknown, length: number): Float32Array {
 }
 
 /**
+ * Require a head to be built for the classifier's encoder, tokenizer and serializer.
+ *
+ * @param input the parsed head
+ * @param contract the classifier contract
+ * @param label name of the head used in error messages
+ * @throws {TypeError} when the head was built for another contract
+ */
+export function assertEncoderContract(
+    input: Record<string, unknown>,
+    contract: ConceptHeadContract,
+    label: string
+): void {
+    if (input.dim !== contract.dim) {
+        throw new TypeError(`${label} dimension does not match the classifier encoder`);
+    }
+    for (const [key, expected] of [
+        ['encoderSha256', contract.encoderSha256],
+        ['tokenizerSha256', contract.tokenizerSha256],
+        ['serializerFingerprint', contract.serializerFingerprint]
+    ] as const) {
+        if (input[key] !== expected || (key !== 'serializerFingerprint' && !isSha256Hex(input[key]))) {
+            throw new TypeError(`${label} ${key} does not match the classifier contract`);
+        }
+    }
+}
+
+/**
  * Validate a packaged prototype head against the encoder contract it must share with head A.
  *
  * @param value parsed JSON document
@@ -153,18 +180,7 @@ export function parseConceptHead(
     if (input.version !== 2) {
         throw new TypeError('unsupported concept head version');
     }
-    if (input.dim !== contract.dim) {
-        throw new TypeError('concept head dimension does not match the classifier encoder');
-    }
-    for (const [key, expected] of [
-        ['encoderSha256', contract.encoderSha256],
-        ['tokenizerSha256', contract.tokenizerSha256],
-        ['serializerFingerprint', contract.serializerFingerprint]
-    ] as const) {
-        if (input[key] !== expected || (key !== 'serializerFingerprint' && !isSha256Hex(input[key]))) {
-            throw new TypeError(`concept head ${key} does not match the classifier contract`);
-        }
-    }
+    assertEncoderContract(input, contract, 'concept head');
     const { similarity, margin } = parseThresholds(input.thresholds);
     if (!Array.isArray(input.concepts) || input.concepts.length === 0) {
         throw new TypeError('concept head has no concepts');

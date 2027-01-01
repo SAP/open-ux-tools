@@ -204,8 +204,8 @@ describe('samples within one entity set', () => {
     });
 
     it('keeps full names distinct after the first names run out', () => {
-        // Given twice as many rows as there are first names
-        const rowCount = 2 * packagedBanks().defaultSampleDataset.firstNames.length;
+        // Given many times as many rows as there are first names
+        const rowCount = 20 * packagedBanks().defaultSampleDataset.firstNames.length;
 
         // When the rows draw their names
         const names = rowContexts('Customers', rowCount).map(

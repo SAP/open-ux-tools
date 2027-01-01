@@ -21,6 +21,7 @@ const REQUIRED = new Set([
     'resources/models/classifier/head.json',
     'resources/models/classifier/concept-head.json',
     'resources/models/classifier/relevance-head.json',
+    'resources/models/classifier/text-type-head.json',
     'resources/models/classifier/vocab.txt',
     'resources/models/sft/model.onnx',
     'resources/models/sft/tokenizer.json',

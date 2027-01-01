@@ -448,7 +448,7 @@
         },
         {
             "role": "measurement_dimension",
-            "any": ["dimension"]
+            "all": ["unit", "dimension"]
         },
         {
             "role": "conversion_offset",
@@ -1267,7 +1267,15 @@
     "codeTexts": {
         "notes": "Code/text vocabulary. The text of a code is the field a Common.Text or sap:text annotation names, or a string sibling whose name is the code's name followed by one of textSuffixes (PaymentGroup / PaymentGroupText). A field whose name ends in a text suffix is a name form: it never keeps a role in codeRoles, which yield codes; nameRoleOf gives the role that names such a code, and a code role without one is withdrawn. A code's text comes from a supplied or fixed row, a record name (recordNames: the host's ICU display names of regions, currencies and languages, or the units bank), or the first generated text of the code; nothing is invented for a code none of them names, which keeps what it holds (empty unless a tier wrote a value that is no text). A text holds a run of at least minimumTextLetters letters, and a field shorter than that holds no text. Suffix words are English word forms of OData and ABAP field naming (SAP Fiori design guidelines, text arrangement of codes; ABAP Dictionary data element short, medium and long texts).",
         "textSuffixes": ["text", "name", "desc", "description", "descr", "txt"],
-        "codeRoles": ["country", "region", "currency", "language", "unit_of_measure", "unit_of_measure_iso"],
+        "codeRoles": [
+            "country",
+            "region",
+            "currency",
+            "language",
+            "unit_of_measure",
+            "unit_of_measure_iso",
+            "measurement_dimension"
+        ],
         "nameRoleOf": {
             "country": "country_name",
             "region": "region_name",
@@ -1422,6 +1430,7 @@
         },
         "refinableTo": {
             "monetary_amount": ["price"],
+            "numeric_identifier": ["year", "document_item"],
             "phone": ["mobile_phone"],
             "quantity": ["duration"]
         }

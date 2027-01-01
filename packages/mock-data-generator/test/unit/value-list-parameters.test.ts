@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parseCsn } from '../../src/schema/csn.js';
 import { parseEdmx } from '../../src/schema/edmx.js';
 import type { SchemaGraph } from '../../src/schema/graph.js';
-import { effectiveValueListParameters, valueListTupleMembers } from '../../src/generation/value-list-context.js';
+import { valueLists } from '../../src/schema/value-lists.js';
 
 /**
  * The mappings every value-list property should carry if they derive from its parameters.
@@ -10,17 +10,12 @@ import { effectiveValueListParameters, valueListTupleMembers } from '../../src/g
  * @returns per value-list property, the declared and the derived mappings
  */
 function mappingPairs(graph: SchemaGraph): ReadonlyArray<{ declared: unknown; derived: unknown }> {
-    return graph.entities.flatMap((entity) =>
-        entity.properties
-            .filter(({ links }) => links?.valueListCollection !== undefined)
-            .map((property) => {
-                const derived = effectiveValueListParameters(property).flatMap(
-                    ({ localProperty, valueListProperty }) =>
-                        localProperty && valueListProperty ? [{ localProperty, valueListProperty }] : []
-                );
-                return { declared: property.links?.valueListMappings ?? [], derived };
-            })
-    );
+    return valueLists(graph).map(({ owner, parameters }) => {
+        const derived = parameters.flatMap(({ localProperty, valueListProperty }) =>
+            localProperty && valueListProperty ? [{ localProperty, valueListProperty }] : []
+        );
+        return { declared: owner.links?.valueListMappings ?? [], derived };
+    });
 }
 
 describe('value-list parameters as the single source of value-list mappings', () => {
@@ -124,10 +119,10 @@ function listed(format: string, code: string, text: string, parameters: Readonly
 }
 
 describe('display-only parameters that name a local field', () => {
-    const directions = (graph: SchemaGraph, code: string): ReadonlyArray<string> => {
-        const property = graph.entities[0].properties.find(({ name }) => name === code);
-        return property ? effectiveValueListParameters(property).map(({ direction }) => direction) : [];
-    };
+    const directions = (graph: SchemaGraph, code: string): ReadonlyArray<string> =>
+        valueLists(graph)
+            .filter(({ owner }) => owner.name === code)
+            .flatMap(({ parameters }) => parameters.map(({ direction }) => direction));
 
     it.each([
         ['edmx', 'Country', 'CountryName'],
@@ -189,11 +184,9 @@ describe('output parameters', () => {
         };
 
         // When the fields a value-help row determines are read
-        const members = valueListTupleMembers(
-            owner,
-            effectiveValueListParameters(owner),
-            new Map([owner, place].map((property) => [property.name, property])),
-            help
+        const record = { name: 'Record', entitySetName: 'Records', properties: [owner, place] };
+        const members = valueLists({ namespace: 'Demo', entities: [record, help], relationships: [] }).flatMap(
+            (list) => list.members
         );
 
         // Then an output column of another type determines none, as nothing could be copied

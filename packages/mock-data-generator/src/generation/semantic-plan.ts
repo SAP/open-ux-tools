@@ -1,25 +1,35 @@
+import { codeTexts, isNameForm } from '../schema/code-texts.js';
+import { holdsTextByName } from '../quality/realism-codes.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import { holdsNames } from '../model/text-type-head.js';
+import { valueLists, valueListsReading } from '../schema/value-lists.js';
+import type { ValueList } from '../schema/value-lists.js';
 import type {
+    ConceptBank,
+    ConceptMatch,
     ExistingMockData,
     MockDataGeneratorDiagnostic,
     MockDataRow,
     SemanticClassification,
+    SyntheticSampleDataset,
     SyntheticScenario
 } from '../types.js';
+import { conceptValue } from './concept-values.js';
 import { propertyValueIsValid } from './constraints.js';
+import { authoredDomainValues } from './value-list-context.js';
+import { generationRelationships } from '../schema/relationships.js';
+import { CODE_TYPE, codeDecision, conceptDecision, semanticPropertyKey } from '../semantics/classifier.js';
 import {
-    authoredDomainValues,
-    effectiveValueListParameters,
-    valueListDisplayLinks,
-    valueListOwners
-} from './value-list-context.js';
-import { generationRelationships } from './deterministic.js';
-import { semanticPropertyKey } from '../semantics/classifier.js';
-import { routedRoleCompatibility, semanticRoleDefinition, semanticRoleHasFormat } from '../semantics/role-registry.js';
-import { URL_ORIGIN, providerCapableRoles } from '../semantics/value-banks.js';
+    OPEN_ROLES,
+    routedRoleCompatibility,
+    semanticRoleDefinition,
+    semanticRoleHasFormat
+} from '../semantics/role-registry.js';
+import { URL_ORIGIN, providerCapableRoles, roleFillsKeys, roleWritesValues } from '../semantics/value-banks.js';
 import { semanticRules } from '../semantics/rule-store.js';
+import { fitsDescription } from '../semantics/code-shape.js';
 import { packagedBanks, isIbanCountry } from '../semantics/bank-store.js';
-import { codeTextPairs, isNameForm, textOfCodeProperties } from './code-texts.js';
+import { textOfCodeProperties } from './code-texts.js';
 import { referencedValueLinks } from './referenced-values.js';
 import { stringFacets } from '../spec/facets.js';
 import { isCountryNumericCode } from '../spec/iso3166.js';
@@ -95,20 +105,22 @@ export function semanticValueIsValid(role: string, property: SchemaProperty, val
  * @param candidate the recognized decision being demoted
  * @param property the field
  * @param reason abstention reason when no concept applies
+ * @param isCode whether the role, though it cannot be served, says that the field holds a code
  * @returns the replacement decision
  */
 function demotedDecision(
     candidate: SemanticClassification,
     property: SchemaProperty,
-    reason: NonNullable<SemanticClassification['abstentionReason']>
+    reason: NonNullable<SemanticClassification['abstentionReason']>,
+    isCode = false
 ): SemanticClassification {
-    if (candidate.concept && !property.isKey && property.enumValues === undefined) {
-        return Object.freeze({
-            role: 'unknown',
-            confidence: candidate.concept.similarity,
-            source: 'concept',
-            concept: candidate.concept
-        });
+    if (!property.isKey && property.enumValues === undefined) {
+        if (candidate.concept) {
+            return conceptDecision(candidate.concept, reason);
+        }
+        if (isCode && property.primitiveType === 'string') {
+            return codeDecision(candidate.confidence, reason);
+        }
     }
     return { role: 'unknown', source: 'unknown', confidence: 0, abstentionReason: reason };
 }
@@ -157,11 +169,10 @@ function unevidencedLinkedFields(
  * @returns true for a value-help code
  */
 function isValueHelpDomainCode(graph: SchemaGraph, entity: SchemaEntity, code: SchemaProperty): boolean {
-    const owners = valueListOwners(graph).get(entity.entitySetName) ?? [];
     return (
         code.links?.valueListCollection !== undefined ||
-        owners.some(({ links }) =>
-            links?.valueListMappings?.some(({ valueListProperty }) => valueListProperty === code.name)
+        valueListsReading(graph, entity.entitySetName).some(({ owner }) =>
+            owner.links?.valueListMappings?.some(({ valueListProperty }) => valueListProperty === code.name)
         )
     );
 }
@@ -169,7 +180,7 @@ function isValueHelpDomainCode(graph: SchemaGraph, entity: SchemaEntity, code: S
 /**
  * Whether a texted code needs an authored domain: a status code, or a value-help code with a narrative
  * text, whose role has no format validator. A role that writes its keys from a closed bank (units, currencies,
- * countries) is its own domain.
+ * countries) is its own domain, and a role of persons (a user) names no code of the application.
  *
  * @param graph the service schema
  * @param entity the code's entity
@@ -191,7 +202,7 @@ function linkedMeaningNeedsDomain(
     const codeDefinition = definitionOf(code.name);
     const textDefinition = definitionOf(code.links?.text);
     const isStatus = codeDefinition?.family === 'status';
-    if (!isStatus && !isValueHelpDomainCode(graph, entity, code)) {
+    if (codeDefinition?.family === 'identity' || (!isStatus && !isValueHelpDomainCode(graph, entity, code))) {
         return false;
     }
     if (!isStatus && textDefinition?.family !== 'narrative') {
@@ -211,6 +222,8 @@ interface EntityPlanReview {
     diagnostics: MockDataGeneratorDiagnostic[];
     scenario: SyntheticScenario | undefined;
     existingData: Readonly<Record<string, ExistingMockData>>;
+    /** The host's sample values, when it passes any. */
+    sampleDataset: SyntheticSampleDataset | undefined;
     /** The shortest value each format validator can produce. */
     minimumLengths: Readonly<Record<string, number>>;
     /** The linked code/text fields of the entity without domain evidence. */
@@ -228,17 +241,19 @@ interface EntityPlanReview {
  */
 function withdrawCodeRolesFromTexts(review: EntityPlanReview): void {
     const { entity, plan, diagnostics } = review;
-    for (const { code, text } of codeTextPairs(entity)) {
+    for (const { codes, text } of codeTexts(entity)) {
         if (!review.textsOfCodes.has(text.name)) {
             continue;
         }
         const key = semanticPropertyKey(entity.entitySetName, text.name);
         const decision = plan.get(key);
-        const codeRole = plan.get(semanticPropertyKey(entity.entitySetName, code.name))?.role;
-        if (decision === undefined || decision.role === 'unknown' || decision.role !== codeRole) {
+        const isRoleOfCode = codes.some(
+            ({ name }) => plan.get(semanticPropertyKey(entity.entitySetName, name))?.role === decision?.role
+        );
+        if (decision === undefined || decision.role === 'unknown' || !isRoleOfCode) {
             continue;
         }
-        plan.set(key, { role: 'unknown', source: 'unknown', confidence: 0, abstentionReason: 'unsupported-domain' });
+        plan.set(key, demotedDecision(decision, text, 'unsupported-domain'));
         diagnostics.push({
             code: 'SEMANTIC_DOMAIN_UNAVAILABLE',
             severity: 'warning',
@@ -259,7 +274,8 @@ function withdrawCodeRolesFromTexts(review: EntityPlanReview): void {
  * @returns the role to keep, or undefined when the field's form withdraws it
  */
 function roleForForm(review: EntityPlanReview, property: SchemaProperty, role: string): string | undefined {
-    const nameForm = isNameForm(property);
+    // The realism guard empties a field named as a text (`text`) that holds codes, so no code role fills one.
+    const nameForm = isNameForm(property) || holdsTextByName(property);
     const textOfCode = review.textsOfCodes.has(property.name);
     const { family, compatiblePrimitiveTypes } = semanticRoleDefinition(role) ?? {};
     const writesDates = family === 'temporal' && !compatiblePrimitiveTypes?.includes('string');
@@ -281,13 +297,16 @@ function roleForForm(review: EntityPlanReview, property: SchemaProperty, role: s
  * @returns true when the declared values contradict the role
  */
 function declaredValuesContradict(review: EntityPlanReview, property: SchemaProperty, role: string): boolean {
-    const constants = (valueListOwners(review.graph).get(review.entity.entitySetName) ?? []).flatMap((owner) =>
-        effectiveValueListParameters(owner).flatMap(({ valueListProperty, constant }) =>
+    const constants = valueListsReading(review.graph, review.entity.entitySetName).flatMap(({ parameters }) =>
+        parameters.flatMap(({ valueListProperty, constant }) =>
             valueListProperty === property.name && constant !== undefined ? [constant] : []
         )
     );
     return [...(property.enumValues ?? []), ...constants].some((value) => !semanticValueIsValid(role, property, value));
 }
+
+/** The formats whose every value holds letters, so none fits a digit sequence. A country also has a numeric code. */
+const LETTER_FORMATS: ReadonlySet<string> = new Set(['email', 'url', 'currency', 'bic', 'iban']);
 
 /**
  * Demote the planned role of one field when no provider can serve it: a conflicting declared domain, no
@@ -316,6 +335,10 @@ function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): 
         return;
     }
     if (definition && property.enumValues?.length) {
+        return;
+    }
+    if (candidate.concept && !roleWritesValues(candidate.role, property, review.sampleDataset)) {
+        plan.set(key, demotedDecision(candidate, property, 'unsupported-domain'));
         return;
     }
     const formRole = roleForForm(review, property, candidate.role);
@@ -347,13 +370,13 @@ function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): 
         });
         return;
     }
+    const isApplicationCode = semanticRules().rolePolicy.applicationDomain.has(candidate.role);
     if (
-        (semanticRules().rolePolicy.applicationDomain.has(candidate.role) ||
-            (candidate.role === 'iban' && !scenario?.ibanCountry)) &&
+        (isApplicationCode || (candidate.role === 'iban' && !scenario?.ibanCountry)) &&
         !property.enumValues?.length &&
         authoredDomainValues(graph, entity, property, existingData).length === 0
     ) {
-        plan.set(key, demotedDecision(candidate, property, 'unsupported-domain'));
+        plan.set(key, demotedDecision(candidate, property, 'unsupported-domain', isApplicationCode));
         diagnostics.push({
             code: 'SEMANTIC_DOMAIN_UNAVAILABLE',
             severity: 'warning',
@@ -370,11 +393,10 @@ function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): 
         !providerCapableRoles().has(candidate.role) &&
         !property.enumValues?.length &&
         authoredDomainValues(graph, entity, property, existingData).length === 0;
-    if (
-        !definition ||
-        producesNothing ||
-        (minimum !== undefined && property.maxLength !== undefined && property.maxLength < minimum)
-    ) {
+    const tooShort = minimum !== undefined && property.maxLength !== undefined && property.maxLength < minimum;
+    const needsLetters =
+        definition !== undefined && LETTER_FORMATS.has(definition.validator) && stringFacets(property).digits;
+    if (!definition || producesNothing || tooShort || needsLetters) {
         plan.set(key, demotedDecision(candidate, property, 'incompatible-facets'));
         diagnostics.push({
             code: 'SEMANTIC_PROVIDER_UNAVAILABLE',
@@ -394,6 +416,7 @@ function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): 
  * @param diagnostics receives a warning per demoted role
  * @param scenario the synthetic scenario, if any
  * @param existingData the caller's existing data, by entity set
+ * @param sampleDataset the host's sample values, when it passes any
  * @returns the compiled plan by semantic key
  */
 export function compileSemanticPlan(
@@ -401,7 +424,8 @@ export function compileSemanticPlan(
     classifications: ReadonlyMap<string, SemanticClassification>,
     diagnostics: MockDataGeneratorDiagnostic[],
     scenario?: SyntheticScenario,
-    existingData: Readonly<Record<string, ExistingMockData>> = {}
+    existingData: Readonly<Record<string, ExistingMockData>> = {},
+    sampleDataset?: SyntheticSampleDataset
 ): ReadonlyMap<string, SemanticClassification> {
     const plan = new Map(classifications);
     const minimumLengths: Readonly<Record<string, number>> = {
@@ -421,6 +445,7 @@ export function compileSemanticPlan(
             diagnostics,
             scenario,
             existingData,
+            sampleDataset,
             minimumLengths,
             unevidencedLinkedFields: unevidencedLinkedFields(graph, entity, classifications, existingData),
             textsOfCodes: textOfCodeProperties(graph, entity)
@@ -442,9 +467,34 @@ export function compileSemanticPlan(
                 classifications.get(semanticPropertyKey(entity.entitySetName, property.name)),
                 taken
             );
+            decideNarrowCode(review, property);
         }
     }
     return plan;
+}
+
+/**
+ * Decide that a field without a role or a bank holds a code when its column has no room for a description. The text of
+ * a code and a field called after a text keep their words, and a declared period is written from the row's dates.
+ *
+ * @param review the entity being reviewed and the plan to update
+ * @param property the field
+ */
+function decideNarrowCode(review: EntityPlanReview, property: SchemaProperty): void {
+    const key = semanticPropertyKey(review.entity.entitySetName, property.name);
+    const decision = review.plan.get(key);
+    if (
+        property.primitiveType === 'string' &&
+        !property.isKey &&
+        property.enumValues === undefined &&
+        !fitsDescription(property) &&
+        stringFacets(property).period === undefined &&
+        !review.textsOfCodes.has(property.name) &&
+        !isNameForm(property) &&
+        (decision === undefined || (decision.role === 'unknown' && decision.source !== 'concept'))
+    ) {
+        review.plan.set(key, codeDecision(decision?.confidence ?? 0, decision?.abstentionReason ?? 'no-candidate'));
+    }
 }
 
 /** Abstention reasons that still allow a lower-ranked classifier role. */
@@ -475,7 +525,7 @@ function adoptBestEffortRole(
     if (
         !detected?.top ||
         reviewed?.role !== 'unknown' ||
-        reviewed.source === 'concept' ||
+        (reviewed.source === 'concept' && !reviewed.bestEffort) ||
         !BEST_EFFORT_REASONS.has(reviewed.abstentionReason)
     ) {
         return;
@@ -550,35 +600,31 @@ function bindSupplier(
  * Bind the local fields a value list writes, and their display texts, to the value-help fields.
  *
  * @param bindings - Receives the bindings.
- * @param entity - Entity that owns the value-list field.
- * @param owner - Field that carries the value list.
- * @param valueList - Value-help entity.
+ * @param list - The value list; one whose value help the service does not declare supplies nothing.
  */
-function bindValueList(
-    bindings: SupplierBindings,
-    entity: SchemaEntity,
-    owner: SchemaProperty,
-    valueList: SchemaEntity
-): void {
+function bindValueList(bindings: SupplierBindings, list: ValueList): void {
+    const { entity, valueHelp, parameters, displayLinks } = list;
+    if (!valueHelp) {
+        return;
+    }
     const properties = new Map(entity.properties.map((property) => [property.name, property]));
-    const parameters = effectiveValueListParameters(owner);
     for (const { direction, localProperty, valueListProperty } of parameters) {
         const written = direction === 'InOut' || direction === 'Out';
-        if (written && localProperty && valueList.properties.some(({ name }) => name === valueListProperty)) {
+        if (written && localProperty && valueHelp.properties.some(({ name }) => name === valueListProperty)) {
             bindSupplier(
                 bindings,
                 entity.entitySetName,
                 properties.get(localProperty),
-                `${valueList.entitySetName}.${valueListProperty}`
+                `${valueHelp.entitySetName}.${valueListProperty}`
             );
         }
     }
-    for (const link of valueListDisplayLinks(owner, parameters, properties, valueList)) {
+    for (const link of displayLinks) {
         bindSupplier(
             bindings,
             entity.entitySetName,
             link.localProperty,
-            `${valueList.entitySetName}.${link.targetTextProperty.name}`
+            `${valueHelp.entitySetName}.${link.targetTextProperty.name}`
         );
     }
 }
@@ -612,14 +658,7 @@ function supplierBindings(graph: SchemaGraph): SupplierBindings {
             semanticPropertyKey(relationship.toEntitySet, targetField)
         );
     }
-    for (const entity of graph.entities) {
-        for (const property of entity.properties) {
-            const valueList = entities.get(property.links?.valueListCollection ?? '');
-            if (valueList) {
-                bindValueList(bindings, entity, property, valueList);
-            }
-        }
-    }
+    valueLists(graph).forEach((list) => bindValueList(bindings, list));
     bindTextCompanions(bindings, graph);
     return bindings;
 }
@@ -641,6 +680,236 @@ function bindTextCompanions(bindings: SupplierBindings, graph: SchemaGraph): voi
             }
         }
     }
+}
+
+/**
+ * Whether a role holds words: it is made for strings, and the registry lets no key have it, as it does a number, a
+ * plant or a year.
+ *
+ * @param role the role
+ * @returns true for a role that holds words
+ */
+function isWordRole(role: string): boolean {
+    const { keyPolicy, compatiblePrimitiveTypes } = semanticRoleDefinition(role) ?? {};
+    return keyPolicy === 'forbidden' && compatiblePrimitiveTypes?.includes('string') === true;
+}
+
+const UNDECIDED: ReadonlySet<string> = new Set(['unknown']);
+
+/**
+ * The role the fields linked to a field agree on.
+ *
+ * @param linked - Semantic keys of the linked fields.
+ * @param roles - Roles by semantic key.
+ * @param open - Roles that are no evidence, neither for nor against the role of the others.
+ * @returns The decision, or undefined when none has a role or they disagree.
+ */
+function agreedRole(
+    linked: ReadonlySet<string>,
+    roles: ReadonlyMap<string, SemanticClassification>,
+    open: ReadonlySet<string>
+): SemanticClassification | undefined {
+    const [decision, ...others] = [...linked]
+        .flatMap((key) => roles.get(key) ?? [])
+        .filter(({ role }) => !open.has(role));
+    return others.every(({ role }) => role === decision.role) ? decision : undefined;
+}
+
+/** A guess that is more likely right than wrong. */
+const EVEN_CHANCE = 0.5;
+
+/**
+ * The likeliest type of a field in its entity that can fill it, when it is more likely right than wrong once the types
+ * that cannot are left out.
+ *
+ * @param alternatives - The likeliest types of the field in its entity.
+ * @param fits - Whether a type can fill the field.
+ * @returns The type, or undefined when none is likely.
+ */
+function likelyTypeThatFits(
+    alternatives: NonNullable<ConceptMatch['alternatives']>,
+    fits: (type: Pick<ConceptMatch, 'id'>) => boolean
+): ConceptMatch | undefined {
+    let left = 1;
+    for (const type of alternatives) {
+        if (fits(type)) {
+            return type.similarity > EVEN_CHANCE * left ? { ...type, margin: 0, uncertain: true } : undefined;
+        }
+        left -= type.similarity;
+    }
+    return undefined;
+}
+
+/**
+ * Give a text field whose likeliest bank type has no value short enough for it the next likely type of the field in its
+ * entity. When none is likely, the field holds the code of what the type names, such as a sales office of four
+ * characters; only the text of a code keeps its type, as it holds words.
+ *
+ * @param graph - Service schema.
+ * @param classifications - Decisions by semantic key.
+ * @param conceptBank - Resolves the value bank of a type; without one nothing changes.
+ * @returns The decisions, with the types that fit.
+ */
+export function typesThatFit(
+    graph: SchemaGraph,
+    classifications: ReadonlyMap<string, SemanticClassification>,
+    conceptBank: ((id: string) => ConceptBank | undefined) | undefined
+): ReadonlyMap<string, SemanticClassification> {
+    const result = new Map(classifications);
+    for (const entity of graph.entities) {
+        for (const property of entity.properties) {
+            const key = semanticPropertyKey(entity.entitySetName, property.name);
+            const decision = classifications.get(key);
+            const concept = decision?.concept;
+            const fits = ({ id }: Pick<ConceptMatch, 'id'>): boolean => {
+                const bank = conceptBank?.(id);
+                return id === CODE_TYPE || (bank && conceptValue(bank, entity, property, 0, 1)) !== undefined;
+            };
+            if (
+                !conceptBank ||
+                !concept ||
+                property.primitiveType !== 'string' ||
+                isNameForm(property) ||
+                fits(concept)
+            ) {
+                continue;
+            }
+            const type = likelyTypeThatFits(concept.alternatives ?? [], fits) ?? {
+                id: CODE_TYPE,
+                similarity: concept.similarity,
+                margin: 0
+            };
+            result.set(
+                key,
+                decision.source === 'concept'
+                    ? conceptDecision(type, decision.abstentionReason)
+                    : Object.freeze({ ...decision, concept: type })
+            );
+        }
+    }
+    return result;
+}
+
+/**
+ * Whether the classifier is certain which kind of names a field holds: its bank type is specific, as a generic one says
+ * nothing about the words, and the bank holds no codes.
+ *
+ * @param decision - The field's decision.
+ * @param conceptBank - Resolves the value bank of a type.
+ * @returns True for a field whose type is certain.
+ */
+function hasCertainType(
+    decision: SemanticClassification | undefined,
+    conceptBank: ((id: string) => ConceptBank | undefined) | undefined
+): decision is SemanticClassification {
+    const { role, concept } = decision ?? {};
+    const isSpecific = role === 'unknown' && concept?.roles !== undefined && concept.uncertain !== true;
+    const bank = isSpecific ? conceptBank?.(concept.id) : undefined;
+    return bank !== undefined && holdsNames(bank);
+}
+
+/**
+ * Give linked fields without a role the bank type the classifier is most certain of for any of them. A value help often
+ * calls its text no more than `Text`, while the field that shows it says what the text is about.
+ *
+ * @param fields - Semantic keys of the fields that may take another type.
+ * @param linked - Semantic keys of the linked fields by semantic key.
+ * @param result - Decisions by semantic key, updated in place.
+ * @param isCertain - Whether a decision names a certain type.
+ */
+function shareLinkedTypes(
+    fields: ReadonlyArray<string>,
+    linked: ReadonlyMap<string, ReadonlySet<string>>,
+    result: Map<string, SemanticClassification>,
+    isCertain: (decision: SemanticClassification | undefined) => decision is SemanticClassification
+): void {
+    let shared: Array<readonly [string, SemanticClassification]>;
+    do {
+        // Every change makes a field more certain, so the rounds end.
+        shared = fields.flatMap((key) => {
+            const own = result.get(key);
+            const others = [...(linked.get(key) ?? [])].map((other) => result.get(other)).filter(isCertain);
+            const [best] = others.sort((left, right) => right.confidence - left.confidence);
+            return best && (!isCertain(own) || best.confidence > own.confidence) ? [[key, best] as const] : [];
+        });
+        shared.forEach(([key, decision]) => result.set(key, decision));
+    } while (shared.length > 0);
+}
+
+/**
+ * Give a field without a role the word role of the fields it is linked to, when those with a role agree: linked fields
+ * hold the same words, so what is known about one of them holds for the others. The role passes on from field to field,
+ * and the nearest one decides. Roles of codes are not shared: a source owns the codes its readers take. Only a key known
+ * as no more than some identifier takes the role its readers agree on, such as a user. Linked fields that stay without a
+ * role, or with one that says only that they hold a text, share a bank type of names instead.
+ *
+ * @param graph - Service schema.
+ * @param classifications - Detected roles by semantic key.
+ * @param conceptBank - Resolves the value bank of a type; without it no types are shared.
+ * @returns The roles, with those of the linked fields added.
+ */
+export function shareLinkedRoles(
+    graph: SchemaGraph,
+    classifications: ReadonlyMap<string, SemanticClassification>,
+    conceptBank?: (id: string) => ConceptBank | undefined
+): ReadonlyMap<string, SemanticClassification> {
+    const linked = new Map<string, Set<string>>();
+    const link = (from: string, to: string): void => {
+        linked.set(from, (linked.get(from) ?? new Set()).add(to));
+    };
+    for (const [reader, { sources }] of supplierBindings(graph)) {
+        for (const source of sources) {
+            link(source, reader);
+            link(reader, source);
+        }
+    }
+    const result = new Map(classifications);
+    const roleOf = (key: string): string => result.get(key)?.role ?? 'unknown';
+    const fits = (decision: SemanticClassification | undefined, property: SchemaProperty): boolean =>
+        decision !== undefined && routedRoleCompatibility(decision.role, property) === 'compatible';
+    const isCertain = (decision: SemanticClassification | undefined): decision is SemanticClassification =>
+        hasCertainType(decision, conceptBank);
+    const isOpen = (key: string): boolean => roleOf(key) === 'unknown' && !isCertain(result.get(key));
+    const candidates = graph.entities.flatMap(({ entitySetName, properties }) =>
+        properties.flatMap((property) => {
+            const key = semanticPropertyKey(entitySetName, property.name);
+            const fields = linked.get(key);
+            return fields && !property.isKey && isOpen(key) ? [{ key, property, fields }] : [];
+        })
+    );
+    let agreed: Array<readonly [string, SemanticClassification]>;
+    do {
+        // A round reads the roles of the round before, so the order of the schema does not decide.
+        agreed = candidates.flatMap(({ key, property, fields }) => {
+            const decision = isOpen(key) ? agreedRole(fields, result, UNDECIDED) : undefined;
+            return decision && isWordRole(decision.role) && fits(decision, property) ? [[key, decision] as const] : [];
+        });
+        agreed.forEach(([key, decision]) => result.set(key, decision));
+    } while (agreed.length > 0);
+    const saysNothing = (role: string): boolean =>
+        role === 'unknown' || semanticRoleDefinition(role)?.family === 'narrative';
+    const texts = graph.entities.flatMap(({ entitySetName, properties }) =>
+        properties
+            .filter(({ isKey, primitiveType, enumValues }) => !isKey && primitiveType === 'string' && !enumValues)
+            .map(({ name }) => semanticPropertyKey(entitySetName, name))
+    );
+    shareLinkedTypes(
+        texts.filter((key) => linked.has(key) && saysNothing(roleOf(key))),
+        linked,
+        result,
+        isCertain
+    );
+    for (const { entitySetName, properties } of graph.entities) {
+        for (const property of properties.filter(({ isKey }) => isKey)) {
+            const key = semanticPropertyKey(entitySetName, property.name);
+            const decision = agreedRole(linked.get(key) ?? new Set(), result, OPEN_ROLES);
+            const fillsKey = decision !== undefined && roleFillsKeys(decision.role);
+            if (fillsKey && roleOf(key) === 'business_identifier' && fits(decision, { ...property, isKey: false })) {
+                result.set(key, decision);
+            }
+        }
+    }
+    return result;
 }
 
 /**

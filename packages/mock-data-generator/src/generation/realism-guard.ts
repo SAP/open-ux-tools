@@ -2,12 +2,11 @@ import { phrase, serviceNamePhrases, textWords } from '../quality/field-words.js
 import { codeFilledText, holdsTextByName } from '../quality/realism-codes.js';
 import { nameLeakTest } from '../quality/realism-text.js';
 import { semanticRules } from '../semantics/rule-store.js';
+import { codeTexts } from '../schema/code-texts.js';
 import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
 import type { ExistingMockData, JsonValue, MockDataGeneratorDiagnostic, MockDataRow } from '../types.js';
 import { generatedRowFlags } from './authored.js';
-import { codeTextPairs } from './code-texts.js';
 import { protectedPropertyNames } from './rows.js';
-import { undoChangesBreakingFinalChecks } from './final-checks.js';
 
 /** The rows after the guard and how many generated cells it withheld. */
 export interface RealismGuardResult {
@@ -101,12 +100,12 @@ function unrealisticCells(
 /**
  * Withhold generated string values that only look like data: a field or entity name, a service name with a number
  * ({@link echoFlags}) or codes in a text field ({@link codeFilledText}). Supplied rows, keys, enumerations,
- * relationship ends and unit or currency fields are kept; a withholding that breaks a final check is undone.
+ * relationship ends and unit or currency fields are kept. The guard runs before rows are linked, so the linking steps
+ * work with what it leaves.
  *
  * @param graph service schema
- * @param resources the final rows
+ * @param resources the rows before they are linked
  * @param existingData the caller's existing rows
- * @param roles planned semantic roles by field
  * @param diagnostics receives one `REALISM_VALUE_WITHHELD` entry per field
  * @returns the rows and the number of withheld cells
  */
@@ -114,12 +113,11 @@ export function withholdUnrealisticValues(
     graph: SchemaGraph,
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>,
     existingData: Readonly<Record<string, ExistingMockData>>,
-    roles: Readonly<Record<string, string>>,
     diagnostics: MockDataGeneratorDiagnostic[]
 ): RealismGuardResult {
     const vocabulary: GuardVocabulary = { names: serviceNamePhrases(graph), leaks: nameLeakTest(graph) };
     const output: Record<string, ReadonlyArray<MockDataRow>> = { ...resources };
-    const candidates: Array<{ entitySetName: string; property: string; indices: ReadonlyArray<number> }> = [];
+    let withheld = 0;
     for (const entity of graph.entities) {
         const rows = resources[entity.entitySetName] ?? [];
         const generated = generatedRowFlags(entity, rows, existingData);
@@ -127,7 +125,7 @@ export function withholdUnrealisticValues(
         unitAndCurrencyTargets(graph, entity.entitySetName).forEach((name) => fixed.add(name));
         const replacements = new Map<number, Record<string, JsonValue>>();
         // The text of a code follows its code through code-text coherence, which may repeat a code that has no words.
-        const linkedTexts = new Set(codeTextPairs(entity).map(({ text }) => text.name));
+        const linkedTexts = new Set(codeTexts(entity).map(({ text }) => text.name));
         for (const property of entity.properties.filter(
             ({ primitiveType, name }) => primitiveType === 'string' && !fixed.has(name)
         )) {
@@ -136,7 +134,13 @@ export function withholdUnrealisticValues(
                 replacements.set(index, { ...replacements.get(index), [property.name]: property.nullable ? null : '' })
             );
             if (failing.length > 0) {
-                candidates.push({ entitySetName: entity.entitySetName, property: property.name, indices: failing });
+                withheld += failing.length;
+                diagnostics.push({
+                    code: 'REALISM_VALUE_WITHHELD',
+                    severity: 'info',
+                    target: `${entity.entitySetName}.${property.name}`,
+                    message: `${failing.length} generated values only named the service, counted up a prefix or put codes in a text; they were left empty.`
+                });
             }
         }
         if (replacements.size > 0) {
@@ -146,20 +150,5 @@ export function withholdUnrealisticValues(
             });
         }
     }
-    const checked = undoChangesBreakingFinalChecks(graph, resources, output, existingData, roles);
-    let withheld = 0;
-    for (const { entitySetName, property, indices } of candidates) {
-        const kept = checked.resources[entitySetName] ?? [];
-        const count = indices.filter((index) => kept[index] !== resources[entitySetName]?.[index]).length;
-        if (count > 0) {
-            withheld += count;
-            diagnostics.push({
-                code: 'REALISM_VALUE_WITHHELD',
-                severity: 'info',
-                target: `${entitySetName}.${property}`,
-                message: `${count} generated values only named the service, counted up a prefix or put codes in a text; they were left empty.`
-            });
-        }
-    }
-    return { resources: checked.resources, withheld };
+    return { resources: output, withheld };
 }

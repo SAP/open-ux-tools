@@ -1,7 +1,6 @@
 import type { JsonValue, MockDataRow } from '../types.js';
-import { memberValue } from './value-list-context.js';
-import type { ValueListTupleMember } from './value-list-context.js';
-import { sameValue } from './rows.js';
+import { leavesTextOpen, memberAgrees, memberValue } from './value-list-context.js';
+import type { ValueListTupleMember } from '../schema/value-lists.js';
 
 /**
  * One value list of an owner row taking part in a joint tuple choice.
@@ -119,7 +118,7 @@ function consistentCandidate(search: TupleSearch, list: TupleChoiceList, candida
     return list.members.every(
         (member) =>
             !search.assigned.has(member.localProperty.name) ||
-            sameValue(search.assigned.get(member.localProperty.name), memberValue(member, candidate))
+            memberAgrees(member, search.assigned.get(member.localProperty.name), candidate)
     );
 }
 
@@ -159,7 +158,7 @@ function mostConstrainedList(
 function assignCandidate(search: TupleSearch, list: TupleChoiceList, candidate: MockDataRow): string[] {
     const added: string[] = [];
     for (const member of list.members) {
-        if (!search.assigned.has(member.localProperty.name)) {
+        if (!search.assigned.has(member.localProperty.name) && !leavesTextOpen(member, candidate)) {
             search.assigned.set(member.localProperty.name, memberValue(member, candidate));
             added.push(member.localProperty.name);
         }

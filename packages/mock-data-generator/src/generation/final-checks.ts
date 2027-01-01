@@ -1,4 +1,5 @@
 import type { SchemaGraph } from '../schema/graph.js';
+import { valueListsOf } from '../schema/value-lists.js';
 import type { ExistingMockData, MockDataRow } from '../types.js';
 import { generatedResources } from './authored.js';
 import { semanticValueFailures } from './semantic-plan.js';
@@ -39,8 +40,8 @@ export function finalCheckFailures(
 }
 
 /**
- * Undo a late step's changes (the realism guard, the standard fallback) that make a passing semantic or value-list
- * check fail, so the step never aborts generation: affected entity sets and the value helps of a failing tuple are
+ * Undo the changes of a late step (the standard fallback) that make a passing semantic or value-list check fail, so the
+ * step never aborts generation: affected entity sets and the value helps of a failing tuple are
  * restored until no new failure remains.
  *
  * @param graph service schema
@@ -97,11 +98,7 @@ export function undoChangesBreakingFinalChecks(
  */
 function involvedEntitySets(graph: SchemaGraph, target: string): ReadonlyArray<string> {
     const entitySetName = target.slice(0, target.indexOf('.'));
-    const entity = graph.entities.find((candidate) => candidate.entitySetName === entitySetName);
-    const collections = (entity?.properties ?? []).flatMap(({ links }) =>
-        links?.valueListCollection ? [links.valueListCollection] : []
-    );
-    return [entitySetName, ...collections];
+    return [entitySetName, ...valueListsOf(graph, entitySetName).map(({ collection }) => collection)];
 }
 
 /**

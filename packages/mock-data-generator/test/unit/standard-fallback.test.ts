@@ -171,6 +171,57 @@ describe('standard fallback', () => {
         expect(result.filled).toBe(5);
     });
 
+    it.each([
+        ['banking', 'BankNumber', 20, { term: 'com.sap.vocabularies.Common.v1.IsUpperCase', value: true }, /^B\d{5}$/u],
+        ['logistics', 'StorageBin', undefined, { term: 'sap:display-format', value: 'UpperCase' }, /^SB\d{4}$/u],
+        ['personnel', 'PayScaleArea', 40, { term: 'sap:display-format', value: 'UpperCase' }, /^PSA\d{3}$/u],
+        ['without meaning', 'Qxz', 30, { term: 'sap:display-format', value: 'UpperCase' }, /^Q\d{5}$/u]
+    ])('writes codes into a field declared upper case (%s)', (_domain, name, maxLength, annotation, code) => {
+        // Given an undecided field declared upper case beside the same field without the declaration
+        const plainName = `${name}Plain`;
+        const entity: SchemaEntity = {
+            name: 'Record',
+            entitySetName: 'Records',
+            properties: [
+                property('ID', { isKey: true, primitiveType: 'int' }),
+                property(name, { maxLength, annotations: [annotation] }),
+                property(plainName, { maxLength })
+            ]
+        };
+        const rows = [0, 1, 2].map((ID) => ({ ID, [name]: null, [plainName]: null }));
+
+        // When the fallback runs
+        const { Records } = applyStandardFallback(graphOf(entity), { Records: rows }, {}, {}).resources;
+
+        // Then the declared field holds codes and the other one keeps the standard mock server's value
+        Records.forEach((row, index) => {
+            expect(row[name]).toMatch(code);
+            expect(row[plainName]).toBe(`${plainName}_${index}`);
+        });
+    });
+
+    it.each([
+        ['a name form', 'BankName', undefined],
+        ['the text of a code', 'Label', 'Label']
+    ])('writes no code into %s declared upper case', (_form, name, text) => {
+        // Given an undecided upper-case field that holds a text by its name or by the annotation of a code
+        const entity: SchemaEntity = {
+            name: 'Bank',
+            entitySetName: 'Banks',
+            properties: [
+                property('Bank', { isKey: true, nullable: false, maxLength: 4, links: { text } }),
+                property(name, { maxLength: 40, annotations: [{ term: 'sap:display-format', value: 'UpperCase' }] })
+            ]
+        };
+
+        // When the fallback runs
+        const rows = [{ Bank: 'A1', [name]: null }];
+        const { Banks } = applyStandardFallback(graphOf(entity), { Banks: rows }, {}, {}).resources;
+
+        // Then the field keeps the standard mock server's value in its form
+        expect(Banks[0][name]).toBe(`${name.toUpperCase()}_0`);
+    });
+
     it('gives each code one text', () => {
         // Given generated flights whose carrier code repeats and whose carrier text is declared on the code,
         // without a carrier value help to copy from
@@ -546,6 +597,57 @@ describe('standard fallback', () => {
             'Flights.CarrierLabel': 1,
             'Flights.Remark': 1
         });
+    });
+
+    it.each([
+        { domain: 'fleet', help: 'Depots', owner: 'Trucks', kind: 'Region', code: 'Depot' },
+        { domain: 'clinic', help: 'Wards', owner: 'Stays', kind: 'Floor', code: 'Ward' },
+        { domain: 'archive', help: 'Shelves', owner: 'Volumes', kind: 'Hall', code: 'Shelf' },
+        { domain: 'meaningless', help: 'Q1', owner: 'Q2', kind: 'Xa', code: 'Xb' }
+    ])('puts a row back into its value list when no cell is empty ($domain)', ({ help, owner, kind, code }) => {
+        // Given complete rows, one of which holds a code its value list does not have
+        const mapped = [kind, code].map((name) => ({
+            direction: 'InOut' as const,
+            localProperty: name,
+            valueListProperty: name
+        }));
+        const listed: SchemaEntity = {
+            name: `${help}Type`,
+            entitySetName: help,
+            properties: [
+                property(kind, { isKey: true, nullable: false, maxLength: 8 }),
+                property(code, { isKey: true, nullable: false, maxLength: 8 })
+            ]
+        };
+        const reader: SchemaEntity = {
+            name: `${owner}Type`,
+            entitySetName: owner,
+            properties: [
+                property('ID', { primitiveType: 'int', isKey: true, nullable: false }),
+                property(kind, { maxLength: 8 }),
+                property(code, { maxLength: 8, links: { valueListCollection: help, valueListParameters: mapped } })
+            ]
+        };
+        const rows = [
+            { [kind]: 'N', [code]: 'N1' },
+            { [kind]: 'S', [code]: 'S1' }
+        ];
+        const resources = {
+            [help]: rows,
+            [owner]: [
+                { ID: 1, ...rows[0] },
+                { ID: 2, [kind]: 'S', [code]: 'GONE' }
+            ]
+        };
+
+        // When the fallback runs
+        const result = applyStandardFallback(graphOf(listed, reader), resources, {}, {});
+
+        // Then every row is a member of its value list and no cell counts as filled
+        expect(rows).toEqual(
+            expect.arrayContaining(result.resources[owner].map((row) => ({ [kind]: row[kind], [code]: row[code] })))
+        );
+        expect(result.filled).toBe(0);
     });
 
     it('never changes a supplied row', () => {

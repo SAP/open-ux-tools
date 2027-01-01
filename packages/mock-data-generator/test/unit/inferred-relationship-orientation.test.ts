@@ -1,5 +1,5 @@
 import { generateServiceForTesting } from '../../src/index.js';
-import { generationRelationships } from '../../src/generation/deterministic.js';
+import { generationRelationships } from '../../src/schema/relationships.js';
 import { parseEdmx } from '../../src/schema/edmx.js';
 
 /**

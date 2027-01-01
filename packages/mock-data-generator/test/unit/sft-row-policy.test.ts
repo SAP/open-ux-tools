@@ -10,7 +10,7 @@ afterAll(modelResources.dispose);
 const metadata = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
 <EntityType Name="Ticket"><Key><PropertyRef Name="ID"/></Key>
 <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
-<Property Name="Category" Type="Edm.String" MaxLength="10"><Annotation Term="Common.Text" Path="CategoryText"/></Property>
+<Property Name="Category" Type="Edm.String" MaxLength="20"><Annotation Term="Common.Text" Path="CategoryText"/></Property>
 <Property Name="CategoryText" Type="Edm.String" MaxLength="40"/>
 <Property Name="Remark" Type="Edm.String" MaxLength="60"/>
 </EntityType>
@@ -118,7 +118,7 @@ describe('fine-tuned row policy', () => {
         const content = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
 <EntityType Name="Kv"><Key><PropertyRef Name="ID"/></Key>
 <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
-<Property Name="Qz" Type="Edm.String" MaxLength="12"/>
+<Property Name="Qz" Type="Edm.String" MaxLength="20"/>
 <Property Name="Qn" Type="Edm.String" MaxLength="30"/>
 <Property Name="Qt" Type="Edm.String" MaxLength="60"/>
 <Annotation Term="Common.SemanticKey"><Collection><PropertyPath>Qn</PropertyPath></Collection></Annotation>
@@ -202,8 +202,8 @@ describe('fine-tuned row policy', () => {
 <EntityType Name="Ky"><Key><PropertyRef Name="ID"/></Key>
 <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
 <Property Name="Qt" Type="Edm.DateTimeOffset"/>
-<Property Name="Qp" Type="Edm.String" MaxLength="10"/>
-<Property Name="Qz" Type="Edm.String" MaxLength="12"/>
+<Property Name="Qp" Type="Edm.String" MaxLength="20"/>
+<Property Name="Qz" Type="Edm.String" MaxLength="20"/>
 </EntityType>
 <EntityContainer Name="Container"><EntitySet Name="Kys" EntityType="Demo.Ky"/></EntityContainer>
 </Schema></edmx:DataServices></edmx:Edmx>`;
@@ -262,7 +262,7 @@ describe('fine-tuned row policy', () => {
         const content = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
 <EntityType Name="Kf"><Key><PropertyRef Name="ID"/></Key>
 <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
-<Property Name="Qz" Type="Edm.String" MaxLength="12"/>
+<Property Name="Qz" Type="Edm.String" MaxLength="20"/>
 </EntityType>
 <EntityContainer Name="Container"><EntitySet Name="Kfs" EntityType="Demo.Kf"/></EntityContainer>
 </Schema></edmx:DataServices></edmx:Edmx>`;
@@ -548,5 +548,47 @@ describe('fine-tuned row policy', () => {
             { sft }
         );
         expect(result.fingerprints.request).toBe(unhurried.fingerprints.request);
+    });
+});
+
+describe('a value the model left out', () => {
+    it.each([
+        ['a hospital', 'Ward', 'Handover', ['Night round finished', 'Two beds free', 'Visitor asked for the doctor']],
+        ['a library', 'Loan', 'Condition', ['Cover slightly torn', 'Pages clean', 'Spine repaired last year']],
+        ['a farm', 'Field', 'Observation', ['Soil still wet', 'First shoots visible', 'Fence needs repair']],
+        ['meaningless names', 'Xa', 'Qv', ['Blue door open', 'Lamp turned off', 'Rain since noon']]
+    ])('is one of its other values of the field in %s', async (_domain, type, field, values) => {
+        // Given a model that answers one row without the field and one with a value too long for it
+        const content = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
+<EntityType Name="${type}"><Key><PropertyRef Name="ID"/></Key>
+<Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+<Property Name="${field}" Type="Edm.String" MaxLength="40"/>
+</EntityType>
+<EntityContainer Name="Container"><EntitySet Name="${type}Set" EntityType="Demo.${type}"/></EntityContainer>
+</Schema></edmx:DataServices></edmx:Edmx>`;
+        const answers = [{ [field]: values[0] }, {}, { [field]: values[1] }, { [field]: 'x'.repeat(41) }];
+        const sft: SftGenerator = {
+            fingerprint: 'gaps',
+            generate: async (input) => ({
+                rows: Array.from({ length: input.rowCount }, (_unused, row) => answers[row] ?? { [field]: values[2] })
+            })
+        };
+
+        // When rows are generated
+        const result = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content },
+                service: { urlPath: '/demo', odataVersion: '4.0' },
+                targets: [{ name: `${type}Set`, kind: 'entity-set' }],
+                existingData: {}
+            },
+            { seed: 3, rowsPerEntity: 5 },
+            { sft, candidateVerifier: { fingerprint: 'accepts', verifyBatch: async (pairs) => pairs.map(() => true) } }
+        );
+
+        // Then every row holds a value of the model, and the rows it wrote keep their own
+        const written = result.resources[`${type}Set`].map((row) => row[field]);
+        expect(written.filter((value) => !values.includes(String(value)))).toEqual([]);
+        expect([written[0], written[2], written[4]]).toEqual(values);
     });
 });

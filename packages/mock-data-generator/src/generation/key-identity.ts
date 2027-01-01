@@ -1,7 +1,8 @@
+import { isNameForm } from '../schema/code-texts.js';
 import type { PrimitiveType, SchemaEntity, SchemaGraph } from '../schema/graph.js';
+import { relationshipEndNames } from '../schema/relationships.js';
 import { DRAFT_KEY_PROPERTY_NAMES } from '../spec/draft.js';
-import { isNameForm } from './code-texts.js';
-import { isKeyOrEnumerated, relationshipEndNames } from './rows.js';
+import { isKeyOrEnumerated } from './rows.js';
 
 /** Key types whose allocated values identify a row by themselves: a running integer or a UUID. */
 const IDENTIFYING_KEY_TYPES: ReadonlySet<PrimitiveType> = new Set(['int', 'guid']);

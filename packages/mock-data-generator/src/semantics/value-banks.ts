@@ -4,11 +4,14 @@ import { DEFAULT_DATE_WINDOW, type DateWindow } from '../date-window.js';
 
 import { packagedRoleRegistry, semanticRoleDefinition, stringDateFormat, stringTimeFormat } from './role-registry.js';
 import { packagedBanks, roleSamples, type PackagedBanks } from './bank-store.js';
+import { numberedCode } from './code-shape.js';
+import { passOrder } from './pass-order.js';
 import { semanticRules, type IntegerRange } from './rule-store.js';
 import { lazy } from '../lazy.js';
 import { sha256, sha256Uint32 } from '../hash.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
-import { timeOfDayJson } from '../spec/odata.js';
+import { stringFacets } from '../spec/facets.js';
+import { instantJson, timeOfDayJson } from '../spec/odata.js';
 
 // Roles the switches of the `stringRoleValue` groups and of `semanticValue` produce a value for, by
 // their `case` labels; `provider-capability.test.ts` keeps this list in step with them.
@@ -419,100 +422,35 @@ export function entityRowDraw(seed: number, entitySetName: string, rowIndex: num
     return { scope: sha256Uint32(`${seed}:${entitySetName}`), position: rowIndex };
 }
 
-/** Shuffled bank positions by scope, column and bank size; cleared when full, since rows of one set come together. */
-const shuffledPositions = new Map<string, ReadonlyArray<number>>();
-const SHUFFLED_POSITIONS_LIMIT = 256;
-
-/**
- * The positions 0..size-1 in an order fixed by a seed: a Fisher-Yates shuffle driven by mulberry32.
- *
- * @param size how many positions
- * @param seed the 32-bit seed of the order
- * @returns the shuffled positions
- */
-function shuffled(size: number, seed: number): ReadonlyArray<number> {
-    const positions = Array.from({ length: size }, (_unused, index) => index);
-    let state = seed >>> 0;
-    const next = (): number => {
-        state = (state + 0x6d2b79f5) >>> 0;
-        let mixed = Math.imul(state ^ (state >>> 15), state | 1);
-        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-        return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
-    };
-    for (let index = size - 1; index > 0; index--) {
-        const other = Math.floor(next() * (index + 1));
-        [positions[index], positions[other]] = [positions[other], positions[index]];
-    }
-    return positions;
-}
-
-/**
- * The index the row at a position takes in a pool of a given size. Each pass over the pool visits every index once;
- * the first pass reads the pool in order, and each later pass in an order of its own, fixed by the salt and the pass.
- * Rows that wrap around the pool thus do not repeat the pass before in the same order, which they would whenever a
- * run adds as many rows as the pool holds (or a multiple of it) to the rows an earlier run added.
- *
- * @param position the row's position, from 0
- * @param size the pool size
- * @param salt names the pool, so pools of one size follow different orders
- * @returns the index in the pool, 0 for an empty pool
- * @example
- * cyclicIndex(3, 10, 'Owners:Codes'); // 3, the first pass is in order
- */
-export function cyclicIndex(position: number, size: number, salt: string): number {
-    if (size <= 1) {
-        return 0;
-    }
-    const index = ((position % size) + size) % size;
-    const pass = Math.floor(position / size);
-    return pass <= 0 ? index : passOrder(`${salt}:${pass}`, size)[index];
-}
-
-/**
- * The order of one pass over a pool, cached by pass and size.
- *
- * @param key names the pool and pass
- * @param size the pool size
- * @returns the shuffled positions
- */
-function passOrder(key: string, size: number): ReadonlyArray<number> {
-    const cacheKey = `${key}:${size}`;
-    let order = shuffledPositions.get(cacheKey);
-    if (order === undefined) {
-        if (shuffledPositions.size >= SHUFFLED_POSITIONS_LIMIT) {
-            shuffledPositions.clear();
-        }
-        order = shuffled(size, sha256Uint32(cacheKey));
-        shuffledPositions.set(cacheKey, order);
-    }
-    return order;
-}
-
 /**
  * The sample a row takes from a bank: a shuffle of the bank, fixed per scope and column, read at the row's
- * position. Rows of one scope take distinct samples until the bank is used up, and only then repeat; the bank's own
- * order does not show.
+ * position. Rows of one scope take distinct samples until the bank is used up, and only then repeat, in another order
+ * each time, so rows added to an earlier run's rows do not repeat them; the bank's own order does not show.
  *
  * @param samples the bank
  * @param draw the row's scope and position
  * @param column names the bank's use, so columns of one scope follow different orders
  * @returns the sample, or undefined for an empty bank
  */
-function distinctSample<T>(samples: ReadonlyArray<T>, draw: RowDraw, column: string): T | undefined {
-    const size = samples.length;
+export function distinctSample<T>(samples: ReadonlyArray<T>, draw: RowDraw, column: string): T | undefined {
+    return samples[distinctIndex(samples.length, draw, column)];
+}
+
+/**
+ * Where {@link distinctSample} finds the sample of a row in its bank.
+ *
+ * @param size how many samples the bank holds
+ * @param draw the row's scope and position
+ * @param column names the bank's use
+ * @returns the index of the sample
+ */
+function distinctIndex(size: number, draw: RowDraw, column: string): number {
     if (size <= 1) {
-        return samples[0];
+        return 0;
     }
-    const key = `${draw.scope}:${column}:${size}`;
-    let order = shuffledPositions.get(key);
-    if (order === undefined) {
-        if (shuffledPositions.size >= SHUFFLED_POSITIONS_LIMIT) {
-            shuffledPositions.clear();
-        }
-        order = shuffled(size, sha256Uint32(key));
-        shuffledPositions.set(key, order);
-    }
-    return samples[order[((draw.position % size) + size) % size]];
+    const pass = Math.floor(draw.position / size);
+    const order = passOrder(`${draw.scope}:${column}${pass > 0 ? `:${pass}` : ''}`, size);
+    return order[((draw.position % size) + size) % size];
 }
 
 /**
@@ -565,11 +503,17 @@ export function semanticRowContext(
         dataset,
         ibanCountry,
         givenName: requiredDistinctSample(dataset.firstNames, draw, 'first-name'),
-        // Each pass through the first names shifts the last names by one, so full names also do not repeat when
-        // both banks are the same size.
+        // A first name takes the next last name in each pass through the first names, so no full name repeats before
+        // every first name has had every last name.
         familyName: requiredDistinctSample(
             dataset.lastNames,
-            { ...draw, position: draw.position + Math.floor(draw.position / dataset.firstNames.length) },
+            {
+                ...draw,
+                position:
+                    (distinctIndex(dataset.firstNames.length, draw, 'first-name') +
+                        Math.floor(draw.position / dataset.firstNames.length)) %
+                    dataset.lastNames.length
+            },
             'last-name'
         ),
         location: requiredDistinctSample(packagedBanks().locations, draw, 'location'),
@@ -583,6 +527,39 @@ export function semanticRowContext(
         startDate,
         dateWindow
     });
+}
+
+/**
+ * Whether a role can fill a key. The registry says which roles the name of a key may claim; a user is none of them, since
+ * persons share names, but its provider numbers the users of a key. A role that describes the row's place without a key
+ * domain of its own, such as a time zone, has one value for all rows of a place.
+ *
+ * @param role the role
+ * @returns true when the role's provider writes distinct values into a key
+ */
+export function roleFillsKeys(role: string): boolean {
+    const definition = semanticRoleDefinition(role);
+    const followsPlace = definition?.keyDomain === undefined && semanticRules().geography.leafRoles.has(role);
+    return role === 'audit_user' || (definition?.keyPolicy === 'allowed' && !followsPlace);
+}
+
+/**
+ * The user name of the row's person (`BKOCH`). As a key it ends in the ordinal of the row (`BKOCH01`), since persons of
+ * one name are different users.
+ *
+ * @param property the property the value is for
+ * @param context the shared values of the row
+ * @param ordinal the ordinal of the row or key
+ * @returns the user name
+ */
+function userName(property: SchemaProperty, context: SemanticRowContext, ordinal: number): string {
+    const name = `${context.givenName.at(0) ?? 'U'}${context.familyName}`.toUpperCase();
+    if (!property.isKey) {
+        return name.replace(/[^A-Z0-9_]/gu, '');
+    }
+    const number = String(ordinal + 1).padStart(2, '0');
+    const letters = name.replace(/[^A-Z]/gu, '');
+    return `${letters.slice(0, Math.max(0, (property.maxLength ?? 12) - number.length))}${number}`;
 }
 
 /**
@@ -612,7 +589,7 @@ function personOrIdentifierValue(
         case 'currency_name':
             return new Intl.DisplayNames('en', { type: 'currency', fallback: 'none' }).of(context.currency);
         case 'audit_user':
-            return `${context.givenName.at(0) ?? 'U'}${context.familyName}`.toUpperCase().replace(/[^A-Z0-9_]/gu, '');
+            return userName(property, context, rowIndex);
         case 'equipment_id':
             return `EQ${String(hash % 10_000_000_000).padStart(10, '0')}`;
         case 'numeric_identifier':
@@ -620,15 +597,22 @@ function personOrIdentifierValue(
                 return fixedDigits(hash, Math.min(property.maxLength ?? 10, 18));
             }
             return repeatedDigits(hash, Math.min(property.maxLength ?? 10, 18));
+        case 'business_identifier':
+            // Says only that the field identifies something: a key keeps the form of its key domain, which has a value
+            // for every row, and any other field gets a code in its own form, one per row.
+            if (property.isKey) {
+                return undefined;
+            }
+            return stringFacets(property).digits
+                ? fixedDigits(hash, Math.min(property.maxLength ?? 10, 18))
+                : numberedCode(property, rowIndex);
+        case 'business_partner_id':
         case 'customer_id':
         case 'vendor_id':
         case 'material_no':
         case 'purchase_order_no':
         case 'sales_doc_no':
             return fixedDigits(hash, Math.min(property.maxLength ?? 10, 18));
-        case 'business_identifier':
-        case 'business_partner_id':
-            return `ID${hash.toString(36).toUpperCase().padStart(8, '0')}`;
         case 'business_network_id':
             return `AN${fixedDigits(hash, 10)}`;
         case 'unique_item_identifier':
@@ -915,6 +899,20 @@ export function semanticValue(
 }
 
 /**
+ * Whether a role has values for fields of a type with the sample dataset in effect. A product name or a description
+ * depends on the service's domain, so without host samples the role is recognised but writes nothing.
+ *
+ * @param role the role
+ * @param property the field
+ * @param dataset the sample dataset in effect
+ * @returns true when the role writes a value into a field of any length
+ */
+export function roleWritesValues(role: string, property: SchemaProperty, dataset?: SyntheticSampleDataset): boolean {
+    const context = semanticRowContext(1, dataset);
+    return semanticValue(role, { ...property, maxLength: undefined }, context, 1) !== undefined;
+}
+
+/**
  * A value of a role with a scalar domain: a year, a boolean flag, a field-control state, a number of decimal
  * places or a dimension exponent.
  *
@@ -990,7 +988,7 @@ function dateRoleValue(
         };
         return text[textFormat];
     }
-    return property.primitiveType === 'date' ? date.toISOString().slice(0, 10) : date.toISOString();
+    return instantJson(property, date);
 }
 
 /**

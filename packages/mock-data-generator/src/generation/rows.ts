@@ -1,4 +1,5 @@
 import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaRelationship } from '../schema/graph.js';
+import { relationshipEndNames } from '../schema/relationships.js';
 import type {
     ExistingInitialRows,
     ExistingMockData,
@@ -49,20 +50,45 @@ export function keySignature(
 }
 
 /**
- * Whether a row refers to nothing through a relationship: every field of the reference is empty, or, in a reference to
- * the row's own set, one of them is. A root keeps the key part it shares with the rows below it, such as the hierarchy
- * they belong to.
+ * The fields of a reference that may be empty. The others belong to the row whether it refers to a row or not, such as
+ * the company of an item that has no customer, whose customers are kept by company.
  *
  * @param relationship the relationship
- * @param row a row of its source
+ * @param source the entity that holds the reference
+ * @returns the names of the optional fields; none when the reference needs all of its fields
+ */
+export function optionalReferenceFields(
+    relationship: SchemaRelationship,
+    source: SchemaEntity | undefined
+): ReadonlyArray<string> {
+    const optional = new Set(
+        source?.properties.flatMap(({ name, nullable, isKey }) => (nullable && !isKey ? [name] : []))
+    );
+    return relationship.mappings.map(({ sourceProperty }) => sourceProperty).filter((name) => optional.has(name));
+}
+
+/**
+ * Whether a row refers to nothing through a relationship: every field of the reference that may be empty is, or, in a
+ * reference to the row's own set, any field is. A root keeps what it shares with the rows below it, such as the
+ * hierarchy they belong to.
+ *
+ * @param relationship the relationship
+ * @param source the entity that holds the reference
+ * @param row a row of that entity
  * @returns true when the row refers to no row
  */
 export function refersToNothing(
     relationship: SchemaRelationship,
+    source: SchemaEntity | undefined,
     row: Readonly<Record<string, JsonValue | undefined>>
 ): boolean {
-    const empty = relationship.mappings.map(({ sourceProperty }) => (row[sourceProperty] ?? null) === null);
-    return relationship.fromEntitySet === relationship.toEntitySet ? empty.includes(true) : empty.every(Boolean);
+    const isEmpty = (name: string): boolean => (row[name] ?? null) === null;
+    const fields = relationship.mappings.map(({ sourceProperty }) => sourceProperty);
+    if (relationship.fromEntitySet === relationship.toEntitySet) {
+        return fields.some(isEmpty);
+    }
+    const optional = optionalReferenceFields(relationship, source);
+    return (optional.length > 0 ? optional : fields).every(isEmpty);
 }
 
 /** Initial rows the caller supplied in full: a JSON file, or a contributor that can enumerate its rows. */
@@ -118,24 +144,6 @@ export function isKeyOrEnumerated(property: SchemaProperty): boolean {
 }
 
 /**
- * Whether a property is either end of a relationship mapping of its entity.
- *
- * @param graph the schema graph
- * @param entity the entity owning the property
- * @param propertyName the property name
- * @returns true when a relationship maps the property
- */
-function isRelationshipEnd(graph: SchemaGraph, entity: SchemaEntity, propertyName: string): boolean {
-    return graph.relationships.some((relationship) =>
-        relationship.mappings.some(
-            ({ sourceProperty, targetProperty }) =>
-                (relationship.fromEntitySet === entity.entitySetName && sourceProperty === propertyName) ||
-                (relationship.toEntitySet === entity.entitySetName && targetProperty === propertyName)
-        )
-    );
-}
-
-/**
  * Whether a field is protected from rewriting by format providers and value-list projection: a key, a
  * declared enumeration, or either end of a relationship mapping.
  *
@@ -145,7 +153,7 @@ function isRelationshipEnd(graph: SchemaGraph, entity: SchemaEntity, propertyNam
  * @returns true when the field must keep its value
  */
 export function isProtectedProperty(graph: SchemaGraph, entity: SchemaEntity, property: SchemaProperty): boolean {
-    return isKeyOrDeclaredEnumeration(property) || isRelationshipEnd(graph, entity, property.name);
+    return isKeyOrDeclaredEnumeration(property) || relationshipEndNames(graph, entity).has(property.name);
 }
 
 /**
@@ -156,7 +164,7 @@ export function isProtectedProperty(graph: SchemaGraph, entity: SchemaEntity, pr
  * @returns the protected property names, including every relationship mapping end of the entity
  */
 export function protectedPropertyNames(graph: SchemaGraph, entity: SchemaEntity): Set<string> {
-    const names = relationshipEndNames(graph, entity);
+    const names = new Set(relationshipEndNames(graph, entity));
     entity.properties.filter(isKeyOrDeclaredEnumeration).forEach(({ name }) => names.add(name));
     return names;
 }
@@ -171,30 +179,10 @@ export function protectedPropertyNames(graph: SchemaGraph, entity: SchemaEntity)
  * @returns the property names a value-list tuple keeps
  */
 export function tupleFixedPropertyNames(graph: SchemaGraph, entity: SchemaEntity): Set<string> {
-    const names = relationshipEndNames(graph, entity);
+    const names = new Set(relationshipEndNames(graph, entity));
     entity.properties
         .filter((property) => property.isKey || (property.enumValues !== undefined && !property.enumFromValueHelp))
         .forEach(({ name }) => names.add(name));
-    return names;
-}
-
-/**
- * The names of an entity's properties that either end of a relationship mapping names.
- *
- * @param graph the schema graph
- * @param entity the entity
- * @returns the relationship mapping ends of the entity
- */
-export function relationshipEndNames(graph: SchemaGraph, entity: SchemaEntity): Set<string> {
-    const names = new Set<string>();
-    for (const relationship of graph.relationships) {
-        if (relationship.fromEntitySet === entity.entitySetName) {
-            relationship.mappings.forEach(({ sourceProperty }) => names.add(sourceProperty));
-        }
-        if (relationship.toEntitySet === entity.entitySetName) {
-            relationship.mappings.forEach(({ targetProperty }) => names.add(targetProperty));
-        }
-    }
     return names;
 }
 

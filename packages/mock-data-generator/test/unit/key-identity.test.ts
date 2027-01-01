@@ -55,14 +55,18 @@ describe('descriptive key columns', () => {
     it('keeps every key column allocated when no free integer or UUID key identifies the rows', () => {
         // Given the same view whose number is the end of a relationship, and a key without any number
         const entity = view();
-        const related = graphOf(entity, [
-            {
-                name: 'toShelf',
-                fromEntitySet: 'ShelfListings',
-                toEntitySet: 'ShelfListings',
-                mappings: [{ sourceProperty: 'ShelfNumber', targetProperty: 'ShelfNumber' }]
-            } as SchemaGraph['relationships'][number]
-        ]);
+        const shelf: SchemaEntity = {
+            name: 'Shelf',
+            entitySetName: 'Shelves',
+            properties: [property('ShelfNumber', { primitiveType: 'int' })]
+        };
+        const toShelf = {
+            name: 'toShelf',
+            fromEntitySet: 'ShelfListings',
+            toEntitySet: 'Shelves',
+            mappings: [{ sourceProperty: 'ShelfNumber', targetProperty: 'ShelfNumber' }]
+        } as SchemaGraph['relationships'][number];
+        const related: SchemaGraph = { namespace: 'Views', entities: [entity, shelf], relationships: [toShelf] };
         const unnumbered: SchemaEntity = { ...entity, properties: entity.properties.slice(1) };
 
         // When their descriptive key columns are determined

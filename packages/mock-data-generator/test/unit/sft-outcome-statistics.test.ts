@@ -67,13 +67,28 @@ describe('fine-tuned tier outcome statistics', () => {
         expect(assignment.fields[0]).toMatchObject({ acceptedSlots: 0, invalidSlots: 2 });
     });
 
-    it('reports rows without a complete candidate as a partial outcome', async () => {
+    it('counts a row without a candidate that reuses the value of another row, and still reports that row', async () => {
         const result = await generateServiceForTesting(request(['Notes']), options, {
             sft: answering([{ Remark: 'Delivery confirmed by the carrier' }])
         });
         const [assignment] = result.statistics.sft.assignments;
-        expect(assignment).toMatchObject({ outcome: 'partial', rowsWithoutCandidate: 1 });
-        expect(assignment.fields[0]).toMatchObject({ acceptedSlots: 1, invalidSlots: 0 });
+        expect(assignment).toMatchObject({ outcome: 'accepted', rowsWithoutCandidate: 1 });
+        expect(assignment.fields[0]).toMatchObject({ acceptedSlots: 2, invalidSlots: 0 });
+    });
+
+    it('reports a resource with a field the model never wrote as a partial outcome', async () => {
+        const withSecondField = metadata.replace(
+            '<Property Name="Remark" Type="Edm.String" MaxLength="60"/>',
+            '<Property Name="Remark" Type="Edm.String" MaxLength="60"/><Property Name="Qv" Type="Edm.String" MaxLength="60"/>'
+        );
+        const result = await generateServiceForTesting(
+            { ...request(['Notes']), metadata: { format: 'edmx', content: withSecondField } },
+            options,
+            { sft: answering([{ Remark: 'Delivery confirmed by the carrier' }, { Remark: 'Parcel left at the door' }]) }
+        );
+        const [assignment] = result.statistics.sft.assignments;
+        expect(assignment.outcome).toBe('partial');
+        expect(result.diagnostics.map(({ code }) => code)).toContain('SFT_PARTIAL_FALLBACK');
     });
 
     it('reports a failed model call', async () => {
@@ -138,7 +153,7 @@ describe('per-field value tiers in the inspection report', () => {
         const remark = report.fieldDecisions.find(
             ({ resource, property }) => resource === 'Notes' && property === 'Remark'
         );
-        expect(remark?.valueTier).toMatchObject({ cells: 2, modelCells: 1 });
+        expect(remark?.valueTier).toMatchObject({ cells: 2, modelCells: 2 });
         const key = report.fieldDecisions.find(({ resource, property }) => resource === 'Notes' && property === 'ID');
         expect(key?.valueTier).toMatchObject({ cells: 2, modelCells: 0 });
         // Entity sets that were not requested publish no rows, so they carry no tier.

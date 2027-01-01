@@ -87,4 +87,13 @@ describe('one text per code from the fine-tuned tier', () => {
         // Then every row of a stage carries that text
         expect(texts).toEqual(['A:Awaiting approval', 'A:Awaiting approval', 'B:Being shipped', 'B:Being shipped']);
     });
+
+    it('gives a code the model did not name no text of another code', async () => {
+        // Given a model that names only one of the two stages
+        // When the stage texts are written
+        const texts = await stageTexts(['A', 'A', 'B', 'Being shipped']);
+
+        // Then the other stage stays without a text
+        expect(texts).toEqual(['A:null', 'A:null', 'B:Being shipped', 'B:Being shipped']);
+    });
 });

@@ -1,4 +1,6 @@
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import { inSpreadOrder } from '../ordering.js';
+import { relationshipEndNames } from '../schema/relationships.js';
 import type { ExistingMockData, JsonValue, MockDataGeneratorDiagnostic, SyntheticScenario } from '../types.js';
 import { propertyValueIsValid } from './constraints.js';
 import { isIbanCountry } from '../semantics/bank-store.js';
@@ -112,7 +114,7 @@ function bindMappingDomain(
         return;
     }
     // Relationship fields are resolved as tuples later; do not bind a possibly conflicting scalar domain.
-    if (isRelationshipField(graph, entity, property)) {
+    if (relationshipEndNames(graph, entity).has(property.name)) {
         if (relationshipConflictsWithValueList(context, property, initial, mapping)) {
             diagnostics.push({
                 code: 'SEMANTIC_DOMAIN_CONFLICT',
@@ -124,7 +126,7 @@ function bindMappingDomain(
         return;
     }
     const previous = domains.get(property.name) ?? property.enumValues;
-    const candidates = initial.rows
+    const candidates = inSpreadOrder(initial.rows)
         .map((row) => row[mapping.valueListProperty])
         .filter(
             (value): value is ScalarValue =>
@@ -143,24 +145,6 @@ function bindMappingDomain(
     } else {
         domains.set(property.name, values);
     }
-}
-
-/**
- * Whether a field is a source or target field of a relationship of its entity.
- *
- * @param graph schema graph
- * @param entity the entity
- * @param property the field
- * @returns true for a relationship field
- */
-function isRelationshipField(graph: SchemaGraph, entity: SchemaEntity, property: SchemaProperty): boolean {
-    return graph.relationships.some(
-        (relationship) =>
-            (relationship.fromEntitySet === entity.entitySetName &&
-                relationship.mappings.some(({ sourceProperty }) => sourceProperty === property.name)) ||
-            (relationship.toEntitySet === entity.entitySetName &&
-                relationship.mappings.some(({ targetProperty }) => targetProperty === property.name))
-    );
 }
 
 /**
@@ -293,13 +277,7 @@ export function applySyntheticScenario(
             const linked = entity.properties.some((candidate) =>
                 candidate.links?.valueListMappings?.some(({ localProperty }) => localProperty === property.name)
             );
-            const relationship = graph.relationships.some(
-                (candidate) =>
-                    (candidate.fromEntitySet === entity.entitySetName &&
-                        candidate.mappings.some(({ sourceProperty }) => sourceProperty === property.name)) ||
-                    (candidate.toEntitySet === entity.entitySetName &&
-                        candidate.mappings.some(({ targetProperty }) => targetProperty === property.name))
-            );
+            const relationship = relationshipEndNames(graph, entity).has(property.name);
             if (property.enumValues || linked || relationship) {
                 diagnostics.push({
                     code: 'SYNTHETIC_SCENARIO_SHADOWED',

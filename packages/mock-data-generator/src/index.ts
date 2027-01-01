@@ -24,8 +24,10 @@ import {
     relationshipIntegrityFailures,
     generateDeterministicResources,
     retagValueTier,
-    type ValueTierTally
+    type ValueTierTally,
+    type RowDraws
 } from './generation/deterministic.js';
+import type { DrawValue } from './generation/code-texts.js';
 import { propertyValueIsValid } from './generation/constraints.js';
 import {
     applySftGeneration,
@@ -39,7 +41,8 @@ import {
     generatedRowFlags,
     preserveAuthoredRows,
     restoreSuppliedRows,
-    withRequestedValueListGrowth
+    withRequestedValueListGrowth,
+    publishedRows
 } from './generation/authored.js';
 import { withholdUnrealisticValues } from './generation/realism-guard.js';
 import { containedTargets, flattenContainedRows, nestContainedRows } from './generation/containment.js';
@@ -48,13 +51,19 @@ import { applyStandardFallback } from './generation/standard-fallback.js';
 import { writeImageUrls } from './generation/image-urls.js';
 import { assessRealism, REALISM_CHECKS_VERSION, REALISM_HARD_CHECKS } from './quality/realism.js';
 import { finalizeSemanticServiceWorld } from './generation/service-world.js';
-import { reconcileCodeTexts } from './generation/code-texts.js';
-import { alignReferencedValues } from './generation/referenced-values.js';
-import { alignRecordRows } from './generation/record-rows.js';
+import { repeatSemanticKeys } from './generation/referenced-values.js';
 import { putInFacetForm } from './generation/facet-form.js';
-import { alignPeriods } from './generation/period-alignment.js';
 import { validateTemporalPlan } from './generation/temporal-plan.js';
 import { parseServiceMetadata } from './schema/parse-metadata.js';
+import { complexControlFields, withControlValues } from './generation/control-fields.js';
+import type { ValueHelpService } from './schema/value-help-services.js';
+import {
+    referencedValueHelpResources,
+    referencedValueHelps,
+    valueHelpServicesOf,
+    withReferencedValueHelps,
+    type ReferencedValueHelp
+} from './generation/referenced-value-helps.js';
 import { classifySchema, semanticPropertyKey } from './semantics/classifier.js';
 import { routingStatistics } from './semantics/routing-statistics.js';
 import { arbitrateSemanticClassifications } from './semantics/lexical-fallback.js';
@@ -64,13 +73,18 @@ import { buildServiceInspection, type ServiceInspectionExecution } from './inspe
 import type { SchemaGraph, SchemaProperty } from './schema/graph.js';
 import { packagedRoleRegistry } from './semantics/role-registry.js';
 import { semanticCatalogFingerprint, validateSampleDataset } from './semantics/value-banks.js';
-import { assertSemanticValues, compileSemanticPlan, demoteBoundSemanticRoles } from './generation/semantic-plan.js';
+import {
+    assertSemanticValues,
+    compileSemanticPlan,
+    demoteBoundSemanticRoles,
+    shareLinkedRoles,
+    typesThatFit
+} from './generation/semantic-plan.js';
 import { applyApplicationDomains, applySyntheticScenario } from './generation/scenario.js';
-import { adoptCompatibleTuples, validateTupleDomains, valueListedProperties } from './generation/tuple-domain.js';
+import { validateTupleDomains, valueListedProperties } from './generation/tuple-domain.js';
 import { applyCurrencyMetadata, assertCurrencyMetadata } from './generation/currency-metadata.js';
 import { completeReferencedCodeLists } from './generation/referenced-code-lists.js';
 import { applyCapCodeListMetadata } from './generation/code-list-metadata.js';
-import { applyCountryMetadata } from './generation/country-metadata.js';
 import { datePairs } from './generation/coherence.js';
 import { packagedBanks, packagedConceptBank } from './semantics/bank-store.js';
 import { FIELD_CONTEXT_SERIALIZER_FINGERPRINT, serializeFieldContextV3 } from './semantics/field-context.js';
@@ -88,7 +102,7 @@ import {
     MAX_SFT_FIELDS_PER_CALL,
     MAX_SFT_TIME_LIMIT_MS
 } from './limits.js';
-import { validateDateWindowOptions } from './date-window.js';
+import { createDateWindow, validateDateWindowOptions } from './date-window.js';
 import { canonicalJson, sha256 } from './hash.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from './errors.js';
 import { t } from './i18n.js';
@@ -134,7 +148,7 @@ function fingerprint(value: unknown): string {
     return sha256(canonicalJson(value));
 }
 
-const GENERATOR_LOGIC_VERSION = 55;
+const GENERATOR_LOGIC_VERSION = 56;
 
 /**
  * The tier that wrote most of a property's cells during the first generation sweep.
@@ -256,7 +270,12 @@ function valueTierStatistics(
         const entity = entities.get(name);
         const properties = new Map((entity?.properties ?? []).map((property) => [property.name, property]));
         const generated = entity ? generatedRowFlags(entity, rows, existingData) : rows.map(() => true);
+        const control = complexControlFields(entity);
         for (const [propertyName, field] of countPublishedFields(rows, generated)) {
+            if (control.has(propertyName)) {
+                // What a user interface offers is no value of the record, so no tier counts it.
+                continue;
+            }
             const written = Math.min(field.generated, accepted.get(`${name}\u0000${propertyName}`) ?? 0);
             const remaining = field.generated - written;
             const tier = field.generated === 0 ? VALUE_TIER.authored : dominantTier(tally, name, propertyName);
@@ -392,7 +411,7 @@ function assertGeneratedTarget(
     const check: GeneratedRowCheck = {
         targetName,
         entity,
-        declared: new Set(entity.properties.map((property) => property.name)),
+        declared: new Set([...entity.properties.map((property) => property.name), ...complexControlFields(entity)]),
         supplied
     };
     for (const [rowIndex, row] of rows.entries()) {
@@ -434,7 +453,7 @@ function assertSkippedTarget(result: MockDataGeneratorResult, targetName: string
 interface GeneratedRowCheck {
     targetName: string;
     entity: SchemaGraph['entities'][number];
-    /** Names of the properties the entity declares. */
+    /** Names of the properties a generated row may hold. */
     declared: ReadonlySet<string>;
     /** The caller's rows, which lead the resource. */
     supplied: ReadonlyArray<Readonly<Record<string, JsonValue>>>;
@@ -936,8 +955,10 @@ export interface GenerationRuntime extends MockDataGeneratorRuntime {
 }
 
 interface ServiceGenerationContext {
-    /** The generation request. */
+    /** The generation request, which the value helps of other services join once the schema is prepared. */
     request: MockDataServiceRequest;
+    /** The value helps of other services that take part; none before the schema is prepared. */
+    valueHelps: ReadonlyArray<ReferencedValueHelp>;
     /** The validated generation options. */
     options: MockDataGeneratorOptions;
     /** The learned components this generation uses; only the progress observer in deterministic mode. */
@@ -1033,10 +1054,14 @@ function plannedSemanticRoles(classifications: ReadonlyMap<string, SemanticClass
  * Parse the request metadata, treating an undeclared target as a skipped entity set so the others still generate.
  *
  * @param request the generation request
+ * @param valueHelpServices the services that hold value helps of the requested one
  * @returns the parsed schema
  */
-function parseRequestSchema(request: MockDataServiceRequest): SchemaGraph {
-    const graph = parseServiceMetadata(request.metadata, request.service);
+function parseRequestSchema(
+    request: MockDataServiceRequest,
+    valueHelpServices: ReadonlyArray<ValueHelpService> = []
+): SchemaGraph {
+    const graph = parseServiceMetadata(request.metadata, request.service, valueHelpServices);
     const declared = new Set(
         [...graph.entities, ...(graph.skippedEntitySets ?? [])].map(({ entitySetName }) => entitySetName)
     );
@@ -1063,9 +1088,13 @@ function parseRequestSchema(request: MockDataServiceRequest): SchemaGraph {
  * @returns the adjusted schema and the targets it can generate
  */
 function prepareSchema(context: ServiceGenerationContext): PreparedSchema {
-    const { request, options, timingsMs, diagnostics } = context;
+    const { options, timingsMs, diagnostics } = context;
     const parseStartedAt = performance.now();
-    const parsedGraph = parseRequestSchema(request);
+    const valueHelpServices = valueHelpServicesOf(context.request, diagnostics);
+    const parsedGraph = parseRequestSchema(context.request, valueHelpServices);
+    context.valueHelps = referencedValueHelps(context.request, parsedGraph, valueHelpServices);
+    context.request = withReferencedValueHelps(context.request, context.valueHelps);
+    const { request } = context;
     timingsMs.schema = performance.now() - parseStartedAt;
     const generationTargets = withContainedTargets(parsedGraph, request.targets);
     diagnostics.push(...schemaCoverageDiagnostics(parsedGraph, coveredTargets(parsedGraph, request.targets)));
@@ -1143,12 +1172,14 @@ function planSemanticRoles(
 ): ReadonlyMap<string, SemanticClassification> {
     const { request, options, runtime, diagnostics } = context;
     const { graph, generationTargets } = schema;
+    const conceptBank = runtime.classifier?.conceptBank;
     let classifications = compileSemanticPlan(
         graph,
-        detectedClassifications,
+        shareLinkedRoles(graph, typesThatFit(graph, detectedClassifications, conceptBank), conceptBank),
         diagnostics,
         options.syntheticScenario,
-        request.existingData
+        request.existingData,
+        options.sampleDataset
     );
 
     classifications = demoteBoundSemanticRoles(graph, classifications, diagnostics);
@@ -1172,14 +1203,14 @@ function planSemanticRoles(
  * @param schema the adjusted schema and its generation targets
  * @param classifications the planned semantic roles
  * @param plannedRoles the planned roles other than `unknown`
- * @returns the deterministic rows
+ * @returns the deterministic rows, and how their values were drawn
  */
 function generateDeterministicTier(
     context: ServiceGenerationContext,
     schema: PreparedSchema,
     classifications: ReadonlyMap<string, SemanticClassification>,
     plannedRoles: Readonly<Record<string, string>>
-): GeneratedResources {
+): { resources: GeneratedResources; draws: RowDraws } {
     const { request, options, runtime, diagnostics, valueTiers } = context;
     const { graph } = schema;
     const deterministic = generateDeterministicResources(
@@ -1191,17 +1222,28 @@ function generateDeterministicTier(
         runtime.classifier?.conceptBank
     );
     deterministic.valueTiers.forEach((properties, resourceName) => valueTiers.set(resourceName, properties));
-    let resources = applyCurrencyMetadata(graph, deterministic.resources, diagnostics, options.locale);
-    resources = applyCountryMetadata(graph, resources, diagnostics, options.locale, classifications);
+    let resources = applyCurrencyMetadata(graph, deterministic.resources, diagnostics);
     resources = applyCapCodeListMetadata(graph, resources, valueTiers, options.locale);
 
-    resources = preserveAuthoredRows(graph, resources, request.existingData, diagnostics);
+    const generated = resources;
+    resources = preserveAuthoredRows(graph, generated, request.existingData, diagnostics);
 
     assertRelationshipIntegrity(graph, resources, request.existingData);
     assertSemanticValues(graph, generatedResources(graph, resources, request.existingData), plannedRoles);
 
     diagnostics.push(...deterministic.diagnostics);
-    return resources;
+    // A supplied row takes the place of generated ones, so a published row is not at the index it was generated at.
+    const generatedIndex = new Map<string, ReadonlyArray<number>>();
+    const drawnValueOf: DrawValue = (entitySetName, property, index) => {
+        const indexes =
+            generatedIndex.get(entitySetName) ??
+            publishedRows(graph, entitySetName, generated, request.existingData).map(
+                (row) => generated[entitySetName]?.indexOf(row) ?? -1
+            );
+        generatedIndex.set(entitySetName, indexes);
+        return deterministic.drawnValueOf(entitySetName, property, indexes[index] ?? -1);
+    };
+    return { resources, draws: { drawValue: deterministic.drawValue, drawnValueOf } };
 }
 
 /**
@@ -1213,6 +1255,7 @@ function generateDeterministicTier(
  * @param resources the rows after the deterministic and fine-tuned tiers
  * @param classifications the planned semantic roles
  * @param relevanceVerifiedResources resources whose display values the relevance verifier accepted
+ * @param draws how the deterministic tier drew the rows
  * @returns the final rows
  */
 function finalizeGeneratedResources(
@@ -1220,15 +1263,33 @@ function finalizeGeneratedResources(
     schema: PreparedSchema,
     resources: GeneratedResources,
     classifications: ReadonlyMap<string, SemanticClassification>,
-    relevanceVerifiedResources: ReadonlySet<string>
+    relevanceVerifiedResources: ReadonlySet<string>,
+    draws: RowDraws
 ): GeneratedResources {
     const { request, options, diagnostics, valueTiers, projectedProperties } = context;
     const { graph, generationTargets } = schema;
+    const plannedRoles = plannedSemanticRoles(classifications);
+    // Every value gets its final form before other fields copy it.
+    const guarded = withholdUnrealisticValues(graph, resources, request.existingData, diagnostics);
+    context.withheld.cells += guarded.withheld;
+    // An image address field shows its value as an image: only an image address is one, whatever was written there.
+    const imaged = writeImageUrls({
+        graph,
+        resources: guarded.resources,
+        existingData: request.existingData
+    });
+    // Generated strings take their field's facet form (upper case, digits only).
+    const formed = putInFacetForm({
+        graph,
+        resources: imaged,
+        existingData: request.existingData,
+        plannedRoles
+    });
     const codeTextProperties = new Map<string, Set<string>>();
     // Format providers run during value-list projection, so owners copy companions of the final value-help codes.
-    let finalResources = finalizeSemanticServiceWorld({
+    const world = finalizeSemanticServiceWorld({
         graph,
-        resources,
+        resources: formed,
         existingData: request.existingData,
         seed: options.seed ?? 1,
         classifications,
@@ -1241,19 +1302,10 @@ function finalizeGeneratedResources(
         locale: options.locale,
         codeTextProperties,
         sampleDataset: options.sampleDataset,
-        refreshCompanions: (world) =>
-            applyCapCodeListMetadata(
-                graph,
-                applyCountryMetadata(
-                    graph,
-                    applyCurrencyMetadata(graph, world, diagnostics, options.locale),
-                    diagnostics,
-                    options.locale,
-                    classifications
-                ),
-                valueTiers,
-                options.locale
-            )
+        ...draws,
+        dateWindow: createDateWindow(options.referenceDate, options.windowYears),
+        refreshCompanions: (rows) =>
+            applyCapCodeListMetadata(graph, applyCurrencyMetadata(graph, rows, diagnostics), valueTiers, options.locale)
     });
     // A projected cell carries the referenced entity's value, so it is not the deterministic sweep's.
     for (const [resourceName, properties] of projectedProperties) {
@@ -1261,88 +1313,32 @@ function finalizeGeneratedResources(
             retagValueTier(valueTiers, resourceName, propertyName, VALUE_TIER.recognised);
         }
     }
-    finalResources = alignPeriods(graph, finalResources, request.existingData, projectedProperties);
-    // Projection and coherence can leave a code with several texts or none; make texts a function of codes again.
-    const reconciled = reconcileCodeTexts({
-        graph,
-        resources: finalResources,
-        existingData: request.existingData,
-        classifications,
-        locale: options.locale,
-        projectedProperties
-    });
-    finalResources = reconciled.resources;
     // A text named from a record, a supplied row or a fixed cell is recognised; a copied text keeps its tier.
-    for (const [resourceName, properties] of [...codeTextProperties, ...reconciled.named]) {
+    for (const [resourceName, properties] of codeTextProperties) {
         for (const propertyName of properties) {
             retagValueTier(valueTiers, resourceName, propertyName, VALUE_TIER.recognised);
         }
     }
-    // Value-help domains can grow while solving tuples; re-run format providers so companions match the final codes.
-    finalResources = applyCurrencyMetadata(graph, finalResources, diagnostics, options.locale);
-    finalResources = applyCountryMetadata(graph, finalResources, diagnostics, options.locale, classifications);
-    finalResources = applyCapCodeListMetadata(graph, finalResources, valueTiers, options.locale);
     // The passes above rewrite whole resources, so restore supplied cells; later steps treat them as fixed.
-    finalResources = restoreSuppliedRows(finalResources, request.existingData);
-    const plannedRoles = plannedSemanticRoles(classifications);
-    // Rows whose value-list field was rewritten rejoin a tuple they can still adopt.
-    finalResources = adoptCompatibleTuples(graph, finalResources, request.existingData, plannedRoles).resources;
-    // A row of a country or currency entity describes the record its key names.
-    finalResources = alignRecordRows({
-        graph,
-        resources: finalResources,
-        existingData: request.existingData,
-        plannedRoles,
-        fixedProperties: projectedProperties,
-        locale: options.locale
-    });
-    // Texts and repeated semantic keys next to a reference follow the referenced row; a referenced row without
-    // a text takes the first one written next to a reference. A value-list text keeps the value-help row's.
-    finalResources = alignReferencedValues({
-        graph,
-        resources: finalResources,
-        existingData: request.existingData,
-        fixedProperties: projectedProperties,
-        listedProperties: valueListedProperties(graph, finalResources, request.existingData),
-        fillReferenced: true
-    }).resources;
-    const guarded = withholdUnrealisticValues(graph, finalResources, request.existingData, plannedRoles, diagnostics);
-    context.withheld.cells += guarded.withheld;
-    // An image address field shows its value as an image: only an image address is one, whatever was written there.
-    const imaged = writeImageUrls({
-        graph,
-        resources: guarded.resources,
-        existingData: request.existingData
-    });
+    const finalResources = restoreSuppliedRows(world, request.existingData);
     // Last resort, as in the standard mock server: unfilled cells get the property name and row index.
     const completed = applyStandardFallback(
         graph,
-        imaged,
+        finalResources,
         request.existingData,
         plannedRoles,
         options.syntheticScenario?.coherence
     );
     context.withheld.fallback += completed.filled;
     context.withheld.fallbackByField = completed.filledByField;
-    // Generated strings take their field's facet form (upper case, digits only).
-    const formed = putInFacetForm({
+    // The fallback may fill the semantic key of a parent, which its children repeat.
+    const aligned = repeatSemanticKeys({
         graph,
         resources: completed.resources,
         existingData: request.existingData,
-        plannedRoles,
-        fixedProperties: projectedProperties
-    });
-    // Record rows and facet forms may rewrite value-list fields; rows rejoin a tuple they can still adopt.
-    const rejoined = adoptCompatibleTuples(graph, formed, request.existingData, plannedRoles).resources;
-    // Referenced values are final now; the values next to their references follow them.
-    const aligned = alignReferencedValues({
-        graph,
-        resources: rejoined,
-        existingData: request.existingData,
         fixedProperties: projectedProperties,
-        listedProperties: valueListedProperties(graph, rejoined, request.existingData),
-        fillReferenced: false
-    }).resources;
+        listedProperties: valueListedProperties(graph, completed.resources, request.existingData)
+    });
     reportFinalTemporalViolations(graph, aligned, options.syntheticScenario, diagnostics);
     return aligned;
 }
@@ -1385,11 +1381,12 @@ function reportUnresolvedSuppliedReferences(
  * @returns everything the tiers produced
  */
 async function generateWorld(context: ServiceGenerationContext): Promise<GeneratedWorld> {
-    const { request, options, runtime, deadlineStartedAt, timingsMs, diagnostics } = context;
+    const { options, runtime, deadlineStartedAt, timingsMs, diagnostics } = context;
     const tier0StartedAt = performance.now();
     reportProgress(runtime, { tier: 'T0', phase: 'start' });
     const schema = prepareSchema(context);
     const { graph } = schema;
+    const { request } = context;
 
     const signal = request.signal ?? new AbortController().signal;
     const tier1StartedAt = performance.now();
@@ -1401,7 +1398,8 @@ async function generateWorld(context: ServiceGenerationContext): Promise<Generat
     const tier1CompletedAt = performance.now();
     reportProgress(runtime, { tier: 'T1', phase: 'complete', durationMs: tier1CompletedAt - tier1StartedAt });
     const plannedRoles = plannedSemanticRoles(classifications);
-    let resources = generateDeterministicTier(context, schema, classifications, plannedRoles);
+    const deterministic = generateDeterministicTier(context, schema, classifications, plannedRoles);
+    let resources = deterministic.resources;
     timingsMs.deterministic = performance.now() - deterministicStartedAt;
     // T0 encloses T1 in the event order; its span is its own work, the schema and the deterministic rows.
     reportProgress(runtime, {
@@ -1439,7 +1437,14 @@ async function generateWorld(context: ServiceGenerationContext): Promise<Generat
 
     const finalizationStartedAt = performance.now();
     context.finalizationStartedAt = finalizationStartedAt;
-    resources = finalizeGeneratedResources(context, schema, resources, classifications, relevanceVerifiedResources);
+    resources = finalizeGeneratedResources(
+        context,
+        schema,
+        resources,
+        classifications,
+        relevanceVerifiedResources,
+        deterministic.draws
+    );
     timingsMs.finalization = performance.now() - finalizationStartedAt;
     diagnostics.push(...validateTupleDomains(graph, resources, request.existingData, plannedRoles));
 
@@ -1561,16 +1566,20 @@ function rowsWithSupplied(
  *
  * @param context the generation
  * @param world what the tiers produced
+ * @param requestFingerprint the fingerprint of the request as the caller made it
  * @returns the result and the published cells per property by writing tier
  */
 function assembleGenerationResult(
     context: ServiceGenerationContext,
-    world: GeneratedWorld
+    world: GeneratedWorld,
+    requestFingerprint: string
 ): { result: MockDataGeneratorResult; fieldTiers: ServiceInspectionExecution['fieldTiers'] } {
     const { request, options, runtime, diagnostics, valueTiers } = context;
     const semanticRoles = Object.freeze(plannedSemanticRoles(world.classifications));
     const learnedComponents = runtimeFingerprints(options, runtime);
-    const requestFingerprint = createGenerationFingerprint(request, options, learnedComponents);
+    // Value helps of other services take part in the generation, but only the requested service's fields are reported.
+    const valueHelpNames = new Set(context.valueHelps.map(({ entity }) => entity.entitySetName));
+    const ownTargets = request.targets.filter(({ name }) => !valueHelpNames.has(name));
     if (world.graph) {
         diagnostics.push(...childlessParentDiagnostics(world.graph, world.resources, request.existingData));
     }
@@ -1585,7 +1594,12 @@ function assembleGenerationResult(
         : [];
     // Contained rows move into the rows that contain them last, after every check of the generated rows.
     const resources = world.graph
-        ? nestContainedRows(world.graph, world.resources, request.existingData, diagnostics)
+        ? nestContainedRows(
+              world.graph,
+              withControlValues(world.graph, world.resources, request.existingData),
+              request.existingData,
+              diagnostics
+          )
         : world.resources;
     const tierResources = world.graph?.entities.some(({ containedBy }) => containedBy)
         ? flattenContainedRows(world.graph, resources, request.existingData)
@@ -1612,7 +1626,7 @@ function assembleGenerationResult(
         statistics: Object.freeze({ sft: world.sftStatistics }),
         routing: routingStatistics(
             world.graph,
-            world.generationTargets,
+            world.graph ? withContainedTargets(world.graph, ownTargets) : ownTargets,
             world.detectedClassifications,
             world.classifications
         ),
@@ -1627,6 +1641,49 @@ function assembleGenerationResult(
         ...(referencedResources.length > 0 ? { referencedResources } : {})
     });
     return { result, fieldTiers: tierStatistics.fieldTiers };
+}
+
+/**
+ * Move the value helps of other services out of the requested service's own rows and roles: a host writes them to the
+ * data files of those services.
+ *
+ * @param result the result of the joined generation
+ * @param valueHelps the value helps of other services that took part
+ * @returns the result for the requested service, with the value helps that gained rows as referenced resources
+ */
+function separateValueHelps(
+    result: MockDataGeneratorResult,
+    valueHelps: ReadonlyArray<ReferencedValueHelp>
+): MockDataGeneratorResult {
+    if (valueHelps.length === 0) {
+        return result;
+    }
+    const names = new Set(valueHelps.map(({ entity }) => entity.entitySetName));
+    const fields = new Set(
+        valueHelps.flatMap(({ entity }) =>
+            entity.properties.map(({ name }) => semanticPropertyKey(entity.entitySetName, name))
+        )
+    );
+    const semanticRoles = Object.freeze(
+        Object.fromEntries(Object.entries(result.semanticRoles ?? {}).filter(([field]) => !fields.has(field)))
+    );
+    const codeLists = result.referencedResources ?? [];
+    const completed = new Set(codeLists.map(({ folder, entitySet }) => `${folder}/${entitySet}`));
+    const referencedResources = [
+        ...codeLists,
+        ...referencedValueHelpResources(valueHelps, result.resources).filter(
+            ({ folder, entitySet }) => !completed.has(`${folder}/${entitySet}`)
+        )
+    ];
+    return Object.freeze({
+        ...result,
+        resources: Object.freeze(
+            Object.fromEntries(Object.entries(result.resources).filter(([name]) => !names.has(name)))
+        ),
+        semanticRoles,
+        semanticPlanFingerprint: sha256(canonicalJson({ request: result.fingerprints.request, roles: semanticRoles })),
+        ...(referencedResources.length > 0 ? { referencedResources: Object.freeze(referencedResources) } : {})
+    });
 }
 
 /**
@@ -1657,6 +1714,7 @@ async function executeServiceGeneration(
             : runtime;
     const context: ServiceGenerationContext = {
         request,
+        valueHelps: [],
         options,
         runtime: activeRuntime,
         startedAt,
@@ -1680,10 +1738,15 @@ async function executeServiceGeneration(
                   sftDegraded: false,
                   sftStatistics: emptySftStatistics()
               };
-    const { result, fieldTiers } = assembleGenerationResult(context, world);
-    const resultBytes = assertGeneratedResultWithinLimit(result);
+    const { result: joinedResult, fieldTiers } = assembleGenerationResult(
+        context,
+        world,
+        createGenerationFingerprint(request, options, runtimeFingerprints(options, activeRuntime))
+    );
+    const resultBytes = assertGeneratedResultWithinLimit(joinedResult);
 
-    validateGeneratedResult(request, result, options, { parsedGraph: world.parsedGraph, resultBytes });
+    validateGeneratedResult(context.request, joinedResult, options, { parsedGraph: world.parsedGraph, resultBytes });
+    const result = separateValueHelps(joinedResult, context.valueHelps);
 
     timingsMs.total = performance.now() - startedAt;
     if (request.targets.length > 0) {

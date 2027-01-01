@@ -23,6 +23,7 @@ All files live under `resources/models/`, at the paths the manifest declares in 
 | `classifier/head.json`           | `classifier-head`   | tracked in git                                                              |
 | `classifier/relevance-head.json` | `relevance-head`    | tracked in git                                                              |
 | `classifier/concept-head.json`   | `concept-head`      | tracked in git                                                              |
+| `classifier/text-type-head.json` | `text-type-head`    | tracked in git                                                              |
 | `sft/model.onnx`                 | `model`             | built: `HuggingFaceTB/SmolLM2-135M-Instruct` + `training/row-model/adapter` |
 | `sft/tokenizer.json`             | `tokenizer`         | built with the model                                                        |
 | `sft/generation-config.json`     | `generation-config` | tracked in git                                                              |
@@ -73,7 +74,7 @@ Regenerate the manifest after changing any model file, value bank, rule or the r
 | `pnpm check:package`                                                                  | Packs the package and verifies the packed manifest, models, datasets, head contract and identity      |
 | `pnpm check:release`                                                                  | Also requires the release evidence listed under [Releasing](#releasing); a maintainer step, not in CI |
 
-The script treats the existing manifest as a template. Edit `bundleId` and each component's `version` by hand for a new release; everything else is derived: file sizes and digests, component fingerprints, the classifier contract (from `classifier/head.json`, which must use input format `v3` and match the packaged encoder and vocabulary digests), the optional relevance and concept heads, the dataset entries and the revision. Every concept of the concept head must have its bank in the value-bank store. An approved provenance is kept while the revision is unchanged and withdrawn when the content changes.
+The script treats the existing manifest as a template. Edit `bundleId` and each component's `version` by hand for a new release; everything else is derived: file sizes and digests, component fingerprints, the classifier contract (from `classifier/head.json`, which must use input format `v3` and match the packaged encoder and vocabulary digests), the optional relevance, concept and text-type heads, the dataset entries and the revision. Every concept of the concept head must have its bank in the value-bank store. An approved provenance is kept while the revision is unchanged and withdrawn when the content changes.
 
 ## Releasing
 

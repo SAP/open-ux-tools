@@ -90,7 +90,7 @@ function regionReader(references: GeographyReferences, values: ReadonlyArray<str
  * @param values the column's string values
  * @returns true for country key columns
  */
-function isCountryKey(
+export function isCountryKey(
     references: GeographyReferences,
     property: SchemaProperty,
     values: ReadonlyArray<string>

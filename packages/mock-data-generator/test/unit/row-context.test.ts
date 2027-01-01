@@ -1,5 +1,5 @@
 import { generateServiceForTesting } from '../../src/index.js';
-import { anchorRowGeography } from '../../src/generation/row-geography.js';
+import { anchorRowContext } from '../../src/generation/row-context.js';
 import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
 import { packagedBanks } from '../../src/semantics/bank-store.js';
 import type {
@@ -54,7 +54,7 @@ function plan(entitySet: string, roles: Readonly<Record<string, string>>): Map<s
 function routing(roles: Readonly<Record<string, string>>): MockDataGeneratorRuntime {
     return {
         classifier: {
-            fingerprint: 'row-geography-test',
+            fingerprint: 'row-context-test',
             classify: async (input): Promise<SemanticClassification> =>
                 roles[input.propertyName]
                     ? { role: roles[input.propertyName], confidence: 1, source: 'classifier' }
@@ -185,7 +185,7 @@ ${list(region, 'Regions', [
     });
 });
 
-describe('anchorRowGeography', () => {
+describe('anchorRowContext', () => {
     // The country is an ordinary field here, not the end of a reference, so the pass may set it.
     const graph = parseServiceMetadata(
         service(
@@ -212,7 +212,7 @@ describe('anchorRowGeography', () => {
         const supplied = row({ ID: 5, CountryCode: 'US', City: 'Paris' });
 
         // When geography is anchored
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph,
             resources: { Branches: [supplied] },
             existingData: {
@@ -243,7 +243,7 @@ describe('anchorRowGeography', () => {
         );
 
         // When geography is anchored on a fixed country
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph: short,
             resources: { Branches: [row({ CountryCode: 'NO', TimeZone: 'CET' })] },
             existingData: {},
@@ -258,7 +258,7 @@ describe('anchorRowGeography', () => {
 
     it('sets a free country from a city another entity fixed', () => {
         // Given a generated row whose city was projected from another entity
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph,
             resources: { Branches: [row({ CountryCode: 'DE', City: 'Oslo' })] },
             existingData: {},
@@ -276,7 +276,7 @@ describe('anchorRowGeography', () => {
 
     it('leaves place fields empty for a fixed country no location knows', () => {
         // Given a projected country outside the location bank
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph,
             resources: { Branches: [row({ CountryCode: 'BR' })] },
             existingData: {},
@@ -293,6 +293,22 @@ describe('anchorRowGeography', () => {
         }
     });
 
+    it.each(['PWX', 'COUNTRY_0', '7'])('keeps place fields beside a fixed code that names no country (%s)', (code) => {
+        // Given a projected code of a country field that is no country
+        const branch = row({ CountryCode: code });
+        const { resources } = anchorRowContext({
+            graph,
+            resources: { Branches: [branch] },
+            existingData: {},
+            classifications,
+            seed: 1,
+            projectedProperties: new Map([['Branches', new Set(['CountryCode'])]])
+        });
+
+        // Then the place fields contradict nothing and keep their values
+        expect(resources.Branches).toEqual([branch]);
+    });
+
     it('keeps the generated value of a required place field for a fixed country no location knows', () => {
         // Given required place fields and a projected country outside the location bank
         const required = {
@@ -304,7 +320,7 @@ describe('anchorRowGeography', () => {
                 )
             }))
         };
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph: required,
             resources: { Branches: [row({ CountryCode: 'BR' })] },
             existingData: {},
@@ -337,7 +353,7 @@ describe('anchorRowGeography', () => {
         );
 
         // When geography is anchored on fixed countries
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph: twoCountries,
             resources: {
                 Partners: [{ ID: 1, Country: 'FR', City: 'Berlin', BankCountry: 'CH', BankSWIFTCode: 'DEUTDEFF' }]
@@ -360,7 +376,7 @@ describe('anchorRowGeography', () => {
     });
 });
 
-describe('anchorRowGeography on a record keyed by a country', () => {
+describe('anchorRowContext on a record keyed by a country', () => {
     // A record keyed by its country, with an address country of its own that generation set freely.
     const graph = parseServiceMetadata(
         service(
@@ -384,7 +400,7 @@ describe('anchorRowGeography on a record keyed by a country', () => {
 
     it('places the address in the country the record is keyed by', () => {
         // Given a generated row whose address country differs from its key country
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph,
             resources: {
                 ZoAddresses: [{ ZoCountry: 'NO', ZoId: 1, Country: 'FR', City: 'Paris', PostalCode: '75001' }]
@@ -404,7 +420,7 @@ describe('anchorRowGeography on a record keyed by a country', () => {
 
     it('keeps the address country when no location knows the key country', () => {
         // Given a key country outside the location bank
-        const { resources } = anchorRowGeography({
+        const { resources } = anchorRowContext({
             graph,
             resources: {
                 ZoAddresses: [{ ZoCountry: 'BR', ZoId: 1, Country: 'FR', City: 'Paris', PostalCode: '75001' }]
@@ -455,5 +471,90 @@ describe('geography and code texts together', () => {
             expect(locationOf(String(row.BankSWIFTCode).slice(4, 6))?.bankName).toBe(row.BankName);
             expect(locationOf(row.BankCountry)?.bankName).toBe(row.BankName);
         }
+    });
+});
+
+describe('anchorRowContext on the person of a row', () => {
+    const PERSON_ROLES = {
+        Na: 'person_full_name',
+        Nb: 'person_first_name',
+        Nc: 'person_last_name',
+        Nd: 'email',
+        Ne: 'audit_user'
+    };
+
+    /**
+     * Anchor one generated row whose code shows a full name.
+     * @param options the row's values, whether the code is its key, and further property elements
+     * @param options.values values that differ from the drawn row
+     * @param options.own whether the code is the key of the row
+     * @param options.extra further property elements
+     * @param options.roles further roles
+     * @returns the anchored row
+     */
+    function anchored(options: {
+        values?: MockDataRow;
+        own?: boolean;
+        extra?: string;
+        roles?: Readonly<Record<string, string>>;
+    }): MockDataRow {
+        const { values = {}, own = true, extra = '', roles = {} } = options;
+        const { metadata } = service(
+            `<EntityType Name="Record"><Key><PropertyRef Name="${own ? 'Code' : 'ID'}"/></Key>
+<Property Name="ID" Type="Edm.Int32" Nullable="false"/>
+<Property Name="Code" Type="Edm.String" MaxLength="10" Nullable="false"><Annotation Term="com.sap.vocabularies.Common.v1.Text" Path="Na"/></Property>
+<Property Name="Na" Type="Edm.String" MaxLength="80"/><Property Name="Nb" Type="Edm.String" MaxLength="40"/>
+<Property Name="Nc" Type="Edm.String" MaxLength="40"/><Property Name="Nd" Type="Edm.String" MaxLength="80"/>
+<Property Name="Ne" Type="Edm.String" MaxLength="12"/>${extra}</EntityType>`,
+            '<EntitySet Name="Records" EntityType="Demo.Record"/>',
+            ['Records']
+        );
+        const row = {
+            ID: 1,
+            Code: 'C1',
+            Na: 'Ida Holm',
+            Nb: 'Ada',
+            Nc: 'Berg',
+            Nd: 'ada.berg@example.com',
+            Ne: 'BERGA',
+            ...values
+        };
+        return anchorRowContext({
+            graph: parseServiceMetadata(metadata),
+            resources: { Records: [row] },
+            existingData: {},
+            classifications: plan('Records', { ...PERSON_ROLES, ...roles }),
+            seed: 1
+        }).resources.Records[0];
+    }
+
+    it('writes the names and the e-mail of the person beside its key, and no user', () => {
+        // Given a row keyed by a person whose name is not the one it was drawn with, when its context is anchored
+        // Then the row describes one person, and who changed it stays somebody else
+        expect(anchored({})).toMatchObject({ Nb: 'Ida', Nc: 'Holm', Nd: 'ida.holm@example.com', Ne: 'BERGA' });
+    });
+
+    it('writes an address of letters for a name with accents, spaces and apostrophes', () => {
+        expect(anchored({ values: { Na: "Zoë van D'Arcy" } }).Nd).toBe('zoe.van.darcy@example.com');
+    });
+
+    it('keeps the contact of a record that only refers to a person', () => {
+        // Given a document that shows the name of its customer, when its context is anchored, then its contact stays
+        expect(anchored({ own: false })).toMatchObject({ Nb: 'Ada', Nc: 'Berg', Nd: 'ada.berg@example.com' });
+    });
+
+    it.each([null, '', 'Holm'])('keeps the other fields beside the name %p, which tells no person', (Na) => {
+        expect(anchored({ values: { Na } })).toMatchObject({ Nb: 'Ada', Nc: 'Berg', Nd: 'ada.berg@example.com' });
+    });
+
+    it('keeps the fields of a second person', () => {
+        // Given a row with two e-mails, when its context is anchored
+        const row = anchored({
+            values: { Nf: 'mara.lund@example.com' },
+            extra: '<Property Name="Nf" Type="Edm.String" MaxLength="80"/>',
+            roles: { Nf: 'email' }
+        });
+        // Then neither is taken for the person's own
+        expect(row).toMatchObject({ Nd: 'ada.berg@example.com', Nf: 'mara.lund@example.com' });
     });
 });

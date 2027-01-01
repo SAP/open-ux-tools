@@ -1,5 +1,6 @@
 import { generateServiceForTesting } from '../../src/index.js';
-import { isNameForm, reconcileCodeTexts } from '../../src/generation/code-texts.js';
+import { codeNames, type CodeTextReconciliation, type CodeTextResult } from '../../src/generation/code-texts.js';
+import { isNameForm } from '../../src/schema/code-texts.js';
 import { parseCsn } from '../../src/schema/csn.js';
 import { parseServiceMetadata } from '../../src/schema/parse-metadata.js';
 import { packagedBanks } from '../../src/semantics/bank-store.js';
@@ -9,6 +10,16 @@ import type {
     MockDataServiceRequest,
     SemanticClassification
 } from '../../src/types.js';
+
+/**
+ * Show the text of every code of the rows.
+ *
+ * @param input the rows, the plan and what is fixed
+ * @returns the rows and the properties written, by entity set
+ */
+function reconcileCodeTexts(input: CodeTextReconciliation): CodeTextResult {
+    return codeNames(input).show(input.resources, input.projectedProperties);
+}
 
 /**
  * An OData V4 service of the given entity types, one entity set per type named `<Type>s`.

@@ -1,7 +1,7 @@
 {
     "formatVersion": 1,
     "bundleId": "mockgen-v1",
-    "revision": "d290455b41f07c6ac5db0ecbed26a84531ed894f0f981167212c37b5c8f1308d",
+    "revision": "d8403ffb87b69be99ceca298c717014608d437482f9c114f227b865c09f9df4a",
     "runtime": {
         "package": "onnxruntime-node",
         "version": "1.24.3"
@@ -11,7 +11,7 @@
         "reviewStatus": "approved",
         "classifierBase": "sentence-transformers/all-MiniLM-L6-v2",
         "sftBase": "HuggingFaceTB/SmolLM2-135M-Instruct",
-        "reviewRecordSha256": "4e53e370a9b503d3bf7fc0cbf882e5f500df865a0780c4d505ee970679c8ac48"
+        "reviewRecordSha256": "a3a81fc6a8ed7d0dd1047fc2fe6ec6c149989904b9dcb8677c414560e2172ce2"
     },
     "datasets": [
         {
@@ -20,8 +20,8 @@
             "path": "resources/banks/value-banks.v2.json",
             "license": "Apache-2.0",
             "provenance": "package-authored synthetic examples and concept banks of the packaged classifier",
-            "bytes": 917198,
-            "sha256": "054391f31726aa233687b236c04dd94efb2ad8f46ad8edda7bea3c95a7f08337"
+            "bytes": 1335651,
+            "sha256": "d2766b52bd21485bd422c4f24d94da8908ce6597eddb84831cdc2335bc142ed9"
         },
         {
             "id": "mockgen-semantic-rules",
@@ -29,8 +29,8 @@
             "path": "resources/rules/semantic-rules.v1.json",
             "license": "Apache-2.0",
             "provenance": "package-authored naming rules, SAP naming vocabulary and ABAP Dictionary data-element roles",
-            "bytes": 53932,
-            "sha256": "93d6d667796598ccf51484d366f99ee29a0db59213436018c534e05b56502b95"
+            "bytes": 54120,
+            "sha256": "b508748ddcf960d24a3888c7c907b1b09f12c34d8b7ea97b3ac019b247ed12b9"
         },
         {
             "id": "mockgen-role-registry",
@@ -47,7 +47,7 @@
             "id": "semantic-classifier",
             "kind": "classifier",
             "version": "calibrated-v2",
-            "fingerprint": "97b02b94f793ca0f78832f2a31d0b19576cb3c9c1fc3aab2b28448d56bc6c332",
+            "fingerprint": "08388b45dd472add6e98414113fd884e2361144ffe8517b7219fae134e346cc1",
             "license": "Apache-2.0",
             "modelCard": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
             "contract": {
@@ -91,6 +91,12 @@
                     "path": "classifier/concept-head.json",
                     "bytes": 1432983,
                     "sha256": "bf50f7db2906f4578f9137958a6f55bd7329964ab04f5ade28affde7b2b930ba"
+                },
+                {
+                    "role": "text-type-head",
+                    "path": "classifier/text-type-head.json",
+                    "bytes": 1869142,
+                    "sha256": "bc12b46d490dcabfe82763570b94b1aadd19a39d18ace5abcbb8ed924bfef3ae"
                 }
             ]
         },

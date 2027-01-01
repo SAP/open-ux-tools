@@ -3,7 +3,8 @@ import type { SchemaProperty } from '../../src/schema/graph.js';
 // The lexical rule chain of lexical-fallback.ts as it was before its rules moved to the semantic rule
 // store (commit 22235d92be), kept verbatim as the oracle of the rule-engine equivalence test.
 // Intentional rule changes since then are mirrored here: 'fax' routes to phone (a fax number has its format),
-// and first or last name only as one compound (LastName, not LastChangedByUserName).
+// first or last name only as one compound (LastName, not LastChangedByUserName), and a dimension only as that of a
+// unit (UnitOfMeasureDimension, not SizeOrDimensionText).
 function tokens(name: string): ReadonlyArray<string> {
     return name
         .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
@@ -303,7 +304,7 @@ export function oracleLexicalRoleForText(
     if (primitiveType === 'string' && has(words, 'unit') && has(words, 'iso') && has(words, 'code')) {
         return 'unit_of_measure_iso';
     }
-    if (has(words, 'dimension')) {
+    if (has(words, 'unit') && has(words, 'dimension')) {
         return 'measurement_dimension';
     }
     if (has(words, 'additive') && has(words, 'constant', 'value')) {

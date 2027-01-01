@@ -167,3 +167,34 @@ function serviceWithTexts({ code, text, other, role }: Record<'code' | 'text' | 
         }
     };
 }
+
+describe('a field called a text', () => {
+    it.each([
+        ['banking', 'Currencies', 'text', 'currency'],
+        ['travel', 'Destinations', 'name', 'country'],
+        ['measuring', 'Dimensions', 'text', 'measurement_dimension'],
+        ['meaningless', 'Zqs', 'Description', 'language']
+    ])('holds no code its role would write (%s)', async (_domain, set, field, role) => {
+        // Given a mandatory field whose one word says it is a text, and a classifier that takes it for a code
+        const service: MockDataServiceRequest = {
+            ...request,
+            metadata: {
+                format: 'edmx',
+                content: `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Z"><EntityType Name="Row"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.Int32" Nullable="false"/><Property Name="${field}" Type="Edm.String" Nullable="false" MaxLength="40"/></EntityType><EntityContainer Name="C"><EntitySet Name="${set}" EntityType="Z.Row"/></EntityContainer></Schema></edmx:DataServices></edmx:Edmx>`
+            },
+            service: { urlPath: '/z/', odataVersion: '4.0' },
+            targets: [{ name: set, kind: 'entity-set' }]
+        };
+        const classifier = {
+            fingerprint: 'text-field',
+            classify: async ({ propertyName }: { propertyName: string }): Promise<SemanticClassification> =>
+                propertyName === field
+                    ? { role, confidence: 0.95, source: 'classifier', routeThreshold: 0, confirmed: true }
+                    : unknown
+        };
+        // When rows are generated, then the service does not fail and every row has a text that is no bare code
+        const { resources } = await generateServiceForTesting(service, options, { classifier });
+        expect(resources[set]).toHaveLength(10);
+        resources[set].forEach((row) => expect(String(row[field])).toMatch(/[a-z]/u));
+    });
+});

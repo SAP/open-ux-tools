@@ -6,7 +6,7 @@ import type { SemanticClassification, SftCandidateRelevanceVerifier, SftGenerato
 const metadata = `<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Demo">
 <EntityType Name="Ticket"><Key><PropertyRef Name="ID"/></Key>
 <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
-<Property Name="Category" Type="Edm.String" MaxLength="10"><Annotation Term="Common.Text" Path="CategoryText"/></Property>
+<Property Name="Category" Type="Edm.String" MaxLength="20"><Annotation Term="Common.Text" Path="CategoryText"/></Property>
 <Property Name="CategoryText" Type="Edm.String" MaxLength="40"/>
 <Property Name="Remark" Type="Edm.String" MaxLength="60"/>
 <Property Name="Effort" Type="Edm.Decimal" Precision="5" Scale="1"/>

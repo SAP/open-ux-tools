@@ -14,12 +14,13 @@ are not tracked in git; `pnpm build:models` downloads them (see
 checkout, `W` a work directory, `M=resources/models/classifier`, and `SHA` / `VOCAB_SHA` the encoder and vocabulary digests
 in `resources/models/manifest.json`.
 
-| Model          | Output                                                                | Dataset configs                                          | Tools             |
-| -------------- | --------------------------------------------------------------------- | -------------------------------------------------------- | ----------------- |
-| Role head      | `classifier/head.json`                                                | `rows_head_a`, `field_contexts`, `sealed_eval`, `labels` | `role-head/`      |
-| Concept head   | `classifier/concept-head.json`, `resources/banks/value-banks.v2.json` | `concepts`, `concept_examples`                           | `concept-head/`   |
-| Relevance head | `classifier/relevance-head.json`                                      | `relevance_pairs`                                        | `relevance-head/` |
-| Row model      | `training/row-model/adapter/` (then `sft/model.onnx`)                 | `sft_rendered`, `sft_examples`, `sft_teacher_rows`       | `row-model/`      |
+| Model          | Output                                                                  | Dataset configs                                          | Tools             |
+| -------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- | ----------------- |
+| Role head      | `classifier/head.json`                                                  | `rows_head_a`, `field_contexts`, `sealed_eval`, `labels` | `role-head/`      |
+| Concept head   | `classifier/concept-head.json`, `resources/banks/value-banks.v2.json`   | `concepts`, `concept_examples`                           | `concept-head/`   |
+| Text-type head | `classifier/text-type-head.json`, `resources/banks/value-banks.v2.json` | none: `text-types/text-types.json`                       | `text-types/`     |
+| Relevance head | `classifier/relevance-head.json`                                        | `relevance_pairs`                                        | `relevance-head/` |
+| Row model      | `training/row-model/adapter/` (then `sft/model.onnx`)                   | `sft_rendered`, `sft_examples`, `sft_teacher_rows`       | `row-model/`      |
 
 After you replace a model, regenerate the manifest as described in
 [model supply](../docs/model-supply.md#rebuilding-and-checking-the-manifest), then run the package tests.
@@ -83,6 +84,56 @@ thresholds are `--similarity` and `--margin`; the tool's usage line lists their 
 the build. The tool writes the head as format version 2 with banks split out (the `--split-head` step).
 Concept banks in the store are replaced, while role banks are kept and stay first. Before writing, the
 runtime parser checks the head against the new store.
+
+## Text-type head
+
+The text-type head names the bank of a text field, such as a status text, a team name, a remark or a tax number. Its
+types are authored in `text-types/text-types.json`: per type the field names, labels and entities it goes by, its values,
+the public code of each value where it has one (`codes`), and the roles that write the same kind of value (`roles`). Its
+first entity is the one that is about nothing else, such as `Gender` and not `Person`, since a field called just `Name`
+in it is an example of the type. A type without values uses a bank the store already has. To add a type or a value, edit
+that file and run:
+
+```sh
+node training/text-types/dump-examples.mjs --types training/text-types/text-types.json --encoder $M/encoder.onnx \
+  --vocabulary $M/vocab.txt --encoder-sha256 $SHA --output $W/types.jsonl --output-ids $W/type-ids.json
+for seed in 12 13 14; do
+  python3 training/role-head/train_mlp_head.py --embeddings $W/types.jsonl --train-ids $W/type-ids.json \
+    --output $W/types-$seed.json --hidden 128 --abstain-weight 1 --seed $seed
+done
+python3 training/role-head/ensemble_mlp_heads.py --output $W/types-mlp.json $W/types-1[2-4].json
+node training/text-types/build-text-type-head.mjs --types training/text-types/text-types.json \
+  --trained $W/types-mlp.json --classifier-head $M/head.json --value-banks resources/banks/value-banks.v2.json \
+  --output-head $M/text-type-head.json --output-value-banks resources/banks/value-banks.v2.json
+node ../../node_modules/prettier/bin/prettier.cjs --write --ignore-path /dev/null resources/banks/value-banks.v2.json
+```
+
+New values need no training: run the last two commands with the layers of the packaged head. To add a type, fit its
+output alone instead of training all layers again:
+
+```sh
+python3 training/text-types/extend_text_type_head.py --embeddings $W/types.jsonl \
+  --head $M/text-type-head.json --output $W/types-mlp.json
+```
+
+Training all layers again also moves the type of fields that have nothing to do with the new types. Do it only when the
+examples of known types change, and compare the decisions on real fields before and after.
+
+- **Examples.** `dump-examples` expands each type into `--examples` synthetic field contexts: every authored name once,
+  then variations with other endings, subjects, qualifiers, abbreviations, labels and entity names. Types marked
+  `"naming": "general"` (status, type, reason) get twice as many, most with a subject in front.
+  A type marked `"generic": true` (name, text, notes) never outranks a role.
+- **Values.** A bank needs more fitting values than a set has rows, also for short fields: a type with fewer repeats them,
+  and cannot fill a field that identifies its row. Several fields of one service often have the same type, and each draws
+  its own values: a bank of 30 values repeats texts between them, one of 150 to 250 rarely does.
+  Values that change nothing else can be added without training again.
+- **Labels without a bank.** `code` covers codes and numbers no bank has values for (`codeEndings`). `unknown` covers
+  technical values, dates and names without meaning (`otherEndings`), also with the subject of a type in front, so that a
+  bank's country is not taken for a bank. `role:…` covers the kinds of values a role writes (`roleKinds`). No service
+  metadata is read, and the same file always gives the same examples.
+- **Certainty.** From `--certainty` a type decides a field; below it, a role goes first. Accuracy on the synthetic
+  examples says little about real fields, so set it by reading matches on services that were not used to write the types.
+- **Order.** `build-concept-head.mjs` replaces every concept bank, so build the text-type head after it.
 
 ## Relevance head
 

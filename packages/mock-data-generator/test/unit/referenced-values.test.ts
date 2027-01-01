@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateServiceForTesting } from '../../src/index.js';
-import { alignReferencedValues } from '../../src/generation/referenced-values.js';
+import { repeatSemanticKeys } from '../../src/generation/referenced-values.js';
 import { valueListedProperties } from '../../src/generation/tuple-domain.js';
 import { assessRealism, REALISM_CHECK } from '../../src/quality/realism.js';
 import { parseCsn } from '../../src/schema/csn.js';
@@ -354,32 +354,6 @@ describe('texts of a value list in a facet form', () => {
     });
 });
 
-describe('aligning values on both sides of a value list', () => {
-    it('never rewrites a column a value list reads, on either side of a reference', () => {
-        // Given an owner text and the referenced row's text that value lists both decide
-        const { graph } = edmxRequest(join('fixtures', 'reference-and-value-list.metadata.xml'), '4.0');
-        const resources = {
-            Owas: [{ Oka: '00000000-0000-0000-0000-000000000001', Pkb: 'A1', Otc: 'OWNER TEXT' }],
-            Rods: [{ Pkb: 'A1', Rne: 'Referenced text' }],
-            Vafs: [{ Pkb: 'A1', Vng: 'Owner text' }]
-        };
-        const listedProperties = new Map([
-            ['Owas', new Set(['Pkb', 'Otc'])],
-            ['Rods', new Set(['Rne'])]
-        ]);
-
-        // When references are aligned in either pass
-        const results = [true, false].map(
-            (fillReferenced) =>
-                alignReferencedValues({ graph, resources, existingData: {}, listedProperties, fillReferenced })
-                    .resources
-        );
-
-        // Then neither text changes
-        expect(results).toEqual([resources, resources]);
-    });
-});
-
 describe('the properties a value list decides', () => {
     it('are the owner fields and the value-help columns they pair with', async () => {
         // Given a code whose text a value list pairs with a value-help row, generated in full
@@ -394,35 +368,5 @@ describe('the properties a value list decides', () => {
             ['Owas', ['Otc', 'Pkb']],
             ['Vafs', ['Pkb', 'Vng']]
         ]);
-    });
-});
-
-describe('a reference without values', () => {
-    it('copies no text from a referenced row whose referenced column is empty too', () => {
-        // Given an owner that references a nullable non-key column, with a text on each side, where the owner's
-        // reference and the referenced row's column are both empty
-        const graph = parseEdmx(`<?xml version="1.0" encoding="utf-8"?>
-<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0"><edmx:DataServices>
-<Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="Zq" Alias="SAP__self">
-<EntityType Name="Owb"><Key><PropertyRef Name="Okb"/></Key><Property Name="Okb" Type="Edm.Int32" Nullable="false"/>
-<Property Name="Pkc" Type="Edm.String" MaxLength="4"/><Property Name="Otd" Type="Edm.String" MaxLength="30"/>
-<NavigationProperty Name="toRoe" Type="Zq.Roe"><ReferentialConstraint Property="Pkc" ReferencedProperty="Alt"/></NavigationProperty></EntityType>
-<EntityType Name="Roe"><Key><PropertyRef Name="Rid"/></Key><Property Name="Rid" Type="Edm.Int32" Nullable="false"/>
-<Property Name="Alt" Type="Edm.String" MaxLength="4"/><Property Name="Rnf" Type="Edm.String" MaxLength="30"/></EntityType>
-<EntityContainer Name="Container"><EntitySet Name="Owbs" EntityType="Zq.Owb"><NavigationPropertyBinding Path="toRoe" Target="Roes"/></EntitySet>
-<EntitySet Name="Roes" EntityType="Zq.Roe"/></EntityContainer>
-<Annotations Target="SAP__self.Owb/Pkc"><Annotation Term="Common.Text" Path="Otd"/></Annotations>
-<Annotations Target="SAP__self.Roe/Alt"><Annotation Term="Common.Text" Path="Rnf"/></Annotations>
-</Schema></edmx:DataServices></edmx:Edmx>`);
-        const resources = {
-            Owbs: [{ Okb: 1, Pkc: null, Otd: null }],
-            Roes: [{ Rid: 1, Alt: null, Rnf: 'Referenced text' }]
-        };
-
-        // When references are aligned
-        const aligned = alignReferencedValues({ graph, resources, existingData: {}, fillReferenced: true });
-
-        // Then the owner keeps its empty text
-        expect(aligned.resources.Owbs).toEqual(resources.Owbs);
     });
 });

@@ -1,8 +1,9 @@
-import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import { standardFallbackTest } from '../spec/standard-mockserver.js';
-import type { JsonValue } from '../types.js';
+import type { JsonValue, MockDataRow } from '../types.js';
 import { phrase, serviceIdentifiers, serviceNamePhrases, subjectWords, textWords } from './field-words.js';
+import { isCountryKey } from './realism-geography.js';
 import { generatedRows, OutcomeCollector, REALISM_CHECK } from './realism-types.js';
 import type { CheckOutcome, RealismInput } from './realism-types.js';
 
@@ -150,8 +151,86 @@ interface TextField {
     entitySet: string;
     property: SchemaProperty;
     subject: Set<string>;
+    rows: ReadonlyArray<MockDataRow>;
+    anchors: ReadonlyArray<TextAnchor>;
     values: string[];
     texts: Set<string>;
+}
+
+/** A column of a row that says which record a text field of the row describes. */
+interface TextAnchor {
+    column: string;
+    /** The key columns it stands for, as `entitySet.property`, or {@link COUNTRY}. */
+    standsFor: ReadonlySet<string>;
+}
+
+/** What a country column stands for: a country is the same record in every entity set. */
+const COUNTRY = 'country';
+
+/**
+ * The columns that say which record a text field describes: the code whose declared text it is, the code whose value
+ * list writes it, and the country of the row, which a place name or postal code belongs to.
+ *
+ * @param input check input
+ * @param entity the field's entity
+ * @param field the text field
+ * @returns the columns with what they stand for
+ */
+function textAnchors(input: RealismInput, entity: SchemaEntity, field: SchemaProperty): TextAnchor[] {
+    const { graph, geography } = input;
+    const others = entity.properties.filter(({ name }) => name !== field.name);
+    const codes = others.filter(
+        ({ links }) =>
+            links?.text === field.name ||
+            links?.valueListMappings?.some(({ localProperty }) => localProperty === field.name)
+    );
+    const anchors = codes.map(({ name, links }) => {
+        const listed = (links?.valueListMappings ?? [])
+            .filter(({ localProperty }) => localProperty === name)
+            .map(({ valueListProperty }) => `${links?.valueListCollection}.${valueListProperty}`);
+        const referenced = graph.relationships
+            .filter(({ fromEntitySet }) => fromEntitySet === entity.entitySetName)
+            .flatMap(({ toEntitySet, mappings }) =>
+                mappings
+                    .filter(({ sourceProperty }) => sourceProperty === name)
+                    .map(({ targetProperty }) => `${toEntitySet}.${targetProperty}`)
+            );
+        return { column: name, standsFor: new Set([`${entity.entitySetName}.${name}`, ...listed, ...referenced]) };
+    });
+    const rows = generatedRows(input, entity.entitySetName);
+    const countries = geography
+        ? others.filter((property) =>
+              isCountryKey(
+                  geography,
+                  property,
+                  rows.map((row) => row[property.name]).filter((value) => typeof value === 'string')
+              )
+          )
+        : [];
+    return [...anchors, ...countries.map(({ name }) => ({ column: name, standsFor: new Set([COUNTRY]) }))];
+}
+
+/**
+ * Whether a text two fields share describes one record: every row of either set that holds it names the same record.
+ *
+ * @param text the shared text
+ * @param left one field
+ * @param right the other field
+ * @returns true when the fields rightly hold the same text
+ */
+function describesOneRecord(text: string, left: TextField, right: TextField): boolean {
+    const holding = ({ rows, property }: TextField): MockDataRow[] => rows.filter((row) => row[property.name] === text);
+    return left.anchors.some((own) =>
+        right.anchors
+            .filter(({ standsFor }) => [...own.standsFor].some((key) => standsFor.has(key)))
+            .some((other) => {
+                const records = new Set([
+                    ...holding(left).map((row) => row[own.column]),
+                    ...holding(right).map((row) => row[other.column])
+                ]);
+                return records.size === 1 && ![...records].some((code) => code == null || code === '');
+            })
+    );
 }
 
 /**
@@ -183,7 +262,7 @@ function connectedFields(graph: SchemaGraph): Set<string> {
 
 /**
  * Fields about unrelated subjects that share several multi-word values, so one generic list filled both. Fields
- * whose subject words overlap, or that the schema connects, may share values.
+ * whose subject words overlap, or that the schema connects, may share values, and so may rows that name one record.
  *
  * @param input check input
  * @returns findings per field, naming one unrelated field it shares values with
@@ -204,6 +283,8 @@ export function checkSharedTexts(input: RealismInput): CheckOutcome {
                 return {
                     entitySet: entity.entitySetName,
                     property,
+                    rows,
+                    anchors: textAnchors(input, entity, property),
                     subject: subjectWords(property),
                     values,
                     texts: new Set(values.filter((value) => textWords(value).length >= rules().minimumSharedWords))
@@ -218,14 +299,15 @@ export function checkSharedTexts(input: RealismInput): CheckOutcome {
         !sameEntityWithoutSubject(left, right) &&
         [...left.subject].every((word) => !right.subject.has(word)) &&
         !connected.has(`${left.entitySet}.${left.property.name}|${right.entitySet}.${right.property.name}`);
+    const repeated = (field: TextField, other: TextField): Set<string> =>
+        new Set([...field.texts].filter((text) => other.texts.has(text) && !describesOneRecord(text, field, other)));
     for (const field of fields) {
         const partner = fields.find(
             (other) =>
-                other !== field &&
-                unrelated(field, other) &&
-                [...field.texts].filter((text) => other.texts.has(text)).length >= rules().minimumSharedValues
+                other !== field && unrelated(field, other) && repeated(field, other).size >= rules().minimumSharedValues
         );
-        const shared = partner ? field.values.filter((value) => partner.texts.has(value)) : [];
+        const faults = partner ? repeated(field, partner) : new Set<string>();
+        const shared = field.values.filter((value) => faults.has(value));
         collector.field({
             entitySet: field.entitySet,
             property: field.property.name,

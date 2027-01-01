@@ -2,6 +2,7 @@ import { XMLParser } from 'fast-xml-parser';
 import type {
     PrimitiveType,
     SchemaAnnotation,
+    SchemaCodeListReference,
     SchemaComplexType,
     SchemaContainment,
     SchemaEntity,
@@ -11,7 +12,9 @@ import type {
     SchemaRelationship,
     SchemaSkippedEntitySet,
     SchemaStructuredProperty,
-    SchemaValueListParameter
+    SchemaParentValueList,
+    SchemaValueListParameter,
+    SchemaValueListReference
 } from './graph.js';
 import { inheritedNameSkipReason, valueListParameterDirection, withMappedDisplayColumns } from './graph.js';
 import { MAX_CONTAINED_ENTITIES } from '../limits.js';
@@ -28,23 +31,10 @@ import {
     SAP_V2_TERM,
     VOCABULARY_TERM_SUFFIX
 } from '../spec/odata.js';
+import { controlValues, readControls, type ControlReads } from './control-paths.js';
+import { asArray, type XmlRecord } from './xml.js';
 import { DRAFT_ADMINISTRATIVE_DATA_TYPE, DRAFT_KEY_PROPERTY_NAMES, DRAFT_NAVIGATION_NAMES } from '../spec/draft.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
-
-type XmlRecord = Record<string, unknown>;
-
-/**
- * Normalize an XML child that may occur once or repeat.
- *
- * @param value - A node, an array of nodes or nothing.
- * @returns The nodes, as an array; empty for anything else.
- */
-function asArray(value: unknown): XmlRecord[] {
-    if (Array.isArray(value)) {
-        return value.filter(isRecord);
-    }
-    return isRecord(value) ? [value] : [];
-}
 
 /**
  * The text values of an element that may repeat, such as the `PropertyPath` items of a collection.
@@ -200,11 +190,11 @@ function metadataLinks(
         const value = annotation?.Path ?? annotation?.PropertyPath;
         return typeof value === 'string' && value.length > 0 ? value : undefined;
     };
-    const valueList = annotationNodes.find(
-        (candidate) =>
-            typeof candidate.Term === 'string' &&
-            candidate.Term.toLowerCase().endsWith(VOCABULARY_TERM_SUFFIX.valueList)
-    );
+    // A value-help service declares its value lists as `ValueListMapping`, any other service as `ValueList`.
+    const nodesOf = (suffix: string): XmlRecord[] =>
+        annotationNodes.filter(({ Term: term }) => typeof term === 'string' && term.toLowerCase().endsWith(suffix));
+    const [declaredList] = nodesOf(VOCABULARY_TERM_SUFFIX.valueList);
+    const valueList = declaredList ?? nodesOf(VOCABULARY_TERM_SUFFIX.valueListMapping)[0];
     const valueListPropertyValues = asArray(isRecord(valueList?.Record) ? valueList.Record.PropertyValue : undefined);
     const collectionPath = valueListPropertyValues.find(
         (propertyValue) => propertyValue.Property === 'CollectionPath'
@@ -229,6 +219,7 @@ function metadataLinks(
         scale,
         standardCode,
         valueListCollection,
+        valueListIsMapping: valueListCollection !== undefined && declaredList === undefined,
         valueListMappings,
         valueListParameters
     });
@@ -271,6 +262,7 @@ function valueListParameter(record: XmlRecord): SchemaValueListParameter {
  * @param links.scale the path of its unit-specific scale
  * @param links.standardCode the path of its standard code
  * @param links.valueListCollection the collection of its value list
+ * @param links.valueListIsMapping whether only a `Common.ValueListMapping` names that collection
  * @param links.valueListMappings the value-list mappings with both ends
  * @param links.valueListParameters all value-list parameters
  * @returns the frozen links, or undefined
@@ -282,6 +274,7 @@ function frozenLinks(links: {
     scale: string | undefined;
     standardCode: string | undefined;
     valueListCollection: string | undefined;
+    valueListIsMapping: boolean;
     valueListMappings: ReadonlyArray<Readonly<{ localProperty: string; valueListProperty: string }>>;
     valueListParameters: ReadonlyArray<SchemaValueListParameter>;
 }): SchemaProperty['links'] | undefined {
@@ -301,6 +294,7 @@ function frozenLinks(links: {
         ...(scale ? { scale } : {}),
         ...(standardCode ? { standardCode } : {}),
         ...(valueListCollection ? { valueListCollection } : {}),
+        ...(links.valueListIsMapping ? { valueListIsMapping: true as const } : {}),
         ...(valueListMappings.length > 0 ? { valueListMappings: Object.freeze(valueListMappings) } : {}),
         ...(valueListParameters.length > 0 ? { valueListParameters: Object.freeze(valueListParameters) } : {})
     });
@@ -634,6 +628,8 @@ interface EdmxParseContext {
     entityTypes: ReadonlyMap<string, ResolvedEntityType>;
     /** Namespace or alias to the namespace it names. */
     namespaceAliases: ReadonlyMap<string, string>;
+    /** What annotations read to decide what a user interface offers, by the type that declares the field. */
+    controls: ControlReads;
 }
 
 /** An entity set or singleton whose rows can be generated, as declared in its container. */
@@ -679,6 +675,8 @@ interface NavigationSource {
     navigationDetails: Pick<SchemaRelationship, 'targetCardinality' | 'containsTarget' | 'partner'>;
     /** The qualified entity type the navigation leads to: its type, or the target end of its association. */
     targetType: string | undefined;
+    /** The navigation's referential constraints, as elements or as `Common.ReferentialConstraint` records. */
+    constraints: ReadonlyArray<XmlRecord>;
 }
 
 /**
@@ -1055,15 +1053,6 @@ function entityTypeHierarchy(
     return hierarchy.reverse();
 }
 
-/** A currency or unit-of-measure code list an entity container declares (`CodeList.CurrencyCodes`, `UnitsOfMeasure`). */
-export interface EdmxCodeListReference {
-    kind: 'currency' | 'unit';
-    /** The `Url` of the service that holds the code list, relative to the declaring service; undefined for itself. */
-    url?: string;
-    /** The code-list entity set. */
-    collectionPath: string;
-}
-
 /**
  * Whether a code-list `Url` names the declaring service itself.
  *
@@ -1086,7 +1075,7 @@ function containerCodeListReferences(
     schemas: ReadonlyArray<XmlRecord>,
     schema: XmlRecord,
     container: XmlRecord
-): EdmxCodeListReference[] {
+): SchemaCodeListReference[] {
     const containerName = requiredString(container.Name, 'container name');
     // An annotation group may target the container through the schema namespace or its alias.
     const containerTargets = new Set(
@@ -1102,7 +1091,7 @@ function containerCodeListReferences(
                 .flatMap((group) => asArray(group.Annotation))
         )
     ];
-    const references: EdmxCodeListReference[] = [];
+    const references: SchemaCodeListReference[] = [];
     for (const annotation of containerAnnotations) {
         const term = String(annotation.Term).toLowerCase();
         let kind: 'currency' | 'unit' | undefined;
@@ -1142,20 +1131,109 @@ function containerCodeLists(
 }
 
 /**
- * The code lists an EDMX service declares in other services, such as SAP Gateway's `Currencies` and
- * `UnitsOfMeasure`. UI5 formats an amount or quantity only when its code is in that list.
+ * The code lists the schemas declare in other services, such as SAP Gateway's `Currencies` and `UnitsOfMeasure`. UI5
+ * formats an amount or quantity only when its code is in that list.
  *
- * @param content - The EDMX document.
+ * @param schemas - The schemas of the document.
  * @returns The code lists that live in another service, in document order.
- * @throws {MockGenError} `METADATA_INVALID` when the document has no Edmx/DataServices or no Schema
  */
-export function edmxExternalCodeLists(content: string): ReadonlyArray<EdmxCodeListReference> {
-    const schemas = readEdmxSchemas(content);
+function externalCodeLists(schemas: ReadonlyArray<XmlRecord>): ReadonlyArray<SchemaCodeListReference> {
     return schemas.flatMap((schema) =>
         asArray(schema.EntityContainer).flatMap((container) =>
             containerCodeListReferences(schemas, schema, container).filter(({ url }) => !isOwnServiceUrl(url))
         )
     );
+}
+
+/**
+ * The type and member an external `Annotations` target names.
+ *
+ * @param target - Canonical `Namespace.Type/Member` target.
+ * @returns The namespace, the unqualified type name and the member.
+ */
+function targetMember(target: string): { namespace: string; entityType: string; property: string } {
+    const pathSeparator = target.indexOf('/');
+    const separator = target.lastIndexOf('.', pathSeparator);
+    return {
+        namespace: target.slice(0, Math.max(0, separator)),
+        entityType: target.slice(separator + 1, pathSeparator),
+        property: target.slice(pathSeparator + 1)
+    };
+}
+
+/**
+ * The fields whose value lists live in other services (`Common.ValueListReferences`), inline or external.
+ *
+ * @param schemas - Schema nodes in document order.
+ * @returns The fields with the addresses of the services, in document order.
+ */
+function externalValueLists(schemas: ReadonlyArray<XmlRecord>): ReadonlyArray<SchemaValueListReference> {
+    const inline = schemas
+        .flatMap((schema) => asArray(schema.EntityType))
+        .flatMap((type) =>
+            asArray(type.Property).map((property) => ({
+                entityType: requiredString(type.Name, 'entity type name'),
+                property: requiredString(property.Name, 'property name'),
+                nodes: asArray(property.Annotation)
+            }))
+        );
+    const external = [...collectExternalAnnotations(schemas, indexSchemaTypes(schemas).namespaceAliases)].map(
+        ([target, nodes]) => ({ ...targetMember(target), nodes })
+    );
+    return [...inline, ...external].flatMap(({ entityType, property, nodes }) => {
+        const urls = nodes
+            .filter(
+                ({ Term: term }) =>
+                    typeof term === 'string' && term.toLowerCase().endsWith(VOCABULARY_TERM_SUFFIX.valueListReferences)
+            )
+            .flatMap(({ Collection: collection }) =>
+                asArrayOfStrings(isRecord(collection) ? collection.String : undefined)
+            )
+            .map((url) => url.trim())
+            .filter((url) => url !== '');
+        return urls.length > 0 ? [{ entityType, property, urls }] : [];
+    });
+}
+
+/**
+ * The value lists a document declares for fields of a service it does not declare itself (`Common.ValueListMapping`).
+ *
+ * @param externalAnnotationNodes - Annotations by canonical `Type/Property` target.
+ * @param namespaceAliases - Namespace or alias to the namespace it names, for the declared schemas.
+ * @returns The value lists by type and property, in document order.
+ */
+function parentValueLists(
+    externalAnnotationNodes: ReadonlyMap<string, ReadonlyArray<XmlRecord>>,
+    namespaceAliases: ReadonlyMap<string, string>
+): ReadonlyArray<SchemaParentValueList> {
+    return [...externalAnnotationNodes].flatMap(([target, nodes]) => {
+        const { namespace, entityType, property } = targetMember(target);
+        const mappings = nodes.filter(
+            ({ Term: term }) =>
+                typeof term === 'string' && term.toLowerCase().endsWith(VOCABULARY_TERM_SUFFIX.valueListMapping)
+        );
+        const links = namespaceAliases.has(namespace) ? undefined : metadataLinks({}, mappings);
+        const collection = links?.valueListCollection;
+        return collection === undefined
+            ? []
+            : [{ entityType, property, links: { ...links, valueListCollection: collection } }];
+    });
+}
+
+/**
+ * The code lists and value lists an EDMX service reads from other services, for a caller that needs no more of the
+ * document.
+ *
+ * @param content - The EDMX document.
+ * @returns The code lists and the fields whose value lists live in another service, in document order.
+ * @throws {MockGenError} `METADATA_INVALID` when the document has no Edmx/DataServices or no Schema
+ */
+export function edmxServiceReferences(content: string): {
+    codeLists: ReadonlyArray<SchemaCodeListReference>;
+    valueLists: ReadonlyArray<SchemaValueListReference>;
+} {
+    const schemas = readEdmxSchemas(content);
+    return { codeLists: externalCodeLists(schemas), valueLists: externalValueLists(schemas) };
 }
 
 /**
@@ -1279,6 +1357,7 @@ function collectEntitySet(
     }
     const semanticKey = semanticKeyOf(context, hierarchy, properties);
     const alternateKeys = alternateKeysOf(context, hierarchy, properties);
+    const controls = controlValues(context.controls, hierarchy, keyNames);
     collection.entities.push({
         name: requiredString(resolved.entityType.Name, 'entity type name'),
         entitySetName,
@@ -1286,6 +1365,7 @@ function collectEntitySet(
         ...(codeLists.has(entitySetName) ? { codeList: codeLists.get(entitySetName) } : {}),
         ...(semanticKey ? { semanticKey } : {}),
         ...(alternateKeys ? { alternateKeys } : {}),
+        ...(controls ? { controls } : {}),
         properties: withCurrencyLinks(properties),
         structuredProperties: [...structuredProperties.values()],
         ...(omittedProperties.size > 0 ? { omittedProperties: [...omittedProperties.values()] } : {})
@@ -1451,16 +1531,14 @@ function indexAssociations(
  * The relationship of an OData V4 navigation that declares referential constraints.
  *
  * @param source - The navigation and its entity set.
- * @param constraints - The referential constraint nodes.
  * @param entitySetByType - Entity type name to the first entity set of that type.
  * @returns The explicit relationship, or undefined when the target entity set is unknown.
  */
 function constrainedNavigationRelationship(
     source: NavigationSource,
-    constraints: ReadonlyArray<XmlRecord>,
     entitySetByType: ReadonlyMap<string, string>
 ): SchemaRelationship | undefined {
-    const { navigation, name, entitySetName, bindings, navigationDetails } = source;
+    const { navigation, name, entitySetName, bindings, navigationDetails, constraints } = source;
     const targetType = entityTypeName(navigation.Type);
     const targetEntitySet = bindings.get(name) ?? (targetType ? entitySetByType.get(targetType) : undefined);
     if (!targetEntitySet) {
@@ -1714,6 +1792,51 @@ function associationTarget(
 }
 
 /**
+ * The referential constraints of a navigation: its `ReferentialConstraint` elements, else the records of its
+ * `Common.ReferentialConstraint` annotation, which SAP Gateway writes for navigations it declares without an element.
+ * An annotated referenced property is a path through the navigation.
+ *
+ * @param navigation - The navigation property node.
+ * @param name - The navigation property's name.
+ * @param externalNodes - Annotations addressed to the navigation from outside its declaration.
+ * @returns The constraints in element form; none when an annotated path does not end at the target's own property.
+ */
+function navigationConstraints(
+    navigation: XmlRecord,
+    name: string,
+    externalNodes: ReadonlyArray<XmlRecord>
+): ReadonlyArray<XmlRecord> {
+    const elements = asArray(navigation.ReferentialConstraint);
+    if (elements.length > 0) {
+        return elements;
+    }
+    const annotation = [...asArray(navigation.Annotation), ...externalNodes].find(
+        ({ Term }) =>
+            typeof Term === 'string' && Term.toLowerCase().endsWith(VOCABULARY_TERM_SUFFIX.referentialConstraint)
+    );
+    const constraints = asArray(isRecord(annotation?.Collection) ? annotation.Collection.Record : undefined).map(
+        (record) => {
+            const path = (end: string): unknown =>
+                asArray(record.PropertyValue).find(({ Property }) => Property === end)?.PropertyPath;
+            const referenced = path('ReferencedProperty');
+            return {
+                Property: path('Property'),
+                ReferencedProperty:
+                    typeof referenced === 'string' && referenced.startsWith(`${name}/`)
+                        ? referenced.slice(name.length + 1)
+                        : referenced
+            };
+        }
+    );
+    const isOwnProperty = (path: unknown): boolean => typeof path === 'string' && path !== '' && !path.includes('/');
+    return constraints.every(
+        ({ Property, ReferencedProperty }) => isOwnProperty(Property) && isOwnProperty(ReferencedProperty)
+    )
+        ? constraints
+        : [];
+}
+
+/**
  * The relationship of one navigation: from its own or its association's referential constraint, else inferred.
  *
  * @param source - The navigation and its entity set.
@@ -1735,12 +1858,11 @@ function navigationRelationship(
         entitiesBySet: ReadonlyMap<string, SchemaEntity>;
     }
 ): NavigationRelationship | undefined {
-    const { navigation } = source;
+    const { navigation, constraints } = source;
     const { associations, entitiesBySet } = indexes;
     const { entitySetByType, entitySets } = collection;
-    const v4Constraints = asArray(navigation.ReferentialConstraint);
-    if (v4Constraints.length > 0) {
-        const constrained = constrainedNavigationRelationship(source, v4Constraints, entitySetByType);
+    if (constraints.length > 0) {
+        const constrained = constrainedNavigationRelationship(source, entitySetByType);
         return constrained ? { relationship: constrained, fromTarget: false } : undefined;
     }
     if (typeof navigation.Relationship === 'string') {
@@ -1779,7 +1901,7 @@ function entitySetNavigationRelationships(
 ): NavigationRelationship[] {
     const { entitySet, entitySetName, qualifiedType } = declared;
     const hierarchy = entityTypeHierarchy(context.entityTypes, qualifiedType);
-    const sourceTypes = typeof hierarchy === 'string' ? [] : hierarchy.map(({ entityType }) => entityType);
+    const sourceTypes = typeof hierarchy === 'string' ? [] : hierarchy;
     const bindings = new Map(
         asArray(entitySet.NavigationPropertyBinding).map((binding) => [
             requiredString(binding.Path, 'navigation binding path').split('/')[0],
@@ -1788,13 +1910,22 @@ function entitySetNavigationRelationships(
     );
     // Navigations to contained entities are left out: a contained row lives in its container's row.
     const navigations = sourceTypes
-        .flatMap((sourceType) => asArray(sourceType.NavigationProperty))
-        .filter(({ Name }) => !collection.containedNavigations.has(`${entitySetName}/${String(Name)}`));
+        .flatMap(({ entityType, qualifiedType: declaringType }) =>
+            asArray(entityType.NavigationProperty).map((navigation) => ({ navigation, declaringType }))
+        )
+        .filter(
+            ({ navigation }) => !collection.containedNavigations.has(`${entitySetName}/${String(navigation.Name)}`)
+        );
     const resolved: NavigationRelationship[] = [];
-    for (const navigation of navigations) {
+    for (const { navigation, declaringType } of navigations) {
         const name = requiredString(navigation.Name, 'navigation property name');
         const target = associationTarget(navigation, indexes.associations);
-        const source = navigationSource(navigation, name, target, entitySetName, bindings);
+        const constraints = navigationConstraints(
+            navigation,
+            name,
+            context.externalAnnotationNodes.get(`${declaringType}/${name}`) ?? []
+        );
+        const source = navigationSource({ navigation, name, constraints }, target, entitySetName, bindings);
         const relationship = navigationRelationship(source, target, context, collection, indexes);
         if (relationship) {
             resolved.push(relationship);
@@ -1806,26 +1937,24 @@ function entitySetNavigationRelationships(
 /**
  * Describe a navigation property for resolving its relationship.
  *
- * @param navigation - The navigation property node.
- * @param name - The navigation property's name.
+ * @param declared - The navigation property node with its name and referential constraints.
  * @param target - The association end it navigates to, for OData V2.
  * @param entitySetName - The entity set the navigation starts from.
  * @param bindings - The entity set's navigation bindings, by navigation name.
  * @returns The navigation source.
  */
 function navigationSource(
-    navigation: XmlRecord,
-    name: string,
+    declared: Pick<NavigationSource, 'navigation' | 'name' | 'constraints'>,
     target: ReturnType<typeof associationTarget>,
     entitySetName: string,
     bindings: ReadonlyMap<string, string>
 ): NavigationSource {
+    const { navigation } = declared;
     const targetCardinality = target
         ? associationTargetCardinality(target.targetEnd?.Multiplicity)
         : navigationTargetCardinality(navigation);
     return {
-        navigation,
-        name,
+        ...declared,
         entitySetName,
         bindings,
         navigationDetails: {
@@ -2013,18 +2142,29 @@ export function parseEdmx(content: string): SchemaGraph {
     const types = indexSchemaTypes(schemas);
     const externalAnnotationNodes = collectExternalAnnotations(schemas, types.namespaceAliases);
     const complexTypes = parseComplexTypes(schemas, types, externalAnnotationNodes);
+    const entityTypes = indexEntityTypes(schemas);
     const context: EdmxParseContext = {
         schemas,
         structuredTypes: types.structuredTypes,
         enumMembers: types.enumMembers,
         externalAnnotationNodes,
         typeAnnotationNodes: collectTypeAnnotations(schemas, types.namespaceAliases),
-        entityTypes: indexEntityTypes(schemas),
-        namespaceAliases: types.namespaceAliases
+        entityTypes,
+        namespaceAliases: types.namespaceAliases,
+        controls: readControls({
+            schemas,
+            canonicalName: (name) => canonicalQualifiedType(name, types.namespaceAliases),
+            hierarchy: (qualifiedType) => {
+                const hierarchy = entityTypeHierarchy(entityTypes, qualifiedType);
+                return typeof hierarchy === 'string' ? [] : hierarchy;
+            }
+        })
     };
     const collection = collectEntitySets(context);
     const { entities, skippedEntitySets } = collection;
     const relationships = collectRelationships(context, collection);
+    const codeLists = externalCodeLists(schemas);
+    const parentLists = parentValueLists(externalAnnotationNodes, types.namespaceAliases);
     const sortedEntities = withAnnotationVocabularies(
         entities.toSorted((left, right) => compareCodePoints(left.entitySetName, right.entitySetName)),
         new Map([...referencedNamespaces, ...types.namespaceAliases])
@@ -2046,6 +2186,8 @@ export function parseEdmx(content: string): SchemaGraph {
                   )
               }
             : {}),
+        ...(codeLists.length > 0 ? { externalCodeLists: codeLists } : {}),
+        ...(parentLists.length > 0 ? { parentValueLists: parentLists } : {}),
         ...(collection.omittedContainmentPaths > 0
             ? { omittedContainmentPaths: collection.omittedContainmentPaths }
             : {})

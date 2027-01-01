@@ -11,10 +11,14 @@ import { propertyValueIsValid } from './constraints.js';
 import { identifierTokens } from '../naming.js';
 import { freezeRows } from './rows.js';
 import { coherenceFixedNames } from './key-identity.js';
-import { utcMilliseconds } from '../spec/odata.js';
+import { instantJson, utcMilliseconds } from '../spec/odata.js';
 import { sha256Uint32 } from '../hash.js';
 import { lazy } from '../lazy.js';
 import { cellText } from '../guards.js';
+import type { DateWindow } from '../date-window.js';
+import { CALENDAR_DATE_FORM, CALENDAR_YEAR_FORM, periodText } from '../spec/calendar-periods.js';
+import { stringFacets } from '../spec/facets.js';
+import type { DrawValue } from './code-texts.js';
 
 export interface TemporalConstraint {
     resource: string;
@@ -401,8 +405,7 @@ function eventApart(
     }
     const uniform = (Math.floor(hash / unchangedOneIn) % 1_000_000) / 1_000_000;
     const days = direction * Math.min(maximumGapDays, 1 + Math.floor(-Math.log(1 - uniform) * meanGapDays));
-    const apart = new Date(time + days * MILLISECONDS_PER_DAY + minutes * 60_000).toISOString();
-    return property.primitiveType === 'date' ? apart.slice(0, 10) : apart;
+    return instantJson(property, new Date(time + days * MILLISECONDS_PER_DAY + minutes * 60_000));
 }
 
 /**
@@ -446,8 +449,8 @@ function mayShareInstant(constraint: PlannedConstraint, after: SchemaProperty): 
 }
 
 /**
- * Move the later event of an ordered pair past the earlier one where generation wrote both at the same instant. A field
- * that holds a part of a timestamp's event takes that part in the end ({@link alignEventParts}), so the timestamp moves.
+ * Move the later event of an ordered pair past the earlier one where generation wrote both at the same instant, or the
+ * earlier one before the later one where that one is fixed. A field that holds a part of a timestamp's event takes that part in the end ({@link alignEventParts}), so the timestamp moves.
  *
  * @param entity the entity
  * @param rows the entity's rows; written in place
@@ -464,10 +467,10 @@ function spreadLaterEvents(
 ): void {
     const before = entity.properties.find(({ name }) => name === constraint.before);
     const after = entity.properties.find(({ name }) => name === constraint.after);
-    if (!before || !after || fixed(after)) {
+    if (!before || !after || (fixed(after) && (fixed(before) || parts.has(before)))) {
         return;
     }
-    const timestamp = parts.get(after);
+    const timestamp = fixed(after) ? undefined : parts.get(after);
     rows.forEach((row, rowIndex) => {
         if (timestamp) {
             writeEventPart(row, timestamp, after);
@@ -479,22 +482,24 @@ function spreadLaterEvents(
             return;
         }
         const movable = timestamp && !fixed(timestamp) && instantOf(row[timestamp.name]) !== undefined;
-        const [from, moved] = movable ? [timestamp, timestamp] : [before, after];
-        const later = eventApart(
+        const pair = fixed(after) ? [after, before] : [before, after];
+        const [from, moved] = movable ? [timestamp, timestamp] : pair;
+        const apart = eventApart(
             row[from.name],
             moved,
-            sha256Uint32(`${constraint.resource}:${after.name}:${rowIndex}:${cellText(row[before.name])}`),
-            mayShareInstant(constraint, after)
+            sha256Uint32(`${constraint.resource}:${after.name}:${rowIndex}:${drawText(row[before.name])}`),
+            mayShareInstant(constraint, after),
+            moved === before ? -1 : 1
         );
-        if (later !== undefined && propertyValueIsValid(moved, later)) {
-            row[moved.name] = later;
+        if (apart !== undefined && propertyValueIsValid(moved, apart)) {
+            row[moved.name] = apart;
         }
     });
 }
 
 /**
  * Move a temporal field later than an earlier-declared field of the same type that holds the same instant and that no
- * ordered pair relates to it. CSN elements arrive sorted by name, so there the declaration order carries no meaning.
+ * ordered pair relates to it; where the later-declared field is fixed, the other one moves earlier. CSN elements arrive sorted by name, so there the declaration order carries no meaning.
  * A field that holds a part of a timestamp's event takes that part later ({@link alignEventParts}), so the other
  * field of the twin moves instead.
  *
@@ -526,19 +531,24 @@ function spreadDeclaredEvents(
                         row[earlier.name] != null &&
                         comparable(row[earlier.name], earlier) === comparable(row[field.name], field)
                 );
-            const [anchor, moved] = parts.has(field) ? [field, twin] : [twin, field];
-            if (!twin || !anchor || !moved || !movable(moved)) {
+            if (!twin) {
+                return;
+            }
+            const laterMoves = !parts.has(field) && movable(field);
+            const [anchor, moved] = laterMoves ? [twin, field] : [field, twin];
+            if (!movable(moved)) {
                 return;
             }
             // Two business events of a row may fall on one day, but not at one time.
-            const later = eventApart(
+            const apart = eventApart(
                 row[anchor.name],
                 moved,
-                sha256Uint32(`${entity.entitySetName}:${moved.name}:${rowIndex}:${cellText(row[anchor.name])}`),
-                moved.primitiveType === 'date'
+                sha256Uint32(`${entity.entitySetName}:${moved.name}:${rowIndex}:${drawText(row[anchor.name])}`),
+                moved.primitiveType === 'date',
+                fixed(anchor) ? -1 : 1
             );
-            if (later !== undefined && propertyValueIsValid(moved, later)) {
-                row[moved.name] = later;
+            if (apart !== undefined && propertyValueIsValid(moved, apart)) {
+                row[moved.name] = apart;
             }
         });
     });
@@ -622,8 +632,7 @@ function writeEventPart(row: Record<string, JsonValue>, timestamp: SchemaPropert
         return;
     }
     const instant = new Date(time);
-    const value =
-        part.primitiveType === 'date' ? instant.toISOString().slice(0, 10) : timeLike(row[part.name], instant);
+    const value = part.primitiveType === 'date' ? instantJson(part, instant) : timeLike(row[part.name], instant);
     if (propertyValueIsValid(part, value)) {
         row[part.name] = value;
     }
@@ -653,6 +662,18 @@ function timeLike(current: JsonValue | undefined, instant: Date): string {
 function instantOf(value: JsonValue | undefined): number | undefined {
     const time = typeof value === 'string' ? utcMilliseconds(value) : Number.NaN;
     return Number.isNaN(time) ? undefined : time;
+}
+
+/**
+ * The text a date, timestamp or time gives to a random draw: one text per instant, so the fractional digits a field
+ * declares do not change what is drawn from it.
+ *
+ * @param value the value
+ * @returns the text
+ */
+function drawText(value: JsonValue | undefined): string {
+    const time = typeof value === 'string' && value.includes('T') ? instantOf(value) : undefined;
+    return time === undefined ? cellText(value) : new Date(time).toISOString();
 }
 
 /**
@@ -777,7 +798,7 @@ function followParent(
                 parentValue,
                 childCreated,
                 sha256Uint32(`${child.entitySetName}:${childCreated.name}:${rowIndex}:parent`)
-            ) ?? sameInstant(parentAt, childCreated);
+            ) ?? instantJson(childCreated, new Date(parentAt));
         const laterAt = instantOf(later);
         if (laterAt !== undefined && propertyValueIsValid(childCreated, later)) {
             shiftTimeline(row, events, laterAt - childAt);
@@ -853,23 +874,133 @@ function shiftTimeline(row: Record<string, JsonValue>, fields: ReadonlyArray<Sch
         const time = instantOf(row[field.name]);
         const shift =
             field.primitiveType === 'date' ? Math.ceil(offset / MILLISECONDS_PER_DAY) * MILLISECONDS_PER_DAY : offset;
-        const value = time === undefined ? undefined : sameInstant(time + shift, field);
+        const value = time === undefined ? undefined : instantJson(field, new Date(time + shift));
         if (value !== undefined && propertyValueIsValid(field, value)) {
             row[field.name] = value;
         }
     }
 }
 
+/** What moving the dates of rows to a date they were given reads. */
+export interface ListedDateAlignment {
+    graph: SchemaGraph;
+    /** The rows with the values of the lists. */
+    resources: Readonly<Record<string, readonly MockDataRow[]>>;
+    /** The fields a value list wrote, by entity set. */
+    listedProperties: ReadonlyMap<string, ReadonlySet<string>>;
+    /** The value a row was drawn with, before a value list or a reference wrote into it. */
+    drawnValueOf: DrawValue;
+    /** Whether a field of an entity set may not be written. */
+    isFixed: (entity: SchemaEntity, property: SchemaProperty) => boolean;
+    /** Whether a field holds a year. */
+    isYear: (entity: SchemaEntity, property: SchemaProperty) => boolean;
+    dateWindow: DateWindow;
+}
+
+/** The fields of an entity that a given date concerns. */
+interface ListedDateFields {
+    /** The dates that may not move, such as those a value list or a reference to another row gives. */
+    given: ReadonlyArray<SchemaProperty>;
+    /** The dates that may follow one of them. */
+    free: ReadonlyArray<SchemaProperty>;
+    /** The periods and years that may follow, with their forms. */
+    periods: ReadonlyArray<Readonly<{ property: SchemaProperty; form: string }>>;
+}
+
 /**
- * An instant in the form of a date or timestamp field.
+ * The fields of an entity that a given date concerns.
  *
- * @param time milliseconds since the epoch
- * @param property the field
- * @returns the value
+ * @param input what moving the dates reads
+ * @param entity the entity
+ * @returns the fields, or undefined when no given date has a field beside it that may follow
  */
-function sameInstant(time: number, property: SchemaProperty): string {
-    const iso = new Date(time).toISOString();
-    return property.primitiveType === 'date' ? iso.slice(0, 10) : iso;
+function listedDateFields(input: ListedDateAlignment, entity: SchemaEntity): ListedDateFields | undefined {
+    const written = input.listedProperties.get(entity.entitySetName);
+    const isFree = (property: SchemaProperty): boolean =>
+        !written?.has(property.name) && !input.isFixed(entity, property);
+    const dates = entity.properties.filter(
+        ({ primitiveType }) => TEMPORAL_TYPES.has(primitiveType) && primitiveType !== 'time'
+    );
+    // Whichever step gave a date that may not move, the others follow it.
+    const given = dates.filter((property) => !isFree(property));
+    const free = dates.filter(isFree);
+    const periods = entity.properties.filter(isFree).flatMap((property) => {
+        const form = stringFacets(property).period ?? (input.isYear(entity, property) ? CALENDAR_YEAR_FORM : undefined);
+        return form === undefined || form === CALENDAR_DATE_FORM ? [] : [{ property, form }];
+    });
+    return given.length > 0 && free.length + periods.length > 0 ? { given, free, periods } : undefined;
+}
+
+/**
+ * Move the dates of one row by the distance between a date it was given and the date it was drawn with, so the
+ * row keeps its order and gaps. The first given date that differs decides. Two dates stay as they are: one drawn
+ * farther from the given one than two events of a row lie apart, which was drawn on its own, and every date beside a
+ * given one outside the calendar window, which is no event of the row but an open end such as 9999-12-31. A period or
+ * year that named one of the moved dates names it after the move.
+ *
+ * @param source the row
+ * @param fields the fields the given date concerns
+ * @param drawnAt the instant a given field was drawn with
+ * @param dateWindow the calendar window dates are drawn in
+ * @returns the row; the same one when nothing moves
+ */
+function followListedDate(
+    source: MockDataRow,
+    fields: ListedDateFields,
+    drawnAt: (property: SchemaProperty) => number | undefined,
+    dateWindow: DateWindow
+): MockDataRow {
+    const moved = fields.given
+        .map((property) => ({ from: drawnAt(property) ?? NaN, to: instantOf(source[property.name]) ?? NaN }))
+        .find(({ from, to }) => to !== from && Math.abs(to - from) <= dateWindow.days * MILLISECONDS_PER_DAY);
+    if (!moved) {
+        return source;
+    }
+    const row = { ...source };
+    const reach = semanticRules().temporalSpread.maximumGapDays * MILLISECONDS_PER_DAY;
+    const events = fields.free.filter(({ name }) => Math.abs((instantOf(source[name]) ?? NaN) - moved.from) <= reach);
+    shiftTimeline(row, events, moved.to - moved.from);
+    const instants = [
+        moved,
+        ...events.map(({ name }) => ({ from: instantOf(source[name]) ?? NaN, to: instantOf(row[name]) ?? NaN }))
+    ];
+    for (const { property, form } of fields.periods) {
+        const named = instants.find(({ from }) => periodText(form, new Date(from)) === String(source[property.name]));
+        if (named) {
+            const period = periodText(form, new Date(named.to));
+            row[property.name] = property.primitiveType === 'string' ? period : Number(period);
+        }
+    }
+    return row;
+}
+
+/**
+ * Let the dates of a row follow a date it was given after it was drawn: by a value list, by a reference to another row,
+ * or because the field identifies the row or is read by other rows. A row is drawn around one date; a given date has
+ * another, so the row's other dates move with it instead of staying years away.
+ *
+ * @param input the rows, the fields value lists wrote and what is fixed
+ * @returns the rows by entity set
+ */
+export function followListedDates(input: ListedDateAlignment): Readonly<Record<string, readonly MockDataRow[]>> {
+    const output: Record<string, readonly MockDataRow[]> = { ...input.resources };
+    for (const entity of input.graph.entities) {
+        const { entitySetName } = entity;
+        const rows = input.resources[entitySetName];
+        const fields = listedDateFields(input, entity);
+        // A set outside the request has no rows and gets no entry.
+        if (rows && fields) {
+            output[entitySetName] = rows.map((row, index) =>
+                followListedDate(
+                    row,
+                    fields,
+                    (property) => instantOf(input.drawnValueOf(entitySetName, property, index)),
+                    input.dateWindow
+                )
+            );
+        }
+    }
+    return output;
 }
 
 /**
@@ -936,7 +1067,7 @@ function repairRowOrder(
         return false;
     }
     const beside = (value: JsonValue, moved: SchemaProperty, direction: 1 | -1): JsonValue => {
-        const hash = sha256Uint32(`${gap?.cell}:${moved.name}:${cellText(value)}`);
+        const hash = sha256Uint32(`${gap?.cell}:${moved.name}:${drawText(value)}`);
         const apart = gap && eventApart(value, moved, hash, gap.mayStay, direction);
         return apart !== undefined && propertyValueIsValid(moved, apart) ? apart : value;
     };

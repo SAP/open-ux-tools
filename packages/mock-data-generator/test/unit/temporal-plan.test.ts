@@ -34,6 +34,28 @@ function graphFor(labels: readonly string[]): SchemaGraph {
 }
 
 describe('service-wide temporal constraints', () => {
+    test.each([
+        ['ordered', ['Start Date', 'End Date'], ['StartDate', 'EndDate']],
+        ['unordered', ['First', 'Second'], ['Qa', 'Qb']]
+    ])('moves the free one of two %s dates before a fixed later one on the same day', (_kind, labels, names) => {
+        // Given rows whose later date a value list fixed, and whose earlier date starts on it
+        const graph = graphFor(labels);
+        names.forEach((name, index) => (graph.entities[0].properties[index].name = name));
+        const [first, last] = names;
+        const rows = Array.from({ length: 20 }, () => ({ [first]: '2023-03-01', [last]: '2023-03-01' }));
+        // When the timeline is reconciled
+        const { Records } = reconcileTemporalPlan(
+            graph,
+            { Records: rows },
+            new Map([['Records', new Set([last])]]),
+            []
+        );
+        // Then the fixed date stays, and the free one is earlier in most rows and later in none
+        expect(Records.every((row) => row[last] === '2023-03-01')).toBe(true);
+        expect(Records.every((row) => String(row[first]) <= '2023-03-01')).toBe(true);
+        expect(Records.filter((row) => row[first] !== row[last]).length).toBeGreaterThan(10);
+    });
+
     test('never rewrites generated temporal keys when inferred coherence is enabled', () => {
         const graph = graphFor(['Start Date', 'End Date']);
         graph.entities[0].properties[0].name = 'StartDate';

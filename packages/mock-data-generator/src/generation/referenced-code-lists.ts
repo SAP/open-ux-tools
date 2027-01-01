@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
-import { edmxExternalCodeLists, parseEdmx, type EdmxCodeListReference } from '../schema/edmx.js';
-import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import { edmxServiceReferences, parseEdmx } from '../schema/edmx.js';
+import type { SchemaCodeListReference, SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
 import type {
     JsonValue,
     MockDataGeneratorDiagnostic,
@@ -14,6 +14,8 @@ import { MockGenError } from '../errors.js';
 import { assertMetadataInputWithinLimit } from '../metadata-limit.js';
 import { compareCodePoints } from '../ordering.js';
 import { SAP_V2_SEMANTICS_CURRENCY_CODE, SAP_V2_TERM, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
+import { valueHelpMetadataFile } from '../schema/value-help-services.js';
+import { gatewayCodeListMetadata } from '../spec/gateway-code-lists.js';
 import { displayName } from './code-list-metadata.js';
 import { currencyFractionDigits } from './coherence.js';
 import { propertyValueIsValid } from './constraints.js';
@@ -63,27 +65,27 @@ export function referencedServiceFolder(serviceUrlPath: string, url: string): st
 }
 
 /**
- * The code lists the requested service declares in other services, each with the folder it is served from.
+ * The code lists a service declares in other services, each with the folder it is served from.
  *
- * @param request - the requested service's metadata and identity
- * @returns code-list references with their folders; none for CSN, a folder that is not a plain relative path or an
- *   entity set that is not an OData identifier
+ * @param declared - the code lists the service declares
+ * @param servicePath - the path of the service
+ * @returns code-list references with their folders; none for a folder that is not a plain relative path or an entity set
+ *   that is not an OData identifier
  */
-function externalCodeLists(
-    request: Pick<MockDataServiceRequest, 'metadata' | 'service'>
-): Array<EdmxCodeListReference & { folder: string }> {
-    if (request.metadata.format !== 'edmx') {
-        return [];
-    }
-    return edmxExternalCodeLists(request.metadata.content).flatMap((reference) => {
-        const folder = reference.url ? referencedServiceFolder(request.service.urlPath, reference.url) : undefined;
+function servedCodeLists(
+    declared: ReadonlyArray<SchemaCodeListReference>,
+    servicePath: string
+): Array<SchemaCodeListReference & { folder: string }> {
+    return declared.flatMap((reference) => {
+        const folder = reference.url ? referencedServiceFolder(servicePath, reference.url) : undefined;
         return folder && ENTITY_SET_NAME.test(reference.collectionPath) ? [{ ...reference, folder }] : [];
     });
 }
 
 /**
  * The referenced services a host should read and pass as `referencedServices`: for each folder, relative to the
- * folder of the requested service's metadata, the entity sets whose data files the generator completes.
+ * folder of the requested service's metadata, the code lists whose data files the generator completes, and the metadata
+ * files of the value helps the service's fields read (`Common.ValueListReferences`).
  *
  * @param request - the requested service's metadata and identity
  * @returns one descriptor per folder, in declaration order
@@ -97,16 +99,35 @@ export function describeReferencedServices(
     request: Pick<MockDataServiceRequest, 'metadata' | 'service'>
 ): ReadonlyArray<MockDataReferencedServiceDescriptor> {
     assertMetadataInputWithinLimit(request.metadata);
-    const byFolder = new Map<string, string[]>();
-    for (const { folder, collectionPath } of externalCodeLists(request)) {
-        const entitySets = byFolder.get(folder) ?? [];
-        if (!entitySets.includes(collectionPath)) {
-            entitySets.push(collectionPath);
+    const { format, content } = request.metadata;
+    const { codeLists, valueLists } =
+        format === 'edmx' ? edmxServiceReferences(content) : { codeLists: [], valueLists: [] };
+    const byFolder = new Map<string, { entitySets: Set<string>; metadataFiles: Set<string> }>();
+    const describe = (folder: string): { entitySets: Set<string>; metadataFiles: Set<string> } => {
+        const known = byFolder.get(folder) ?? { entitySets: new Set<string>(), metadataFiles: new Set<string>() };
+        byFolder.set(folder, known);
+        return known;
+    };
+    for (const { folder, collectionPath } of servedCodeLists(codeLists, request.service.urlPath)) {
+        describe(folder).entitySets.add(collectionPath);
+    }
+    for (const reference of valueLists) {
+        const file = valueHelpMetadataFile(reference);
+        for (const url of file.split('/').every((part) => FOLDER_SEGMENT.test(part)) ? reference.urls : []) {
+            const folder = referencedServiceFolder(request.service.urlPath, url);
+            if (folder) {
+                describe(folder).metadataFiles.add(file);
+            }
         }
-        byFolder.set(folder, entitySets);
     }
     return Object.freeze(
-        [...byFolder].map(([folder, entitySets]) => Object.freeze({ folder, entitySets: Object.freeze(entitySets) }))
+        [...byFolder].map(([folder, { entitySets, metadataFiles }]) =>
+            Object.freeze({
+                folder,
+                entitySets: Object.freeze([...entitySets]),
+                metadataFiles: Object.freeze([...metadataFiles])
+            })
+        )
     );
 }
 
@@ -175,8 +196,8 @@ function measureCodeFields(
 function codeUsage(
     graph: SchemaGraph,
     rows: Readonly<Record<string, ReadonlyArray<MockDataRow>>>
-): Record<EdmxCodeListReference['kind'], CodeUsage> {
-    const usage: Record<EdmxCodeListReference['kind'], CodeUsage> = { currency: new Map(), unit: new Map() };
+): Record<SchemaCodeListReference['kind'], CodeUsage> {
+    const usage: Record<SchemaCodeListReference['kind'], CodeUsage> = { currency: new Map(), unit: new Map() };
     const record = (codes: CodeUsage, code: JsonValue | undefined, digits: number): void => {
         if (typeof code === 'string' && code.trim() !== '') {
             codes.set(code, Math.max(codes.get(code) ?? 0, digits));
@@ -222,7 +243,7 @@ function fit(value: string, property: SchemaProperty): string {
  * @param locale - locale of the names
  * @returns name and scale
  */
-function codeFacts(kind: EdmxCodeListReference['kind'], code: string, dataDigits: number, locale: string): CodeFacts {
+function codeFacts(kind: SchemaCodeListReference['kind'], code: string, dataDigits: number, locale: string): CodeFacts {
     if (kind === 'currency' && Intl.supportedValuesOf('currency').includes(code)) {
         return {
             name: displayName(locale, 'currency', code) ?? code,
@@ -315,7 +336,7 @@ function codeListRow(
  * @throws {MockGenError} when the metadata exceeds the input limit
  */
 function referencedEntities(service: MockDataReferencedService): ReadonlyArray<SchemaEntity> | undefined {
-    if (service.metadata.format !== 'edmx') {
+    if (service.metadata?.format !== 'edmx') {
         return undefined;
     }
     assertMetadataInputWithinLimit(service.metadata);
@@ -341,7 +362,7 @@ function referencedEntities(service: MockDataReferencedService): ReadonlyArray<S
  * @returns the complete rows, or undefined when no row was added
  */
 function completeCodeList(
-    reference: EdmxCodeListReference & { folder: string },
+    reference: SchemaCodeListReference & { folder: string },
     service: MockDataReferencedService,
     codes: CodeUsage,
     locale: string,
@@ -385,7 +406,8 @@ function completeCodeList(
  * Completes the code lists the requested service declares in other services (`CodeList.CurrencyCodes`,
  * `CodeList.UnitsOfMeasure`) with every currency and unit code its rows use. UI5 shows no amount or quantity
  * whose code its code list lacks, and the mockserver serves a referenced code list only from local data files.
- * A declared code list whose service the host did not pass is reported, not skipped silently.
+ * A declared code list whose service the host did not pass is reported, not skipped silently; for one it passed without
+ * metadata the metadata comes with the rows.
  *
  * @param request - the generation request, with the referenced services the host stores locally
  * @param graph - schema graph of the requested service
@@ -401,7 +423,7 @@ export function completeReferencedCodeLists(
     diagnostics: MockDataGeneratorDiagnostic[],
     locale = 'en'
 ): ReadonlyArray<MockDataReferencedResource> {
-    const references = externalCodeLists(request);
+    const references = servedCodeLists(graph.externalCodeLists ?? [], request.service.urlPath);
     if (references.length === 0) {
         return [];
     }
@@ -412,8 +434,8 @@ export function completeReferencedCodeLists(
         if (codes.size === 0) {
             continue;
         }
-        const service = request.referencedServices?.find(({ folder }) => folder === reference.folder);
-        if (!service) {
+        const stored = request.referencedServices?.find(({ folder }) => folder === reference.folder);
+        if (!stored) {
             pushUniqueDiagnostic(diagnostics, {
                 code: 'REFERENCED_SERVICE_UNAVAILABLE',
                 severity: 'warning',
@@ -423,10 +445,21 @@ export function completeReferencedCodeLists(
             });
             continue;
         }
+        const metadata = stored.metadata
+            ? undefined
+            : gatewayCodeListMetadata(references.filter(({ folder }) => folder === reference.folder));
+        const service: MockDataReferencedService = metadata
+            ? { ...stored, metadata: { format: 'edmx', content: metadata } }
+            : stored;
         const completed = completeCodeList(reference, service, codes, locale, diagnostics);
         if (completed) {
             resources.push(
-                Object.freeze({ folder: reference.folder, entitySet: reference.collectionPath, rows: completed })
+                Object.freeze({
+                    folder: reference.folder,
+                    entitySet: reference.collectionPath,
+                    rows: completed,
+                    ...(metadata ? { metadata } : {})
+                })
             );
         }
     }

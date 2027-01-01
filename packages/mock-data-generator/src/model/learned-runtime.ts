@@ -7,7 +7,8 @@ import type {
     SftGenerator
 } from '../types.js';
 import { createCausalOnnxBackend, createCausalOnnxSession } from './causal-onnx-session.js';
-import { parseConceptHead, type ConceptHead } from './concept-head.js';
+import { parseConceptHead, type ConceptHead, type ConceptHeadContract } from './concept-head.js';
+import { parseTextTypeHead, type TextTypeHead } from './text-type-head.js';
 import type { ConceptValueBank } from '../semantics/bank-store.js';
 import { createCausalTextGenerator } from './causal-text-runtime.js';
 import {
@@ -266,33 +267,43 @@ async function readRelevanceHead(
     return head;
 }
 
+/** The parser of a head whose labels name value banks. */
+type BankHeadParser<Head> = (
+    value: unknown,
+    contract: ConceptHeadContract,
+    bankFor: (id: string) => ConceptValueBank | undefined
+) => Head;
+
 /**
- * Read the optional concept prototype head (head B); when declared it must load, with values from the contract's
- * value-bank store.
+ * Read an optional head whose labels name banks of the contract's value-bank store; when declared it must load.
  *
  * @param component the classifier component
  * @param files the component's verified files by role
  * @param head the validated classifier head
  * @param contract the classifier contract, with the value-bank lookup
- * @returns the concept head, or undefined when the component declares none
+ * @param role the file role of the head to read
+ * @param parse the head's parser
+ * @returns the head, or undefined when the component declares none
  */
-async function readConceptHead(
+async function readBankHead<Head extends ConceptHead | TextTypeHead>(
     component: PackagedModelComponent,
     files: ReadonlyMap<string, string>,
     head: EmbeddingClassifierHead,
-    contract: EmbeddingSemanticClassifierContract
-): Promise<ConceptHead | undefined> {
-    const conceptDeclared = component.files.some(({ role }) => role === 'concept-head');
-    const conceptFile = files.get('concept-head');
-    if (conceptDeclared && !conceptFile) {
-        throw new TypeError('The declared concept prototype head is missing from verified artifacts');
+    contract: EmbeddingSemanticClassifierContract,
+    role: 'concept-head' | 'text-type-head',
+    parse: BankHeadParser<Head>
+): Promise<Head | undefined> {
+    const declared = component.files.some((file) => file.role === role);
+    const path = files.get(role);
+    if (declared && !path) {
+        throw new TypeError(`The declared ${role} is missing from verified artifacts`);
     }
-    if (conceptFile && !contract.conceptBank) {
-        throw new TypeError('The concept prototype head requires the value-bank store');
+    if (path && !contract.conceptBank) {
+        throw new TypeError(`The ${role} requires the value-bank store`);
     }
-    return conceptFile && contract.conceptBank
-        ? parseConceptHead(
-              JSON.parse(await readFile(conceptFile, 'utf8')),
+    return path && contract.conceptBank
+        ? parse(
+              JSON.parse(await readFile(path, 'utf8')),
               {
                   dim: head.dim,
                   encoderSha256: head.encoderSha256 ?? '',
@@ -322,7 +333,8 @@ async function loadClassifierComponent(
     const head: unknown = JSON.parse(await readFile(requiredFile(files, 'classifier-head'), 'utf8'));
     assertEmbeddingHead(head, contract);
     const relevanceHead = await readRelevanceHead(component, files, head.dim);
-    const conceptHead = await readConceptHead(component, files, head, contract);
+    const conceptHead = await readBankHead(component, files, head, contract, 'concept-head', parseConceptHead);
+    const textTypeHead = await readBankHead(component, files, head, contract, 'text-type-head', parseTextTypeHead);
     const backend = createOnnxBackend(await import(runtime.package), 'verified native runtime');
     const embedder = await createMiniLmTextEmbedder({
         modelPath: requiredFile(files, 'encoder'),
@@ -341,7 +353,8 @@ async function loadClassifierComponent(
                 head,
                 embedder,
                 ...contract,
-                ...(conceptHead ? { conceptHead } : {})
+                ...(conceptHead ? { conceptHead } : {}),
+                ...(textTypeHead ? { textTypeHead } : {})
             }),
             ...(relevanceHead
                 ? {

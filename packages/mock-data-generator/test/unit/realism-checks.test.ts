@@ -125,6 +125,94 @@ describe('realism checks', () => {
             // When the rows are checked, Then nothing fails
             expect(failing(graph, resources, REALISM_CHECK.sharedText)).toEqual([]);
         });
+
+        /** Two sets that name the records of a third one, in fields about different subjects. */
+        const describing = (toRecords: string): SchemaGraph => ({
+            ...graphOf(
+                entity('Sales', [property('Item', { links: { text: 'SoldThing' } }), property('SoldThing')]),
+                entity('Words', [
+                    property('Thing', {
+                        links: {
+                            text: 'Label',
+                            valueListCollection: 'Records',
+                            valueListMappings: [{ localProperty: 'Thing', valueListProperty: 'ID' }]
+                        }
+                    }),
+                    property('Label')
+                ]),
+                entity('Records', [property('ID', { isKey: true })]),
+                entity('Others', [property('ID', { isKey: true })])
+            ),
+            relationships: [
+                {
+                    name: 'toRecord',
+                    fromEntitySet: 'Sales',
+                    toEntitySet: toRecords,
+                    mappings: [{ sourceProperty: 'Item', targetProperty: 'ID' }]
+                }
+            ]
+        });
+        const names = ['Pressure Switch', 'Pallet Wrap', 'Control Cable'];
+
+        it('accepts the text of one record in two sets that refer to it', () => {
+            // Given a relationship and a value list that lead to the same record, whose code both rows hold
+            const resources = {
+                Sales: rowsOf(3, (index) => ({ Item: `P${index}`, SoldThing: names[index] })),
+                Words: rowsOf(3, (index) => ({ Thing: `P${index}`, Label: names[index] }))
+            };
+            // When the rows are checked, Then nothing fails
+            expect(failing(describing('Records'), resources, REALISM_CHECK.sharedText)).toEqual([]);
+        });
+
+        it.each([
+            ['the codes of the rows differ', 'Records', 'Q'],
+            ['equal codes belong to different records', 'Others', 'P']
+        ])('flags shared texts when %s', (_name, toRecords, prefix) => {
+            // Given the same texts beside codes that do not name the same record
+            const resources = {
+                Sales: rowsOf(3, (index) => ({ Item: `P${index}`, SoldThing: names[index] })),
+                Words: rowsOf(3, (index) => ({ Thing: `${prefix}${index}`, Label: names[index] }))
+            };
+            // When the rows are checked, Then both fields fail in every row
+            expect(failing(describing(toRecords), resources, REALISM_CHECK.sharedText)).toEqual([
+                'Sales.SoldThing:3',
+                'Words.Label:3'
+            ]);
+        });
+
+        it('flags a text that one of its rows gives to another record', () => {
+            // Given one text that a second row of the set gives to a different code
+            const resources = {
+                Sales: rowsOf(4, (index) => ({ Item: `P${index}`, SoldThing: names[index % 3] })),
+                Words: rowsOf(4, (index) => ({ Thing: `P${index}`, Label: names[index % 2] }))
+            };
+            // When the rows are checked, Then the repeats are found
+            expect(failing(describing('Records'), resources, REALISM_CHECK.sharedText)).not.toEqual([]);
+        });
+
+        it.each([
+            ['accepts', 'the same country', ['SE', 'NL', 'CA'], []],
+            ['flags', 'another country', ['NL', 'CA', 'SE'], ['Payer.Zip:3', 'Vendor.PostBox:3']]
+        ])('%s postal codes that repeat beside %s', (_verdict, _name, countries, expected) => {
+            // Given postal codes that two sets share
+            const graph = graphOf(
+                entity('Payer', [property('Country'), property('Zip')]),
+                entity('Vendor', [property('Country'), property('PostBox')])
+            );
+            const codes = ['111 20 AA', '1012 AB CC', 'M5H 2N2 DD'];
+            const resources = {
+                Payer: rowsOf(3, (index) => ({ Country: ['SE', 'NL', 'CA'][index], Zip: codes[index] })),
+                Vendor: rowsOf(3, (index) => ({ Country: countries[index], PostBox: codes[index] }))
+            };
+            const geography: GeographyReferences = {
+                regions: new Set(['SE', 'NL', 'CA']),
+                callingCodes: new Map(),
+                cityRegions: new Map(),
+                zoneRegions: new Map()
+            };
+            // When the rows are checked with the country codes known, Then only another country is a fault
+            expect(failing(graph, resources, REALISM_CHECK.sharedText, geography)).toEqual(expected);
+        });
     });
 
     describe('code texts', () => {

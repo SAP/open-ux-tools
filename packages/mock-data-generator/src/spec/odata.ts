@@ -1,4 +1,4 @@
-import type { PrimitiveType } from '../schema/graph.js';
+import type { PrimitiveType, SchemaProperty } from '../schema/graph.js';
 
 /**
  * OData protocol and SAP annotation names the generator reads. Each block names its specification.
@@ -49,8 +49,6 @@ export const SAP_V2_DISPLAY_FORMAT = Object.freeze({
 
 /** The V2 `sap:semantics` value that marks a currency code. */
 export const SAP_V2_SEMANTICS_CURRENCY_CODE = 'currency-code';
-/** The V2 `sap:semantics` value that marks a country code, compared in lower case. */
-export const SAP_V2_SEMANTICS_COUNTRY = 'country';
 
 /**
  * Lower-case qualified-name suffixes of the OData V4 vocabulary terms the generator reads:
@@ -67,8 +65,6 @@ export const VOCABULARY_TERM_SUFFIX = Object.freeze({
     unit: '.unit',
     /** `Common.IsCurrency`. */
     isCurrency: '.iscurrency',
-    /** `Common.IsCountry`. */
-    isCountry: '.iscountry',
     /** `Common.Text`. */
     text: '.text',
     /** `CodeList.ExternalCode`. */
@@ -77,6 +73,8 @@ export const VOCABULARY_TERM_SUFFIX = Object.freeze({
     semanticKey: '.semantickey',
     /** `Core.AlternateKeys`. */
     alternateKeys: '.alternatekeys',
+    /** `Common.ReferentialConstraint`. */
+    referentialConstraint: '.referentialconstraint',
     /** `Common.IsDigitSequence`. */
     isDigitSequence: '.isdigitsequence',
     /** `Common.IsUpperCase`. */
@@ -102,6 +100,41 @@ export const VOCABULARY_TERM_SUFFIX = Object.freeze({
     /** Currency path terms such as `Measures.ISOCurrency` addressed by their last segment. */
     currency: '.currency'
 } as const);
+
+/** `Common.FieldControlType/Optional`: the field is shown and may be edited. */
+const FIELD_CONTROL_OPTIONAL = 3;
+
+/**
+ * The terms, record properties and V2 attributes whose value decides whether a user interface offers an operation: an
+ * action or a create, update or delete. Each comes with the value that offers it; a path in one of them names the field
+ * of the row that holds the decision.
+ *
+ * @see https://github.com/oasis-tcs/odata-vocabularies/blob/main/vocabularies/Org.OData.Capabilities.V1.md
+ * @see https://github.com/SAP/odata-vocabularies/blob/main/docs/v2-annotations.md
+ */
+export const OPERATION_CONTROL_OFFER: ReadonlyMap<string, boolean> = new Map([
+    ['OperationAvailable', true],
+    ['Insertable', true],
+    ['Updatable', true],
+    ['Deletable', true],
+    ['CreateHidden', false],
+    ['UpdateHidden', false],
+    ['DeleteHidden', false],
+    ['creatable-path', true],
+    ['updatable-path', true],
+    ['deletable-path', true],
+    ['applicable-path', true]
+]);
+
+/**
+ * The terms whose value decides whether a user interface offers a field, each with the value that offers it.
+ *
+ * @see https://github.com/SAP/odata-vocabularies/blob/main/vocabularies/Common.md#FieldControl
+ */
+export const FIELD_CONTROL_OFFER: ReadonlyMap<string, boolean | number> = new Map<string, boolean | number>([
+    ['Hidden', false],
+    ['FieldControl', FIELD_CONTROL_OPTIONAL]
+]);
 
 /**
  * The generator's primitive type of each EDM primitive type it can write inline (OData CSDL XML 4.01 section 4.4,
@@ -187,6 +220,41 @@ export const EDM_V2_TIME = 'Edm.Time';
 export function utcMilliseconds(value: string): number {
     const zoneless = value.includes('T') && !/(?:Z|[+-]\d{2}:?\d{2})$/iu.test(value);
     return Date.parse(zoneless ? `${value}Z` : value);
+}
+
+/** The timestamp type of OData V4, which V2 also has. Without a declared precision it holds whole seconds. */
+const EDM_DATETIMEOFFSET = 'Edm.DateTimeOffset';
+
+/** How many fractional-second digits an instant is written with at most: a JavaScript date holds milliseconds. */
+const MILLISECOND_DIGITS = 3;
+
+/**
+ * An instant in the JSON form of a date or timestamp field: a date, or a timestamp with the fractional seconds the
+ * field declares. The default precision of `Edm.DateTimeOffset` is 0 (OData CSDL XML 4.01, section 7.2.3
+ * "Precision"), and CAP serves `cds.DateTime` that way; the UI5 V4 model rejects a fraction there and shows no value.
+ * OData V2 `Edm.DateTime` and CAP `cds.Timestamp` keep the milliseconds.
+ *
+ * @param property the date or timestamp field
+ * @param instant the instant
+ * @returns the value
+ * @example
+ * instantJson({ primitiveType: 'datetimeoffset', declaredType: 'Edm.DateTimeOffset' }, new Date(0)); // '1970-01-01T00:00:00Z'
+ */
+export function instantJson(
+    property: Pick<SchemaProperty, 'primitiveType' | 'declaredType' | 'precision'>,
+    instant: Date
+): string {
+    const iso = instant.toISOString();
+    if (property.primitiveType === 'date') {
+        return iso.slice(0, 10);
+    }
+    const capDateTime = property.declaredType === undefined && property.primitiveType === 'datetime';
+    if (property.declaredType !== EDM_DATETIMEOFFSET && !capDateTime) {
+        return iso;
+    }
+    const digits = Math.min(property.precision ?? 0, MILLISECOND_DIGITS);
+    const [seconds, fraction] = iso.slice(0, -1).split('.');
+    return digits === 0 ? `${seconds}Z` : `${seconds}.${fraction.slice(0, digits)}Z`;
 }
 
 /**

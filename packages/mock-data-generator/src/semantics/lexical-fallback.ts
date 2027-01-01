@@ -1,5 +1,6 @@
 import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
-import type { SemanticClassification } from '../types.js';
+import { valueLists } from '../schema/value-lists.js';
+import type { ConceptMatch, SemanticClassification } from '../types.js';
 import {
     isMeasuresUnitAnnotation,
     SAP_PROTOCOL_ENTITY_SET_PREFIX,
@@ -8,8 +9,13 @@ import {
     VOCABULARY_TERM_SUFFIX
 } from '../spec/odata.js';
 import { capCodeListField } from './cap-code-lists.js';
-import { semanticPropertyKey } from './classifier.js';
-import { routedRoleCompatibility, semanticRoleDefinition, semanticRoleIsStandardCode } from './role-registry.js';
+import { conceptDecision, semanticPropertyKey } from './classifier.js';
+import {
+    routedRoleCompatibility,
+    semanticRoleDefinition,
+    semanticRoleHasFormat,
+    semanticRoleIsStandardCode
+} from './role-registry.js';
 import { semanticRules, type WordLexicalRule } from './rule-store.js';
 import { identifierTokens } from '../naming.js';
 
@@ -306,21 +312,31 @@ function measuredBy(entity: SchemaGraph['entities'][number], property: SchemaPro
 }
 
 /**
- * Narrow a role declared by metadata to a more specific one the rule store allows, such as a generic unit to a length unit.
+ * Narrow a role declared by metadata to a more specific one the rule store allows, such as a generic unit to a length
+ * unit, or digits to the year they stand for. The classifier names it when it is sure, else the words of the field.
  *
  * @param property the field
  * @param explicitRole the role the metadata declares
+ * @param classifier the classifier's decision, when it classified the field
  * @returns the refined role, or the declared role when no allowed refinement applies
  */
-function refinedMetadataRole(property: SchemaProperty, explicitRole: string): string {
+function refinedMetadataRole(
+    property: SchemaProperty,
+    explicitRole: string,
+    classifier: SemanticClassification | undefined
+): string {
     if (explicitRole === 'unit_of_measure') {
         return specializedUnitRole(property) ?? explicitRole;
     }
-    const lexicalRefinement = preferredLexicalRole(property);
-    return lexicalRefinement !== undefined &&
-        semanticRules().rolePolicy.refinableTo.get(explicitRole)?.has(lexicalRefinement) === true
-        ? lexicalRefinement
-        : explicitRole;
+    const allowed = semanticRules().rolePolicy.refinableTo.get(explicitRole);
+    const isSure =
+        classifier !== undefined &&
+        classifier.confidence >= (classifier.routeThreshold ?? semanticRules().thresholds.route);
+    return (
+        [isSure ? classifier.role : undefined, preferredLexicalRole(property)].find(
+            (role) => role !== undefined && allowed?.has(role) === true
+        ) ?? explicitRole
+    );
 }
 
 /**
@@ -589,7 +605,17 @@ function classifierAgainstLexical(
  */
 function arbitrateCandidates(candidates: FieldCandidates): SemanticClassification {
     const { classifier, classifierCompatibility, classifierRole, lexicalRole, lexicalCompatibility } = candidates;
-    const { compatibleLexicalRole } = candidates;
+    const { compatibleLexicalRole, lexicalFallback } = candidates;
+    if (classifierRole && classifier?.confirmed) {
+        // The second head names kinds of values by their general role only, so a role of the same family that the
+        // field's own name says tells more: a dimension rather than a unit, a mobile phone rather than a phone.
+        const isRefined =
+            lexicalFallback !== undefined &&
+            semanticRoleDefinition(lexicalFallback)?.family === semanticRoleDefinition(classifierRole)?.family;
+        return isRefined
+            ? classifierAgainstLexical(candidates, classifier, classifierRole)
+            : acceptedClassification(classifierRole, 'classifier', classifier);
+    }
     if (classifierRole && classifier) {
         return (
             classifierGateFailure(candidates, classifier, classifierRole) ??
@@ -625,16 +651,16 @@ function arbitrateField(
     learned: ReadonlyMap<string, SemanticClassification>
 ): SemanticClassification {
     const key = semanticPropertyKey(entity.entitySetName, property.name);
+    const classifier = learned.get(key);
     const metadataRole = explicitMetadataRole(property, entity);
     if (metadataRole) {
-        const refinedRole = refinedMetadataRole(property, metadataRole);
+        const refinedRole = refinedMetadataRole(property, metadataRole, classifier);
         const compatibility = routedRoleCompatibility(refinedRole, property);
         return compatibility === 'compatible'
             ? acceptedClassification(refinedRole, 'metadata')
             : abstention(undefined, compatibility);
     }
 
-    const classifier = learned.get(key);
     // Code-list companions have no semantic role; the code-list provider fills them from the row's code.
     if (isTechnicalField(property.name) || capCodeListField(entity, property) !== undefined) {
         return abstention(classifier, 'technical-field');
@@ -772,8 +798,63 @@ const CONCEPT_ELIGIBLE_ABSTENTIONS = new Set<SemanticClassification['abstentionR
 ]);
 
 /**
- * Give a field no role accepted the classifier's prototype-head concept, when it is an ordinary value column of an
- * application entity set: not a key, flag, UUID, framework field or SAP Gateway protocol set column.
+ * Whether the classifier is certain that a text field holds another kind of value than the role chosen for it. Metadata
+ * always keeps its role, and so does a role that writes the same kind of value as the type.
+ *
+ * @param decision the arbitrated decision of the field
+ * @param type the bank type the classifier names, if any
+ * @returns true when the type decides the field
+ */
+function typeOutranksRole(decision: SemanticClassification, type: ConceptMatch): boolean {
+    return (
+        decision.source !== 'metadata' &&
+        type.uncertain !== true &&
+        type.roles !== undefined &&
+        !type.roles.includes(decision.role)
+    );
+}
+
+/** A guess with a higher probability is more likely right than wrong. */
+const EVEN_CHANCE = 0.5;
+
+/**
+ * The role of a field when the classifier is certain of neither its role nor its bank type, but the role is more likely
+ * right than wrong and the type is not. A role that says only that a field holds a text names no values, so the type
+ * decides; a guessed code reads no better than any code of the field's form; and a guess claims no format that values
+ * are checked against.
+ *
+ * @param property the field
+ * @param decision the arbitrated decision of the field, without a role
+ * @param classifier the classifier's decision
+ * @param type the bank type the classifier names
+ * @returns the decision for the role, or undefined when the type is the better guess
+ */
+function likelierRole(
+    property: SchemaProperty,
+    decision: SemanticClassification,
+    classifier: SemanticClassification | undefined,
+    type: ConceptMatch
+): SemanticClassification | undefined {
+    if (classifier === undefined || decision.abstentionReason !== 'below-threshold' || type.uncertain !== true) {
+        return undefined;
+    }
+    const { role, confidence } = classifier;
+    const definition = semanticRoleDefinition(role);
+    const isLikelier = confidence > EVEN_CHANCE && type.similarity <= EVEN_CHANCE;
+    const namesValues = definition?.family !== 'narrative' && definition?.keyPolicy === 'forbidden';
+    return isLikelier &&
+        namesValues &&
+        !semanticRoleHasFormat(role) &&
+        routedRoleCompatibility(role, property) === 'compatible'
+        ? acceptedClassification(role, 'classifier', { ...classifier, routeThreshold: 0 })
+        : undefined;
+}
+
+/**
+ * Give a field the bank type the classifier names when no role was accepted, or the role writes another kind of value
+ * than a type the classifier is certain of. A role that the field a value comes from has too is confirmed, and of two
+ * uncertain guesses the likelier one decides. The field must be an ordinary value column of an application entity set:
+ * not a key, flag, UUID, framework field or SAP Gateway protocol set column.
  *
  * @param graph schema graph
  * @param learned classifier decisions, which carry the prototype-head match
@@ -784,6 +865,11 @@ function acceptConcepts(
     learned: ReadonlyMap<string, SemanticClassification>,
     resolved: Map<string, SemanticClassification>
 ): void {
+    const confirmed = new Set(
+        fieldReferences(graph).flatMap(({ source, target }) =>
+            source !== target && resolved.get(source)?.role === resolved.get(target)?.role ? [source] : []
+        )
+    );
     for (const entity of graph.entities) {
         if (entity.entitySetName.startsWith(SAP_PROTOCOL_ENTITY_SET_PREFIX)) {
             continue;
@@ -792,28 +878,25 @@ function acceptConcepts(
             const key = semanticPropertyKey(entity.entitySetName, property.name);
             const decision = resolved.get(key);
             const concept = learned.get(key)?.concept;
+            if (concept === undefined || decision === undefined) {
+                continue;
+            }
+            const isValueColumn =
+                !property.isKey &&
+                property.enumValues === undefined &&
+                ['string', 'int', 'decimal'].includes(property.primitiveType);
+            const isRecognized = decision.role !== 'unknown';
             // A recognized role keeps its decision and carries the concept as a fallback for when no provider
             // can serve the role.
-            if (concept !== undefined && decision !== undefined && decision.role !== 'unknown' && !decision.concept) {
+            if (isRecognized && !(isValueColumn && !confirmed.has(key) && typeOutranksRole(decision, concept))) {
                 resolved.set(key, Object.freeze({ ...decision, concept }));
-                continue;
+            } else if (isValueColumn && (isRecognized || CONCEPT_ELIGIBLE_ABSTENTIONS.has(decision.abstentionReason))) {
+                const role = isRecognized ? undefined : likelierRole(property, decision, learned.get(key), concept);
+                resolved.set(
+                    key,
+                    role ? Object.freeze({ ...role, concept }) : conceptDecision(concept, decision.abstentionReason)
+                );
             }
-            if (
-                concept === undefined ||
-                decision?.role !== 'unknown' ||
-                !CONCEPT_ELIGIBLE_ABSTENTIONS.has(decision.abstentionReason) ||
-                property.isKey ||
-                property.enumValues !== undefined ||
-                (property.primitiveType !== 'string' &&
-                    property.primitiveType !== 'int' &&
-                    property.primitiveType !== 'decimal')
-            ) {
-                continue;
-            }
-            resolved.set(
-                key,
-                Object.freeze({ role: 'unknown', confidence: concept.similarity, source: 'concept', concept })
-            );
         }
     }
 }
@@ -834,18 +917,16 @@ function fieldReferences(graph: SchemaGraph): Array<{ source: string; target: st
             target: semanticPropertyKey(toEntitySet, targetProperty)
         }))
     );
-    const listed = graph.entities.flatMap(({ entitySetName, properties }) =>
-        properties.flatMap(({ links }) =>
-            (links?.valueListParameters ?? []).flatMap(({ direction, localProperty, valueListProperty }) =>
-                links?.valueListCollection && direction !== 'DisplayOnly' && localProperty && valueListProperty
-                    ? [
-                          {
-                              source: semanticPropertyKey(entitySetName, localProperty),
-                              target: semanticPropertyKey(links.valueListCollection, valueListProperty)
-                          }
-                      ]
-                    : []
-            )
+    const listed = valueLists(graph).flatMap(({ entity, collection, parameters }) =>
+        parameters.flatMap(({ direction, localProperty, valueListProperty }) =>
+            direction !== 'DisplayOnly' && localProperty && valueListProperty
+                ? [
+                      {
+                          source: semanticPropertyKey(entity.entitySetName, localProperty),
+                          target: semanticPropertyKey(collection, valueListProperty)
+                      }
+                  ]
+                : []
         )
     );
     return [...related, ...listed];

@@ -1,4 +1,5 @@
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
+import { relationshipEndNames } from '../schema/relationships.js';
 import { capCodeList } from '../semantics/cap-code-lists.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRoleCandidate } from '../semantics/lexical-fallback.js';
@@ -356,20 +357,18 @@ function completionStatistics(output: Awaited<ReturnType<SftGenerator['generate'
 
 /**
  * Whether a field's semantic decision is too weak to rely on, so the model may fill it: no classification, an unknown
- * role, or a confidence below its routing threshold. A concept decision is never residual.
+ * role, or a confidence below its routing threshold. A field with a concept takes the values of its bank, however unsure
+ * the concept: a value of the likeliest bank reads better than one the model makes up.
  *
  * @param classification the field's classification, when it has one
  * @returns true when the field is left to the model
  */
 function isResidual(classification: SemanticClassification | undefined): boolean {
-    // A concept decision is filled from its concept's bank, not by the model.
-    if (classification?.source === 'concept') {
-        return false;
-    }
     return (
         classification === undefined ||
-        classification.role === 'unknown' ||
-        classification.confidence < (classification.routeThreshold ?? semanticRules().thresholds.statistics)
+        (classification.source !== 'concept' &&
+            (classification.role === 'unknown' ||
+                classification.confidence < (classification.routeThreshold ?? semanticRules().thresholds.statistics)))
     );
 }
 
@@ -626,17 +625,8 @@ export function syntheticDomainReadinessDiagnostics(
         if (!targets.has(entity.entitySetName)) {
             continue;
         }
-        const structural = new Set<string>();
-        for (const relationship of graph.relationships) {
-            if (relationship.fromEntitySet === entity.entitySetName) {
-                relationship.mappings.forEach(({ sourceProperty }) => structural.add(sourceProperty));
-            }
-            if (relationship.toEntitySet === entity.entitySetName) {
-                relationship.mappings.forEach(({ targetProperty }) => structural.add(targetProperty));
-            }
-        }
         // A domain with supplied rows is owned by the caller; syntheticDomainKey declines it.
-        const reserved = reservedSftProperties(entity, structural, options);
+        const reserved = reservedSftProperties(entity, relationshipEndNames(graph, entity), options);
         if (syntheticDomainKey(graph, entity, existingData, reserved, classifications)) {
             diagnostics.push(
                 Object.freeze({
@@ -1006,36 +996,18 @@ const SFT_FAILURES = {
 } as const;
 
 /**
- * The relationship properties of each entity set, which the model must not overwrite.
+ * The fields of an entity whose values other rows decide, which the model must not overwrite: relationship ends, and
+ * values next to a reference, which are copied from the referenced row after generation.
  *
  * @param graph the service schema
- * @returns the source and target properties of every relationship mapping, by entity set
+ * @param entity the entity
+ * @returns the property names
  */
-function structuralPropertiesByEntitySet(graph: SchemaGraph): Map<string, Set<string>> {
-    const structuralProperties = new Map<string, Set<string>>();
-    // One shared set per entity set, so a self-referencing relationship keeps both ends protected.
-    const structuralPropertiesOf = (entitySetName: string): Set<string> => {
-        const existing = structuralProperties.get(entitySetName);
-        if (existing) {
-            return existing;
-        }
-        const created = new Set<string>();
-        structuralProperties.set(entitySetName, created);
-        return created;
-    };
-    for (const relationship of graph.relationships) {
-        const source = structuralPropertiesOf(relationship.fromEntitySet);
-        const target = structuralPropertiesOf(relationship.toEntitySet);
-        relationship.mappings.forEach(({ sourceProperty, targetProperty }) => {
-            source.add(sourceProperty);
-            target.add(targetProperty);
-        });
-    }
-    // A value next to a reference is copied from the referenced row after generation, so the model skips it.
-    for (const { relationship, sourceField } of referencedValueLinks(graph)) {
-        structuralPropertiesOf(relationship.fromEntitySet).add(sourceField);
-    }
-    return structuralProperties;
+function structuralPropertyNames(graph: SchemaGraph, entity: SchemaEntity): ReadonlySet<string> {
+    const copied = referencedValueLinks(graph)
+        .filter(({ relationship }) => relationship.fromEntitySet === entity.entitySetName)
+        .map(({ sourceField }) => sourceField);
+    return new Set([...relationshipEndNames(graph, entity), ...copied]);
 }
 
 /**
@@ -1053,12 +1025,11 @@ function prepareSftResources(
 ): PreparedSftResource[] {
     const { graph, resources, options, classifications } = request;
     const entities = new Map(graph.entities.map((entity) => [entity.entitySetName, entity]));
-    const structuralProperties = structuralPropertiesByEntitySet(graph);
     let protocolArtifacts = 0;
     const prepared = Object.entries(resources).map(([resourceName, fallbackRows]): PreparedSftResource => {
         const entity = entities.get(resourceName);
         const reservedProperties = entity
-            ? reservedSftProperties(entity, structuralProperties.get(resourceName) ?? new Set(), options)
+            ? reservedSftProperties(entity, structuralPropertyNames(graph, entity), options)
             : new Set<string>();
         const domainKey = entity
             ? syntheticDomainKey(graph, entity, existingData, reservedProperties, classifications)
@@ -1855,16 +1826,18 @@ function distinctIdentifiers(
 }
 
 /**
- * Fill the rows beyond the model's by reusing its values unit by unit, each from a different model row.
- * Distinct identifiers are renumbered, and other semantic-key members keep the row's value.
+ * Fill what the model left open by reusing its values unit by unit, each from a different model row: the rows beyond
+ * the model's, and the units of its own rows that hold no value. Distinct identifiers are renumbered, and other
+ * semantic-key members keep the row's value. A code's text is reused only with its code. A generated domain reuses
+ * nothing: each of its rows needs its own key.
  *
  * @param attempt the resource attempt
- * @param merged the merged model rows, extended with the reusing rows
+ * @param merged the merged model rows, completed and extended with the reusing rows
  * @param state receives the accepted slots
  */
 function reuseModelValues(attempt: SftResourceAttempt, merged: MergedSftRows, state: SftRunState): void {
     const { entity, coupledGroups, fallbackRows, modelRowCount } = attempt;
-    if (modelRowCount >= fallbackRows.length) {
+    if (attempt.domainKey !== undefined) {
         return;
     }
     const grouped = new Set(coupledGroups.flat());
@@ -1885,21 +1858,32 @@ function reuseModelValues(attempt: SftResourceAttempt, merged: MergedSftRows, st
         nextNumber: identifierNumbering(attempt, merged, grouped, properties),
         semanticKey: new Set(entity.semanticKey ?? [])
     };
-    for (const fallbackRow of fallbackRows.slice(modelRowCount)) {
-        const rowIndex = merged.generatedRows.length;
-        const row: Record<string, JsonValue> = { ...fallbackRow };
+    const reusingRow = (
+        own: MockDataRow,
+        rowIndex: number,
+        isOpen: (unit: ReadonlyArray<string>) => boolean
+    ): MockDataRow => {
+        const row: Record<string, JsonValue> = { ...own };
         for (const [unitIndex, unit] of units.entries()) {
             const pool = sources[unitIndex] ?? [];
             const source = pool[(rowIndex + unitIndex) % Math.max(1, pool.length)];
-            if (source) {
+            if (source && isOpen(unit)) {
                 reuseUnitValues(reuse, unit, source, row, merged, state);
             }
         }
-        merged.generatedRows.push(Object.freeze(row));
+        return Object.freeze(row);
+    };
+    merged.generatedRows.forEach((own, rowIndex) => {
+        merged.generatedRows[rowIndex] = reusingRow(own, rowIndex, (unit) =>
+            unit.every((name) => (own[name] ?? '') === '')
+        );
+    });
+    for (const fallbackRow of fallbackRows.slice(modelRowCount)) {
+        merged.generatedRows.push(reusingRow(fallbackRow, merged.generatedRows.length, () => true));
     }
 }
 
-/** What reusing the model's values in the rows beyond the model's reads and updates. */
+/** What reusing the model's values reads and updates. */
 interface ModelValueReuse {
     attempt: SftResourceAttempt;
     properties: ReadonlyMap<string, SchemaProperty>;

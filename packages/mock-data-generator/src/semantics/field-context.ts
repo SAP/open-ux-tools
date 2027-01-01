@@ -153,7 +153,7 @@ function identifierWords(identifier: string): string {
 /**
  * Serialize classifier input identically for training data and runtime inference, as a short natural-language rendering
  * of the field. Neighbours, facets, links and annotations are not rendered, to keep within the encoder's 64-WordPiece
- * budget.
+ * budget. A context with an empty entity name is rendered as the field alone.
  *
  * @param context the field context
  * @returns the text the classifier encodes
@@ -177,8 +177,9 @@ export function serializeFieldContextV3(context: FieldContextV3): string {
     // repeated as a short clause.
     const propertyWords = identifierWords(context.propertyName);
     const headNoun = propertyWords.split(' ').at(-1)?.toLowerCase();
+    const entity = compact(identifierWords(context.entityName), 64);
     return [
-        `${compact(propertyWords, 64)} (${structure}) in ${compact(identifierWords(context.entityName), 64)}`,
+        `${compact(propertyWords, 64)} (${structure})${entity ? ` in ${entity}` : ''}`,
         ...(context.label ? [`label ${compact(context.label, 48)}`] : []),
         ...(context.dataElement ? [`data element ${compact(identifierWords(context.dataElement), 32)}`] : []),
         ...(context.description ? [compact(context.description, 80)] : []),

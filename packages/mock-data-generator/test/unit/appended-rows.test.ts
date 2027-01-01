@@ -1,8 +1,8 @@
+import { generationRelationships } from '../../src/schema/relationships.js';
 import { readFileSync } from 'node:fs';
 import { generateServiceForTesting } from '../../src/index.js';
 import {
     appendedKeyIndex,
-    generationRelationships,
     indexedRelationshipDomain,
     keyPlan,
     keyPartsAtPosition,

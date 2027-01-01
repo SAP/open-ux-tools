@@ -6,7 +6,7 @@
  * @see https://github.com/SAP/open-ux-odata/tree/main/packages/fe-mockserver-core
  */
 import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
-import type { JsonValue } from '../types.js';
+import type { JsonValue, MockDataRow } from '../types.js';
 
 /**
  * The standard mock server's value for a string property at a row; none for a column too short for part of the
@@ -40,6 +40,36 @@ export function isStandardFallbackValue(property: SchemaProperty, value: JsonVal
     const match = /^(.+)_\d+$/u.exec(value);
     // An upper-case field holds the value in upper case.
     return match !== null && property.name.toUpperCase().startsWith(match[1].toUpperCase());
+}
+
+/** The random data generator writes at most this many digits of a row number. */
+const RANDOM_ROW_DIGITS = 3;
+
+/**
+ * Whether a row comes from the random data generator of the SAP Fiori tools data editor, which fills a string column
+ * with the column's name and the one-based row number (`Name3`, `City3`). Such a row describes no record of a system,
+ * even where its key was copied from other data. Only columns that hold the uncut name are read: a cut one (`C3`) looks
+ * like a code.
+ *
+ * @param properties the declared columns of the row
+ * @param row the row
+ * @returns true when every string column beside the key that has room for its own name and number holds just that
+ */
+export function isRandomRow(properties: ReadonlyArray<SchemaProperty>, row: MockDataRow): boolean {
+    const numbers = new Set<string>();
+    for (const { name, primitiveType, isKey, maxLength } of properties) {
+        const value = row[name];
+        if (isKey || primitiveType !== 'string' || typeof value !== 'string' || value === '') {
+            continue;
+        }
+        const number = value.startsWith(name) ? value.slice(name.length) : '';
+        if (/^\d+$/u.test(number)) {
+            numbers.add(number);
+        } else if (maxLength === undefined || maxLength >= name.length + RANDOM_ROW_DIGITS) {
+            return false;
+        }
+    }
+    return numbers.size === 1;
 }
 
 /** The fallback test of each service schema, built once per schema. */

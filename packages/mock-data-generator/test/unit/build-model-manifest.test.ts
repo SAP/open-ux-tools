@@ -155,6 +155,8 @@ describe('build-model-manifest', () => {
         const { assertConceptBanks } = await import(scriptUrl);
         const store = { banks: { 'concept:a': { kind: 'concept' }, 'role:b': { kind: 'role' } } };
         expect(() => assertConceptBanks({ concepts: [{ id: 'a' }] }, store)).not.toThrow();
+        expect(() => assertConceptBanks({ labels: ['a', 'unknown'] }, store)).not.toThrow();
+        expect(() => assertConceptBanks({ labels: ['b', 'unknown'] }, store)).toThrow('without a value bank: b');
         expect(() => assertConceptBanks({ concepts: [{ id: 'a' }, { id: 'b' }] }, store)).toThrow(
             /without a value bank: b/u
         );

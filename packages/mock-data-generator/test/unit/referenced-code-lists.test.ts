@@ -277,7 +277,7 @@ describe('referencedServiceFolder', () => {
 describe('describeReferencedServices', () => {
     it('names each folder once with the code-list entity sets it holds', () => {
         expect(describeReferencedServices(request(travel))).toEqual([
-            { folder: CODE_LIST_FOLDER, entitySets: ['Currencies'] }
+            { folder: CODE_LIST_FOLDER, entitySets: ['Currencies'], metadataFiles: [] }
         ]);
     });
 
@@ -431,6 +431,57 @@ describe('completeReferencedCodeLists', () => {
                 target: `${CODE_LIST_FOLDER}/Currencies`
             })
         ]);
+    });
+
+    it.each([
+        ['travel', travel, { TripID: '1', TotalPrice: 1, CurrencyCode: 'EUR' }, 'EUR'],
+        ['warehouse', warehouse, { ItemID: '1', Quantity: 1, QuantityUnit: 'KG' }, 'KG'],
+        ['finance', finance, { LineID: '1', AmountInCompanyCodeCurrency: 1, CompanyCodeCurrency: 'JPY' }, 'JPY'],
+        ['meaningless names', meaningless, { K0: '1', A1: 1, B2: 'CHF' }, 'CHF']
+    ])('supplies the metadata of a code list the host stores none of (%s)', (_domain, service, row, code) => {
+        // Given a host that has the folder of the code list, but no metadata in it
+        const stored = { ...request(service), referencedServices: [{ folder: CODE_LIST_FOLDER }] };
+        // When the code list is completed
+        const { resources, diagnostics } = complete(stored, { [service.entitySet]: [row] });
+        // Then the rows come with a metadata document that declares them, or the mock server would serve neither
+        expect(diagnostics).toEqual([]);
+        expect(resources).toEqual([
+            expect.objectContaining({ folder: CODE_LIST_FOLDER, entitySet: service.collection })
+        ]);
+        const [list] = parseEdmx(resources[0].metadata ?? '').entities;
+        const key = list.properties.find(({ isKey }) => isKey)?.name ?? '';
+        expect(list.entitySetName).toBe(service.collection);
+        expect(list.properties.map(({ name }) => name).sort()).toEqual(Object.keys(resources[0].rows[0]).sort());
+        expect(resources[0].rows.map((listed) => listed[key])).toEqual([code]);
+    });
+
+    it('supplies one metadata document for both code lists of a folder', () => {
+        // Given a service that declares its currencies and its units in one folder
+        const content = measuredServiceEdmx(travel).replace(
+            '<Annotations Target="SAP__self.Container">',
+            `<Annotations Target="SAP__self.Container"><Annotation Term="com.sap.vocabularies.CodeList.v1.UnitsOfMeasure"><Record>
+            <PropertyValue Property="Url" String="${CODE_LIST_URL}"/><PropertyValue Property="CollectionPath" String="Units"/></Record></Annotation>`
+        );
+        const stored = {
+            ...request(travel),
+            metadata: { format: 'edmx' as const, content },
+            referencedServices: [{ folder: CODE_LIST_FOLDER }]
+        };
+        // When the currencies are completed
+        const { resources } = complete(stored, { Trips: [{ TripID: '1', TotalPrice: 1, CurrencyCode: 'EUR' }] });
+        // Then the document declares both, so that writing it hides neither
+        const declared = parseEdmx(resources[0].metadata ?? '').entities.map(({ entitySetName }) => entitySetName);
+        expect(declared.sort()).toEqual(['Currencies', 'Units']);
+    });
+
+    it('returns no metadata when the host stores it', () => {
+        // Given a host that passes the metadata of the code list
+        // When the code list is completed
+        const { resources } = complete(request(travel, currencies), {
+            Trips: [{ TripID: '1', TotalPrice: 1, CurrencyCode: 'EUR' }]
+        });
+        // Then the stored metadata stays as it is
+        expect(resources[0]).not.toHaveProperty('metadata');
     });
 
     it('reports nothing when the rows use no code', () => {

@@ -4,7 +4,7 @@ import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.
 import { packagedBanks, type PackagedBanks } from '../semantics/bank-store.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRules } from '../semantics/rule-store.js';
-import { entityRowDraw, semanticRowContext, semanticValue } from '../semantics/value-banks.js';
+import { entityRowDraw, semanticRowContext, semanticValue, type SemanticRowContext } from '../semantics/value-banks.js';
 import type {
     ExistingMockData,
     JsonValue,
@@ -13,14 +13,18 @@ import type {
     SyntheticSampleDataset
 } from '../types.js';
 import { generatedRowFlags } from './authored.js';
+import { textFieldOf } from '../schema/code-texts.js';
+import { DRAFT_KEY_PROPERTY_NAMES } from '../spec/draft.js';
+import { displayName } from './code-list-metadata.js';
 import { isCountryCodeField, matchingCountry, sharedContext } from './coherence.js';
 import { propertyValueIsValid } from './constraints.js';
+import { valueInFieldForm } from './facet-form.js';
 import { protectedPropertyNames } from './rows.js';
 
 type Location = PackagedBanks['locations'][number];
 
-/** A place field and the role that fills it. */
-interface PlaceField {
+/** A field that follows the row's context and the role that fills it. */
+interface ContextField {
     property: SchemaProperty;
     role: string;
 }
@@ -28,10 +32,21 @@ interface PlaceField {
 /** A country field of an entity and the place fields that follow it. */
 interface PlaceGroup {
     country: SchemaProperty;
-    places: ReadonlyArray<PlaceField>;
+    places: ReadonlyArray<ContextField>;
     /** The key country of the record (`OwnerCountry` of an `OwnerAddress`), which a free country follows. */
     keyCountry?: SchemaProperty;
 }
+
+/** The person a row describes: the field that names them and the fields that follow it. */
+interface PersonGroup {
+    name: ContextField;
+    followers: ReadonlyArray<ContextField>;
+}
+
+/** The roles that hold the name of a person or a part of it. */
+const PERSON_NAME_ROLES: ReadonlySet<string> = new Set(['person_first_name', 'person_last_name', 'person_full_name']);
+/** The roles whose values a person's name decides. */
+const PERSON_ROLES: ReadonlySet<string> = new Set([...PERSON_NAME_ROLES, 'email']);
 
 /** The bank locations by upper-case country code and by upper-case city. */
 const locationIndex = lazy(() => {
@@ -111,7 +126,7 @@ function placeGroups(
             (role === anchorRole || ((role === undefined || role === 'unknown') && isCountryCodeField(property)))
         );
     });
-    const places = new Map<SchemaProperty, PlaceField[]>();
+    const places = new Map<SchemaProperty, ContextField[]>();
     for (const property of entity.properties) {
         const role = roleOf(property);
         const country = role === undefined ? undefined : countryOf(entity, property, role, countries);
@@ -128,8 +143,41 @@ function placeGroups(
     });
 }
 
-/** What anchoring the geography of rows reads. */
-export interface RowGeographyAnchoring {
+/**
+ * The person a row describes, as its metadata tells: the text of the row's only key names a person. The text of any
+ * other code names somebody else (the customer of an order), so nothing of the row follows it. A field follows when it
+ * is the only one of its role and not the text of another code.
+ *
+ * @param entity the entity
+ * @param classifications planned roles by `EntitySet.Property`
+ * @returns the name and its followers, or undefined when the rows describe no person
+ */
+function personGroup(
+    entity: SchemaEntity,
+    classifications: ReadonlyMap<string, SemanticClassification>
+): PersonGroup | undefined {
+    const keys = entity.properties.filter(
+        ({ isKey, name }) => isKey && !DRAFT_KEY_PROPERTY_NAMES.has(name.toLowerCase())
+    );
+    const text = keys.length === 1 ? textFieldOf(entity, keys[0]) : undefined;
+    const fields = entity.properties.flatMap((property): ContextField[] => {
+        const role = classifications.get(semanticPropertyKey(entity.entitySetName, property.name))?.role;
+        return role !== undefined && PERSON_ROLES.has(role) ? [{ property, role }] : [];
+    });
+    const name = fields.find(({ property, role }) => property === text && PERSON_NAME_ROLES.has(role));
+    if (!name) {
+        return undefined;
+    }
+    const texts = new Set(entity.properties.map((code) => textFieldOf(entity, code)));
+    const followers = fields.filter(
+        ({ property, role }) =>
+            !texts.has(property) && !property.isKey && fields.filter((other) => other.role === role).length === 1
+    );
+    return followers.length > 0 ? { name, followers } : undefined;
+}
+
+/** What anchoring the context of rows reads. */
+export interface RowContextAnchoring {
     graph: SchemaGraph;
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
     existingData: Readonly<Record<string, ExistingMockData>>;
@@ -143,14 +191,14 @@ export interface RowGeographyAnchoring {
 }
 
 /** The rows after anchoring and the properties whose values were written, by entity set. */
-export interface RowGeographyResult {
+export interface RowContextResult {
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
     written: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** One row being anchored and what may be written in it. */
 interface RowAnchoring {
-    input: RowGeographyAnchoring;
+    input: RowContextAnchoring;
     entity: SchemaEntity;
     row: Record<string, JsonValue>;
     rowIndex: number;
@@ -160,15 +208,17 @@ interface RowAnchoring {
 }
 
 /**
- * Write a value when the field accepts it and it differs from the current one.
+ * Write a value in the form of its field when the field accepts it and it differs from the current one.
  *
  * @param anchoring the row
  * @param property the field
+ * @param role the field's planned role
  * @param value the value
  */
-function write(anchoring: RowAnchoring, property: SchemaProperty, value: JsonValue): void {
-    if (value !== anchoring.row[property.name] && propertyValueIsValid(property, value)) {
-        anchoring.row[property.name] = value;
+function write(anchoring: RowAnchoring, property: SchemaProperty, role: string | undefined, value: JsonValue): void {
+    const formed = typeof value === 'string' ? valueInFieldForm(property, role, value) : value;
+    if (formed !== undefined && formed !== anchoring.row[property.name] && propertyValueIsValid(property, formed)) {
+        anchoring.row[property.name] = formed;
         anchoring.written.add(property.name);
     }
 }
@@ -186,7 +236,8 @@ function locationOfCountry(value: JsonValue | undefined): Location | undefined {
 /**
  * Anchor the place fields of one country field in one row. A free country follows a fixed place value
  * that names a location, else the record's key country when a location knows it; every free place field is
- * then drawn from the location of the row's country, or left empty when no location knows that country.
+ * then drawn from the location of the row's country, or left empty when no location knows that country. A code that
+ * names no country contradicts no place, so the place fields keep their values.
  *
  * @param anchoring the row
  * @param group the country field and its place fields
@@ -200,7 +251,8 @@ function anchorGroup(anchoring: RowAnchoring, group: PlaceGroup): void {
             .find((location) => location !== undefined);
         const anchor = named ?? (group.keyCountry && locationOfCountry(row[group.keyCountry.name]));
         if (anchor) {
-            write(anchoring, group.country, anchor.country);
+            const countryKey = semanticPropertyKey(entity.entitySetName, group.country.name);
+            write(anchoring, group.country, input.classifications.get(countryKey)?.role, anchor.country);
         }
     }
     const country = row[group.country.name];
@@ -208,43 +260,112 @@ function anchorGroup(anchoring: RowAnchoring, group: PlaceGroup): void {
         return;
     }
     const location = locationOfCountry(country);
-    const context = location && {
-        ...semanticRowContext(
-            sha256Uint32(`${input.seed}:${entity.entitySetName}:${rowIndex}`),
-            input.sampleDataset,
-            undefined,
-            undefined,
-            entityRowDraw(input.seed, entity.entitySetName, rowIndex)
-        ),
-        location
-    };
+    if (!location && displayName('en', 'region', country.trim().toUpperCase()) === undefined) {
+        return;
+    }
+    const context = location && { ...drawnContext(anchoring), location };
     for (const { property, role } of group.places.filter((place) => writable(place.property))) {
         const hash = sha256Uint32(`${input.seed}:${entity.entitySetName}:${property.name}:${rowIndex}`);
         const value = context ? semanticValue(role, property, context, hash, rowIndex) : undefined;
         // A required field keeps the valid value it was generated with: an empty one would fail its role.
         if (value !== undefined) {
-            write(anchoring, property, value);
+            write(anchoring, property, role, value);
         } else if (property.nullable) {
-            write(anchoring, property, null);
+            write(anchoring, property, role, null);
         }
     }
 }
 
 /**
- * Make the place fields of every generated row follow the row's country through its location record. A fixed country
- * decides, optional place fields of an unknown country stay empty while required ones keep their value, and supplied
- * rows, keys, enumerations, relationship ends and projected cells are never written.
+ * The context a row was drawn in.
+ *
+ * @param anchoring the row
+ * @returns the context
+ */
+function drawnContext(anchoring: RowAnchoring): SemanticRowContext {
+    const { input, entity, rowIndex } = anchoring;
+    return semanticRowContext(
+        sha256Uint32(`${input.seed}:${entity.entitySetName}:${rowIndex}`),
+        input.sampleDataset,
+        undefined,
+        undefined,
+        entityRowDraw(input.seed, entity.entitySetName, rowIndex)
+    );
+}
+
+/**
+ * A person whose names are written as a mail address can hold them: `Zoë van D'Arcy` becomes `Zoe van DArcy`.
+ *
+ * @param person the row's context
+ * @returns the context, or undefined when a name has no letters an address can hold
+ */
+function addressablePerson(person: SemanticRowContext): SemanticRowContext | undefined {
+    const [givenName, familyName] = [person.givenName, person.familyName].map((name) =>
+        name
+            .normalize('NFKD')
+            .replaceAll(/[^a-z0-9 -]/giu, '')
+            .trim()
+    );
+    return givenName && familyName ? { ...person, givenName, familyName } : undefined;
+}
+
+/**
+ * Let the other names and the e-mail of the person a row describes follow the name beside its key, which a value help
+ * or another row may have given. Fields that agree with that name already get the value they hold.
+ *
+ * @param anchoring the row
+ * @param group the name and its followers
+ */
+function anchorPerson(anchoring: RowAnchoring, group: PersonGroup): void {
+    const { name, followers } = group;
+    const { input, entity, row, rowIndex, writable } = anchoring;
+    const words = String(row[name.property.name] ?? '')
+        .split(/\s+/u)
+        .filter(Boolean);
+    if (words.length === 0 || (name.role === 'person_full_name' && words.length === 1)) {
+        return;
+    }
+    const drawn = drawnContext(anchoring);
+    const held = (role: string): string | undefined => {
+        const field = followers.find((follower) => follower.role === role);
+        const value = field && row[field.property.name];
+        return typeof value === 'string' && value !== '' ? value : undefined;
+    };
+    const names = {
+        person_first_name: [words.join(' '), held('person_last_name') ?? drawn.familyName],
+        person_last_name: [held('person_first_name') ?? drawn.givenName, words.join(' ')],
+        person_full_name: [words[0], words.slice(1).join(' ')]
+    }[name.role] ?? [drawn.givenName, drawn.familyName];
+    // A name written in capitals is still the name the row was drawn with.
+    const isDrawn = names.join(' ').toLowerCase() === `${drawn.givenName} ${drawn.familyName}`.toLowerCase();
+    const context = isDrawn ? drawn : { ...drawn, givenName: names[0], familyName: names[1] };
+    for (const { property, role } of followers.filter((follower) => writable(follower.property))) {
+        const hash = sha256Uint32(`${input.seed}:${entity.entitySetName}:${property.name}:${rowIndex}`);
+        const person = role === 'email' ? addressablePerson(context) : context;
+        const value = person && semanticValue(role, property, person, hash, rowIndex);
+        if (value !== undefined) {
+            write(anchoring, property, role, value);
+        }
+    }
+}
+
+/**
+ * Make the fields of every generated row follow what is settled about it: its place fields the row's country through
+ * the country's location record, and the names and e-mail of the person it describes the name beside its key. A fixed
+ * country decides, optional place fields of a country no location knows stay empty while required ones keep their
+ * value, and supplied rows, keys, enumerations, relationship ends and projected cells are never written.
  *
  * @param input the rows, the plan and what is fixed
  * @returns the rows and the properties written, by entity set
  */
-export function anchorRowGeography(input: RowGeographyAnchoring): RowGeographyResult {
+export function anchorRowContext(input: RowContextAnchoring): RowContextResult {
     const output: Record<string, ReadonlyArray<MockDataRow>> = { ...input.resources };
     const written = new Map<string, Set<string>>();
     for (const entity of input.graph.entities) {
         const rows = input.resources[entity.entitySetName];
         const groups = rows ? placeGroups(entity, input.classifications) : [];
-        if (!rows || groups.length === 0) {
+        const person = rows ? personGroup(entity, input.classifications) : undefined;
+        if (!rows || (groups.length === 0 && !person)) {
             continue;
         }
         const fixed = protectedPropertyNames(input.graph, entity);
@@ -262,6 +383,9 @@ export function anchorRowGeography(input: RowGeographyAnchoring): RowGeographyRe
                     written: new Set()
                 };
                 groups.forEach((group) => anchorGroup(anchoring, group));
+                if (person && generated[rowIndex]) {
+                    anchorPerson(anchoring, person);
+                }
                 anchoring.written.forEach((name) => entityWritten.add(name));
                 return anchoring.written.size > 0 ? Object.freeze(anchoring.row) : source;
             })

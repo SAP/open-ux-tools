@@ -34,6 +34,7 @@ function compareRoles(left, right) {
 
 const RELEVANCE_HEAD_PATH = 'classifier/relevance-head.json';
 const CONCEPT_HEAD_PATH = 'classifier/concept-head.json';
+const TEXT_TYPE_HEAD_PATH = 'classifier/text-type-head.json';
 /**
  * The data resources of the package, the one place that declares them to the manifest; their bytes
  * and digests are filled in from disk. The runtime loaders (src/semantics/bank-store.ts,
@@ -85,16 +86,20 @@ function sortKeys(value) {
     return value;
 }
 
+/** Labels of a text-type head for fields without a bank: codes of no known kind, no fitting type, kinds a role writes. */
+const LABELS_WITHOUT_BANK = /^(?:code|unknown|role:.*)$/u;
+
 /**
- * Fail unless every concept of a concept head has its value bank in the store.
+ * Fail unless every concept of a concept head, or every type of a text-type head, has its value bank in the store.
  *
- * @param {object} conceptHead parsed concept head
+ * @param {object} head parsed head
  * @param {object} store parsed value-bank store
  */
-export function assertConceptBanks(conceptHead, store) {
-    const missing = (conceptHead.concepts ?? [])
-        .map((concept) => concept.id)
-        .filter((id) => store.banks?.[`concept:${id}`]?.kind !== 'concept');
+export function assertConceptBanks(head, store) {
+    const missing = [
+        ...(head.concepts ?? []).map((concept) => concept.id),
+        ...(head.labels ?? []).filter((label) => !LABELS_WITHOUT_BANK.test(label))
+    ].filter((id) => store.banks?.[`concept:${id}`]?.kind !== 'concept');
     if (missing.length > 0) {
         throw new Error(`concept head concepts without a value bank: ${missing.slice(0, 10).join(', ')}`);
     }
@@ -145,7 +150,8 @@ export async function buildModelManifest(template, describe, head) {
         if (component.kind === 'classifier') {
             for (const [role, path] of [
                 ['relevance-head', RELEVANCE_HEAD_PATH],
-                ['concept-head', CONCEPT_HEAD_PATH]
+                ['concept-head', CONCEPT_HEAD_PATH],
+                ['text-type-head', TEXT_TYPE_HEAD_PATH]
             ]) {
                 const present = await describe(path);
                 const declared = files.find((file) => file.role === role);
@@ -297,12 +303,16 @@ async function main(args) {
             throw error;
         }
     };
-    try {
-        const conceptHead = JSON.parse(await readFile(join(resources, CONCEPT_HEAD_PATH), 'utf8'));
-        const store = JSON.parse(await readFile(resolve(resources, '..', '..', VALUE_BANK_STORE_DATASET.path), 'utf8'));
-        assertConceptBanks(conceptHead, store);
-    } catch (error) {
-        if (error?.code !== 'ENOENT') throw error;
+    for (const path of [CONCEPT_HEAD_PATH, TEXT_TYPE_HEAD_PATH]) {
+        try {
+            const bankHead = JSON.parse(await readFile(join(resources, path), 'utf8'));
+            const store = JSON.parse(
+                await readFile(resolve(resources, '..', '..', VALUE_BANK_STORE_DATASET.path), 'utf8')
+            );
+            assertConceptBanks(bankHead, store);
+        } catch (error) {
+            if (error?.code !== 'ENOENT') throw error;
+        }
     }
     const manifest = await buildModelManifest(template, describe, head);
     const review =

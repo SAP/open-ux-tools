@@ -162,7 +162,7 @@ const BANK_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
     'role-values': new Set(['kind', 'id', 'valueKind', 'values']),
     'role-pairs': new Set(['kind', 'id', 'valueKind', 'pairs']),
     'role-records': new Set(['kind', 'id', 'valueKind', 'source', 'fields', 'records']),
-    'concept-values': new Set(['kind', 'id', 'name', 'valueKind', 'types', 'values']),
+    'concept-values': new Set(['kind', 'id', 'name', 'valueKind', 'types', 'values', 'codes']),
     'concept-pairs': new Set(['kind', 'id', 'name', 'valueKind', 'types', 'pairs']),
     'concept-range': new Set(['kind', 'id', 'name', 'valueKind', 'types', 'range'])
 };
@@ -189,6 +189,27 @@ function parsePairs(value: unknown, label: string): PairValueBank['pairs'] {
             return Object.freeze({ code, text });
         })
     );
+}
+
+/**
+ * The public codes of the values of a bank: one of its own for every value, so a list of them holds no invented code.
+ *
+ * @param input candidate codes by value
+ * @param values the bank's values
+ * @param label what the codes are, for the error message
+ * @returns the codes by value
+ */
+function parseCodes(input: unknown, values: ReadonlyArray<string>, label: string): ReadonlyMap<string, string> {
+    const given = objectRecord(input, label);
+    assertKeys(given, new Set(values), label);
+    const codes = nonEmptyStrings(
+        values.map((value) => given[value]),
+        label
+    );
+    if (new Set(codes).size !== codes.length) {
+        throw new TypeError(`${label} must be distinct`);
+    }
+    return new Map(values.map((value, index) => [value, codes[index]]));
 }
 
 /**
@@ -332,7 +353,12 @@ function parseConceptBank(input: Record<string, unknown>, label: string, id: str
         return Object.freeze({ ...identity, range: Object.freeze({ min, max, scale }) });
     }
     assertKeys(input, BANK_KEYS['concept-values'], label);
-    return Object.freeze({ ...identity, values: nonEmptyStrings(input.values, `${label} values`) });
+    const values = nonEmptyStrings(input.values, `${label} values`);
+    return Object.freeze({
+        ...identity,
+        values,
+        ...(input.codes === undefined ? {} : { codes: parseCodes(input.codes, values, `${label} codes`) })
+    });
 }
 
 /**
@@ -567,6 +593,7 @@ const UNIT_FIELDS = {
     iso: 'string',
     text: 'string',
     decimals: 'integer',
+    dimension: 'string',
     toBaseNumerator: 'integer?',
     toBaseDenominator: 'integer?'
 } as const satisfies RecordFields;

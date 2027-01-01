@@ -41,7 +41,7 @@ describe('abstention instead of placeholders', () => {
         const result = await generateServiceForTesting(request, { mode: 'deterministic', seed: 3, rowsPerEntity: 4 });
 
         // Then, as the last resort, each field holds the property name and the row index the way the standard
-        // mock server writes it, a column too short for the name holds a code, and no field holds a label or the
+        // mock server writes it, a column too short for a description holds a code, and no field holds a label or the
         // entity name
         const rows = result.resources.Widgets;
         expect(rows.map((row) => row.Zorblat)).toEqual(['Zorblat_0', 'Zorblat_1', 'Zorblat_2', 'Zorblat_3']);
@@ -50,9 +50,9 @@ describe('abstention instead of placeholders', () => {
             expect(row.QuixelCode).toMatch(/^[A-Z0-9]{1,3}$/u);
         }
         expect(JSON.stringify(rows.map((row) => Object.values(row)))).not.toMatch(/Widget/u);
-        // And the abstentions and the fallback cells are counted, while the typed-floor causes still add up to
+        // And the abstentions and the fallback cells of the two wide fields are counted, while the typed-floor causes still add up to
         // the typed tier
-        expect(result.abstentions).toEqual({ typedFloor: 12, realismGuard: 0, standardFallback: 12 });
+        expect(result.abstentions).toEqual({ typedFloor: 8, realismGuard: 0, standardFallback: 8 });
         const floor = result.typedFloor;
         expect(floor && floor.keys + floor.booleans + floor.protocol + floor.addressable).toBe(result.tiers?.typed);
     });

@@ -1,8 +1,7 @@
 import { identifiesReferencingRow } from '../schema/graph.js';
-import type { SchemaEntity, SchemaGraph, SchemaProperty, SchemaRelationship } from '../schema/graph.js';
-import type { ExistingMockData, JsonValue, MockDataRow } from '../types.js';
+import type { SchemaEntity, SchemaGraph, SchemaRelationship } from '../schema/graph.js';
+import type { ExistingMockData, MockDataRow } from '../types.js';
 import { generatedRowFlags } from './authored.js';
-import { fittedText } from './code-texts.js';
 import { propertyValueIsValid } from './constraints.js';
 import { inFacetForm } from '../spec/facets.js';
 
@@ -147,16 +146,6 @@ export function referencedValueLinks(graph: SchemaGraph): ReadonlyArray<Referenc
 }
 
 /**
- * Whether a cell holds a text.
- *
- * @param value cell value
- * @returns true for a non-empty string
- */
-function isText(value: JsonValue | undefined): value is string {
-    return typeof value === 'string' && value.trim().length > 0;
-}
-
-/**
  * Whether a row holds a value in any of the given reference properties.
  *
  * @param row the row
@@ -178,152 +167,77 @@ function tupleKey(row: MockDataRow, properties: ReadonlyArray<string>): string {
     return JSON.stringify(properties.map((property) => row[property] ?? null));
 }
 
-/**
- * A value as a field can hold it: a text cut to the field's length, a string in the form the field's facets
- * give, any other value only when the field accepts it as it is.
- *
- * @param property the field
- * @param value the value
- * @param kind what the value is
- * @returns the value to write, or undefined when the field rejects it
- */
-function fittedValue(
-    property: SchemaProperty,
-    value: JsonValue,
-    kind: ReferencedValueLink['kind']
-): JsonValue | undefined {
-    if (kind === 'text') {
-        const fitted = typeof value === 'string' ? fittedText(property, value) : undefined;
-        return fitted === undefined ? undefined : inFacetForm(property, fitted);
-    }
-    const formed = typeof value === 'string' ? inFacetForm(property, value) : value;
-    return formed !== undefined && propertyValueIsValid(property, formed) ? formed : undefined;
-}
-
-/** What aligning referenced values reads. */
-export interface ReferencedValueAlignment {
+/** What repeating the semantic keys of referenced rows reads. */
+export interface SemanticKeyRepetition {
     graph: SchemaGraph;
     resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
     existingData: Readonly<Record<string, ExistingMockData>>;
     /** Properties that another step fixed, by entity set: never written. */
     fixedProperties?: ReadonlyMap<string, ReadonlySet<string>>;
-    /**
-     * Properties on either side of a value list, by entity set. The value list decides them, so a reference never
-     * rewrites them; the referenced row takes such a text instead.
-     */
+    /** Properties on either side of a value list, by entity set: the value list decides them. */
     listedProperties?: ReadonlyMap<string, ReadonlySet<string>>;
-    /** Whether a referenced row without a text takes the text of a generated row that references it. */
-    fillReferenced: boolean;
-}
-
-/** The rows after alignment and the properties written, by entity set. */
-export interface ReferencedValueResult {
-    resources: Readonly<Record<string, ReadonlyArray<MockDataRow>>>;
-    written: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /**
- * Make every referencing field the value of the row it references, repeated until nothing changes so chains end at the
- * owner. Supplied rows, fixed properties, fields a value list decides and references that select no single row keep
- * their values.
+ * Give every field that repeats a semantic key beside a reference the value of the referenced row, repeated until
+ * nothing changes so chains end at the owner. Supplied rows, fixed properties, fields a value list decides and
+ * references that select no single row keep their values. The texts beside a reference are those of its code
+ * (`codeNames`).
  *
  * @param input the rows and what is fixed
- * @returns the rows and the properties written
+ * @returns the rows by entity set
  */
-export function alignReferencedValues(input: ReferencedValueAlignment): ReferencedValueResult {
+export function repeatSemanticKeys(input: SemanticKeyRepetition): Readonly<Record<string, ReadonlyArray<MockDataRow>>> {
     const { graph, existingData, fixedProperties, listedProperties } = input;
-    const listed = (entitySet: string, property: string): boolean =>
-        Boolean(listedProperties?.get(entitySet)?.has(property));
     const entities = new Map(graph.entities.map((entity) => [entity.entitySetName, entity]));
-    const output: Record<string, MockDataRow[]> = Object.fromEntries(
-        Object.entries(input.resources).map(([entitySet, rows]) => [entitySet, [...rows]])
-    );
-    const written = new Map<string, Set<string>>();
-    const writableRows = (entitySet: string, property: string): ReadonlyArray<boolean> => {
-        const entity = entities.get(entitySet);
-        const rows = output[entitySet] ?? [];
-        if (!entity || fixedProperties?.get(entitySet)?.has(property)) {
-            return rows.map(() => false);
-        }
-        return generatedRowFlags(entity, rows, existingData);
-    };
-    const write = (
-        entitySet: string,
-        index: number,
-        property: string,
-        value: JsonValue,
-        kind: ReferencedValueLink['kind']
-    ): boolean => {
-        const target = entities.get(entitySet)?.properties.find(({ name }) => name === property);
-        const fitted = target === undefined ? undefined : fittedValue(target, value, kind);
-        const rows = output[entitySet];
-        if (fitted === undefined || rows?.[index] === undefined || rows[index][property] === fitted) {
+    const output: Record<string, ReadonlyArray<MockDataRow>> = { ...input.resources };
+    const repeat = ({ relationship, sourceField, targetField }: ReferencedValueLink): boolean => {
+        const { fromEntitySet, toEntitySet, mappings } = relationship;
+        const entity = entities.get(fromEntitySet);
+        const property = entity?.properties.find(({ name }) => name === sourceField);
+        const rows = output[fromEntitySet] ?? [];
+        if (
+            !entity ||
+            !property ||
+            [fixedProperties, listedProperties].some((names) => names?.get(fromEntitySet)?.has(sourceField))
+        ) {
             return false;
         }
-        rows[index] = Object.freeze({ ...rows[index], [property]: fitted });
-        written.set(entitySet, (written.get(entitySet) ?? new Set()).add(property));
-        return true;
-    };
-    const apply = ({ relationship, kind, sourceField, targetField }: ReferencedValueLink): boolean => {
-        const sourceKeys = relationship.mappings.map(({ sourceProperty }) => sourceProperty);
-        const targetKeys = relationship.mappings.map(({ targetProperty }) => targetProperty);
-        const sourceRows = output[relationship.fromEntitySet] ?? [];
-        const targetRows = output[relationship.toEntitySet] ?? [];
-        const targetIndex = new Map<string, number[]>();
-        targetRows.forEach((row, index) => {
+        const sourceKeys = mappings.map(({ sourceProperty }) => sourceProperty);
+        const targetKeys = mappings.map(({ targetProperty }) => targetProperty);
+        // The rows a reference can select; keys that several rows share select none.
+        const referenced = new Map<string, MockDataRow | undefined>();
+        for (const row of output[toEntitySet] ?? []) {
             const key = tupleKey(row, targetKeys);
-            targetIndex.set(key, [...(targetIndex.get(key) ?? []), index]);
-        });
-        // A reference without values references no row, even one whose referenced columns are empty too.
-        const referenced = sourceRows.map((row) => {
-            const matches = holdsReference(row, sourceKeys) ? targetIndex.get(tupleKey(row, sourceKeys)) : undefined;
-            return matches?.length === 1 ? matches[0] : undefined;
-        });
-        const sourceWritable = writableRows(relationship.fromEntitySet, sourceField);
-        const sourceListed = listed(relationship.fromEntitySet, sourceField);
-        let changed = false;
-        if ((input.fillReferenced || sourceListed) && kind === 'text') {
-            const targetWritable = listed(relationship.toEntitySet, targetField)
-                ? targetRows.map(() => false)
-                : writableRows(relationship.toEntitySet, targetField);
-            sourceRows.forEach((row, index) => {
-                const target = referenced[index];
-                const text = row[sourceField];
-                if (
-                    sourceWritable[index] &&
-                    target !== undefined &&
-                    targetWritable[target] &&
-                    isText(text) &&
-                    (sourceListed || !isText(targetRows[target]?.[targetField]))
-                ) {
-                    changed = write(relationship.toEntitySet, target, targetField, text, kind) || changed;
-                }
-            });
+            referenced.set(key, referenced.has(key) ? undefined : row);
         }
-        if (sourceListed) {
-            return changed;
-        }
-        sourceRows.forEach((_row, index) => {
-            const target = referenced[index];
-            const value = target === undefined ? undefined : targetRows[target]?.[targetField];
-            const copies = kind === 'text' ? isText(value) : value !== undefined && value !== null;
-            if (sourceWritable[index] && copies && value !== undefined) {
-                changed = write(relationship.fromEntitySet, index, sourceField, value, kind) || changed;
-            }
+        const generated = generatedRowFlags(entity, rows, existingData);
+        const repeated = rows.map((row, index) => {
+            // A reference without values references no row, even one whose referenced columns are empty too.
+            const selected =
+                generated[index] && holdsReference(row, sourceKeys)
+                    ? referenced.get(tupleKey(row, sourceKeys))
+                    : undefined;
+            const value = selected?.[targetField];
+            const formed = typeof value === 'string' ? inFacetForm(property, value) : value;
+            return formed === undefined ||
+                formed === null ||
+                formed === row[sourceField] ||
+                !propertyValueIsValid(property, formed)
+                ? row
+                : Object.freeze({ ...row, [sourceField]: formed });
         });
+        const changed = repeated.some((row, index) => row !== rows[index]);
+        if (changed) {
+            output[fromEntitySet] = Object.freeze(repeated);
+        }
         return changed;
     };
-    const links = referencedValueLinks(graph);
+    const links = referencedValueLinks(graph).filter(({ kind }) => kind === 'semantic-key');
     for (let pass = 0; pass <= links.length; pass++) {
-        const changed = links.map(apply).some(Boolean);
-        if (!changed) {
+        if (!links.map(repeat).some(Boolean)) {
             break;
         }
     }
-    return {
-        resources: Object.freeze(
-            Object.fromEntries(Object.entries(output).map(([entitySet, rows]) => [entitySet, Object.freeze(rows)]))
-        ),
-        written
-    };
+    return Object.freeze(output);
 }

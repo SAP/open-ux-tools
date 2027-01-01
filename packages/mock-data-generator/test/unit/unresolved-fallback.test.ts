@@ -51,9 +51,10 @@ describe('LLM fallback for unresolved semantics', () => {
             }
         );
         expect(result.capabilities.sft).toBe('degraded');
-        expect(result.statistics.sft.acceptedSlots).toBe(2);
+        // The second row reuses the text; its measure keeps the number it already had.
+        expect(result.statistics.sft.acceptedSlots).toBe(3);
         expect(result.statistics.sft.eligibleSlots).toBe(4);
-        expect(result.statistics.sft.fallbackSlots).toBe(2);
+        expect(result.statistics.sft.fallbackSlots).toBe(1);
     });
 
     it('keeps the model rows of an incomplete synthetic domain and reports the partial fallback', async () => {

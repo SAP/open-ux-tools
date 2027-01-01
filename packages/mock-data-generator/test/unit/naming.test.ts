@@ -20,6 +20,20 @@ describe('identifier naming', () => {
         expect(identifierTokens('ORDERId', { splitAcronyms: false })).toEqual(['orderid']);
     });
 
+    it('gives the same words whichever way and however often a name was split before', () => {
+        // Given more names than are remembered at once, and one split both ways
+        const split = [identifierWords('HTTPServer'), identifierWords('HTTPServer', { splitAcronyms: false })];
+        for (let index = 0; index < 25_000; index += 1) {
+            identifierWords(`Field${index}Name`);
+        }
+        // When the name is split again
+        const again = [identifierWords('HTTPServer'), identifierWords('HTTPServer', { splitAcronyms: false })];
+        // Then the words are those of its own options, and no caller can change them for the next
+        expect(split).toEqual([['HTTP', 'Server'], ['HTTPServer']]);
+        expect(again).toEqual(split);
+        expect(again.every((words) => Object.isFrozen(words))).toBe(true);
+    });
+
     it('lowercases tokens and, when asked, keeps only their letters', () => {
         // Given an identifier with digits
         // When it is tokenized with and without the letters-only option

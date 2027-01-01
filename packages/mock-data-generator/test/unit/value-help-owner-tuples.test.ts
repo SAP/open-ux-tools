@@ -483,3 +483,65 @@ describe('value helps whose rows the caller supplies', () => {
         expect(new Set(rows.map((row) => row[code])).size).toBeGreaterThan(3);
     });
 });
+
+describe('a value list that names a column its value help does not have', () => {
+    it.each([
+        { owner: 'Settlement', code: 'OrderNo', area: 'ControllingArea', direction: 'In' },
+        { owner: 'Admission', code: 'Ward', area: 'Clinic', direction: 'InOut' },
+        { owner: 'Loan', code: 'Shelf', area: 'Branch', direction: 'In' },
+        { owner: 'Qob', code: 'Ruk', area: 'Vat', direction: 'InOut' }
+    ])('still offers every $code of a $owner', async ({ owner, code, area, direction }) => {
+        // Given a code chosen from a value help that is also to be filtered by an area it does not hold
+        const [owners, codes] = [`${owner}s`, `${code}s`];
+        const parameters = parameter('InOut', code, code) + parameter(direction, area, area);
+        const service = {
+            [owners]: entity(
+                owners,
+                ['No'],
+                `<Property Name="No" Type="Edm.Int32" Nullable="false"/>${text(code, valueList(codes, parameters))}${text(area)}`
+            ),
+            [codes]: entity(codes, [code], text(code))
+        };
+
+        // When ten rows of every entity set are generated
+        const rows = await generate(service);
+
+        // Then every owner shows a code of the value help, which needs no further rows, and keeps an area
+        const listed = rows[codes].map((row) => row[code]);
+        expect(rows[owners]).toHaveLength(10);
+        expect(rows[owners].filter((row) => !listed.includes(row[code]))).toEqual([]);
+        expect(rows[codes]).toHaveLength(10);
+        expect(rows[owners].filter((row) => !row[area])).toEqual([]);
+    });
+
+    it.each([
+        { owner: 'Settlement', code: 'OrderNo', label: 'OrderName', column: 'Order', name: 'Title' },
+        { owner: 'Admission', code: 'Ward', label: 'WardName', column: 'Unit', name: 'Name' },
+        { owner: 'Loan', code: 'Shelf', label: 'ShelfText', column: 'Place', name: 'Text' },
+        { owner: 'Qob', code: 'Ruk', label: 'Vat', column: 'Wom', name: 'Zel' }
+    ])('gives a $code of a $owner one $label although it lacks the code', async (names) => {
+        // Given a value help without the column of the code, and few codes, so that several owners share one
+        const { owner, code, label, column, name } = names;
+        const [owners, codes] = [`${owner}s`, `${code}s`];
+        const parameters = parameter('InOut', code, code) + parameter('Out', label, name);
+        const service = {
+            [owners]: entity(
+                owners,
+                ['No'],
+                `<Property Name="No" Type="Edm.Int32" Nullable="false"/><Property Name="${code}" Type="Edm.Boolean" Nullable="false">${valueList(codes, parameters)}<Annotation Term="${TERM}.Text" Path="${label}"/></Property><Property Name="${label}" Type="Edm.String" MaxLength="40"/>`
+            ),
+            [codes]: entity(
+                codes,
+                [column],
+                `${text(column, `<Annotation Term="${TERM}.Text" Path="${name}"/>`)}<Property Name="${name}" Type="Edm.String" MaxLength="40"/>`
+            )
+        };
+
+        // When ten rows of every entity set are generated
+        const rows = await generate(service);
+
+        // Then no code shows the texts of several value-help rows
+        const listed = new Set(rows[codes].map((row) => row[name]));
+        expect(rows[owners].filter((row) => listed.has(row[label]))).toEqual([]);
+    });
+});

@@ -1,6 +1,15 @@
-import type { FieldContextV3, SemanticClassification, SemanticClassifier, SemanticClassifierInput } from '../types.js';
+import type {
+    ConceptMatch,
+    FieldContextV3,
+    SemanticClassification,
+    SemanticClassifier,
+    SemanticClassifierInput
+} from '../types.js';
 import { matchConcept, type ConceptHead } from './concept-head.js';
+import { denseLayer, headScores, probabilities, type HeadLayers } from './dense-layer.js';
+import { confirmsRole, holdsNames, matchTextType, type TextTypeHead } from './text-type-head.js';
 import { isRecord, isSha256Hex } from '../guards.js';
+import { semanticRoleDefinition } from '../semantics/role-registry.js';
 import { rememberLatest } from './bounded-entries.js';
 import { CLASSIFIER_CACHE_ENTRIES } from '../limits.js';
 
@@ -63,6 +72,8 @@ export interface EmbeddingSemanticClassifierOptions {
     v3SerializerFingerprint?: string;
     /** Prototype head (head B) sharing this encoder; reports a concept match next to the role. */
     conceptHead?: ConceptHead;
+    /** Text-type head sharing this encoder; names the bank type of a text field no concept matches. */
+    textTypeHead?: TextTypeHead;
 }
 
 const ABSTAIN_LABELS = new Set(['unknown']);
@@ -338,51 +349,8 @@ function isFieldContextV3(input: SemanticClassifierInput): input is FieldContext
     return Reflect.get(input, 'inputFormat') === 'v3';
 }
 
-/** One dense layer of the head: a row of weights per output, stored row after row, and a bias per output. */
-interface DenseLayer {
-    readonly weights: Float64Array;
-    readonly bias: Float64Array;
-}
-
-/** The layers of a head as flat numbers; scoring every field on the nested JSON arrays takes longer than embedding it. */
-interface HeadLayers {
-    readonly hidden: DenseLayer | undefined;
-    readonly output: DenseLayer;
-}
-
 /** The classifier options with the head's layers prepared for scoring. */
 type ScoringOptions = EmbeddingSemanticClassifierOptions & { readonly layers: HeadLayers };
-
-/**
- * Store a layer's weights and biases as flat numbers.
- *
- * @param weights one row of weights per output
- * @param bias one bias per output
- * @returns the layer
- */
-function denseLayer(weights: ReadonlyArray<ReadonlyArray<number>>, bias: ReadonlyArray<number>): DenseLayer {
-    return { weights: Float64Array.from(weights.flat()), bias: Float64Array.from(bias) };
-}
-
-/**
- * The outputs of a layer: each bias plus the weighted inputs, added in input order.
- *
- * @param layer the layer
- * @param layer.weights the weights of the outputs, one row after the other
- * @param layer.bias one bias per output
- * @param input one value per weight of a row
- * @returns one value per bias
- */
-function applyLayer({ weights, bias }: DenseLayer, input: Float64Array): Float64Array {
-    return bias.map((start, unit) => {
-        const row = unit * input.length;
-        let sum = start;
-        for (let index = 0; index < input.length; index += 1) {
-            sum += input[index] * weights[row + index];
-        }
-        return sum;
-    });
-}
 
 /**
  * Score an embedding vector with the head: optional hidden layer, calibrated softmax and route decision.
@@ -398,19 +366,14 @@ function applyHead(vector: Float64Array, options: ScoringOptions): SemanticClass
         throw new TypeError('Embedding vector does not match the classifier head');
     }
     const temperature = head.calibration?.temperature ?? 1;
-    // ReLU; a NaN sum gives 0.
-    const activations = layers.hidden
-        ? applyLayer(layers.hidden, vector).map((sum) => (Number.isNaN(sum) ? 0 : Math.max(sum, 0)))
-        : vector;
-    const logits = Array.from(applyLayer(layers.output, activations), (sum) => quantizeLogit(sum / temperature));
-    const maximumLogit = Math.max(...logits);
-    const exponentials = logits.map((logit) => Math.exp(logit - maximumLogit));
-    const total = exponentials.reduce((sum, value) => sum + value, 0);
+    const confidences = probabilities(
+        Array.from(headScores(layers, vector), (sum) => quantizeLogit(sum / temperature))
+    );
     const ranked = head.labels
         .map((role, classIndex) => ({
             role,
             classIndex,
-            confidence: exponentials[classIndex] / total
+            confidence: confidences[classIndex]
         }))
         .sort((left, right) => right.confidence - left.confidence || left.classIndex - right.classIndex);
     // Abstention is never discarded: an `unknown` decision stays the routed role.
@@ -453,38 +416,142 @@ function applyHead(vector: Float64Array, options: ScoringOptions): SemanticClass
 }
 
 /**
- * Embed texts the cache does not hold and classify each, adding the concept match where a concept head is set.
+ * The match of the concept head for a field. A field whose role is narrative takes a bank of names or texts only.
  *
- * @param options the classifier options: embedder, heads, layers and roles
- * @param uncachedTexts distinct serialized field texts to classify
- * @param primitiveTypes the primitive type of each text's field
+ * @param options the classifier options with the concept head
+ * @param vector the field's embedding
+ * @param primitiveType the field's primitive type
+ * @param decision the decision of the role head
+ * @returns the match, or undefined when the head names no suitable bank
+ */
+function matchSuitableConcept(
+    options: ScoringOptions,
+    vector: Float64Array,
+    primitiveType: string,
+    decision: SemanticClassification
+): ConceptMatch | undefined {
+    const { conceptHead } = options;
+    const isNarrative = semanticRoleDefinition(decision.role)?.family === 'narrative';
+    const concept = conceptHead ? matchConcept(conceptHead, vector, primitiveType) : undefined;
+    const bank = concept && conceptHead?.concepts.find(({ id }) => id === concept.id);
+    return bank && (!isNarrative || holdsNames(bank)) ? concept : undefined;
+}
+
+/**
+ * Embed texts in one batch.
+ *
+ * @param options the classifier options with the embedder
+ * @param texts distinct serialized field texts
+ * @param signal aborts the embedding
+ * @returns one vector per text
+ * @throws {TypeError} when the runtime returns another number of vectors
+ */
+async function embedTexts(
+    options: ScoringOptions,
+    texts: ReadonlyArray<string>,
+    signal: AbortSignal
+): Promise<ReadonlyArray<Float64Array>> {
+    const vectors = await options.embedder.embed(texts, signal);
+    signal.throwIfAborted();
+    if (vectors.length !== texts.length) {
+        throw new TypeError('Embedding runtime returned an invalid batch size');
+    }
+    return Array.from(vectors, (embedding) => {
+        if (!embedding) {
+            throw new TypeError('Embedding runtime returned no vector');
+        }
+        return Float64Array.from(embedding);
+    });
+}
+
+/** A classifier for one session, with what it remembers between batches. */
+interface ClassifierSession {
+    readonly options: ScoringOptions;
+    readonly fieldText: (input: SemanticClassifierInput) => string;
+    /** Vectors of fields without their entity, which many entities share. */
+    readonly nameVectors: Map<string, Float64Array>;
+}
+
+/**
+ * The vectors of fields without their entity: a field called the same in many entities is embedded once.
+ *
+ * @param session the classifier session
+ * @param inputs the fields
+ * @param signal aborts the embedding
+ * @returns one vector per field
+ */
+async function embedNames(
+    session: ClassifierSession,
+    inputs: ReadonlyArray<SemanticClassifierInput>,
+    signal: AbortSignal
+): Promise<ReadonlyArray<Float64Array | undefined>> {
+    const { options, fieldText, nameVectors } = session;
+    const names = inputs.map((input) => fieldText({ ...input, entityName: '' }));
+    const resolved = new Map(names.map((name) => [name, nameVectors.get(name)]));
+    const missing = [...resolved].flatMap(([name, vector]) => (vector ? [] : [name]));
+    const vectors = missing.length > 0 ? await embedTexts(options, missing, signal) : [];
+    missing.forEach((name, index) => {
+        resolved.set(name, vectors[index]);
+        rememberLatest(nameVectors, name, vectors[index], CLASSIFIER_CACHE_ENTRIES);
+    });
+    return names.map((name) => resolved.get(name));
+}
+
+/**
+ * Embed texts the cache does not hold and classify each, adding the bank its values can come from: the match of the
+ * concept head, else of the text-type head.
+ *
+ * @param session the classifier session
+ * @param uncached the fields to classify by their distinct serialized texts
  * @param resolved receives the classification of each text
  * @param signal aborts the embedding
  */
 async function classifyUncachedTexts(
-    options: ScoringOptions,
-    uncachedTexts: ReadonlyArray<string>,
-    primitiveTypes: ReadonlyMap<string, string>,
+    session: ClassifierSession,
+    uncached: ReadonlyMap<string, SemanticClassifierInput>,
     resolved: Map<string, SemanticClassification>,
     signal: AbortSignal
 ): Promise<void> {
-    const vectors = await options.embedder.embed(uncachedTexts, signal);
-    signal.throwIfAborted();
-    if (vectors.length !== uncachedTexts.length) {
-        throw new TypeError('Embedding runtime returned an invalid batch size');
-    }
-    for (const [index, text] of uncachedTexts.entries()) {
-        const embedding = vectors[index];
-        if (!embedding) {
-            throw new TypeError('Embedding runtime returned no vector');
-        }
-        const vector = Float64Array.from(embedding);
+    const { options } = session;
+    const { textTypeHead } = options;
+    const vectors = await embedTexts(options, [...uncached.keys()], signal);
+    const withoutConcept: Array<{ text: string; input: SemanticClassifierInput; vector: Float64Array }> = [];
+    for (const [index, [text, input]] of [...uncached].entries()) {
+        const vector = vectors[index];
         const classification = applyHead(vector, options);
-        const primitiveType = primitiveTypes.get(text);
-        const concept =
-            options.conceptHead && primitiveType ? matchConcept(options.conceptHead, vector, primitiveType) : undefined;
+        const concept = matchSuitableConcept(options, vector, input.primitiveType, classification);
         resolved.set(text, concept ? Object.freeze({ ...classification, concept }) : classification);
+        if (textTypeHead && !concept && input.primitiveType === 'string') {
+            withoutConcept.push({ text, input, vector });
+        }
     }
+    if (!textTypeHead || withoutConcept.length === 0) {
+        return;
+    }
+    const nameVectors = await embedNames(
+        session,
+        withoutConcept.map(({ input }) => input),
+        signal
+    );
+    withoutConcept.forEach(({ text, vector }, index) => {
+        const classification = resolved.get(text);
+        if (!classification) {
+            return;
+        }
+        const concept = matchTextType(textTypeHead, vector, classification, nameVectors[index]);
+        if (concept) {
+            resolved.set(text, Object.freeze({ ...classification, concept }));
+        } else if (confirmsRole(textTypeHead, vector, classification, nameVectors[index])) {
+            resolved.set(
+                text,
+                Object.freeze({
+                    ...classification,
+                    routeThreshold: 0,
+                    confirmed: true as const
+                })
+            );
+        }
+    });
 }
 
 /**
@@ -510,6 +577,7 @@ export function createEmbeddingSemanticClassifier(options: EmbeddingSemanticClas
         }
         return options.serializeV3Input(input);
     };
+    const session: ClassifierSession = { options: scoring, fieldText, nameVectors: new Map() };
     const classifyBatch = async (
         inputs: ReadonlyArray<SemanticClassifierInput>,
         signal: AbortSignal
@@ -524,11 +592,12 @@ export function createEmbeddingSemanticClassifier(options: EmbeddingSemanticClas
                 resolved.set(text, cached);
             }
         }
-        const uncachedTexts = [...new Set(texts.filter((text) => !resolved.has(text)))];
-        if (uncachedTexts.length > 0) {
-            const primitiveTypes = new Map(inputs.map((input, index) => [texts[index], input.primitiveType]));
-            await classifyUncachedTexts(scoring, uncachedTexts, primitiveTypes, resolved, signal);
-            for (const text of uncachedTexts) {
+        const uncached = new Map(
+            texts.flatMap((text, index) => (resolved.has(text) ? [] : [[text, inputs[index]] as const]))
+        );
+        if (uncached.size > 0) {
+            await classifyUncachedTexts(session, uncached, resolved, signal);
+            for (const text of uncached.keys()) {
                 const classification = resolved.get(text);
                 if (classification) {
                     rememberLatest(cache, text, classification, CLASSIFIER_CACHE_ENTRIES);
@@ -545,11 +614,16 @@ export function createEmbeddingSemanticClassifier(options: EmbeddingSemanticClas
             })
         );
     };
-    const conceptBanks = new Map((options.conceptHead?.concepts ?? []).map((concept) => [concept.id, concept]));
+    const conceptBanks = new Map(
+        [...(options.textTypeHead?.types ?? []), ...(options.conceptHead?.concepts ?? [])].map((concept) => [
+            concept.id,
+            concept
+        ])
+    );
     return Object.freeze({
         fingerprint: options.fingerprint,
         inputFormat: options.head.inputFormat,
-        ...(options.conceptHead ? { conceptBank: (id: string) => conceptBanks.get(id) } : {}),
+        ...(options.conceptHead || options.textTypeHead ? { conceptBank: (id: string) => conceptBanks.get(id) } : {}),
         classify: async (input: SemanticClassifierInput, signal: AbortSignal) => {
             const result = (await classifyBatch([input], signal))[0];
             if (!result) {

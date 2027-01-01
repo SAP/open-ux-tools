@@ -29,6 +29,104 @@ const ambiguous = `<?xml version="1.0"?>
   </Schema></edmx:DataServices>
 </edmx:Edmx>`;
 
+/**
+ * EDMX document around the content of one schema.
+ *
+ * @param namespace the schema namespace
+ * @param schema the schema content
+ * @returns the document
+ */
+function edmx(namespace: string, schema: string): string {
+    return `<?xml version="1.0"?>
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" Version="4.0">
+  <edmx:Reference Uri="parent"><edmx:Include Namespace="srv.main" Alias="Parent"/></edmx:Reference>
+  <edmx:DataServices><Schema xmlns="http://docs.oasis-open.org/odata/ns/edm" Namespace="${namespace}">${schema}</Schema></edmx:DataServices>
+</edmx:Edmx>`;
+}
+
+/** A service with a text whose own name says nothing, linked by a value list to a text that holds person names. */
+const linkedText = edmx(
+    'Mix',
+    `<EntityType Name="Case"><Key><PropertyRef Name="CaseID"/></Key>
+       <Property Name="CaseID" Type="Edm.String" Nullable="false" MaxLength="10"/>
+       <Property Name="Bx" Type="Edm.String" MaxLength="10"/>
+       <Property Name="Cy" Type="Edm.String" MaxLength="80"/>
+     </EntityType>
+     <EntityType Name="Clerk"><Key><PropertyRef Name="ClerkID"/></Key>
+       <Property Name="ClerkID" Type="Edm.String" Nullable="false" MaxLength="10"/>
+       <Property Name="FullName" Type="Edm.String" MaxLength="80"/>
+     </EntityType>
+     <EntityContainer Name="C">
+       <EntitySet Name="Cases" EntityType="Mix.Case"/><EntitySet Name="Clerks" EntityType="Mix.Clerk"/>
+     </EntityContainer>
+     <Annotations Target="Mix.Clerk/ClerkID">
+       <Annotation Term="com.sap.vocabularies.Common.v1.Text" Path="FullName"/>
+     </Annotations>
+     <Annotations Target="Mix.Case/Bx">
+       <Annotation Term="com.sap.vocabularies.Common.v1.Text" Path="Cy"/>
+       <Annotation Term="com.sap.vocabularies.Common.v1.ValueList"><Record>
+         <PropertyValue Property="CollectionPath" String="Clerks"/>
+         <PropertyValue Property="Parameters"><Collection>
+           <Record Type="com.sap.vocabularies.Common.v1.ValueListParameterInOut">
+             <PropertyValue Property="LocalDataProperty" PropertyPath="Bx"/>
+             <PropertyValue Property="ValueListProperty" String="ClerkID"/>
+           </Record>
+           <Record Type="com.sap.vocabularies.Common.v1.ValueListParameterDisplayOnly">
+             <PropertyValue Property="ValueListProperty" String="FullName"/>
+           </Record>
+         </Collection></PropertyValue>
+       </Record></Annotation>
+     </Annotations>`
+);
+
+/**
+ * A service whose field takes its codes from an entity set of another service, which the host passes along.
+ *
+ * @returns the request
+ */
+async function requestWithValueHelpOfAnotherService(): Promise<MockDataServiceRequest> {
+    const common = 'com.sap.vocabularies.Common.v1';
+    const main = edmx(
+        'srv.main',
+        `<EntityType Name="Repair"><Key><PropertyRef Name="RepairID"/></Key>
+           <Property Name="RepairID" Type="Edm.String" Nullable="false" MaxLength="10"/>
+           <Property Name="Workshop" Type="Edm.String" MaxLength="10"/>
+           <Property Name="ContactEmail" Type="Edm.String" MaxLength="241"/>
+         </EntityType>
+         <EntityContainer Name="C"><EntitySet Name="Repairs" EntityType="srv.main.Repair"/></EntityContainer>
+         <Annotations Target="srv.main.Repair/Workshop"><Annotation Term="${common}.ValueListReferences"><Collection>
+           <String>../../../../lists/field/0001;ps='srv-main';va='srv.main.field'/$metadata</String>
+         </Collection></Annotation></Annotations>`
+    );
+    const list = edmx(
+        'srv.list',
+        `<EntityType Name="WorkshopType"><Key><PropertyRef Name="Workshop"/></Key>
+           <Property Name="Workshop" Type="Edm.String" Nullable="false" MaxLength="10"/>
+           <Property Name="CityName" Type="Edm.String" MaxLength="40"/>
+           <Property Name="CountryCode" Type="Edm.String" MaxLength="3"/>
+         </EntityType>
+         <EntityContainer Name="C"><EntitySet Name="Workshops" EntityType="srv.list.WorkshopType"/></EntityContainer>
+         <Annotations Target="Parent.Repair/Workshop"><Annotation Term="${common}.ValueListMapping"><Record>
+           <PropertyValue Property="CollectionPath" String="Workshops"/>
+           <PropertyValue Property="Parameters"><Collection><Record Type="${common}.ValueListParameterInOut">
+             <PropertyValue Property="LocalDataProperty" PropertyPath="Workshop"/>
+             <PropertyValue Property="ValueListProperty" String="Workshop"/>
+           </Record></Collection></PropertyValue>
+         </Record></Annotation></Annotations>`
+    );
+    return {
+        ...(await request(main, '4.0')),
+        service: { urlPath: '/srv/root/a/b/c/0001/', odataVersion: '4.0' },
+        referencedServices: [
+            {
+                folder: 'lists/field/0001',
+                metadataFiles: { 'Repair/Workshop/metadata.xml': { format: 'edmx', content: list } },
+                existingRows: { Workshops: [] }
+            }
+        ]
+    };
+}
+
 async function request(content: string, odataVersion: '2.0' | '4.0'): Promise<MockDataServiceRequest> {
     return {
         metadata: { format: 'edmx', content },
@@ -56,7 +154,9 @@ describe('routing and semantic coverage invariants', () => {
                     await readFile(new URL('./fixtures/contained-children.metadata.xml', import.meta.url), 'utf8'),
                     '4.0'
                 )
-        ]
+        ],
+        ['a text that takes its role from a linked field', async () => request(linkedText, '4.0')],
+        ['a value help of another service', requestWithValueHelpOfAnotherService]
     ])('keeps unsupported coverage equal to unbound routing for %s', async (_name, build) => {
         const generator = await createMockDataGenerator({ executionMode: 'api' });
         try {

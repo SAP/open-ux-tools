@@ -396,6 +396,9 @@ function keyDomainCardinality(domain: KeyDomain): number {
     return cardinalities[domain]();
 }
 
+/** The roles that do not say what a field holds: none, and some identifier. */
+export const OPEN_ROLES: ReadonlySet<string> = new Set(['unknown', 'business_identifier']);
+
 /**
  * The number of distinct key values a role's provider can write into a key column, when the role's key domain is a
  * value bank and the column is wide enough for all of it.

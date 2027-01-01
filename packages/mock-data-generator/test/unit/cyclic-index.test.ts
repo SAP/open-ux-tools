@@ -1,4 +1,4 @@
-import { cyclicIndex } from '../../src/semantics/value-banks.js';
+import { cyclicIndex } from '../../src/semantics/pass-order.js';
 
 describe('cyclicIndex', () => {
     it('reads the first pass over a pool in order', () => {

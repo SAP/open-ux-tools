@@ -458,6 +458,30 @@ describe('semantic classifier correction regressions', () => {
         expect(result.get('Travels.TravelID')?.role).toBe('numeric_identifier');
         expect(result.get('Travels.TravelID')?.source).toBe('metadata');
     });
+    it.each([
+        { domain: 'finance', name: 'LedgerValue', role: 'year' },
+        { domain: 'warehouse', name: 'StockPos', role: 'document_item' },
+        { domain: 'meaningless', name: 'Qx7', role: 'year' }
+    ])('lets the classifier say what declared digits stand for ($domain)', ({ name, role }) => {
+        // Given a string field its metadata only says to hold digits
+        const graph = directGraph([
+            property(name, 'string', {
+                maxLength: 4,
+                annotations: [{ term: 'sap:display-format', value: 'NonNegative' }]
+            })
+        ]);
+        const decided = (named: string, confidence: number) =>
+            arbitrateSemanticClassifications(
+                graph,
+                new Map([[`Travels.${name}`, { role: named, confidence, source: 'classifier' as const }]])
+            ).get(`Travels.${name}`)?.role;
+
+        // When the classifier names a role of digits, or is not sure of it, or names one of words
+        // Then only the first changes what the metadata says
+        expect(decided(role, 0.99)).toBe(role);
+        expect(decided(role, 0.5)).toBe('numeric_identifier');
+        expect(decided('city', 0.99)).toBe('numeric_identifier');
+    });
     it('accepts a decimal currency-linked property as a monetary amount', () => {
         const graph = directGraph([
             property('BookingFee', 'decimal', {

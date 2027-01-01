@@ -61,7 +61,11 @@ export function routingStatistics(
         }
         for (const property of entity.properties) {
             const key = semanticPropertyKey(entity.entitySetName, property.name);
-            countField(counts, detected.get(key), bound.get(key));
+            const binding = bound.get(key);
+            const decision = detected.get(key);
+            // A role a linked field gave counts as detected; a best-effort role is a guess and counts as abstained.
+            const isLinked = hasDetectedRole(binding) && !binding.bestEffort && !hasDetectedRole(decision);
+            countField(counts, isLinked ? binding : decision, binding);
         }
     }
     return Object.freeze(counts);

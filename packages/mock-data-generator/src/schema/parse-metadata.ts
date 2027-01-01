@@ -2,6 +2,7 @@ import type { MockDataMetadata, MockDataServiceIdentity } from '../types.js';
 import { parseCsn } from './csn.js';
 import { parseEdmx } from './edmx.js';
 import type { SchemaGraph } from './graph.js';
+import { withValueHelpServices, type ValueHelpService } from './value-help-services.js';
 import { withDerivedValueHelpLinks, withInheritedValueListFacets } from './value-help-links.js';
 import { MOCKGEN_ERROR_CODE, MockGenError } from '../errors.js';
 
@@ -15,18 +16,21 @@ export const METADATA_FORMATS: ReadonlyArray<MockDataMetadata['format']> = ['edm
  *
  * @param metadata the request metadata
  * @param service the requested service; selects the CAP service when a CSN document defines several
- * @returns the parsed schema graph
+ * @param valueHelpServices the services that hold value helps of the requested one
+ * @returns the parsed schema graph, joined with the value-help services
  */
-export function parseServiceMetadata(metadata: MockDataMetadata, service?: MockDataServiceIdentity): SchemaGraph {
+export function parseServiceMetadata(
+    metadata: MockDataMetadata,
+    service?: MockDataServiceIdentity,
+    valueHelpServices: ReadonlyArray<ValueHelpService> = []
+): SchemaGraph {
+    const linked = (graph: SchemaGraph): SchemaGraph =>
+        withInheritedValueListFacets(withDerivedValueHelpLinks(withValueHelpServices(graph, valueHelpServices)));
     switch (metadata.format) {
         case 'edmx':
-            return withInheritedValueListFacets(withDerivedValueHelpLinks(parseEdmx(metadata.content)));
+            return linked(parseEdmx(metadata.content));
         case 'csn':
-            return withInheritedValueListFacets(
-                withDerivedValueHelpLinks(
-                    parseCsn(metadata.content, { alias: service?.alias, urlPath: service?.urlPath })
-                )
-            );
+            return linked(parseCsn(metadata.content, { alias: service?.alias, urlPath: service?.urlPath }));
         default:
             throw new MockGenError(
                 MOCKGEN_ERROR_CODE.METADATA_INVALID,

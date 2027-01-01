@@ -4,7 +4,7 @@ import { packagedBanks } from '../semantics/bank-store.js';
 import { semanticRules, type CoherenceVocabulary, type VdmFieldGroups } from '../semantics/rule-store.js';
 import { lazy } from '../lazy.js';
 import { ACTIVE_ROW_DRAFT_FLAGS, DRAFT_STATE_PROPERTY_NAMES } from '../spec/draft.js';
-import { SAP_V2_TERM, utcMilliseconds, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
+import { instantJson, SAP_V2_TERM, utcMilliseconds, VOCABULARY_TERM_SUFFIX } from '../spec/odata.js';
 import { propertyValueIsValid } from './constraints.js';
 import { identifierTokens } from '../naming.js';
 
@@ -603,7 +603,12 @@ function reconcileDates(
     }
     const startValue = row[start.name];
     const endValue = row[end.name];
-    if (typeof startValue !== 'string' || typeof endValue !== 'string' || startValue <= endValue) {
+    // Compared as instants: two fields may write the same instant with different fractional digits.
+    if (
+        typeof startValue !== 'string' ||
+        typeof endValue !== 'string' ||
+        utcMilliseconds(startValue) <= utcMilliseconds(endValue)
+    ) {
         return;
     }
     const parsed = new Date(utcMilliseconds(startValue));
@@ -612,8 +617,7 @@ function reconcileDates(
     }
     const { minimum, maximum } = semanticRules().generationRanges.dateRepairGapDays;
     parsed.setUTCDate(parsed.getUTCDate() + minimum + (rowIndex % (maximum - minimum + 1)));
-    const replacement = end.primitiveType === 'date' ? parsed.toISOString().slice(0, 10) : parsed.toISOString();
-    setIfValid(row, end, replacement);
+    setIfValid(row, end, instantJson(end, parsed));
 }
 
 /**

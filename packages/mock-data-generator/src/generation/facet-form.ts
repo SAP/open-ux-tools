@@ -3,10 +3,9 @@ import { inFacetForm, stringFacets } from '../spec/facets.js';
 import type { ExistingMockData, MockDataRow } from '../types.js';
 import { sha256Uint32 } from '../hash.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
-import { semanticRules } from '../semantics/rule-store.js';
 import { generatedRowFlags } from './authored.js';
 import { propertyValueIsValid } from './constraints.js';
-import { codeShaped } from './deterministic.js';
+import { fieldCode } from '../semantics/code-shape.js';
 import { protectedPropertyNames } from './rows.js';
 import { semanticValueIsValid } from './semantic-plan.js';
 import { semanticRoleDefinition } from '../semantics/role-registry.js';
@@ -36,25 +35,21 @@ export interface FacetFormInput {
     existingData: Readonly<Record<string, ExistingMockData>>;
     /** Planned roles by `EntitySet.Property`; a form the role rejects is not written. */
     plannedRoles: Readonly<Record<string, string>>;
-    /** Properties another step fixed, by entity set: never written. */
-    fixedProperties?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /**
  * Put every generated string in the form its field's facets give: upper case, ISO 3166-1 numeric country codes or
- * zero-padded digit sequences. Supplied rows, protected and fixed properties, and forms the planned role rejects
- * are not written.
+ * zero-padded digit sequences. Supplied rows, protected properties and forms the planned role rejects are not written.
  *
  * @param input the rows and what is fixed
  * @returns the rows
  */
 export function putInFacetForm(input: FacetFormInput): Readonly<Record<string, ReadonlyArray<MockDataRow>>> {
-    const { graph, existingData, plannedRoles, fixedProperties } = input;
+    const { graph, existingData, plannedRoles } = input;
     const output: Record<string, ReadonlyArray<MockDataRow>> = { ...input.resources };
     for (const entity of graph.entities) {
         const rows = output[entity.entitySetName];
         const fixed = protectedPropertyNames(graph, entity);
-        fixedProperties?.get(entity.entitySetName)?.forEach((name) => fixed.add(name));
         const fields = entity.properties.filter((property) => {
             const { digits, upperCase } = stringFacets(property);
             return (digits || upperCase) && !fixed.has(property.name);
@@ -75,15 +70,12 @@ export function putInFacetForm(input: FacetFormInput): Readonly<Record<string, R
                     }
                     // Only letters in a digit sequence are replaced; a text that upper case would make too long
                     // keeps its value.
-                    const ordinal =
-                        (sha256Uint32(`${entity.entitySetName}:${field.name}:${index}`) %
-                            semanticRules().typedFloor.codeOrdinals) +
-                        1;
-                    const digits = stringFacets(field).digits;
                     const role = plannedRoles[semanticPropertyKey(entity.entitySetName, field.name)];
                     const form =
                         valueInFieldForm(field, role, value) ??
-                        (digits ? codeShaped(field.name, ordinal, field.maxLength, true) : value);
+                        (stringFacets(field).digits
+                            ? fieldCode(field, sha256Uint32(`${entity.entitySetName}:${field.name}:${index}`))
+                            : value);
                     return form !== value &&
                         propertyValueIsValid(field, form) &&
                         (role === undefined || semanticValueIsValid(role, field, form))

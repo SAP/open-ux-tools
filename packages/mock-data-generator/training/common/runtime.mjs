@@ -11,6 +11,7 @@ import * as roleRegistry from '../../dist/semantics/role-registry.js';
 import * as edmx from '../../dist/schema/edmx.js';
 import * as candidateRelevance from '../../dist/model/candidate-relevance.js';
 import * as conceptHead from '../../dist/model/concept-head.js';
+import * as textTypeHead from '../../dist/model/text-type-head.js';
 import * as embeddingClassifier from '../../dist/model/embedding-classifier.js';
 import * as tokenizer from '../../dist/model/minilm-tokenizer.js';
 import * as minilm from '../../dist/model/minilm-runtime.js';
@@ -30,6 +31,7 @@ export const {
     serializeCandidateRelevancePair
 } = candidateRelevance;
 export const { parseConceptHead } = conceptHead;
+export const { parseTextTypeHead } = textTypeHead;
 export const { conceptValueBank, parseValueBankStore } = bankStore;
 
 /**

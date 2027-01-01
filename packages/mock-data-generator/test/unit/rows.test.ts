@@ -154,16 +154,35 @@ describe('generation row helpers', () => {
         expect(frozen[0]).toBe(rows[0]);
     });
 
-    it('takes a reference for empty without values, and one to its own set without any of them', () => {
+    it('takes a reference for empty without its optional values, and one to its own set when one value is missing', () => {
         // Given a reference of two fields to another set, and one of a set to itself that shares a key part
         const mappings = ['Tree', 'Parent'].map((name) => ({ sourceProperty: name, targetProperty: name }));
         const other = { name: 'to_Node', fromEntitySet: 'Notes', toEntitySet: 'Nodes', mappings };
         const own = { ...other, fromEntitySet: 'Nodes' };
+        const notes = (required: ReadonlyArray<string>): SchemaEntity => ({
+            name: 'Note',
+            entitySetName: 'Notes',
+            properties: ['Tree', 'Parent'].map((name) => ({
+                name,
+                primitiveType: 'string',
+                nullable: !required.includes(name),
+                isKey: false,
+                annotations: []
+            }))
+        });
         // When rows with all, some and no values are looked at
         const rows = [{ Tree: 'T1', Parent: 'N1' }, { Tree: 'T1', Parent: null }, { Tree: 'T1' }, { Tree: null }];
         // Then a root, which keeps its own tree, refers to nothing, while half a reference to another set does not
-        expect(rows.map((row) => refersToNothing(other, row))).toEqual([false, false, false, true]);
-        expect(rows.map((row) => refersToNothing(own, row))).toEqual([false, true, true, true]);
+        expect(rows.map((row) => refersToNothing(other, notes([]), row))).toEqual([false, false, false, true]);
+        expect(rows.map((row) => refersToNothing(own, undefined, row))).toEqual([false, true, true, true]);
+        // And a note that needs a tree refers to nothing once it has no parent
+        expect(rows.map((row) => refersToNothing(other, notes(['Tree']), row))).toEqual([false, true, true, true]);
+        expect(rows.map((row) => refersToNothing(other, notes(['Tree', 'Parent']), row))).toEqual([
+            false,
+            false,
+            false,
+            true
+        ]);
     });
 
     it('reports a code once per target', () => {

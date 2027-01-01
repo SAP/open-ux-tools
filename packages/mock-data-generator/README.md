@@ -114,30 +114,46 @@ The rows of one entity also agree with the rows they refer to and with the metad
 - a property that repeats the referenced row's semantic key (`Common.SemanticKey`) holds that row's value, and semantic keys are unique in their entity set, unless one is the text of a value-list code, which repeats with its code, or its field is too short for enough values;
 - in a country or currency entity, each row describes one country or currency, its code and name together;
 - the unit field of a measured field (`Measures.Unit`) holds units of measure of the measured quantity's dimension;
+- a date, a person or a country that a value help gives a row decides the rest of the row: its other dates lie around the listed one, and the e-mail address names the listed person;
 - digit-sequence and upper-case fields (`Common.IsDigitSequence`, `Common.IsUpperCase`, `sap:display-format`) hold digits and upper case, and a country code in a digit-sequence field is the ISO 3166-1 numeric code;
 - calendar and fiscal periods that the metadata declares (`Common.IsFiscalYearPeriod`, `sap:semantics="yearmonth"` and their siblings) hold the declared form, such as `2024005`, the year, period, quarter and week of a row agree unless overlapping ones are key parts, and the text of a date or period is its written form, such as `005/2024`;
+- the fields that metadata reads to offer an action, a create, update or delete, or a field (`Core.OperationAvailable`, `Capabilities`, `UI.UpdateHidden` and its siblings, `Common.FieldControl` in a complex property, `sap:updatable-path`, `sap:applicable-path`) offer it in every generated row, so a preview can edit, delete and run actions; a field that two annotations want to have opposite values, and a scalar field that only hides or locks other fields, keeps its varied values;
 - two dates or times of no known order follow the order the metadata declares them in, so they are never equal in every row.
 
 Your own data, enumerations, value helps and explicit relationships always win over synthetic samples. A generated code list with texts is accepted only after an independent relevance check, and a model value for a field whose role is only a best guess is kept only when that role accepts it.
 
-### Code lists in other services
+### Code lists and value helps in other services
 
-An SAP Gateway service often declares its currency and unit code lists (`CodeList.CurrencyCodes`, `CodeList.UnitsOfMeasure`) in another service, such as `../../../../default/iwbep/common/0001/$metadata`. UI5 shows no amount or quantity whose code is missing from that list, and the mockserver serves the list only from local data files. To keep generated amounts visible, pass the referenced services:
+An SAP Gateway service often declares its currency and unit code lists (`CodeList.CurrencyCodes`, `CodeList.UnitsOfMeasure`) in another service, such as `../../../../default/iwbep/common/0001/$metadata`. UI5 shows no amount or quantity whose code is missing from that list, and the mockserver serves the list only from local data files. To keep generated amounts visible, pass the referenced services.
+
+An SAP service based on ABAP RAP also keeps most of its value helps in other services (`Common.ValueListReferences`), one folder for each. Pass those too, and new rows take the codes and texts the value helps list:
 
 ```typescript
 import { describeReferencedServices, generateService } from '@sap-ux/mock-data-generator';
 
 // Folders are relative to the folder of the requested service's metadata, as the mockserver reads them.
-const referencedServices = describeReferencedServices(request).map(({ folder, entitySets }) => ({
-    folder,
-    metadata: { format: 'edmx', content: readFileSync(join(metadataFolder, folder, 'metadata.xml'), 'utf8') },
-    existingRows: readRows(join(metadataFolder, folder), entitySets) // your own reader of `<entitySet>.json`
-}));
+const readEdmx = (path: string) => ({ format: 'edmx' as const, content: readFileSync(path, 'utf8') });
+const referencedServices = describeReferencedServices(request).map(({ folder, metadataFiles }) => {
+    const directory = join(metadataFolder, folder);
+    const ownMetadata = join(directory, 'metadata.xml');
+    const files = metadataFiles.filter((file) => existsSync(join(directory, file)));
+    return {
+        folder,
+        // The metadata of the service's code lists; left out when the folder has none yet.
+        ...(existsSync(ownMetadata) ? { metadata: readEdmx(ownMetadata) } : {}),
+        // The metadata of its value helps, one file for each field that reads one.
+        metadataFiles: Object.fromEntries(files.map((file) => [file, readEdmx(join(directory, file))])),
+        existingRows: readRows(directory) // your own reader of every `<entitySet>.json` in the folder
+    };
+});
 const result = await generateService({ ...request, referencedServices });
-// result.referencedResources: [{ folder, entitySet, rows }], to write as `<folder>/<entitySet>.json`
+// result.referencedResources: [{ folder, entitySet, rows, metadata? }], to write as `<folder>/<entitySet>.json`,
+// and the metadata, when there is one, as `<folder>/metadata.xml`
 ```
 
-Each changed code list comes back complete: its existing rows as written, then one row for each code the rows use that it lacks, with the name, fraction digits, standard code and external code its key annotations name. A code list that is declared but not passed is reported with `REFERENCED_SERVICE_UNAVAILABLE`; a code list that cannot be completed is reported with `REFERENCED_CODE_LIST_UNSUPPORTED`. `generateProjectData()` and the command line do not read referenced services yet, so they report the first diagnostic (the command line prints it in `diagnostics`).
+Each changed code list comes back complete: its existing rows as written, then one row for each code the rows use that it lacks, with the name, fraction digits, standard code and external code its key annotations name. The mockserver serves a referenced service only when its folder holds a `metadata.xml`; for a folder passed without one, the result carries the metadata of its standard currency and unit code lists. A code list that is declared but not passed is reported with `REFERENCED_SERVICE_UNAVAILABLE`; a code list that cannot be completed is reported with `REFERENCED_CODE_LIST_UNSUPPORTED`. `generateProjectData()` and the command line do not read referenced services yet, so they report the first diagnostic (the command line prints it in `diagnostics`).
+
+A value help with rows is complete: new rows choose from it, and its file does not change. One without rows is generated, and comes back with a row for every code the new rows use. Rows that hold only column names with a number (`Name1`, `City1`), as a random generator writes them, are no list to choose from: they stay in the file as written, and rows with real values follow them. A value help whose metadata cannot be read is reported with `REFERENCED_VALUE_HELP_UNSUPPORTED`, and the rest of the service is generated without it.
 
 ### Known limits
 
@@ -192,11 +208,11 @@ flowchart TD
     T2 -- no --> T3["Write a value that fits the<br/>declared type and length<br/>T3 typed"]
 ```
 
-Rows you already have are kept exactly as you wrote them, fields left out included, and the requested rows are added after them, so a second run adds rows instead of replacing them. Your rows do not shape the new rows: whether they hold real data, placeholders from the standard mock server or hand-written test values, the new rows are planned and filled as they would be in an empty folder (a placeholder's row number still counts the rows before it). Your rows only decide what the new rows must fit: the keys they hold are taken, the rows you supply for a value list are its whole list, and new rows are linked to new parents first, and to your rows where no new parent is left or fits: a parent set that gains no or fewer new rows than its children, or a row that shares its whole key with its parent. Where your value list for a field does not hold the new parents, the field takes a parent the list does hold, unless it is part of the key, the semantic key or an alternate key. Your rows are still checked and reported, without being changed: a value-help value the value help does not list, or dates out of order. Rows of yours that share a key are kept too and reported with a `SUPPLIED_KEY_DUPLICATED` warning; the mock server returns the first of them for that key. New rows repeat no key of your rows, and no semantic key or alternate key unless it follows a value-list code or its field is too short for another value, and new children are linked to the parents that have none first. The rows you supply for a value list are its whole list, so none are added there, and the set is reported with `ROW_COUNT_REDUCED_AUTHORED_DOMAIN`; a file without rows is no list, so its rows are generated. A set never grows past 1,000 rows; a set that reaches the limit gets fewer new rows and a `ROW_COUNT_REDUCED_ROW_LIMIT` warning.
+Rows you already have are kept exactly as you wrote them, fields left out included, and the requested rows are added after them, so a second run adds rows instead of replacing them. Your rows do not shape the new rows: whether they hold real data, placeholders from the standard mock server or hand-written test values, the new rows are planned and filled as they would be in an empty folder (a placeholder's row number still counts the rows before it). Your rows only decide what the new rows must fit: the keys they hold are taken, the rows you supply for a value list are its whole list, and new rows are linked to new parents first, and to your rows where no new parent is left or fits: a parent set that gains no or fewer new rows than its children, a row that shares its whole key with its parent, or a row whose references share a field in which no new parents agree. Where the rows you supply are the whole list of a value help, new records that such a code identifies take the listed codes first, so a field finds a record for every code it can choose; a set that already has rows of yours goes on after them instead. Where your value list for a field does not hold the new parents, the field takes a parent the list does hold, unless it is part of the key, the semantic key or an alternate key. Your rows are still checked and reported, without being changed: a value-help value the value help does not list, or dates out of order. Rows of yours that share a key are kept too and reported with a `SUPPLIED_KEY_DUPLICATED` warning; the mock server returns the first of them for that key. New rows repeat no key of your rows, and no semantic key or alternate key unless it follows a value-list code or its field is too short for another value, and new children are linked to the parents that have none first. The rows you supply for a value list (`Common.ValueList`) are its whole list, so none are added there, and the set is reported with `ROW_COUNT_REDUCED_AUTHORED_DOMAIN`; a file without rows is no list, so its rows are generated. A set that is only named as the source of a field's values (`Common.ValueListMapping`) is no such list and gets new rows. A set never grows past 1,000 rows; a set that reaches the limit gets fewer new rows and a `ROW_COUNT_REDUCED_ROW_LIMIT` warning.
 
 An entity type without an entity set that another row contains (OData V4 `ContainsTarget`) gets rows too, and they are written inside the rows that contain them, under the navigation property, as the SAP Fiori elements mock server reads them: a list for a to-many navigation, and a single row for a to-one navigation, as OData returns it and an object page expands it. A to-one contained row that holds contained rows of its own is written as a list of one row instead, because the mock server reads the rows below it by path only from a list; it then answers `$expand` of that navigation with the list as stored, not a single row. Each new row of the requesting entity set holds at least one contained row before any holds two, contained rows hold contained rows of their own at any depth, and a contained row carries the values its container shares with it: the properties its referential constraint copies, or else the keys both declare by name. Rows you supply keep exactly what they contain. A later run writes contained rows of its own into the rows it adds; when it can add no row to hold them, new references point to the contained rows you have. The rows of the draft administration navigation are left to the mock server.
 
-Keys and foreign keys are generated so that every reference resolves. When nothing knows what a text field holds, it gets the value the standard SAP Fiori elements mock server would write, the property name and the row number (`BankNumber_3`), or a code of the name's initials in a column too short for the whole name, in upper case in an upper-case field and as a zero-padded number in a digit-sequence field. That is honest: it says plainly that the value is a placeholder, instead of pretending to be real.
+Keys and foreign keys are generated so that every reference resolves. An optional reference stays empty when no parent fits the rest of the row, as when two of your lists that share a field hold different values. When nothing knows what a text field holds, it gets the value the standard SAP Fiori elements mock server would write, the property name and the row number (`BankNumber_3`), or a code of the name's initials in a column too short for the whole name, in upper case in an upper-case field and as a zero-padded number in a digit-sequence field. That is honest: it says plainly that the value is a placeholder, instead of pretending to be real.
 
 ### The local model and its time budget
 
@@ -204,7 +220,7 @@ The language model is the slowest part, so it only fills what the earlier tiers 
 
 The model's answers are kept in memory, and optionally on disk (`answerCacheDirectory`), so the same request is answered again without running the model.
 
-The model writes a few rows per entity set, and the other rows reuse its values. A text column whose values name one record per row (distinct identifiers such as `B-0042`) is not repeated: the other rows get new numbers in the same form. Times, amounts and columns whose most likely role is not an identifier (a postal code) reuse the model's values. An e-mail or web address the model writes is moved to the reserved `example.com` domain, so mock data never names a real host.
+The model writes a few rows per entity set, and the other rows reuse its values. A value the model left out of one of its own rows, or that was no valid value, is reused from another row the same way; only the text of a code is not, as another code's text would be wrong. A text column whose values name one record per row (distinct identifiers such as `B-0042`) is not repeated: the other rows get new numbers in the same form. Times, amounts and columns whose most likely role is not an identifier (a postal code) reuse the model's values. An e-mail or web address the model writes is moved to the reserved `example.com` domain, so mock data never names a real host.
 
 ## Resources and models
 

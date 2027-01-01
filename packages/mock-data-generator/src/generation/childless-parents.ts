@@ -1,7 +1,7 @@
 import type { SchemaGraph } from '../schema/graph.js';
 import type { ExistingMockData, MockDataGeneratorDiagnostic, MockDataRow } from '../types.js';
 import { generatedRowFlags, valueListDomains } from './authored.js';
-import { generationRelationships } from './deterministic.js';
+import { generationRelationships } from '../schema/relationships.js';
 
 /**
  * Report generated parent rows that no generated child row references, which an app shows with an empty list of

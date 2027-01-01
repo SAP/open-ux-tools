@@ -65,6 +65,49 @@ describe('role values that fit their field', () => {
         expect(planned.get('Records.IconURL')?.role).toBe('unknown');
     });
 
+    it.each([
+        { domain: 'procurement', name: 'CurrencyGroup', role: 'currency' },
+        { domain: 'hospital', name: 'WardMail', role: 'email' },
+        { domain: 'library', name: 'BranchBank', role: 'bic' },
+        { domain: 'meaningless', name: 'Qx', role: 'url' }
+    ])('withdraws a role of letters from a field of digits ($domain)', ({ name, role }) => {
+        // Given a field that declares a sequence of digits, and the same field without that declaration
+        const field = property(name, { maxLength: 40 });
+        const digits = { ...field, annotations: [{ term: 'Common.IsDigitSequence' }] };
+        const planned = (declared: SchemaProperty): string | undefined => {
+            const records: SchemaEntity = {
+                name: 'Record',
+                entitySetName: 'Records',
+                properties: [property('ID', { isKey: true }), declared]
+            };
+            const graph: SchemaGraph = { namespace: 'Demo', entities: [records], relationships: [] };
+            return compileSemanticPlan(graph, new Map([[`Records.${name}`, classified(role)]]), []).get(
+                `Records.${name}`
+            )?.role;
+        };
+
+        // When the plan is compiled, Then only the field that can hold letters keeps the role
+        expect(planned(digits)).toBe('unknown');
+        expect(planned(field)).toBe(role);
+    });
+
+    it('keeps the country role of a field of digits, which holds the numeric code', () => {
+        // Given a country field that declares a sequence of digits
+        const country = property('Region', { maxLength: 3, annotations: [{ term: 'Common.IsDigitSequence' }] });
+        const records: SchemaEntity = {
+            name: 'Record',
+            entitySetName: 'Records',
+            properties: [property('ID', { isKey: true }), country]
+        };
+        const graph: SchemaGraph = { namespace: 'Demo', entities: [records], relationships: [] };
+
+        // When the plan is compiled
+        const planned = compileSemanticPlan(graph, new Map([['Records.Region', classified('country')]]), []);
+
+        // Then the role stays
+        expect(planned.get('Records.Region')?.role).toBe('country');
+    });
+
     it('gives the text sibling of a code the role naming the code', () => {
         // Given a currency code and its one-word text sibling, which a classifier routed as a currency code
         const projects: SchemaEntity = {
