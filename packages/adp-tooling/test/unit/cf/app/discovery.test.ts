@@ -642,6 +642,60 @@ describe('CF App Discovery', () => {
 
             expect(result).toEqual([{ name: 'valid-destination', url: '/valid-url' }]);
         });
+
+        test('should deduplicate destinations exposed by multiple service keys of the same instance', () => {
+            const sharedEndpoints = {
+                controller: { url: '/controller-url', destination: 'apm-controller-api' },
+                recommendation: { url: '/recommendation-url', destination: 'recommendation-srv' }
+            };
+            const serviceKeys: ServiceKeys[] = [
+                { credentials: { uaa: {} as any, uri: 'uri-1', endpoints: { ...sharedEndpoints } } },
+                {
+                    credentials: {
+                        uaa: {} as any,
+                        uri: 'uri-2',
+                        endpoints: { controller: sharedEndpoints.controller }
+                    }
+                },
+                {
+                    credentials: {
+                        uaa: {} as any,
+                        uri: 'uri-3',
+                        endpoints: {
+                            ...sharedEndpoints,
+                            caseManagement: { url: '/case-url', destination: 'case-management-srv' }
+                        }
+                    }
+                }
+            ];
+
+            const result = getServiceKeyDestinations(serviceKeys);
+
+            expect(result).toEqual([
+                { name: 'apm-controller-api', url: '/controller-url' },
+                { name: 'recommendation-srv', url: '/recommendation-url' },
+                { name: 'case-management-srv', url: '/case-url' }
+            ]);
+        });
+
+        test('should keep only the first endpoint when several endpoints in one key share a destination name', () => {
+            const serviceKeys: ServiceKeys[] = [
+                {
+                    credentials: {
+                        uaa: {} as any,
+                        uri: 'test-uri',
+                        endpoints: {
+                            first: { url: '/first-url', destination: 'shared-destination' },
+                            second: { url: '/second-url', destination: 'shared-destination' }
+                        }
+                    }
+                }
+            ];
+
+            const result = getServiceKeyDestinations(serviceKeys);
+
+            expect(result).toEqual([{ name: 'shared-destination', url: '/first-url' }]);
+        });
     });
 
     describe('findServiceInstancesForApp', () => {

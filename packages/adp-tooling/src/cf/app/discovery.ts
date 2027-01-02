@@ -89,17 +89,19 @@ function cleanRoutePath(source: string): string {
  * Extract endpoint destinations from service keys.
  *
  * @param {ServiceKeys[]} serviceKeys - The service keys.
- * @returns {Array<{name: string; url: string}>} Array of endpoint destinations.
+ * @returns {Array<{name: string; url: string}>} Array of endpoint destinations with unique names.
  */
 export function getServiceKeyDestinations(serviceKeys: ServiceKeys[]): Array<{ name: string; url: string }> {
     const endpointDestinations: Array<{ name: string; url: string }> = [];
+    const seenNames = new Set<string>();
 
     for (const key of serviceKeys) {
         const endpoints = key.credentials?.endpoints;
         if (endpoints && typeof endpoints === 'object') {
             for (const endpointKey in endpoints) {
                 const endpoint = endpoints[endpointKey];
-                if (endpoint?.url && endpoint.destination) {
+                if (endpoint?.url && endpoint.destination && !seenNames.has(endpoint.destination)) {
+                    seenNames.add(endpoint.destination);
                     endpointDestinations.push({
                         name: endpoint.destination,
                         url: endpoint.url
