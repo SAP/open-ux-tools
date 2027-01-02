@@ -53,7 +53,7 @@ describe('ensureValidYoVersion', () => {
         expect(runSpy).toHaveBeenCalledWith(yoCmd, ['--version']);
     });
 
-    it('returns an unsupported version error when installed yo version is not in 4.x || 5.x || 7.x', async () => {
+    it('returns an unsupported version error when installed yo version is not in 5.x || 7.x', async () => {
         runSpy.mockResolvedValueOnce('6.0.0');
 
         const result = await ensureValidYoVersion();
@@ -61,6 +61,16 @@ describe('ensureValidYoVersion', () => {
         expect(result.error).toBeDefined();
         expect(result.error).toContain('6.0.0');
         expect(result.error).toContain('7.0.1');
+        expect(result.error).toContain('not supported');
+    });
+
+    it('returns an unsupported version error when installed yo version is 4.x (end-of-life)', async () => {
+        runSpy.mockResolvedValueOnce('4.3.1');
+
+        const result = await ensureValidYoVersion();
+
+        expect(result.error).toBeDefined();
+        expect(result.error).toContain('4.3.1');
         expect(result.error).toContain('not supported');
     });
 

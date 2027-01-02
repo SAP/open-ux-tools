@@ -63,7 +63,7 @@ function isYoAvailable(): boolean {
 /**
  * Builds the command + args to invoke the {@link https://www.npmjs.com/package/@sap-ux/generator-adp | @sap-ux/generator-adp} Yeoman generator.
  * Uses the globally-installed `yo` when available to avoid network round-trips;
- * falls back to `npx -y yo@4` for fresh environments.
+ * falls back to `npx -y yo@5.1.0` for fresh environments.
  *
  * @param jsonString - JSON-serialised generator options to pass as a positional argument.
  * @returns An object containing the command string and its argument array.
@@ -72,7 +72,7 @@ function buildGeneratorCommand(jsonString: string): { cmd: string; args: string[
     if (isYoAvailable()) {
         return { cmd: 'yo', args: ['@sap-ux/adp', jsonString, '--force'] };
     }
-    return { cmd: 'npx', args: ['-y', 'yo@4', '@sap-ux/adp', jsonString, '--force'] };
+    return { cmd: 'npx', args: ['-y', 'yo@5.1.0', '@sap-ux/adp', jsonString, '--force'] };
 }
 
 /**

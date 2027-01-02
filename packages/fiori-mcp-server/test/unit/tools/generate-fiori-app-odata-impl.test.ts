@@ -199,7 +199,7 @@ describe('generate-fiori-ui-application execute-functionality', () => {
         await generateFioriAppOData(args);
 
         expect(mockRunCmd).toHaveBeenCalledWith(
-            expect.stringContaining('npx -y yo@4 @sap/fiori:headless'),
+            expect.stringContaining('npx -y yo@5.1.0 @sap/fiori:headless'),
             expect.objectContaining({ cwd: mockAppPath })
         );
     });

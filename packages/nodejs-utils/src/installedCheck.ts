@@ -154,8 +154,8 @@ export async function ensureValidYoVersion(): Promise<{ error?: string }> {
                 latestSupportedYoVer
             });
         }
-        // yo v6 is omitted as it has a bug that causes the generator to fail, see https://github.com/SBoudrias/Inquirer.js/issues/1968
-        if (!error && installedVersion && !satisfies(installedVersion, '4.x || 5.x || 7.x')) {
+        // yo v4 and v6 are not supported: v4 is end-of-life, v6 has a bug that causes generators to fail (https://github.com/SBoudrias/Inquirer.js/issues/1968)
+        if (!error && installedVersion && !satisfies(installedVersion, '5.x || 7.x')) {
             error = t('error.unsupportedYoVersion', {
                 installedYoVersion: installedVersion,
                 latestSupportedYoVer
