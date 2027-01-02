@@ -752,6 +752,30 @@ function descriptiveValue(
 }
 
 /**
+ * The country of a row's IBAN: the configured one, else the row's own, else, where that country has no IBAN or its
+ * IBAN does not fit the field, one drawn from those that fit.
+ *
+ * @param property the IBAN field
+ * @param context the shared values of the row
+ * @param hash the stable hash of the cell
+ * @returns the country, or undefined when no IBAN fits the field
+ */
+function ibanCountryOf(
+    property: SchemaProperty,
+    context: SemanticRowContext,
+    hash: number
+): SemanticRowContext['ibanCountry'] {
+    if (context.ibanCountry) {
+        return context.ibanCountry;
+    }
+    const { ibanFormats } = packagedBanks();
+    const fitting = Object.keys(ibanFormats).filter(
+        (country) => ibanFormats[country].length <= (property.maxLength ?? Infinity)
+    );
+    return fitting.find((country) => country === context.location.country) ?? fitting[hash % fitting.length];
+}
+
+/**
  * A bank detail, a count or a document, employee or service-organisation number.
  *
  * @param role the planned semantic role
@@ -770,7 +794,7 @@ function bankOrDocumentValue(
 ): string | undefined {
     switch (role) {
         case 'iban': {
-            const country = context.ibanCountry;
+            const country = ibanCountryOf(property, context, hash);
             if (!country) {
                 return undefined;
             }

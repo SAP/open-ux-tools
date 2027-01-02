@@ -351,30 +351,25 @@ describe('value-bank store', () => {
             ['EUR', 'USD', 'GBP', 'ZZZ', 'constructor'].forEach((code) => expect(currencyFractionDigits(code)).toBe(2));
         });
 
-        it('then IBAN formats keep the former lengths and bank parts', () => {
-            // Given the IBAN format records
+        it('then every IBAN country has a format and a location', () => {
+            // Given the IBAN format records, most added after the first four
             const formats = Object.fromEntries(
                 Object.entries(packagedBanks().ibanFormats).map(([country, { length, bbanTemplate }]) => [
                     country,
                     [length, bbanTemplate.replaceAll('#', ''), bbanTemplate.split('#').length - 1]
                 ])
             );
-            // Then each holds the former length, fixed bank part and account digit count
-            expect(formats).toEqual({
+            // Then the first four keep their length, fixed bank part and account digit count
+            expect(formats).toMatchObject({
                 CZ: [24, '0800', 16],
                 DE: [22, '37040044', 10],
                 IE: [22, 'BOFI900017', 8],
                 IT: [27, 'X0542811101', 12]
             });
-            expect(['CZ', 'DE', 'IE', 'IT', 'FR', 'constructor', 1].map(isIbanCountry)).toEqual([
-                true,
-                true,
-                true,
-                true,
-                false,
-                false,
-                false
-            ]);
+            // And each country is one the bank locations know, so a row can follow its IBAN
+            const countries = new Set(packagedBanks().locations.map(({ country }) => country));
+            expect(Object.keys(formats).filter((country) => !countries.has(country))).toEqual([]);
+            expect(['CZ', 'FR', 'US', 'constructor', 1].map(isIbanCountry)).toEqual([true, true, false, false, false]);
         });
 
         it('then numeric roles keep the former value ranges', () => {

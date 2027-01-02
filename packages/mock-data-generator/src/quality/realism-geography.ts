@@ -1,7 +1,7 @@
 import type { SchemaProperty } from '../schema/graph.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import type { JsonValue, MockDataRow } from '../types.js';
-import { subjectWords, textWords } from './field-words.js';
+import { sharesParty, textWords } from './field-words.js';
 import { generatedRows, OutcomeCollector, REALISM_CHECK } from './realism-types.js';
 import type { CheckOutcome, GeographyReferences, RealismInput } from './realism-types.js';
 
@@ -144,22 +144,6 @@ function rowMismatches(
 }
 
 /**
- * The country keys sharing a non-country subject word with a column or its entity: the country of the party the
- * column identifies (`PayeeCountry` for `PayeeBic`, or for `Bic` of a payee).
- *
- * @param entityName the entity's name
- * @param column the column of another party
- * @param keys the entity's country keys
- * @returns the keys of that party
- */
-function partyKeys(entityName: string, column: Column, keys: ReadonlyArray<Column>): Column[] {
-    const subject = new Set([...subjectWords(column.property), ...textWords(entityName)]);
-    return keys.filter(({ property }) =>
-        [...subjectWords(property)].some((word) => !rules().countryWords.has(word) && subject.has(word))
-    );
-}
-
-/**
  * A city, phone number or time zone belongs to a country of its row's country keys. A bank identifier or account
  * locates its bank, so it is compared only with country keys sharing its subject words (`PayeeBic`, `PayeeCountry`).
  *
@@ -185,7 +169,9 @@ export function checkGeography(input: RealismInput): CheckOutcome {
         const keys = columns.filter(({ property, values }) => isCountryKey(references, property, values));
         for (const column of keys.length > 0 ? columns.filter((candidate) => !keys.includes(candidate)) : []) {
             const reader = regionReader(references, column.values);
-            const anchors = reader?.otherParty ? partyKeys(entity.name, column, keys) : keys;
+            const anchors = reader?.otherParty
+                ? keys.filter((key) => sharesParty(entity.name, column.property, key.property))
+                : keys;
             if (reader && anchors.length > 0) {
                 collector.field({
                     entitySet: entity.entitySetName,

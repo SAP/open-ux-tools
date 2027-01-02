@@ -8,6 +8,8 @@ import { join, relative, sep } from 'node:path';
 
 /** The sweep profiles a release needs a passing report for: the data editor's, without and with model answers. */
 export const RELEASE_PROFILES = Object.freeze(['editor/sft-off', 'editor/sft-on']);
+/** The seeds a release report must cover, by profile: one seed misses faults others show. Model runs are too slow. */
+export const RELEASE_SEEDS = Object.freeze({ 'editor/sft-off': Object.freeze([1, 7, 23, 71, 123]) });
 
 /**
  * Every file under a directory, by path relative to the root, in code point order.
@@ -99,15 +101,19 @@ export function realismEvidenceProblems(reports, expected) {
                 `${profile}: report used checks version ${report.checksVersion}, not ${expected.checksVersion}`
             );
         }
+        if (!(RELEASE_SEEDS[profile] ?? []).every((seed) => report.seeds?.includes(seed))) {
+            problems.push(`${profile}: report must cover the seeds ${RELEASE_SEEDS[profile]}`);
+        }
         if (!report.baseline) {
             problems.push(`${profile}: report has no baseline`);
         } else if (
             !/^[a-f0-9]{64}$/u.test(report.corpus ?? '') ||
             report.baseline.corpus !== report.corpus ||
             report.baseline.profile !== profile ||
+            report.baseline.seeds?.join() !== report.seeds?.join() ||
             report.baseline.checksVersion !== expected.checksVersion
         ) {
-            problems.push(`${profile}: baseline used a different profile or corpus`);
+            problems.push(`${profile}: baseline used a different profile, corpus or seeds`);
         }
         if (!hasCompleteCoverage(report) || report.source !== 'generation') {
             problems.push(`${profile}: no complete service coverage from generation`);

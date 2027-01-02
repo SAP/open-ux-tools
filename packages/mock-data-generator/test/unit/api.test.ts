@@ -430,9 +430,13 @@ describe('service generation', () => {
         await expect(generateServiceForTesting(request, { sftTimeoutMs: 120_001 })).rejects.toThrow(
             'sftTimeoutMs, the time the local supervised fine-tuned (SFT) text model may use for one entity set, must be an integer between 1 and 120000 milliseconds'
         );
+        await expect(generateServiceForTesting(request, { sftBudgetMs: 0 })).resolves.toBeDefined();
         await expect(generateServiceForTesting(request, { sftBudgetMs: 120_000 })).resolves.toBeDefined();
+        await expect(generateServiceForTesting(request, { sftBudgetMs: -1 })).rejects.toThrow(
+            'sftBudgetMs, the time the local supervised fine-tuned (SFT) text model may use for the whole service, must be an integer between 0 and 120000 milliseconds'
+        );
         await expect(generateServiceForTesting(request, { sftBudgetMs: 120_001 })).rejects.toThrow(
-            'sftBudgetMs, the time the local supervised fine-tuned (SFT) text model may use for the whole service, must be an integer between 1 and 120000 milliseconds'
+            'sftBudgetMs, the time the local supervised fine-tuned (SFT) text model may use for the whole service, must be an integer between 0 and 120000 milliseconds'
         );
     });
 

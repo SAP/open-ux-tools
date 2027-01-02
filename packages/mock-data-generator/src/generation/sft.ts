@@ -1192,7 +1192,10 @@ function scheduleSftAttempt(
     // An attempt may use the remaining service budget up to the per-resource timeout (an even share starves
     // wide resources); below a minimum slice, the rest stay deterministic.
     const remainingServiceMs = schedule.serviceBudgetMs - (performance.now() - schedule.startedAt);
-    if (schedule.attemptedResources > 0 && remainingServiceMs < schedule.minimumAttemptMs) {
+    if (
+        schedule.serviceBudgetMs <= 0 ||
+        (schedule.attemptedResources > 0 && remainingServiceMs < schedule.minimumAttemptMs)
+    ) {
         state.generated[resourceName] = fallbackRows;
         schedule.budgetSkipped += 1;
         state.skippedResources.push(

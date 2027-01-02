@@ -1296,11 +1296,12 @@
         "minimumCountedNumbers": 3
     },
     "realismChecks": {
-        "notes": "Vocabulary and thresholds of the realism checks in src/quality, which read final rows to find values no real data would hold. They are kept apart from the generator's own vocabularies so that a check does not share the generator's blind spots. Form words name the form of a field rather than its subject (OData and ABAP naming: description, text, code, key); text field words, as the last word of a name, make a field hold text, never codes; country words name a country key (land: the ABAP country key LAND1). Time, clock, qualifier and event words find the ordered pairs of a row (created before changed, from before to). A column is of a kind, holds codes or holds cities only when at least the given share of its values do; a pattern is shown only from the given number of rows. A code is at most maximumCodeLength capitals, digits, underscores or hyphens. A multi-word value is at least minimumSharedWords words, and two fields share a list only when they share minimumSharedValues such values. A placeholder echoes a service name of at least minimumEchoedWords words, or a service name its column counts up with minimumCountedNumbers different numbers.",
+        "notes": "Vocabulary and thresholds of the realism checks in src/quality, which read final rows to find values no real data would hold. They are kept apart from the generator's own vocabularies so that a check does not share the generator's blind spots. Form words name the form of a field rather than its subject (OData and ABAP naming: description, text, code, key); text field words, as the last word of a name, make a field hold text, never codes; country words name a country key (land: the ABAP country key LAND1). Bank words name the party every BIC (ISO 9362), IBAN (ISO 13616) and bank name identifies, so a bank's country is theirs even when the field is just called IBAN. Time, clock, qualifier and event words find the ordered pairs of a row (created before changed, from before to). A column is of a kind, holds codes or holds cities only when at least the given share of its values do; a pattern is shown only from the given number of rows. A code is at most maximumCodeLength capitals, digits, underscores or hyphens. A multi-word value is at least minimumSharedWords words, and two fields share a list only when they share minimumSharedValues such values. A placeholder echoes a service name of at least minimumEchoedWords words, or a service name its column counts up with minimumCountedNumbers different numbers.",
         "textFormWords": ["description", "descr", "desc", "text", "name", "short", "long"],
         "identifierFormWords": ["code", "id", "key", "of"],
         "textFieldWords": ["name", "description", "desc", "text"],
         "countryWords": ["country", "land"],
+        "bankWords": ["bank"],
         "timeWords": ["date", "time", "datetime", "timestamp", "at", "on"],
         "clockWords": ["time", "timestamp", "datetime"],
         "qualifierWords": ["last", "by"],
@@ -1342,10 +1343,10 @@
         "dimensionExponent": { "minimum": -3, "maximum": 3 }
     },
     "geography": {
-        "notes": "Place fields of a row follow one country. The anchor is the row's country code field (a field planned with anchorRole, or named as a country code); every field planned with a leaf role is drawn from the location record of that country. When an entity has several country fields, a place field follows the one sharing the most name words with it. Roles of another party (contextLeafRoles: a bank and its BIC) follow only a country field whose name shares a context word with theirs (PayeeCountry for PayeeBic); a bank is not assumed to be in the record's own country. Roles follow ISO 3166 (country, region), ITU-T E.164 (telephone numbering), ISO 9362 (BIC) and the IANA time zone database.",
+        "notes": "Place fields of a row follow one country. The anchor is the row's country code field (a field planned with anchorRole, or named as a country code); every field planned with a leaf role is drawn from the location record of that country. When an entity has several country fields, a place field follows the one sharing the most name words with it. Roles of another party (contextLeafRoles: a bank, its BIC and an IBAN) follow only a country field whose name or label shares a subject word with theirs (PayeeCountry for PayeeBic) or names a bank (realismChecks.bankWords); a bank is not assumed to be in the record's own country. Roles follow ISO 3166 (country, region), ITU-T E.164 (telephone numbering), ISO 9362 (BIC) and the IANA time zone database.",
         "anchorRole": "country",
         "leafRoles": ["city", "region", "region_name", "postal_code", "phone", "mobile_phone", "timezone"],
-        "contextLeafRoles": ["bic", "bank_name"]
+        "contextLeafRoles": ["bic", "iban", "bank_name"]
     },
     "rolePolicy": {
         "notes": "Runtime routing policy, kept apart from the fingerprinted role registry the classifier head pins: changing it never invalidates a packaged head.",

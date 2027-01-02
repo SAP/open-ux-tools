@@ -1,4 +1,4 @@
-import type { ConceptBank, SyntheticSampleDataset, SyntheticScenario } from '../types.js';
+import type { ConceptBank, SyntheticSampleDataset } from '../types.js';
 import { compareCodePoints } from '../ordering.js';
 import { assertKeys, nonEmptyString, nonEmptyStrings, objectRecord } from './strict-json.js';
 import { lazy } from '../lazy.js';
@@ -534,38 +534,6 @@ function checkedIbanFormat(format: IbanFormat): IbanFormat {
     return format;
 }
 
-/** A country the `syntheticScenario.ibanCountry` option accepts. */
-export type IbanCountry = NonNullable<SyntheticScenario['ibanCountry']>;
-/** The countries of {@link IbanCountry}; the store must hold exactly one format for each. */
-const IBAN_COUNTRIES: ReadonlyArray<IbanCountry> = ['CZ', 'DE', 'IE', 'IT'];
-
-/**
- * Whether a value is a supported IBAN country, including for untyped host configuration.
- *
- * @param value candidate country
- * @returns true for a country of {@link IbanCountry}
- */
-export function isIbanCountry(value: unknown): value is IbanCountry {
-    return typeof value === 'string' && includesValue(IBAN_COUNTRIES, value);
-}
-
-/**
- * The IBAN format of every supported country, from the store's `iban-formats` records.
- *
- * @param formats the checked format records
- * @returns the format of each supported country
- */
-function ibanFormatsByCountry(formats: ReadonlyArray<IbanFormat>): Readonly<Record<IbanCountry, IbanFormat>> {
-    const countries = formats.map(({ country }) => country).sort(compareCodePoints);
-    if (JSON.stringify(countries) !== JSON.stringify([...IBAN_COUNTRIES].sort(compareCodePoints))) {
-        throw new TypeError(`The IBAN formats must cover exactly the countries ${IBAN_COUNTRIES.join(', ')}`);
-    }
-    // Checked above: the keys are exactly the supported countries, each once.
-    return Object.freeze(Object.fromEntries(formats.map((format) => [format.country, format]))) as Readonly<
-        Record<IbanCountry, IbanFormat>
-    >;
-}
-
 /** The value range a numeric role draws from, before the property's own facets narrow it. */
 export interface NumericRoleRange {
     readonly role: string;
@@ -629,7 +597,7 @@ export interface PackagedBanks {
     readonly fieldControlValues: ReadonlyArray<number>;
     readonly measurementDimensions: ReadonlyArray<string>;
     /** IBAN formats per ISO 13616 and the SWIFT IBAN Registry; account digits come from the row hash. */
-    readonly ibanFormats: Readonly<Record<IbanCountry, IbanFormat>>;
+    readonly ibanFormats: Readonly<Record<string, IbanFormat>>;
     /** Plausible synthetic ranges of the numeric roles, by role; the property's precision and scale still apply. */
     readonly numericRoleRanges: ReadonlyMap<string, NumericRoleRange>;
     /**
@@ -668,8 +636,12 @@ function resolvePackagedBanks(store: ValueBankStore, digest: string): PackagedBa
         statusSamples: requiredPairBankValues(store, 'statuses'),
         fieldControlValues: requiredIntegerBankValues(store, 'field-control-values'),
         measurementDimensions: requiredRoleBankValues(store, 'measurement-dimensions'),
-        ibanFormats: ibanFormatsByCountry(
-            requiredRecordBankValues(store, 'iban-formats', IBAN_FIELDS).map(checkedIbanFormat)
+        ibanFormats: Object.freeze(
+            Object.fromEntries(
+                requiredRecordBankValues(store, 'iban-formats', IBAN_FIELDS)
+                    .map(checkedIbanFormat)
+                    .map((format) => [format.country, format])
+            )
         ),
         numericRoleRanges,
         defaultSampleDataset: Object.freeze({
@@ -720,4 +692,14 @@ export function packagedConceptBank(id: string): ConceptValueBank | undefined {
  */
 export function roleSamples(role: string): ReadonlyArray<string> | undefined {
     return roleBankValues(packagedBanks().store, role);
+}
+
+/**
+ * Whether a value is a country the store has an IBAN format for, including for untyped host configuration.
+ *
+ * @param value candidate country
+ * @returns true for a country with an IBAN format
+ */
+export function isIbanCountry(value: unknown): value is string {
+    return typeof value === 'string' && Object.hasOwn(packagedBanks().ibanFormats, value);
 }

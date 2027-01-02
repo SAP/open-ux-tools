@@ -1,6 +1,6 @@
 import { phrase, serviceNamePhrases, textWords } from '../quality/field-words.js';
 import { codeFilledText, holdsTextByName } from '../quality/realism-codes.js';
-import { nameLeakTest } from '../quality/realism-text.js';
+import { editionStems, nameLeakTest } from '../quality/realism-text.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import { codeTexts } from '../schema/code-texts.js';
 import type { SchemaGraph, SchemaProperty } from '../schema/graph.js';
@@ -35,7 +35,8 @@ const NUMBERED = /^(.*\S)\s+(\d+)$/u;
 
 /**
  * Which values of a column echo a service name followed by a number: a multi-word name (`Unit Price 1`) or a name the
- * column counts up (`Line 1`, `Line 2`). The limits are the rule store's `realismGuard` parameters.
+ * column counts up (`Line 1`, `Line 2`), unless the numbers are years of editions. The limits are the rule store's
+ * `realismGuard` parameters.
  *
  * @param names the service's name phrases
  * @param values the column's values
@@ -50,10 +51,12 @@ function echoFlags(names: ReadonlySet<string>, values: ReadonlyArray<string>): b
             numbers.set(match[1], (numbers.get(match[1]) ?? new Set()).add(match[2]));
         }
     }
+    const editions = editionStems(numbered);
     return numbered.map((match) => {
         const stem = match?.[1];
         return (
             stem !== undefined &&
+            !editions.has(stem) &&
             names.has(phrase(stem)) &&
             (textWords(stem).length >= minimumEchoedWords || (numbers.get(stem)?.size ?? 0) >= minimumCountedNumbers)
         );

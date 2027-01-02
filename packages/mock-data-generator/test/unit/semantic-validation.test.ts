@@ -103,14 +103,9 @@ describe('executable semantic validation', () => {
             expect(result.resources.Accounts[0].Email).toBe(email);
         }
     );
-    it('does not infer an IBAN jurisdiction from an unrelated address country', async () => {
+    it('serves an IBAN field without a configured country', async () => {
         const report = await inspectService(request, { rowsPerEntity: 1 });
-        expect(report.fieldDecisions.find(({ property }) => property === 'IBAN')?.acceptedRole).toBeUndefined();
-        expect(
-            report.diagnostics.some(
-                ({ code, target }) => code === 'SEMANTIC_DOMAIN_UNAVAILABLE' && target === 'Accounts.IBAN'
-            )
-        ).toBe(true);
+        expect(report.fieldDecisions.find(({ property }) => property === 'IBAN')?.acceptedRole).toBe('iban');
     });
     it('keeps finance display names and modeled child counts coherent despite generic labels', async () => {
         const content = await readFile(new URL('./synthetic-finance.metadata.xml', import.meta.url), 'utf8');

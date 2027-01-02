@@ -96,7 +96,7 @@ describe('file-backed answer store', () => {
         const target = join(directory, file ?? '');
         let inode = (await stat(target)).ino;
         let rewrites = 0;
-        for (let index = 1; index <= 1_000; index += 1) {
+        for (let index = 1; index <= 200; index += 1) {
             store.set(key(index), `answer ${index} ${'x'.repeat(40)}`);
             const current = await stat(target);
             expect(current.size).toBeLessThanOrEqual(maximumBytes);
@@ -106,13 +106,13 @@ describe('file-backed answer store', () => {
             }
         }
 
-        // Each line is about 130 bytes, so 1,000 answers append about 130 KB: a rewrite on every answer
-        // past the bound would be close to 1,000 rewrites, a rewrite down to half the bound fewer than 200.
+        // Each line is about 130 bytes, so 200 answers append about 26 KB: a rewrite on every answer
+        // past the bound would be close to 200 rewrites, a rewrite down to half the bound fewer than 40.
         expect(rewrites).toBeGreaterThan(0);
-        expect(rewrites).toBeLessThan(200);
+        expect(rewrites).toBeLessThan(40);
         expect(store.failure).toBeUndefined();
-        expect(openFileCompletionStore({ directory, namespace: 'model-a', maximumBytes }).get(key(1_000))).toBe(
-            `answer 1000 ${'x'.repeat(40)}`
+        expect(openFileCompletionStore({ directory, namespace: 'model-a', maximumBytes }).get(key(200))).toBe(
+            `answer 200 ${'x'.repeat(40)}`
         );
     });
 

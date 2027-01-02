@@ -125,6 +125,55 @@ describe('geography anchored on the row country', () => {
     });
 });
 
+describe('bank details anchored on the bank country', () => {
+    const roles = { BANKS: 'country', BankCountry: 'country', SWIFT: 'bic', IBAN: 'iban' };
+    const field = (name: string, maxLength: number, label = name): string =>
+        `<Property Name="${name}" Type="Edm.String" MaxLength="${maxLength}"><Annotation Term="com.sap.vocabularies.Common.v1.Label" String="${label}"/></Property>`;
+    const bank = (fields: string): MockDataServiceRequest =>
+        service(
+            `<EntityType Name="Account"><Key><PropertyRef Name="ID"/></Key><Property Name="ID" Type="Edm.Int32" Nullable="false"/>${fields}</EntityType>`,
+            '<EntitySet Name="Banks" EntityType="Demo.Account"/>',
+            ['Banks']
+        );
+
+    it('writes the BIC of a country field that only its label ties to the bank', async () => {
+        // Given the ABAP name of the bank country, which shares no word with the bank
+        const request = bank(field('BANKS', 3, 'Bank Country') + field('SWIFT', 11, 'SWIFT/BIC'));
+        // When the service is generated, Then each BIC is of the bank's country
+        const { resources } = await generateServiceForTesting(request, { rowsPerEntity: 20 }, routing(roles));
+        expect(resources.Banks).toHaveLength(20);
+        for (const row of resources.Banks) {
+            expect(String(row.SWIFT).slice(4, 6)).toBe(row.BANKS);
+        }
+    });
+
+    it('follows the bank country, not the payee country beside it, with a field just called IBAN', async () => {
+        // Given a payment with the country of a payee and that of a bank, neither named by the IBAN
+        const request = bank(field('PayeeCountry', 3) + field('BankCountry', 3) + field('IBAN', 34));
+        const planned = { ...roles, PayeeCountry: 'country' };
+        // When the service is generated, Then every IBAN is of the bank's country
+        const { resources } = await generateServiceForTesting(request, { rowsPerEntity: 20 }, routing(planned));
+        for (const row of resources.Banks) {
+            expect(String(row.IBAN).slice(0, 2)).toBe(row.BankCountry);
+        }
+        expect(resources.Banks.some((row) => row.PayeeCountry !== row.BankCountry)).toBe(true);
+    });
+
+    it.each([1, 7, 71])('keeps IBAN, BIC and bank country of a row in one country (seed %i)', async (seed) => {
+        // Given a bank with a country, which may be one without IBANs, a BIC and an IBAN
+        const request = bank(field('BankCountry', 3) + field('SWIFT', 11) + field('IBAN', 34));
+        // When the service is generated, Then all three name one country and no IBAN repeats
+        const { resources } = await generateServiceForTesting(request, { rowsPerEntity: 30, seed }, routing(roles));
+        for (const row of resources.Banks) {
+            expect([String(row.IBAN).slice(0, 2), String(row.SWIFT).slice(4, 6)]).toEqual([
+                row.BankCountry,
+                row.BankCountry
+            ]);
+        }
+        expect(new Set(resources.Banks.map(({ IBAN }) => IBAN)).size).toBe(30);
+    });
+});
+
 describe('places a value help lists', () => {
     const list = (
         field: string,
@@ -441,14 +490,14 @@ describe('geography and code texts together', () => {
     it('keeps a bank name the text of a bank key and in one bank with its BIC', async () => {
         // Given a bank entity whose name is the text of its bank key, with a country and a BIC
         const request = service(
-            `<EntityType Name="Bank"><Key><PropertyRef Name="ID"/></Key>
+            `<EntityType Name="Account"><Key><PropertyRef Name="ID"/></Key>
 <Property Name="ID" Type="Edm.Int32" Nullable="false"/>
 <Property Name="BankCountry" Type="Edm.String" MaxLength="3"/>
 <Property Name="BankKey" Type="Edm.String" MaxLength="15"><Annotation Term="Common.Text" Path="BankName"/></Property>
 <Property Name="BankName" Type="Edm.String" MaxLength="60"/>
 <Property Name="BankSWIFTCode" Type="Edm.String" MaxLength="11"/>
 </EntityType>`,
-            '<EntitySet Name="Banks" EntityType="Demo.Bank"/>',
+            '<EntitySet Name="Banks" EntityType="Demo.Account"/>',
             ['Banks']
         );
 

@@ -1183,6 +1183,21 @@
             },
             "records": [
                 {
+                    "country": "AT",
+                    "length": 20,
+                    "bbanTemplate": "19043###########"
+                },
+                {
+                    "country": "BE",
+                    "length": 16,
+                    "bbanTemplate": "539#########"
+                },
+                {
+                    "country": "CH",
+                    "length": 21,
+                    "bbanTemplate": "00762############"
+                },
+                {
                     "country": "CZ",
                     "length": 24,
                     "bbanTemplate": "0800################"
@@ -1193,6 +1208,41 @@
                     "bbanTemplate": "37040044##########"
                 },
                 {
+                    "country": "DK",
+                    "length": 18,
+                    "bbanTemplate": "0040##########"
+                },
+                {
+                    "country": "ES",
+                    "length": 24,
+                    "bbanTemplate": "21000418############"
+                },
+                {
+                    "country": "FI",
+                    "length": 18,
+                    "bbanTemplate": "123456########"
+                },
+                {
+                    "country": "FR",
+                    "length": 27,
+                    "bbanTemplate": "3000600001#############"
+                },
+                {
+                    "country": "GB",
+                    "length": 22,
+                    "bbanTemplate": "NWBK601613########"
+                },
+                {
+                    "country": "GR",
+                    "length": 27,
+                    "bbanTemplate": "0110125################"
+                },
+                {
+                    "country": "HU",
+                    "length": 28,
+                    "bbanTemplate": "11773016################"
+                },
+                {
                     "country": "IE",
                     "length": 22,
                     "bbanTemplate": "BOFI900017########"
@@ -1201,6 +1251,31 @@
                     "country": "IT",
                     "length": 27,
                     "bbanTemplate": "X0542811101############"
+                },
+                {
+                    "country": "NL",
+                    "length": 18,
+                    "bbanTemplate": "ABNA##########"
+                },
+                {
+                    "country": "NO",
+                    "length": 15,
+                    "bbanTemplate": "8601#######"
+                },
+                {
+                    "country": "PL",
+                    "length": 28,
+                    "bbanTemplate": "10901014################"
+                },
+                {
+                    "country": "PT",
+                    "length": 25,
+                    "bbanTemplate": "00020123#############"
+                },
+                {
+                    "country": "SE",
+                    "length": 24,
+                    "bbanTemplate": "500#################"
                 }
             ]
         },

@@ -21,13 +21,15 @@ interface Evidence {
  */
 function passing(profile: string): Record<string, unknown> {
     const corpus = 'a'.repeat(64);
+    const seeds = profile === 'editor/sft-off' ? [1, 7, 23, 71, 123] : [1];
     return {
         profile,
+        seeds,
         build: 'b'.repeat(64),
         checksVersion: 4,
         corpus,
         source: 'generation',
-        baseline: { packageVersion: '0.1.0-dev.25', profile, checksVersion: 4, corpus },
+        baseline: { packageVersion: '0.1.0-dev.25', profile, seeds, checksVersion: 4, corpus },
         services: 1,
         perService: [{ id: 'sample', status: 'ok', rows: 3 }],
         checks: { placeholder: { cells: 3 } },
@@ -48,6 +50,14 @@ describe('realism evidence', () => {
     });
 
     it.each([
+        [
+            'a single seed',
+            (reports: Record<string, unknown>[]) => [
+                { ...reports[0], seeds: [1], baseline: { ...(reports[0].baseline as object), seeds: [1] } },
+                reports[1]
+            ],
+            'must cover the seeds'
+        ],
         [
             'an empty sweep',
             (reports: Record<string, unknown>[]) => [{ ...reports[0], services: 0, perService: [] }, reports[1]],
@@ -75,7 +85,7 @@ describe('realism evidence', () => {
                 { ...reports[0], baseline: { profile: reports[0].profile, checksVersion: 4, corpus: 'c'.repeat(64) } },
                 reports[1]
             ],
-            'baseline used a different profile or corpus'
+            'baseline used a different profile, corpus or seeds'
         ],
         ['a missing profile', (reports: Record<string, unknown>[]) => reports.slice(1), 'no realism report'],
         [

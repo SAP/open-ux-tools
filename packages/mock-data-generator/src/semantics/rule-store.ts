@@ -91,6 +91,7 @@ export interface RealismCheckRules {
     readonly identifierFormWords: ReadonlySet<string>;
     /** As the last word of a field name, these make the field hold text, never codes. */
     readonly textFieldWords: ReadonlySet<string>;
+    readonly bankWords: ReadonlySet<string>;
     readonly countryWords: ReadonlySet<string>;
     readonly timeWords: ReadonlySet<string>;
     readonly clockWords: ReadonlySet<string>;
@@ -1005,6 +1006,7 @@ function parseRealismChecks(value: unknown): RealismCheckRules {
         'textFormWords',
         'identifierFormWords',
         'textFieldWords',
+        'bankWords',
         'countryWords',
         'timeWords',
         'clockWords',
@@ -1032,6 +1034,7 @@ function parseRealismChecks(value: unknown): RealismCheckRules {
         textFormWords: words('textFormWords'),
         identifierFormWords: words('identifierFormWords'),
         textFieldWords: words('textFieldWords'),
+        bankWords: words('bankWords'),
         countryWords: words('countryWords'),
         timeWords: words('timeWords'),
         clockWords: words('clockWords'),

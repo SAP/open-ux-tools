@@ -220,7 +220,6 @@ interface EntityPlanReview {
     plan: Map<string, SemanticClassification>;
     /** Receives a warning for each demoted role. */
     diagnostics: MockDataGeneratorDiagnostic[];
-    scenario: SyntheticScenario | undefined;
     existingData: Readonly<Record<string, ExistingMockData>>;
     /** The host's sample values, when it passes any. */
     sampleDataset: SyntheticSampleDataset | undefined;
@@ -316,7 +315,7 @@ const LETTER_FORMATS: ReadonlySet<string> = new Set(['email', 'url', 'currency',
  * @param property the field
  */
 function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): void {
-    const { graph, entity, plan, diagnostics, scenario, existingData } = review;
+    const { graph, entity, plan, diagnostics, existingData } = review;
     const key = semanticPropertyKey(entity.entitySetName, property.name);
     const candidate = plan.get(key);
     if (!candidate || candidate.role === 'unknown') {
@@ -372,11 +371,11 @@ function reviewPlannedRole(review: EntityPlanReview, property: SchemaProperty): 
     }
     const isApplicationCode = semanticRules().rolePolicy.applicationDomain.has(candidate.role);
     if (
-        (isApplicationCode || (candidate.role === 'iban' && !scenario?.ibanCountry)) &&
+        isApplicationCode &&
         !property.enumValues?.length &&
         authoredDomainValues(graph, entity, property, existingData).length === 0
     ) {
-        plan.set(key, demotedDecision(candidate, property, 'unsupported-domain', isApplicationCode));
+        plan.set(key, demotedDecision(candidate, property, 'unsupported-domain', true));
         diagnostics.push({
             code: 'SEMANTIC_DOMAIN_UNAVAILABLE',
             severity: 'warning',
@@ -430,7 +429,9 @@ export function compileSemanticPlan(
     const plan = new Map(classifications);
     const minimumLengths: Readonly<Record<string, number>> = {
         email: 8,
-        iban: packagedBanks().ibanFormats[scenario?.ibanCountry ?? 'DE'].length,
+        iban: scenario?.ibanCountry
+            ? packagedBanks().ibanFormats[scenario.ibanCountry].length
+            : Math.min(...Object.values(packagedBanks().ibanFormats).map(({ length }) => length)),
         bic: 8,
         country: 2,
         currency: 3,
@@ -443,7 +444,6 @@ export function compileSemanticPlan(
             entity,
             plan,
             diagnostics,
-            scenario,
             existingData,
             sampleDataset,
             minimumLengths,

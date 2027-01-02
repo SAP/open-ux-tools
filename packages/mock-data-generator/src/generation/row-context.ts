@@ -1,7 +1,8 @@
 import { sha256Uint32 } from '../hash.js';
 import { lazy } from '../lazy.js';
+import { sharesParty } from '../quality/field-words.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../schema/graph.js';
-import { packagedBanks, type PackagedBanks } from '../semantics/bank-store.js';
+import { isIbanCountry, packagedBanks, type PackagedBanks } from '../semantics/bank-store.js';
 import { semanticPropertyKey } from '../semantics/classifier.js';
 import { semanticRules } from '../semantics/rule-store.js';
 import { entityRowDraw, semanticRowContext, semanticValue, type SemanticRowContext } from '../semantics/value-banks.js';
@@ -58,7 +59,8 @@ const locationIndex = lazy(() => {
 });
 
 /**
- * The location a fixed place value names: a city of the bank, or the country of a BIC (its letters 5 and 6).
+ * The location a place value names: a city of the bank, or the country of an IBAN (its first two letters) or of a BIC
+ * (its letters 5 and 6).
  *
  * @param role the place field's role
  * @param value its value
@@ -72,12 +74,15 @@ function locationNamedBy(role: string, value: JsonValue | undefined): Location |
     if (role === 'city') {
         return byCity.get(value.trim().toUpperCase());
     }
+    if (role === 'iban') {
+        return byCountry.get(value.slice(0, 2));
+    }
     return role === 'bic' && /^[A-Z]{6}/u.test(value) ? byCountry.get(value.slice(4, 6)) : undefined;
 }
 
 /**
  * The country field a place field follows: for a place of the record itself the matching country field, for
- * a place of another party (a bank) only a country field that shares a context word with it or its entity.
+ * a place of another party (a bank) only the country field of that party.
  *
  * @param entity the place field's entity
  * @param property the place field
@@ -96,7 +101,7 @@ function countryOf(
         return matchingCountry(property, countries);
     }
     const shared = contextLeafRoles.has(role)
-        ? countries.filter((country) => sharedContext(property, country, entity.name) > 0)
+        ? countries.filter((country) => sharesParty(entity.name, property, country))
         : [];
     return shared.length > 0 ? matchingCountry(property, shared) : undefined;
 }
@@ -235,9 +240,9 @@ function locationOfCountry(value: JsonValue | undefined): Location | undefined {
 
 /**
  * Anchor the place fields of one country field in one row. A free country follows a fixed place value
- * that names a location, else the record's key country when a location knows it; every free place field is
- * then drawn from the location of the row's country, or left empty when no location knows that country. A code that
- * names no country contradicts no place, so the place fields keep their values.
+ * that names a location, else the record's key country when a location knows it, else the country of its IBAN when its
+ * own has none; every free place field is then drawn from the location of the row's country, or left empty when no
+ * location knows that country. A code that names no country contradicts no place, so the place fields keep their values.
  *
  * @param anchoring the row
  * @param group the country field and its place fields
@@ -249,7 +254,13 @@ function anchorGroup(anchoring: RowAnchoring, group: PlaceGroup): void {
             .filter(({ property }) => !writable(property))
             .map(({ property, role }) => locationNamedBy(role, row[property.name]))
             .find((location) => location !== undefined);
-        const anchor = named ?? (group.keyCountry && locationOfCountry(row[group.keyCountry.name]));
+        const iban = isIbanCountry(row[group.country.name])
+            ? undefined
+            : group.places.find(({ role }) => role === 'iban');
+        const anchor =
+            named ??
+            (group.keyCountry && locationOfCountry(row[group.keyCountry.name])) ??
+            (iban && locationNamedBy('iban', row[iban.property.name]));
         if (anchor) {
             const countryKey = semanticPropertyKey(entity.entitySetName, group.country.name);
             write(anchoring, group.country, input.classifications.get(countryKey)?.role, anchor.country);

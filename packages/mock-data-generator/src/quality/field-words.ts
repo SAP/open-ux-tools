@@ -49,6 +49,21 @@ export function subjectWords(property: SchemaProperty): Set<string> {
 }
 
 /**
+ * Whether a country field is the country of the bank a field identifies (a BIC, an IBAN or a bank name): it names a bank,
+ * or shares a subject word with the field or its entity (`PayeeCountry` for `PayeeBic`, or for `Bic` of a payee).
+ *
+ * @param entityName the entity's name
+ * @param property the field that identifies a bank
+ * @param country the country field
+ * @returns true when it is the country of that bank
+ */
+export function sharesParty(entityName: string, property: SchemaProperty, country: SchemaProperty): boolean {
+    const { bankWords, countryWords } = semanticRules().realismChecks;
+    const subject = new Set([...bankWords, ...subjectWords(property), ...textWords(entityName)]);
+    return [...subjectWords(country)].some((word) => !countryWords.has(word) && subject.has(word));
+}
+
+/**
  * Every name, label and description phrase of the service and each trailing run of its words, so `Unit Price`
  * also yields `price`.
  *

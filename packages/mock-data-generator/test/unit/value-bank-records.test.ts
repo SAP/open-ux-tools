@@ -1,5 +1,6 @@
 import type { SchemaProperty } from '../../src/schema/graph.js';
-import { packagedBanks } from '../../src/semantics/bank-store.js';
+import { semanticValueIsValid } from '../../src/generation/semantic-plan.js';
+import { isIbanCountry, packagedBanks } from '../../src/semantics/bank-store.js';
 import { semanticRowContext, semanticValue } from '../../src/semantics/value-banks.js';
 
 // The IBAN and numeric-range providers of value-banks.ts as they were before their tables moved to the
@@ -102,8 +103,18 @@ describe('value-bank records', () => {
         expect(generated).toEqual(HASHES.map((hash) => oracleIban(country, hash)));
     });
 
-    it('generates no IBAN without a configured country', () => {
-        expect(semanticValue('iban', property('string'), semanticRowContext(1), 1)).toBeUndefined();
+    it('generates an IBAN of the row country, or of any country whose IBAN fits the field', () => {
+        // Given rows without a configured country, and a field too short for most IBANs
+        const contexts = HASHES.map((hash) => ({ hash, context: semanticRowContext(hash) }));
+        const narrow = { ...property('string'), maxLength: 16 };
+        for (const { hash, context } of contexts) {
+            // When an IBAN is generated, Then it is valid and of the row's country where that has IBANs
+            const iban = String(semanticValue('iban', property('string'), context, hash));
+            expect(semanticValueIsValid('iban', property('string'), iban)).toBe(true);
+            expect(!isIbanCountry(context.location.country) || iban.startsWith(context.location.country)).toBe(true);
+            expect(String(semanticValue('iban', narrow, context, hash))).toMatch(/^(?:BE.{14}|NO.{13})$/u);
+        }
+        expect(semanticValue('iban', { ...narrow, maxLength: 10 }, contexts[0].context, 1)).toBeUndefined();
     });
 
     it('covers exactly the former numeric roles', () => {

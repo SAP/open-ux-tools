@@ -39,6 +39,28 @@ function chosenStrings(
 }
 
 /**
+ * The prefixes a column follows with the years of editions (`Incoterms 2010`, `Incoterms 2020`): four-digit years that
+ * do not follow one another as a counter's numbers do (`Order 2001`, `Order 2002`, `Order 2003`).
+ *
+ * @param numbered the column's values split into prefix and number
+ * @returns the prefixes whose numbers are years
+ */
+export function editionStems(numbered: ReadonlyArray<RegExpExecArray | null>): Set<string> {
+    const years = new Map<string, Set<number>>();
+    for (const match of numbered) {
+        if (match) {
+            years.set(
+                match[1],
+                (years.get(match[1]) ?? new Set()).add(/^(?:19|20)\d{2}$/u.test(match[2]) ? +match[2] : NaN)
+            );
+        }
+    }
+    const counts = (found: ReadonlySet<number>): boolean =>
+        found.size >= rules().minimumCountedNumbers && Math.max(...found) - Math.min(...found) === found.size - 1;
+    return new Set([...years].filter(([, found]) => !found.has(NaN) && !counts(found)).map(([stem]) => stem));
+}
+
+/**
  * The prefixes a column follows with several different numbers (`No 1`, `No 2`, `No 3`).
  *
  * @param numbered the column's values split into prefix and number
@@ -58,7 +80,8 @@ function countedStems(numbered: ReadonlyArray<RegExpExecArray | null>): Set<stri
 
 /**
  * Which values are placeholders: a multi-word service name plus a number (`Unit Price 1`), or a service name the
- * column counts up (`Remark 1`, `Remark 2`). A counted prefix that names nothing in the service is data.
+ * column counts up (`Remark 1`, `Remark 2`). A counted prefix that names nothing in the service is data, and so is the
+ * year of an edition ({@link editionStems}).
  *
  * @param names the service's name phrases ({@link serviceNamePhrases})
  * @param values the column's string values
@@ -67,9 +90,14 @@ function countedStems(numbered: ReadonlyArray<RegExpExecArray | null>): Set<stri
 export function placeholderFlags(names: ReadonlySet<string>, values: ReadonlyArray<string>): boolean[] {
     const numbered = values.map((value) => NUMBERED.exec(value));
     const counted = countedStems(numbered);
+    const editions = editionStems(numbered);
     return numbered.map((match) => {
         const stem = match?.[1] ?? '';
-        return names.has(phrase(stem)) && (counted.has(stem) || textWords(stem).length >= rules().minimumEchoedWords);
+        return (
+            names.has(phrase(stem)) &&
+            !editions.has(stem) &&
+            (counted.has(stem) || textWords(stem).length >= rules().minimumEchoedWords)
+        );
     });
 }
 

@@ -1,5 +1,6 @@
 import { assessRealism, REALISM_CHECK } from '../../src/quality/realism.js';
 import type { GeographyReferences, RealismCheck } from '../../src/quality/realism.js';
+import { withholdUnrealisticValues } from '../../src/generation/realism-guard.js';
 import type { SchemaEntity, SchemaGraph, SchemaProperty } from '../../src/schema/graph.js';
 import type { MockDataRow } from '../../src/types.js';
 import { exampleOf } from '../../src/quality/realism-types.js';
@@ -82,6 +83,21 @@ describe('realism checks', () => {
             };
             // When the rows are checked, Then nothing fails
             expect(failing(graph, resources, REALISM_CHECK.placeholder)).toEqual([]);
+        });
+
+        it.each([
+            ['accepts the years of editions', ['Incoterms 2000', 'Incoterms 2010', 'Incoterms 2020'], 0],
+            ['rejects numbers that count up through years', ['Incoterms 2001', 'Incoterms 2002', 'Incoterms 2003'], 3],
+            ['rejects years mixed with other numbers', ['Incoterms 2000', 'Incoterms 2010', 'Incoterms 7'], 3]
+        ])('%s, in the check and in the guard', (_case, values, rejected) => {
+            // Given a field whose values are a service name and a number
+            const graph = graphOf(entity('Version', [property('Incoterms'), property('Edition')]));
+            const resources = { Version: values.map((Edition) => ({ Incoterms: 'FOB', Edition })) };
+            // When the guard and the check read the rows, Then both decide alike
+            expect(withholdUnrealisticValues(graph, resources, {}, []).withheld).toBe(rejected);
+            expect(failing(graph, resources, REALISM_CHECK.placeholder)).toEqual(
+                rejected ? [`Version.Edition:${rejected}`] : []
+            );
         });
     });
 

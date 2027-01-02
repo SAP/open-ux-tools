@@ -93,4 +93,31 @@ describe('tier 2 gating', () => {
         expect(result.resources.SAP__ValueHelpSet).toHaveLength(2);
         expect(result.diagnostics.some(({ code }) => code === 'SFT_SKIPPED_PROTOCOL_ARTIFACTS')).toBe(true);
     });
+
+    it('makes zero SFT model calls when sftBudgetMs is explicitly 0 and records budget skips', async () => {
+        // Given a service with an SFT-eligible entity set and sftBudgetMs set to 0
+        const generate = jest.fn<SftGenerator['generate']>(async () => ({
+            rows: [{ Remark: 'Should never be called' }]
+        }));
+
+        // When generated with sftBudgetMs: 0 (and sftDeadlineMs set, ensuring deadline clamping keeps 0)
+        const result = await generateServiceForTesting(
+            {
+                metadata: { format: 'edmx', content: gatewayArtifacts },
+                service: { urlPath: '/notes', odataVersion: '4.0' },
+                targets: [{ name: 'Notes', kind: 'entity-set' }],
+                existingData: {}
+            },
+            { ...options, sftBudgetMs: 0, sftDeadlineMs: 30_000 },
+            { sft: { fingerprint: 'zero-budget', generate } }
+        );
+
+        // Then zero attempts are made and Notes is recorded as skipped due to budget
+        expect(generate).toHaveBeenCalledTimes(0);
+        expect(result.statistics.sft.attempts).toBe(0);
+        expect(result.statistics.sft.skippedResources).toEqual([
+            expect.objectContaining({ resource: 'Notes', reason: 'budget' })
+        ]);
+        expect(result.diagnostics.some(({ code }) => code === 'SFT_BUDGET_EXHAUSTED')).toBe(true);
+    });
 });

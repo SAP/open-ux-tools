@@ -27,6 +27,8 @@ const FIXTURES: ReadonlyArray<readonly ['edmx' | 'csn', string, '2.0' | '4.0', s
     ['csn', './fixtures/bookshop.csn.json', '4.0', 'sap.capire.bookshop.AdminService']
 ];
 
+const SEEDS: ReadonlyArray<number> = [1, 7, 23, 71, 123];
+
 let findings: RealismFinding[] = [];
 
 /**
@@ -53,8 +55,14 @@ beforeAll(async () => {
             })),
             existingData: {}
         };
-        const result = await generateServiceForTesting(request, { mode: 'deterministic', rowsPerEntity: 10, seed: 1 });
-        findings.push(...assessRealism({ graph, resources: result.resources, geography, units }).findings);
+        for (const seed of SEEDS) {
+            const result = await generateServiceForTesting(request, {
+                mode: 'deterministic',
+                rowsPerEntity: 10,
+                seed
+            });
+            findings.push(...assessRealism({ graph, resources: result.resources, geography, units }).findings);
+        }
     }
 }, 120_000);
 

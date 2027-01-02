@@ -1,7 +1,7 @@
 {
     "formatVersion": 1,
     "bundleId": "mockgen-v1",
-    "revision": "d8403ffb87b69be99ceca298c717014608d437482f9c114f227b865c09f9df4a",
+    "revision": "88174d37ca09c91003f58bf97c5378e1804e30de82dfb842aca6b3dff6c9a833",
     "runtime": {
         "package": "onnxruntime-node",
         "version": "1.24.3"
@@ -11,7 +11,7 @@
         "reviewStatus": "approved",
         "classifierBase": "sentence-transformers/all-MiniLM-L6-v2",
         "sftBase": "HuggingFaceTB/SmolLM2-135M-Instruct",
-        "reviewRecordSha256": "a3a81fc6a8ed7d0dd1047fc2fe6ec6c149989904b9dcb8677c414560e2172ce2"
+        "reviewRecordSha256": "2f5c0f2f35db7c9d8acb241f294b622b4dec189680c06fe9ed9526b3f0e57322"
     },
     "datasets": [
         {
@@ -20,8 +20,8 @@
             "path": "resources/banks/value-banks.v2.json",
             "license": "Apache-2.0",
             "provenance": "package-authored synthetic examples and concept banks of the packaged classifier",
-            "bytes": 1335651,
-            "sha256": "d2766b52bd21485bd422c4f24d94da8908ce6597eddb84831cdc2335bc142ed9"
+            "bytes": 1338127,
+            "sha256": "6cc0700f735d0c2004da41d235259dede240f01f1685b11cfc9fb56faa906a69"
         },
         {
             "id": "mockgen-semantic-rules",
@@ -29,8 +29,8 @@
             "path": "resources/rules/semantic-rules.v1.json",
             "license": "Apache-2.0",
             "provenance": "package-authored naming rules, SAP naming vocabulary and ABAP Dictionary data-element roles",
-            "bytes": 54120,
-            "sha256": "b508748ddcf960d24a3888c7c907b1b09f12c34d8b7ea97b3ac019b247ed12b9"
+            "bytes": 54381,
+            "sha256": "440186384a1b052975d1b3680c0a4ab63e210ed0dff92977536acc51cb394b19"
         },
         {
             "id": "mockgen-role-registry",

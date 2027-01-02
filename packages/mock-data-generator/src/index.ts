@@ -148,7 +148,7 @@ function fingerprint(value: unknown): string {
     return sha256(canonicalJson(value));
 }
 
-const GENERATOR_LOGIC_VERSION = 56;
+const GENERATOR_LOGIC_VERSION = 57;
 
 /**
  * The tier that wrote most of a property's cells during the first generation sweep.
@@ -766,7 +766,7 @@ function reportFinalTemporalViolations(
  * @returns the options the fine-tuned tier runs with
  */
 function withinDeadline(options: MockDataGeneratorOptions, elapsedMs: number): MockDataGeneratorOptions {
-    if (options.sftDeadlineMs === undefined) {
+    if (options.sftDeadlineMs === undefined || options.sftBudgetMs === 0) {
         return options;
     }
     const remaining = Math.floor(options.sftDeadlineMs - elapsedMs - DEADLINE_FINALIZATION_RESERVE_MS);
@@ -830,6 +830,17 @@ function outsidePositiveRange(value: number | undefined, maximum: number): boole
 }
 
 /**
+ * Whether an optional budget is set but not a safe integer from 0 to a maximum.
+ *
+ * @param value the option value, if set
+ * @param maximum the largest valid value
+ * @returns true for a set value outside the range
+ */
+function outsideNonNegativeRange(value: number | undefined, maximum: number): boolean {
+    return value !== undefined && (!Number.isSafeInteger(value) || value < 0 || value > maximum);
+}
+
+/**
  * Check generation options against their documented ranges.
  *
  * @param options generation options
@@ -859,7 +870,7 @@ function validateOptions(options: MockDataGeneratorOptions): void {
             t('options.sftTimeout', { maximum: MAX_SFT_TIME_LIMIT_MS })
         );
     }
-    if (outsidePositiveRange(options.sftBudgetMs, MAX_SFT_TIME_LIMIT_MS)) {
+    if (outsideNonNegativeRange(options.sftBudgetMs, MAX_SFT_TIME_LIMIT_MS)) {
         throw new MockGenError(
             MOCKGEN_ERROR_CODE.REQUEST_INVALID,
             t('options.sftBudget', { maximum: MAX_SFT_TIME_LIMIT_MS })

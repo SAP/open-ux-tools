@@ -50,7 +50,8 @@ type CodeUsage = Map<string, number>;
  * @returns the relative folder; undefined when the url leaves no folder or a segment is not a plain name
  */
 export function referencedServiceFolder(serviceUrlPath: string, url: string): string | undefined {
-    const rootPath = serviceUrlPath.replace(/\/+$/u, '');
+    // Normalizing leaves at most one slash at the end, in linear time for any run of slashes.
+    const rootPath = posix.normalize(serviceUrlPath).replace(/\/$/u, '');
     const [servicePath] = posix.join(rootPath, url).replace('/$metadata', '').split(';');
     let prefix = '/';
     for (const segment of servicePath.split('/')) {

@@ -112,8 +112,8 @@ export interface SyntheticScenario {
     coherence?: Readonly<Record<string, readonly SyntheticCoherenceRule[]>>;
     /** Explicit before/after constraints override inferred temporal assumptions for each named resource. */
     temporalConstraints?: ReadonlyArray<Readonly<{ resource: string; before: string; after: string }>>;
-    /** Jurisdiction for synthetic IBAN generation, never inferred from an address. */
-    ibanCountry?: 'DE' | 'IE' | 'IT' | 'CZ';
+    /** Country of every synthetic IBAN; without it an IBAN follows the country field of its bank, else varies by row. */
+    ibanCountry?: string;
 }
 
 export interface MockDataGeneratorOptions {
@@ -125,7 +125,7 @@ export interface MockDataGeneratorOptions {
     mode?: 'auto' | 'deterministic' | 'learned';
     /** Maximum duration of one entity-level SFT inference. */
     sftTimeoutMs?: number;
-    /** Total local-LLM budget shared across service entities; defaults to 20 seconds. */
+    /** Total local-LLM budget shared across service entities (`0` skips SFT inference); defaults to 20 seconds. */
     sftBudgetMs?: number;
     /**
      * Rows per entity the fine-tuned model writes; the remaining rows reuse those values field by

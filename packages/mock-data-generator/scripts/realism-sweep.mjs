@@ -8,7 +8,7 @@
 //
 // Usage:
 //   node scripts/realism-sweep.mjs --corpus FILE --out DIR [--rows DIR] [--profile editor|two-row] [--sft off|on|editor]
-//                                  [--baseline REPORT] [--require-hard] [--package ROOT]
+//                                  [--seeds N,N] [--baseline REPORT] [--require-hard] [--package ROOT]
 //
 //   --corpus   JSON array of { id, format: 'edmx'|'csn', path, alias? }; defaults to $MOCKGEN_REALISM_CORPUS.
 //              Corpus files list private services and stay outside the repository.
@@ -16,7 +16,9 @@
 //              instead of generating them. Generated rows are saved to OUT/rows/ in the same form, so a later
 //              version of the checks can assess them again.
 //   --profile  editor: data-editor mode, 10 rows, seed 1 (default); two-row: api mode, 2 rows, seed 123.
-//   --sft      off: 1 ms model budget (default); on: editor budget for the editor profile, longer for two-row;
+//   --seeds    the seeds every service is generated with; defaults to the profile's seed, and to the release seeds
+//              for the editor profile without the model. Rows of a further seed are kept in rows/seed-N/.
+//   --sft      off: no model budget (default); on: editor budget for the editor profile, longer for two-row;
 //              editor: the data editor's model budget.
 //   --package  package root whose dist/ is assessed (default: this package).
 //
@@ -29,7 +31,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildFingerprint, hasCompleteCoverage } from './realism-evidence.mjs';
+import { buildFingerprint, hasCompleteCoverage, RELEASE_SEEDS } from './realism-evidence.mjs';
 
 /**
  * Checks reported but never gating: a creation equal to its change, and a constant column, are legitimate in
@@ -43,7 +45,7 @@ const PROFILES = {
     editor: { executionMode: 'data-editor', options: { rowsPerEntity: 10, seed: 1 } }
 };
 const SFT = {
-    off: { sftBudgetMs: 1, sftTimeoutMs: 30_000 },
+    off: { sftBudgetMs: 0, sftTimeoutMs: 30_000 },
     on: { sftBudgetMs: 120_000, sftTimeoutMs: 120_000, sftDeadlineMs: 600_000 },
     // Match generateMockgenDatasets in the Data Editor worker, which overrides the package defaults.
     editor: { sftBudgetMs: 30_000, sftTimeoutMs: 30_000, sftDeadlineMs: 30_000 }
@@ -56,6 +58,7 @@ const { values: args } = parseArgs({
         rows: { type: 'string' },
         profile: { type: 'string', default: 'editor' },
         sft: { type: 'string', default: 'off' },
+        seeds: { type: 'string' },
         baseline: { type: 'string' },
         'require-hard': { type: 'boolean', default: false },
         package: { type: 'string', default: join(dirname(fileURLToPath(import.meta.url)), '..') }
@@ -65,9 +68,14 @@ const profile = PROFILES[args.profile];
 const sft = args.profile === 'editor' && args.sft === 'on' ? SFT.editor : SFT[args.sft];
 if (!args.corpus || !args.out || !profile || !sft) {
     console.error(
-        'Usage: realism-sweep.mjs --corpus FILE --out DIR [--rows DIR] [--profile editor|two-row] [--sft off|on|editor] [--baseline REPORT] [--require-hard]'
+        'Usage: realism-sweep.mjs --corpus FILE --out DIR [--rows DIR] [--profile editor|two-row] [--sft off|on|editor] [--seeds N,N] [--baseline REPORT] [--require-hard]'
     );
     process.exit(2);
+}
+const profileName = `${args.profile}/sft-${args.sft}`;
+const seeds = args.seeds?.split(',').map(Number) ?? RELEASE_SEEDS[profileName] ?? [profile.options.seed];
+if (!seeds.every(Number.isSafeInteger) || new Set(seeds).size !== seeds.length) {
+    throw new TypeError(`--seeds ${args.seeds} must list different integers`);
 }
 
 const packageRoot = resolve(args.package);
@@ -163,10 +171,11 @@ let generator;
  * @param {{id: string, format: string, alias?: string}} service corpus entry
  * @param {string} content metadata document
  * @param {object} graph schema graph
+ * @param {number} seed generation seed
  * @returns {Promise<{resources: Record<string, object[]>, withheld: Array<{field: string, cells: number}>}>} rows per
  * entity set, and the cells the realism guard withheld per field
  */
-async function generate(service, content, graph) {
+async function generate(service, content, graph, seed) {
     if (!generator) {
         const api = await distModule('public.js');
         generator = await api.createMockDataGenerator({ executionMode: profile.executionMode });
@@ -175,15 +184,20 @@ async function generate(service, content, graph) {
     const targets = [
         ...new Set(graph.entities.filter(({ containedBy }) => !containedBy).map(({ entitySetName }) => entitySetName))
     ].map((name) => ({ name, kind: 'entity-set' }));
-    const result = await generator.generateService(
-        {
-            metadata: { format: service.format, content },
-            service: serviceIdentityOf(service, content),
-            targets,
-            existingData: {}
-        },
-        { mode: 'auto', ...profile.options, ...sft }
-    );
+    const request = {
+        metadata: { format: service.format, content },
+        service: serviceIdentityOf(service, content),
+        targets,
+        existingData: {}
+    };
+    const options = { mode: 'auto', ...profile.options, ...sft, seed };
+    const result = await generator.generateService(request, options).catch((error) => {
+        // Packages before 0.1.0-dev.47 refuse a budget of 0; within 1 ms the model writes nothing either.
+        if (options.sftBudgetMs === 0 && error?.code === 'REQUEST_INVALID') {
+            return generator.generateService(request, { ...options, sftBudgetMs: 1 });
+        }
+        throw error;
+    });
     const withheld = (result.diagnostics ?? [])
         .filter(({ code }) => code === WITHHELD_DIAGNOSTIC)
         .map(({ target, message }) => ({ field: target, cells: Number.parseInt(message, 10) || 0 }));
@@ -223,8 +237,9 @@ const findings = [];
 const withheldFields = [];
 const empties = { cells: 0, empty: 0, fallback: 0 };
 const corpusEntries = [];
+const rowsDirectory = (root, seed) => (seed === profile.options.seed ? root : join(root, `seed-${seed}`));
 if (!args.rows) {
-    mkdirSync(join(out, 'rows'), { recursive: true });
+    seeds.forEach((seed) => mkdirSync(rowsDirectory(join(out, 'rows'), seed), { recursive: true }));
 }
 for (const service of corpus) {
     try {
@@ -238,31 +253,38 @@ for (const service of corpus) {
             ])
         );
         const graph = graphOf(service, content);
-        const rowsFile = args.rows ? join(resolve(args.rows), `${service.id}.rows.json`) : undefined;
-        if (rowsFile && !existsSync(rowsFile)) {
+        const rowsFileOf = (seed) =>
+            join(rowsDirectory(args.rows ? resolve(args.rows) : join(out, 'rows'), seed), `${service.id}.rows.json`);
+        if (args.rows && !seeds.every((seed) => existsSync(rowsFileOf(seed)))) {
             services.push({ id: service.id, status: 'no-rows' });
             continue;
         }
-        const generated = rowsFile ? undefined : await generate(service, content, graph);
-        const published = generated ? generated.resources : JSON.parse(readFileSync(rowsFile, 'utf8'));
-        withheldFields.push(...(generated?.withheld ?? []).map((entry) => ({ service: service.id, ...entry })));
-        if (!rowsFile) {
-            writeFileSync(join(out, 'rows', `${service.id}.rows.json`), JSON.stringify(published));
+        const total = { id: service.id, status: 'ok', rows: 0, coverage: {}, findings: 0 };
+        for (const seed of seeds) {
+            const generated = args.rows ? undefined : await generate(service, content, graph, seed);
+            const published = generated ? generated.resources : JSON.parse(readFileSync(rowsFileOf(seed), 'utf8'));
+            withheldFields.push(
+                ...(generated?.withheld ?? []).map((entry) => ({ service: service.id, seed, ...entry }))
+            );
+            if (generated) {
+                writeFileSync(rowsFileOf(seed), JSON.stringify(published));
+            }
+            const resources = flattenContainedRows(graph, published, {});
+            const assessment = assessRealism({ graph, resources, geography, units });
+            const counted = emptyStrings(graph, resources);
+            empties.cells += counted.cells;
+            empties.empty += counted.empty;
+            empties.fallback += counted.fallback;
+            total.rows += Object.values(resources).reduce((count, rows) => count + rows.length, 0);
+            total.findings += assessment.findings.length;
+            for (const [check, { fields, cells }] of Object.entries(assessment.coverage)) {
+                total.coverage[check] ??= { fields: 0, cells: 0 };
+                total.coverage[check].fields += fields;
+                total.coverage[check].cells += cells;
+            }
+            findings.push(...assessment.findings.map((finding) => ({ service: service.id, seed, ...finding })));
         }
-        const resources = flattenContainedRows(graph, published, {});
-        const assessment = assessRealism({ graph, resources, geography, units });
-        const counted = emptyStrings(graph, resources);
-        empties.cells += counted.cells;
-        empties.empty += counted.empty;
-        empties.fallback += counted.fallback;
-        services.push({
-            id: service.id,
-            status: 'ok',
-            rows: Object.values(resources).reduce((count, rows) => count + rows.length, 0),
-            coverage: assessment.coverage,
-            findings: assessment.findings.length
-        });
-        findings.push(...assessment.findings.map((finding) => ({ service: service.id, ...finding })));
+        services.push(total);
     } catch (error) {
         services.push({ id: service.id, status: 'error', error: String(error?.message ?? error) });
     }
@@ -299,7 +321,6 @@ const worst = Object.fromEntries(
 
 const regressions = [];
 const corpusFingerprint = createHash('sha256').update(JSON.stringify(corpusEntries.sort())).digest('hex');
-const profileName = `${args.profile}/sft-${args.sft}`;
 let baselineIdentity;
 if (args.baseline) {
     const baseline = JSON.parse(readFileSync(resolve(args.baseline), 'utf8'));
@@ -308,14 +329,21 @@ if (args.baseline) {
             `Baseline ${args.baseline} used checks version ${baseline.checksVersion}, not ${REALISM_CHECKS_VERSION}; reassess its rows with --rows first`
         );
     }
-    if (baseline.corpus !== corpusFingerprint || baseline.profile !== profileName || !hasCompleteCoverage(baseline)) {
+    const baselineSeeds = baseline.seeds ?? [profile.options.seed];
+    if (
+        baseline.corpus !== corpusFingerprint ||
+        baseline.profile !== profileName ||
+        baselineSeeds.join() !== seeds.join() ||
+        !hasCompleteCoverage(baseline)
+    ) {
         throw new TypeError(
-            `Baseline ${args.baseline} must cover the same corpus and profile with complete service coverage`
+            `Baseline ${args.baseline} must cover the same corpus, profile and seeds (${seeds}) with complete service coverage`
         );
     }
     baselineIdentity = {
         packageVersion: baseline.packageVersion,
         profile: baseline.profile,
+        seeds: baselineSeeds,
         checksVersion: baseline.checksVersion,
         corpus: baseline.corpus
     };
@@ -326,6 +354,12 @@ if (args.baseline) {
                 `${check}: ${before.failingFields} fields/${before.failingCells} cells -> ${total.failingFields}/${total.failingCells}`
             );
         }
+    }
+    // Fewer findings bought with more cells without content are no improvement.
+    const lost = ({ cells, empty, fallback }) => (empty + fallback) / Math.max(1, cells);
+    if (lost(empties) > lost(baseline.emptyStrings)) {
+        const shown = ({ cells, empty, fallback }) => `${empty + fallback} of ${cells}`;
+        regressions.push(`cells without content: ${shown(baseline.emptyStrings)} -> ${shown(empties)}`);
     }
 }
 const hardFailures = Object.entries(checks)
@@ -347,6 +381,7 @@ const report = {
     build: buildFingerprint(packageRoot),
     baseline: baselineIdentity,
     profile: profileName,
+    seeds,
     source: args.rows ? 'replay' : 'generation',
     corpus: corpusFingerprint,
     services: services.length,
@@ -368,7 +403,7 @@ writeFileSync(
 const lines = [
     `# Realism sweep — ${packageVersion} (${report.profile})`,
     '',
-    `${services.length} services, ${errors.length} errors. Empty non-key strings: ${empties.empty} / ${empties.cells}; standard fallback: ${empties.fallback}.`,
+    `${services.length} services, seeds ${seeds.join(', ')}, ${errors.length} errors. Empty non-key strings: ${empties.empty} / ${empties.cells}; standard fallback: ${empties.fallback}.`,
     `Withheld by the realism guard (placeholders and leaked names the hard checks then no longer see): ${withheld.cells} cells in ${withheld.fields} fields.`,
     '',
     '| Check | Fields failing / checked | Cells failing / checked | Services |',

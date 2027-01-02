@@ -269,6 +269,16 @@ describe('referencedServiceFolder', () => {
         expect(referencedServiceFolder(SERVICE_PATH, './$metadata')).toBeUndefined();
     });
 
+    it('ignores slashes after the requested path and takes linear time for a long run of them', () => {
+        // Given a path that ends in slashes, and one with a long run of slashes before its last segment
+        const slashes = '/'.repeat(200_000);
+        // When the folder is resolved, Then the slashes change nothing and do not slow it down
+        expect(referencedServiceFolder(`${SERVICE_PATH}///`, CODE_LIST_URL)).toBe(CODE_LIST_FOLDER);
+        const start = performance.now();
+        expect(referencedServiceFolder(`${slashes}x`, 'y/$metadata')).toBe('y');
+        expect(performance.now() - start).toBeLessThan(1_000);
+    });
+
     it('returns undefined for a segment that is not a plain name', () => {
         expect(referencedServiceFolder(SERVICE_PATH, String.raw`../../../../common\..\x/$metadata`)).toBeUndefined();
     });
